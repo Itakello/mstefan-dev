@@ -37,9 +37,7 @@ export function proxy(request: NextRequest) {
       const headers = new Headers(request.headers);
       headers.delete("cookie");
       headers.delete("authorization");
-      const response = NextResponse.next({ request: { headers } });
-      response.headers.set("Cache-Control", "no-store");
-      return response;
+      return NextResponse.next({ request: { headers } });
     }
   }
   const { locale } = resolveLocale({

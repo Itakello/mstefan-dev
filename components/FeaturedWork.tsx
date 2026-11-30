@@ -10,13 +10,14 @@ export function FeaturedWork({ items, locale }: { items: ShowcaseWebsite[]; loca
   return (
     <ul className="mt-4 grid gap-4 sm:grid-cols-2">
       {items.map((item) => {
-        const image = item.previewImages?.[0]?.url ?? item.screenshotPages?.[0]?.screenshots.desktop;
+        const preview = item.previewImages?.[0]?.url;
+        const image = preview ?? item.screenshotPages?.[0]?.screenshots.desktop;
         return (
           <li key={item.id} className="min-w-0">
             <Link href={`${localizedPath(locale, "/projects")}?project=${encodeURIComponent(item.name)}`} data-featured-work
               className="card group flex h-full flex-col overflow-hidden no-underline transition-colors hover:border-[hsl(var(--accent)/0.5)]">
               {image && <span className="m-2 mb-0 flex aspect-[16/10] items-center justify-center overflow-hidden rounded-xl bg-[var(--page-bg)]">
-                <img src={image} alt="" loading="lazy" className="h-full w-full object-cover object-top" />
+                <img src={image} alt="" loading="lazy" className={`h-full w-full ${preview ? "object-contain" : "object-cover object-top"}`} />
               </span>}
               <span className="flex flex-1 flex-col gap-1 p-4">
                 <span className="flex flex-wrap items-center gap-2">

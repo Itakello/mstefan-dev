@@ -44,6 +44,12 @@ const publishedMedia: Access = async ({ req }) => {
   return ids.size ? { id: { in: [...ids] } } : false;
 };
 
+// Only successful file responses reach this hook; unpublished files may stay cached for up to a day.
+const cachePublishedFile = ({ headers }: { headers: Headers }) => {
+  headers.set("Cache-Control", "public, max-age=86400");
+  return headers;
+};
+
 const publishedDocuments: Access = async ({ req }) => {
   if (req.user) return true;
   const careers = await Promise.all(supportedLocales.map((locale) => req.payload.findGlobal({
@@ -213,6 +219,7 @@ export default buildConfig({
     upload: {
       staticDir: path.resolve(dataDir, ".payload-media"),
       mimeTypes: ["image/jpeg", "image/png", "image/webp", "image/gif"],
+      modifyResponseHeaders: cachePublishedFile,
     },
     access: { read: publishedMedia, create: authenticated, update: authenticated, delete: authenticated },
     fields: [{ name: "alt", type: "text", localized: true }],
@@ -222,6 +229,7 @@ export default buildConfig({
     upload: {
       staticDir: path.resolve(dataDir, ".payload-documents"),
       mimeTypes: ["application/pdf"],
+      modifyResponseHeaders: cachePublishedFile,
     },
     access: { read: publishedDocuments, create: authenticated, update: authenticated, delete: authenticated },
     fields: [],
