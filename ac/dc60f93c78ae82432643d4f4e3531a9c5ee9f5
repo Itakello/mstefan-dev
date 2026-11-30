@@ -1,0 +1,25 @@
+components/FeaturedWork.tsx
+  s_b159d5e12f11df::t_e60e5ce67234bf 13-14,20
+deploy/payload-production/README.md
+  s_b159d5e12f11df::t_114612b2f5d205 17
+proxy.ts
+  s_b159d5e12f11df::t_9e5e013213b57d 41-42
+tests/cms/lifecycle.test.mts
+  s_b159d5e12f11df::t_5e35a550f367a1 211,258
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "acdc60f93c78ae82432643d4f4e3531a9c5ee9f5",
+  "prompts": {},
+  "sessions": {
+    "s_b159d5e12f11df": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "681242c2-f481-4017-8870-d695e54e8b99",
+        "model": "unknown"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
