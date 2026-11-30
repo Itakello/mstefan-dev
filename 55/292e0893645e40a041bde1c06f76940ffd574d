@@ -1,0 +1,23 @@
+payload.config.ts
+  s_b159d5e12f11df::t_3cb56b96442450 47-52,222,232
+proxy.ts
+  s_b159d5e12f11df::t_ed14235a9e499d 40
+tests/cms/lifecycle.test.mts
+  s_b159d5e12f11df::t_73dd98435f6043 265-267
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "55292e0893645e40a041bde1c06f76940ffd574d",
+  "prompts": {},
+  "sessions": {
+    "s_b159d5e12f11df": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "681242c2-f481-4017-8870-d695e54e8b99",
+        "model": "unknown"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
