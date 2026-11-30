@@ -208,7 +208,7 @@ test('production drafts, active-locale UI publishing, media privacy, and restart
   assert.deepEqual(Buffer.from(await publicFile.arrayBuffer()), bytes);
   const publicHostFile = await publicRequest(media.url, publicHeaders);
   assert.equal(publicHostFile.status, 200);
-  assert.equal(publicHostFile.headers.get('cache-control'), 'no-store', 'Public CMS files must not enter browser or CDN caches');
+  assert.equal(publicHostFile.headers.get('cache-control'), 'public, max-age=86400', 'Public CMS files are cached for at most a day');
   assert.deepEqual(Buffer.from(await publicHostFile.arrayBuffer()), bytes);
   const optimizedURL = `${base}/_next/image?url=${encodeURIComponent(media.url)}&w=640&q=75`;
   assert.equal((await publicRequest(optimizedURL, publicHeaders)).status, 404, 'CMS media must not enter the image optimizer cache');
@@ -255,14 +255,16 @@ test('production drafts, active-locale UI publishing, media privacy, and restart
   assert.deepEqual(Buffer.from(await publishedDocument.arrayBuffer()), pdfBytes);
   const publicPDF = await publicRequest(document.url, publicHeaders);
   assert.equal(publicPDF.status, 200);
-  assert.equal(publicPDF.headers.get('cache-control'), 'no-store');
+  assert.equal(publicPDF.headers.get('cache-control'), 'public, max-age=86400');
   assert.deepEqual(Buffer.from(await publicPDF.arrayBuffer()), pdfBytes);
   const publicPDFHead = await publicRequest(document.url, publicHeaders, 'HEAD');
   const localPDFHead = await fetch(new URL(document.url, base), { method: 'HEAD' });
   assert.equal(publicPDFHead.status, localPDFHead.status, 'Public proxy must pass document HEAD through like loopback');
   assert.equal((await publicRequest(`/api/documents/${document.id}`, publicHeaders)).status, 404, 'Public document API must remain private');
   await update('career', 'en', { assets: careerBeforeDocument.assets, _status: 'published' }, '&publishSpecificLocale=en');
-  assert.ok([401, 403, 404].includes((await fetch(new URL(document.url, base))).status), 'Removed PDF remained public');
+  const removedPDF = await publicRequest(document.url, publicHeaders);
+  assert.ok([401, 403, 404].includes(removedPDF.status), 'Removed PDF remained public');
+  assert.doesNotMatch(removedPDF.headers.get('cache-control') ?? '', /public/, 'Denied file responses must not be cached');
   assert.equal((await fetch(new URL(document.url, base), { headers: { Cookie: cookie } })).status, 200);
   const secondRegistration = await request('/api/users/first-register', { email: 'another@example.invalid', password });
   assert.notEqual(secondRegistration.status, 200);
