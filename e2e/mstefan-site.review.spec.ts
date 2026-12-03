@@ -223,11 +223,11 @@ test.describe("Public website review", () => {
     await page.getByRole("link", { name: "Experience", exact: true }).click();
     await expect(page).toHaveURL(/\/en\/about$/);
     await expect(page.locator("#career-story")).toHaveAttribute("aria-label", "Experience");
-    await expect(page.getByRole("heading", { level: 2, name: "master" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 2, name: "Software engineer" })).toBeVisible();
     await expect(page.getByRole("img", { name: "Massimo Stefan standing in an elevator, holding a laptop" })).toBeVisible();
     const story = page.locator("#career-story");
     const aboutCareer = page.getByRole("region", { name: "Career", exact: true });
-    await expect(story.locator("h2 svg[aria-hidden=\"true\"]")).toHaveCount(1);
+    await expect(story.locator("article > .career-tag svg[aria-hidden=\"true\"]")).toHaveCount(1);
     await page.screenshot({ path: ".artifacts/playwright/career-about-desktop.png", fullPage: true });
     await expect(aboutCareer.locator("[data-career-main-row]")).toHaveAttribute("aria-pressed", "true");
     const storyBox = await story.boundingBox();
@@ -245,7 +245,7 @@ test.describe("Public website review", () => {
     await expect(story.getByRole("img", { name: "Massimo Stefan standing in an elevator, holding a laptop" })).toHaveCount(0);
     await expect(aboutCareer.locator("[aria-live='polite']")).toHaveCount(0);
     await aboutCareer.locator("[data-career-main-row]").click();
-    await expect(story.getByRole("heading", { level: 2, name: "master" })).toBeVisible();
+    await expect(story.getByRole("heading", { level: 2, name: "Software engineer" })).toBeVisible();
     await expect(story.getByRole("img", { name: "Massimo Stefan standing in an elevator, holding a laptop" })).toBeVisible();
     await showReviewStep(page, "3 · Experience and portrait");
 
@@ -259,7 +259,7 @@ test.describe("Public website review", () => {
     await page.getByRole("menuitemradio", { name: /Italiano/ }).click();
     await expect(page).toHaveURL(/\/it\/about$/);
     await expect(page.locator("#career-story")).toHaveAttribute("aria-label", "Esperienza");
-    await expect(page.getByRole("heading", { level: 2, name: "master" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 2, name: "Ingegnere del software" })).toBeVisible();
     await expect(page.getByRole("link", { name: "Lavori", exact: true })).toBeVisible();
     await page.getByRole("link", { name: "Lavori", exact: true }).click();
     await expect(page).toHaveURL(/\/it\/projects$/);

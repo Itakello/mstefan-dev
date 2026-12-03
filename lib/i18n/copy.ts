@@ -68,7 +68,7 @@ type SiteCopy = {
     unavailable: string;
   };
   about: { title: string; firstParagraph: string; secondParagraph: string; imageAlt: string };
-  career: { title: string; years: string; main: string; intro: string };
+  career: { title: string; years: string; mainTitle: string; mainSubtitle: string; intro: string };
   current: { title: string; since: (date: string) => string; background: string };
   og: { description: string };
 };
@@ -161,7 +161,7 @@ export const copy = {
       secondParagraph: "I prefer systems with one source of truth, deterministic automation where possible, human approval where it matters, and failures that are visible instead of silent. The point is not to add AI everywhere. It is to remove work without losing control.",
       imageAlt: "Massimo Stefan standing in an elevator, holding a laptop",
     },
-    career: { title: "Career", years: "Calendar years", main: "Software engineer · AI systems", intro: "Career mainline and job branches." },
+    career: { title: "Career", years: "Calendar years", mainTitle: "Software engineer", mainSubtitle: "AI systems and automation", intro: "Career mainline and job branches." },
     current: { title: "Currently", since: (date) => `since ${date}`, background: "Explore my background" },
     og: { description: "Software engineer building AI systems for real work." },
   },
@@ -252,7 +252,7 @@ export const copy = {
       secondParagraph: "Preferisco sistemi con un'unica fonte di verità, automazione deterministica dove possibile, approvazione umana dove conta e problemi visibili anziché silenziosi. Il punto non è mettere l'IA ovunque: è eliminare lavoro senza perdere il controllo.",
       imageAlt: "Massimo Stefan in ascensore con un laptop in mano",
     },
-    career: { title: "Percorso", years: "Anni del calendario", main: "Ingegnere del software · sistemi di IA", intro: "Percorso professionale e rami delle esperienze." },
+    career: { title: "Percorso", years: "Anni del calendario", mainTitle: "Ingegnere del software", mainSubtitle: "Sistemi di IA e automazione", intro: "Percorso professionale e rami delle esperienze." },
     current: { title: "Attualmente", since: (date) => `dal ${date}`, background: "Scopri il mio percorso" },
     og: { description: "Ingegnere del software: sistemi di IA per il lavoro reale." },
   },

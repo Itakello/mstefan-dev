@@ -7,14 +7,13 @@
 .mobileGraph { display: none; }
 .rows { grid-column: 3; grid-row: 1; position: relative; min-width: 0; }
 .row { position: absolute; inset-inline: 0; top: var(--desktop-y); transform: translateY(-50%); }
-.row, .mainRow { display: flex; flex-direction: column; justify-content: center; gap: 3px; width: 100%; height: var(--row-height); padding: 0 16px; overflow: hidden; border-radius: .5rem; text-align: left; cursor: pointer; }
+.row, .mainRow { display: flex; flex-direction: column; justify-content: center; gap: 3px; width: 100%; height: var(--row-height); padding: 0 12px; overflow: hidden; border-radius: .5rem; text-align: left; cursor: pointer; }
 .row { padding: 8px 12px 0; }
-.mainRow { position: relative; height: var(--row-top); flex-direction: row; align-items: center; justify-content: flex-start; gap: 10px; }
-.row:hover .company, .mainRow:hover .mainTitle { text-decoration: underline; text-underline-offset: .15em; }
-.row[aria-pressed="true"] .company, .mainRow[aria-pressed="true"] .mainTitle { font-weight: 700; }
+.mainRow { position: relative; height: var(--row-top); }
+.row:hover .company, .mainRow:hover .company { text-decoration: underline; text-underline-offset: .15em; }
+.row[aria-pressed="true"] .company, .mainRow[aria-pressed="true"] .company { font-weight: 700; }
 .row[aria-pressed="true"]::before, .mainRow[aria-pressed="true"]::before { content: ""; position: absolute; inset-inline-start: 2px; top: 50%; width: 5px; height: 5px; transform: translateY(-50%); border-radius: 50%; background: color-mix(in srgb, var(--branch-color, var(--career-main)) 85%, var(--page-text)); pointer-events: none; }
 .row:focus-visible, .mainRow:focus-visible { outline: 2px solid hsl(var(--accent)); outline-offset: -2px; box-shadow: none; }
-.mainTitle { min-width: 0; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 18px; font-size: 14px; font-weight: 600; }
 .jobTitle { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; max-width: 100%; font-size: 14px; font-weight: 600; line-height: 17px; }
 .company, .jobRole { max-width: 100%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .jobRole { font-size: 13px; line-height: 16px; color: var(--page-muted); }

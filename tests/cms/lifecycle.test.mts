@@ -292,7 +292,7 @@ test('career admin live preview keeps About text intact and locale drafts privat
     await expect(iframe).toHaveAttribute('src', /previewSource=career/);
     const preview = page.frameLocator('iframe');
     await expect(preview.locator('#career-story')).toHaveAttribute('aria-label', 'Experience');
-    await expect(preview.locator('#career-story h2')).toHaveText('master');
+    await expect(preview.locator('#career-story h2')).toHaveText('Software engineer');
     await preview.getByRole('region', { name: 'Career', exact: true }).locator('button[data-career-job]').first().click();
     await expect(preview.locator('#career-story h2')).toHaveText('Amazon');
     await page.locator('#field-jobs__0__summary').fill('Unsaved career live preview');
@@ -497,7 +497,7 @@ test('nested career branches share junctions and synchronize graph and Experienc
       return Math.abs((container.left + container.right - photo.left - photo.right) / 2);
     });
     await expect(page.locator('#career-story')).toHaveAttribute('aria-label', 'Experience');
-    await expect(page.locator('#career-story h2')).toHaveText('master');
+    await expect(page.locator('#career-story h2')).toHaveText('Software engineer');
     await expect(page.locator('#career-story img')).toHaveAttribute('src', /\/profile-photo\.jpg$/);
     await expect(page.getByRole('link', { name: /Read story/i })).toHaveCount(0);
     await expect(graph.locator('[data-career-label]')).toHaveCount(0);
@@ -591,15 +591,15 @@ test('nested career branches share junctions and synchronize graph and Experienc
       const text = article.getBoundingClientRect();
       const heading = article.querySelector('h2')!.getBoundingClientRect();
       const photo = article.querySelector('figure')!.getBoundingClientRect();
-      const introduction = article.querySelector('p')!.getBoundingClientRect();
+      const introduction = article.querySelector('figure + p')!.getBoundingClientRect();
       return photo.top >= heading.bottom && introduction.top >= photo.bottom
         && Math.abs(photo.left + photo.width / 2 - text.left - text.width / 2) < 1;
     }), 'Profile photo should be centered between the heading and introduction');
     await expect(mainline).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.locator('#career-story').getByRole('heading', { level: 2 })).toHaveText('master');
-    await expect(page.locator('#career-story h2 svg[aria-hidden="true"]')).toHaveCount(1);
+    await expect(page.locator('#career-story').getByRole('heading', { level: 2 })).toHaveText('Software engineer');
+    await expect(page.locator('#career-story article > .career-tag svg[aria-hidden="true"]')).toHaveCount(1);
     await expect(mainRow).toContainText('master');
-    await expect(mainline).toHaveAttribute('aria-label', 'master: Software engineer · AI systems');
+    await expect(mainline).toHaveAttribute('aria-label', 'master: Software engineer · AI systems and automation');
     await projectTitle.click();
     await mainline.focus();
     await mainline.press('Enter');
@@ -726,7 +726,7 @@ test('authenticated previews load only the active source draft', { timeout: 60_0
         if (slug === 'about') {
           await expect(page.locator('#career-story')).toHaveAttribute('aria-label', 'Experience');
           await expect(page.locator('#career-story')).toContainText(title);
-          await expect(page.locator('#career-story h2')).toHaveText('master');
+          await expect(page.locator('#career-story h2')).toHaveText('Software engineer');
         } else await expect(page.getByRole('heading', { level: 1 })).toHaveText(title);
       };
       const pathname = slug === 'home' ? '/en' : '/en/about';
