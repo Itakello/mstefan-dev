@@ -294,7 +294,7 @@ test('career admin live preview keeps About text intact and locale drafts privat
     await expect(preview.locator('#career-story')).toHaveAttribute('aria-label', 'Experience');
     await expect(preview.locator('#career-story h2')).toHaveText('master');
     await preview.getByRole('region', { name: 'Career', exact: true }).locator('button[data-career-job]').first().click();
-    await expect(preview.locator('#career-story h2')).toHaveText('master');
+    await expect(preview.locator('#career-story h2')).toHaveText('Amazon');
     await page.locator('#field-jobs__0__summary').fill('Unsaved career live preview');
     await expect(preview.getByText('Unsaved career live preview', { exact: true })).toBeVisible();
     await expect(preview.locator('#career-story h2')).toHaveText('Amazon');
@@ -355,16 +355,14 @@ test('career admin live preview keeps About text intact and locale drafts privat
     await page.setViewportSize({ width: 1280, height: 800 });
     const branches = graph.locator('svg[role="group"] [data-career-branch]');
     await expect(branches).toHaveCount(2);
-    const unselectedRow = graph.locator('button[data-career-job][aria-pressed="false"]').first();
-    const bandBox = (await graph.locator('[data-career-graph="desktop"] g rect').nth(1 + await graph.locator('button[data-career-job]').evaluateAll((rows) => rows.findIndex((row) => row.getAttribute('aria-pressed') === 'false'))).boundingBox())!;
-    await page.mouse.move(0, 0);
-    await expect(unselectedRow).toHaveAttribute('data-highlighted', 'false');
-    await page.mouse.move(bandBox.x + bandBox.width - 2, bandBox.y + bandBox.height / 2);
-    await expect(unselectedRow).toHaveAttribute('data-highlighted', 'true');
-    await page.mouse.move(0, 0);
-    await expect(unselectedRow).toHaveAttribute('data-highlighted', 'false');
     const educationBranch = graph.locator('[data-career-branch][aria-label^="education/test-university:"]');
     const amazonBranch = graph.locator('[data-career-branch][aria-label^="work/amazon:"]');
+    await page.mouse.move(0, 0);
+    await expect(amazonBranch).toHaveAttribute('data-highlighted', 'false');
+    await amazon.hover();
+    await expect(amazonBranch).toHaveAttribute('data-highlighted', 'true');
+    await page.mouse.move(0, 0);
+    await expect(amazonBranch).toHaveAttribute('data-highlighted', 'false');
     await educationBranch.focus();
     await educationBranch.press('Enter');
     await expect(page.getByText('Education fixture details', { exact: true })).toBeVisible();
@@ -377,11 +375,11 @@ test('career admin live preview keeps About text intact and locale drafts privat
     await expect(graph.getByText('Dates not provided').first()).toBeVisible();
     await educationBranch.locator('[data-career-head]').click();
     await expect(page.getByText('Education fixture details', { exact: true })).toBeVisible();
-    await expect(graph.locator('button[data-career-job]', { hasText: 'education/test-university' })).toBeFocused();
+    await expect(graph.locator('button[data-career-job]', { hasText: 'education/test-university' })).toHaveCSS('outline-style', 'none');
     await amazonBranch.locator('[data-career-head]').click();
     await expect(page.getByText('Amazon fixture details', { exact: true })).toBeVisible();
     await expect(amazon).toHaveAttribute('aria-pressed', 'true');
-    await expect(amazon).toBeFocused();
+    await expect(amazon).toHaveCSS('outline-style', 'none');
     const pathPoint = await educationBranch.locator('path').last().evaluate((element) => {
       const path = element as SVGPathElement;
       const point = path.getPointAtLength(path.getTotalLength() * 0.5);
@@ -404,16 +402,8 @@ test('career admin live preview keeps About text intact and locale drafts privat
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'Career page overflows at 320px');
     for (const width of [320, 1280]) {
       await page.setViewportSize({ width, height: 800 });
-      const offsets = await graph.evaluate((section) => {
-        const graph = [...section.querySelectorAll('svg')].find((svg) => getComputedStyle(svg).display !== 'none')!;
-        const rows = [...section.querySelectorAll('button[data-career-job]')];
-        return rows.map((row) => {
-          const box = row.getBoundingClientRect();
-          const heads = [...graph.querySelectorAll('[data-career-head]')].map((head) => head.getBoundingClientRect());
-          return Math.min(...heads.map((head) => Math.abs(head.top + head.height / 2 - (box.top + box.height / 2))));
-        });
-      });
-      assert.ok(offsets.every((offset) => offset < 1.5), `Every row must have a graph head level with it at ${width}px: ${offsets}`);
+      const rows = await graph.locator('button[data-career-job]').evaluateAll(elements => elements.map(row => row.getBoundingClientRect()));
+      assert.ok(rows.slice(1).every((row, index) => row.top >= rows[index].bottom - 1), `Career labels must not overlap at ${width}px`);
     }
     await graph.locator('button[data-career-job]', { hasText: 'work/undated-fixture' }).click();
     await expect(page.getByText('Undated fixture details', { exact: true })).toBeVisible();
@@ -440,12 +430,13 @@ test('nested career branches share junctions and synchronize graph and Experienc
   assert.equal(hiddenUpload.status, 201);
   const hiddenPhoto = (await hiddenUpload.json()).doc;
   const documentPhotoForm = new FormData();
-  documentPhotoForm.set('file', new Blob([photoBytes], { type: 'image/png' }), 'document-only-experience.png');
-  documentPhotoForm.set('_payload', JSON.stringify({ alt: 'Document-only experience portrait' }));
+  const landscapeBytes = await readFile('public/work-previews/job-application-workflow.webp');
+  documentPhotoForm.set('file', new Blob([landscapeBytes], { type: 'image/webp' }), 'document-only-experience.webp');
+  documentPhotoForm.set('_payload', JSON.stringify({ alt: 'Document-only experience photo' }));
   const documentPhotoUpload = await fetch(`${base}/api/media?locale=en`, { method: 'POST', headers: { Cookie: cookie }, body: documentPhotoForm });
   assert.equal(documentPhotoUpload.status, 201);
   const documentPhoto = (await documentPhotoUpload.json()).doc;
-  assert.equal((await fetch(`${base}/api/media/${documentPhoto.id}?locale=it`, { method: 'PATCH', headers: { Cookie: cookie, 'Content-Type': 'application/json' }, body: JSON.stringify({ alt: 'Ritratto esperienza con documento' }) })).status, 200);
+  assert.equal((await fetch(`${base}/api/media/${documentPhoto.id}?locale=it`, { method: 'PATCH', headers: { Cookie: cookie, 'Content-Type': 'application/json' }, body: JSON.stringify({ alt: 'Foto esperienza con documento' }) })).status, 200);
   assert.equal((await fetch(new URL(documentPhoto.url, base))).status, 403);
   const pdfBytes = syntheticPDF();
   const documentForm = new FormData();
@@ -505,7 +496,6 @@ test('nested career branches share junctions and synchronize graph and Experienc
       const photo = story.querySelector('figure')!.getBoundingClientRect();
       return Math.abs((container.left + container.right - photo.left - photo.right) / 2);
     });
-    const photoBesideStory = () => page.locator('#career-story').evaluate((story) => story.querySelector('figure')!.getBoundingClientRect().left >= story.querySelector('article')!.getBoundingClientRect().right);
     await expect(page.locator('#career-story')).toHaveAttribute('aria-label', 'Experience');
     await expect(page.locator('#career-story h2')).toHaveText('master');
     await expect(page.locator('#career-story img')).toHaveAttribute('src', /\/profile-photo\.jpg$/);
@@ -566,7 +556,12 @@ test('nested career branches share junctions and synchronize graph and Experienc
     await expect(page.locator('#career-story h2')).toHaveText('H');
     await expect(page.locator('#career-story')).toHaveAttribute('aria-label', 'H');
     await expect(page.locator('#career-story img')).toHaveAttribute('src', new URL(documentPhoto.url, base).href);
-    await expect(page.locator('#career-story img')).toHaveAttribute('alt', 'Document-only experience portrait');
+    await expect(page.locator('#career-story img')).toHaveAttribute('alt', 'Document-only experience photo');
+    const landscape = page.locator('#career-story img');
+    await expect(landscape).toBeVisible();
+    const landscapeBox = (await landscape.boundingBox())!;
+    assert.ok(Math.abs(landscapeBox.width / landscapeBox.height - 1.6) < 0.01, 'Landscape photo must preserve its proportions');
+    assert.ok(landscapeBox.width <= 512 && landscapeBox.height <= 384, 'Landscape photo must fit the shared size limits');
     await expect(page.locator('#career-story [data-pdf-document]')).toBeVisible();
     await expect(page.getByRole('link', { name: /View documents/i })).toHaveCount(0);
     await expect(page.getByRole('link', { name: /Read story/i })).toHaveCount(0);
@@ -576,7 +571,12 @@ test('nested career branches share junctions and synchronize graph and Experienc
     assert.ok(await page.locator('#career-story img').evaluate((image) => (image as HTMLImageElement).complete && (image as HTMLImageElement).naturalWidth > 0));
     await page.setViewportSize({ width: 1440, height: 900 });
     assert.ok(await page.locator('#career-story').evaluate((story) => story.querySelector('figure')!.getBoundingClientRect().width < story.getBoundingClientRect().width));
-    assert.ok(await photoBesideStory(), 'Experience photo should sit beside the story on desktop');
+    assert.ok(await page.locator('#career-story article').evaluate((article) => {
+      const heading = article.querySelector('header')!.getBoundingClientRect();
+      const photo = article.querySelector('figure')!.getBoundingClientRect();
+      const summary = article.querySelector('p:last-child')!.getBoundingClientRect();
+      return photo.top >= heading.bottom && summary.top >= photo.bottom;
+    }), 'Experience photo should sit between role metadata and summary on desktop');
     await expect(project).toHaveAttribute('aria-pressed', 'true');
     await project.focus();
     await project.press('Enter');
@@ -587,7 +587,14 @@ test('nested career branches share junctions and synchronize graph and Experienc
     await expect(page.locator('#career-story img')).toHaveAttribute('src', /\/profile-photo\.jpg$/);
     await expect(page.locator('#career-story [data-pdf-document]')).toHaveCount(0);
     await expect(page.getByRole('link', { name: /Read story/i })).toHaveCount(0);
-    assert.ok(await photoBesideStory(), 'Profile photo should sit beside the story on desktop');
+    assert.ok(await page.locator('#career-story article').evaluate((article) => {
+      const text = article.getBoundingClientRect();
+      const heading = article.querySelector('h2')!.getBoundingClientRect();
+      const photo = article.querySelector('figure')!.getBoundingClientRect();
+      const introduction = article.querySelector('p')!.getBoundingClientRect();
+      return photo.top >= heading.bottom && introduction.top >= photo.bottom
+        && Math.abs(photo.left + photo.width / 2 - text.left - text.width / 2) < 1;
+    }), 'Profile photo should be centered between the heading and introduction');
     await expect(mainline).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('#career-story').getByRole('heading', { level: 2 })).toHaveText('master');
     await expect(page.locator('#career-story h2 svg[aria-hidden="true"]')).toHaveCount(1);
@@ -620,7 +627,7 @@ test('nested career branches share junctions and synchronize graph and Experienc
     await expect(branchC).toHaveAttribute('data-highlighted', 'false');
     const junction = await branchB.locator('circle').first().evaluate((dot) => ({ x: dot.getAttribute('cx'), y: dot.getAttribute('cy') }));
     const baseDots = await graph.locator('svg[role="group"] [data-career-branch] circle[r="4.5"]').evaluateAll((dots, { x, y }) => dots.filter((dot) => dot.getAttribute('cx') === x && dot.getAttribute('cy') === y).map((dot) => dot.getAttribute('fill')), junction);
-    assert.equal(baseDots.at(-1), '#ffaa66', 'Closest lane must paint the shared base dot');
+    assert.equal(baseDots.at(-1), '#79c991', 'Closest lane must paint the shared base dot');
     await graph.locator('button[data-career-job]', { hasText: 'education/university' }).filter({ hasNotText: 'internship' }).click();
     await branchB.locator('circle').first().click();
     await expect(branchC).toHaveAttribute('aria-pressed', 'true');
@@ -629,8 +636,8 @@ test('nested career branches share junctions and synchronize graph and Experienc
     const emptyStory = graph.locator('button[data-career-job]', { hasText: 'work/company' }).filter({ hasNotText: 'work/company/project' });
     await emptyStory.click();
     await expect(emptyStory).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.locator('#career-story h2')).toHaveText('master');
-    await expect(page.locator('#career-story img')).toHaveAttribute('src', /\/profile-photo\.jpg$/);
+    await expect(page.locator('#career-story h2')).toHaveText('E');
+    await expect(page.locator('#career-story img')).toHaveCount(0);
     await expect(page.getByRole('link', { name: /Read story/i })).toHaveCount(0);
     await page.setViewportSize({ width: 320, height: 800 });
     await expect(graph.locator('[data-career-label]')).toHaveCount(0);
@@ -687,7 +694,7 @@ test('nested career branches share junctions and synchronize graph and Experienc
       await page.goto(`${base}/${locale}/about#career`);
       await page.locator('button[data-career-job]', { hasText: 'work/next' }).click();
       await expect(page.locator('#career-story img')).toHaveAttribute('src', new URL(documentPhoto.url, base).href);
-      await expect(page.locator('#career-story img')).toHaveAttribute('alt', locale === 'en' ? 'Document-only experience portrait' : 'Ritratto esperienza con documento');
+      await expect(page.locator('#career-story img')).toHaveAttribute('alt', locale === 'en' ? 'Document-only experience photo' : 'Foto esperienza con documento');
       await mkdir('.artifacts/career-document-photo-shared', { recursive: true });
       await page.screenshot({ path: `.artifacts/career-document-photo-shared/${locale}-document-only-photo.png`, fullPage: true });
       const html = await (await request(`/${locale}/about`)).text();
@@ -837,9 +844,9 @@ test('degree results follow stories while other attachments retain previews', { 
                 assert.ok(await photo.evaluate((image) => (image as HTMLImageElement).complete && (image as HTMLImageElement).naturalWidth > 0), 'Document-only degree photo must decode before every capture');
                 const photoBox = await photo.locator('..').boundingBox();
                 const storyBox = await page.locator('#career-story').boundingBox();
-                assert.ok(photoBox && storyBox && photoBox.width <= 320 + 0.5 && photoBox.x >= storyBox.x && photoBox.x + photoBox.width <= storyBox.x + storyBox.width + 0.5, 'Degree portrait must cap at 20rem while fitting the story panel');
-                if (size === 'mobile') assert.ok(photoBox && storyBox && Math.abs(photoBox.x + photoBox.width / 2 - storyBox.x - storyBox.width / 2) < 1, 'Degree portrait must remain centered on mobile in both languages');
-                else assert.ok(await page.locator('#career-story').evaluate((story) => story.querySelector('figure')!.getBoundingClientRect().left >= story.querySelector('article')!.getBoundingClientRect().right), 'Degree portrait must sit beside the story on desktop');
+                assert.ok(photoBox && storyBox && photoBox.x >= storyBox.x && photoBox.x + photoBox.width <= storyBox.x + storyBox.width + 0.5, 'Degree portrait must fit the story panel');
+                assert.ok(Math.abs(photoBox.x + photoBox.width / 2 - storyBox.x - storyBox.width / 2) < 1, 'Degree portrait must stay centered in both layouts');
+                assert.ok((await link.boundingBox())!.y >= photoBox.y + photoBox.height, 'Degree portrait must appear before the results link');
               }
               await page.screenshot({ path: `.artifacts/playwright/master-download/${degree}-${locale}-${size}-${theme}.png`, fullPage: true, animations: 'disabled' });
               await link.hover();

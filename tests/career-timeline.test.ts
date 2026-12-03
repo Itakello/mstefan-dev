@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { formatCareerPeriod, layoutCareerRows, ongoingCareerEntries } from '../lib/career-timeline';
+import { careerBranchColor, formatCareerPeriod, layoutCareerRows, ongoingCareerEntries } from '../lib/career-timeline';
 
 const now = Date.parse('2026-09-29T00:00:00Z');
 const date = (month: number) => `2024-${String(month).padStart(2, '0')}-01`;
@@ -9,7 +9,7 @@ const layout = (jobs: Parameters<typeof layoutCareerRows>[0], options: Partial<P
   layoutCareerRows(jobs, now, { rowHeight: 100, top: 60, maxWidth: 400, ...options });
 const byKey = (result: ReturnType<typeof layoutCareerRows>, key: string) => result.entries.find((entry) => entry.key === key)!;
 
-test('each head sits level with its own row, newest and ongoing first, with the mainline on the left', () => {
+test('rows sort newest first without overlapping and the mainline stays on the left', () => {
   const result = layout([
     { id: 'bachelor', branchName: 'bachelor', startDate: '2019-09-01', endDate: '2022-09-01' },
     { id: 'job', branchName: 'job', startDate: '2025-10-01', ongoing: true },
@@ -18,8 +18,8 @@ test('each head sits level with its own row, newest and ongoing first, with the 
     { id: 'undated', branchName: 'undated' },
   ]);
   assert.deepEqual(result.order, [1, 2, 3, 0, 4]);
-  assert.equal(result.height, 60 + 5 * 100);
-  result.order.forEach((index, row) => assert.equal(result.entries[index].headY, 60 + row * 100 + 50));
+  result.order.slice(1).forEach((index, row) => assert.ok(result.rowY[index] - result.rowY[result.order[row]] >= 100 - 1e-9));
+  assert.ok(result.height >= result.rowY[result.order.at(-1)!] + 50);
   for (const entry of result.entries) {
     assert.ok(entry.forkY > entry.headY, `${entry.key} forks below its head`);
     assert.ok(entry.forkY <= result.height);
@@ -116,7 +116,7 @@ test('the width follows the lanes up to a maximum, and spacing clamps safely', (
   const jobs = [job('a', 1, 9), job('b', 2, 8), job('c', 3, 7)];
   const wide = layout(jobs, { maxWidth: 400, spacing: 24 });
   const narrow = layout(jobs, { maxWidth: 400, spacing: 18 });
-  assert.equal(wide.width, 24 + 3 * 24);
+  assert.equal(wide.width, 32 + 3 * 24);
   assert.ok(narrow.width < wide.width);
   const rail = layout(jobs, { maxWidth: 28 });
   assert.equal(rail.width, 28);
@@ -192,7 +192,9 @@ test('an ongoing parent stays above a completed child that ends today', () => {
   ], today, { rowHeight: 100, top: 60, maxWidth: 160 });
   const [parent, child] = result.entries;
   assert.deepEqual(result.order, [0, 1]);
-  assert.ok(child.headY > parent.headY && child.forkY < parent.forkY, 'the child sits on the drawn part of the parent lane');
+  assert.equal(child.headY, parent.headY, 'identical dates share a calendar coordinate');
+  assert.ok(child.forkY < parent.forkY);
+  assert.equal(result.rowY[child.index] - result.rowY[parent.index], 100);
 });
 
 test('the fitted lane spacing is reported so hit areas can stay within one lane', () => {
@@ -201,4 +203,51 @@ test('the fitted lane spacing is reported so hit areas can stay within one lane'
   const lanes = [...new Set(rail.entries.map((entry) => entry.x))].sort((a, b) => a - b);
   for (let i = 1; i < lanes.length; i++) assert.ok(lanes[i] - lanes[i - 1] >= rail.spacing - 1e-9);
   assert.ok(rail.spacing < 14);
+});
+
+test('the calendar rail shows all years in a normal span, including gaps between unrelated experiences', () => {
+  const result = layout([
+    { id: 'later', startDate: '2024-06-01', endDate: '2025-03-01' },
+    { id: 'earlier', startDate: '2019-08-01', endDate: '2020-02-01' },
+    { id: 'unknown', startDate: '1997-01-01' },
+  ]);
+  assert.deepEqual(result.yearMarkers.map(({ year }) => year), [2025, 2024, 2023, 2022, 2021, 2020, 2019]);
+  const stride = result.yearMarkers[1].y - result.yearMarkers[0].y;
+  result.yearMarkers.slice(1).forEach(({ y }, index) => assert.equal(y - result.yearMarkers[index].y, stride));
+  assert.ok(result.yearMarkers.at(-1)!.y < result.height);
+});
+
+test('the year rail includes the current year for ongoing work and hides unverified spans', () => {
+  const current = layout([{ id: 'current', startDate: '2024-01-01', ongoing: true }]);
+  assert.deepEqual(current.yearMarkers.map(({ year }) => year), [2026, 2025, 2024]);
+  assert.deepEqual(layout([{ id: 'unknown', startDate: '2021-01-01' }, { id: 'invalid', startDate: '2020-02-31', endDate: '2021-01-01' }]).yearMarkers, []);
+});
+
+test('long single-row careers thin regular year ticks without dropping the latest year', () => {
+  const result = layout([{ id: 'long', startDate: '1931-12-29', endDate: '2020-01-01' }]);
+  assert.equal(result.yearMarkers[0].year, 2020);
+  assert.equal(result.yearMarkers.at(-1)!.year, 1933);
+  assert.ok(result.yearMarkers.length <= 40);
+  result.yearMarkers.slice(1).forEach(({ y }, index) => assert.ok(y - result.yearMarkers[index].y >= 18));
+});
+
+test('two nearby dated endpoints stay one month apart while their cards get full row spacing', () => {
+  const result = layout([
+    { id: 'later', startDate: '2023-01-01', endDate: '2024-06-01' },
+    { id: 'earlier', startDate: '2023-01-01', endDate: '2024-05-01' },
+  ]);
+  assert.equal(result.entries[1].headY - result.entries[0].headY, (result.yearMarkers[1].y - result.yearMarkers[0].y) / 12);
+  assert.equal(result.rowY[1] - result.rowY[0], 100);
+  assert.ok(result.rowY[1] > result.entries[1].headY);
+  assert.equal(result.entries[0].forkY, result.entries[1].forkY);
+});
+
+test('known career tracks share category colors; custom branch types retain their configured color', () => {
+  assert.equal(careerBranchColor('work/amazon', '#000000'), '#d568fc');
+  assert.equal(careerBranchColor('work/trento-internship', '#62d5de'), '#d568fc');
+  assert.equal(careerBranchColor('education/trento-master', '#f3d76d'), '#79c991');
+  assert.equal(careerBranchColor('research/amsterdam'), '#f4a55d');
+  assert.equal(careerBranchColor('teaching/competitive-programming'), '#e886ad');
+  assert.equal(careerBranchColor('community/volunteering', '#123456'), '#123456');
+  assert.equal(careerBranchColor('master', '#25b8f3'), '#25b8f3');
 });

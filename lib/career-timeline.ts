@@ -1,6 +1,16 @@
 export type TimelineJob = { id?: string | null; startDate?: string | null; endDate?: string | null; ongoing?: boolean | null; branchName?: string | null; parentBranchName?: string | null };
 export type TimelineEntry = { key: string; index: number; dated: boolean; ongoing: boolean; start: number | null; end: number | null; x: number; forkY: number; headY: number; lane: number; parentKey: string | null; forkX: number; mergeX: number; forkRadius: number; mergeRadius: number; path: string };
 
+export function careerBranchColor(branchName?: string | null, configured?: string | null) {
+  switch (branchName?.split("/", 1)[0].toLowerCase()) {
+    case "work": return "#d568fc";
+    case "education": return "#79c991";
+    case "research": return "#f4a55d";
+    case "teaching": return "#e886ad";
+    default: return configured ?? undefined;
+  }
+}
+
 function parseDate(value?: string | null): number | null {
   if (!value) return null;
   const parts = /^(\d{4})-(\d{2})-(\d{2})(?:T.*)?$/.exec(value);
@@ -52,35 +62,49 @@ function careerRowOrder(jobs: TimelineJob[], now: number): number[] {
     .map((row) => row.index);
 }
 
-/**
- * Lays the graph out against a list of equal-height rows, like `git log --graph`:
- * each entry's head sits level with its own row, its fork sits where its start date falls between rows,
- * and the mainline is the first lane on the left.
- */
+const YEAR_HEIGHT = 132;
+const MAX_YEAR_LABELS = 40;
+
+/** Calendar positions use equal-width months; only crowded cards move away from their markers. */
 export function layoutCareerRows(jobs: TimelineJob[], now: number, { rowHeight, top, maxWidth, spacing = 24 }: { rowHeight: number; top: number; maxWidth: number; spacing?: number }) {
   if (!Number.isFinite(now)) throw new Error('A valid current date is required.');
   spacing = Number.isFinite(spacing) ? Math.max(18, Math.min(64, spacing)) : 24;
   const spans = jobs.map((job) => careerSpan(job, now));
   const order = careerRowOrder(jobs, now);
-  const height = top + order.length * rowHeight;
-  const headY: number[] = [];
-  order.forEach((index, row) => { headY[index] = top + row * rowHeight + rowHeight / 2; });
-
-  const floor = height - rowHeight / 4;
-  const anchors = order.filter((index) => spans[index].dated).map((index) => ({ time: spans[index].end!, y: headY[index] }))
-    .filter((anchor, position, all) => position === 0 || anchor.time < all[position - 1].time);
-  const oldest = Math.min(...spans.flatMap((span) => span.dated ? [span.start!] : []), ...anchors.map((anchor) => anchor.time));
-  const yAt = (time: number) => {
-    if (!anchors.length) return floor;
-    if (time >= anchors[0].time) return anchors[0].y;
-    for (let i = 1; i < anchors.length; i++) {
-      const [newer, older] = [anchors[i - 1], anchors[i]];
-      if (time >= older.time) return older.y - (older.y - newer.y) * (time - older.time) / (newer.time - older.time);
-    }
-    const last = anchors[anchors.length - 1];
-    return last.time === oldest ? floor : last.y + (floor - last.y) * (last.time - time) / (last.time - oldest);
+  const dated = spans.filter((span) => span.dated);
+  const latestYear = dated.length ? new Date(Math.max(...dated.map((span) => span.end!))).getUTCFullYear() : 0;
+  const earliestYear = dated.length ? new Date(Math.min(...dated.map((span) => span.start!))).getUTCFullYear() : 0;
+  const step = Math.max(1, Math.ceil((latestYear - earliestYear) / (MAX_YEAR_LABELS - 1)));
+  const yearHeight = YEAR_HEIGHT / step;
+  const origin = top + 16;
+  const atYearEnd = (year: number) => origin + (latestYear - year) * yearHeight;
+  const atDate = (time: number) => {
+    const date = new Date(time);
+    const year = date.getUTCFullYear();
+    const month = date.getUTCMonth();
+    const start = new Date(0).setUTCFullYear(year, month, 1);
+    const next = new Date(0).setUTCFullYear(year, month + 1, 1);
+    return atYearEnd(year) + (12 - month - (time - start) / (next - start)) * yearHeight / 12;
   };
-  const forkY = spans.map((span, index) => Math.min(height - 4, Math.max(span.dated ? yAt(span.start!) : floor, headY[index] + rowHeight / 2)));
+  const yearMarkers: { year: number; y: number }[] = [];
+  if (dated.length) {
+    for (let year = latestYear; year >= earliestYear; year -= step) {
+      yearMarkers.push({ year, y: atYearEnd(year) });
+    }
+  }
+  const calendarBottom = dated.length ? atYearEnd(earliestYear - 1) : top;
+  const headY: number[] = [];
+  const rowY: number[] = [];
+  let rowBottom = top;
+  for (const index of order) {
+    const span = spans[index];
+    const anchor = span.dated ? atDate(span.end!) : calendarBottom + rowHeight / 2;
+    rowY[index] = Math.max(anchor, rowBottom + rowHeight / 2);
+    headY[index] = span.dated ? anchor : rowY[index];
+    rowBottom = rowY[index] + rowHeight / 2;
+  }
+  const height = Math.ceil(Math.max(rowBottom, calendarBottom) + (order.length ? 8 : 0));
+  const forkY = spans.map((span) => span.dated ? atDate(span.start!) : height - 4);
 
   const dates = spans.map((span, index) => ({ key: jobs[index].id ?? `entry-${index}`, index, ...span }));
   const names = new Map<string, number[]>();
@@ -108,25 +132,12 @@ export function layoutCareerRows(jobs: TimelineJob[], now: number, { rowHeight, 
     }
   }
   cyclic.forEach((index) => { parents[index] = null; });
-  // Children must fork on the drawn part of their parent's lane: below the parent's head, and above the parent's own fork.
   const depthOf = (index: number): number => parents[index] === null ? 0 : 1 + depthOf(parents[index]!);
-  [...parents.keys()].filter((index) => parents[index] !== null).sort((a, b) => depthOf(b) - depthOf(a)).forEach((index) => {
-    const parent = parents[index]!;
-    forkY[index] = Math.max(forkY[index], headY[parent] + rowHeight / 4);
-    forkY[parent] = Math.min(height, Math.max(forkY[parent], forkY[index] + 4));
-  });
-  // Branches that start together from the same lane keep one shared junction; a child starting with its parent forks where the parent does.
-  const forkOwner = (index: number | null, start: number): number | null => index === null || dates[index].start !== start ? index : forkOwner(parents[index], start);
-  const startKey = (index: number) => `${forkOwner(parents[index], dates[index].start!)}:${dates[index].start}`;
-  const sharedStarts = new Map<string, number>();
-  dates.forEach((entry) => { if (entry.dated) sharedStarts.set(startKey(entry.index), Math.max(sharedStarts.get(startKey(entry.index)) ?? 0, forkY[entry.index])); });
-  dates.forEach((entry) => { if (entry.dated) forkY[entry.index] = sharedStarts.get(startKey(entry.index))!; });
-
   const lanes = new Map<number, number>();
   const occupiedUntil: number[] = [];
-  const dated = dates.filter((entry) => entry.dated)
+  const datedEntries = dates.filter((entry) => entry.dated)
     .sort((a, b) => a.start! - b.start! || depthOf(a.index) - depthOf(b.index) || b.end! - a.end! || a.key.localeCompare(b.key) || a.index - b.index);
-  for (const entry of dated) {
+  for (const entry of datedEntries) {
     let lane = parents[entry.index] === null ? 1 : lanes.get(parents[entry.index]!)! + 1;
     while (occupiedUntil[lane] !== undefined && occupiedUntil[lane] <= forkY[entry.index]) lane++;
     lanes.set(entry.index, lane);
@@ -138,9 +149,9 @@ export function layoutCareerRows(jobs: TimelineJob[], now: number, { rowHeight, 
     .forEach((entry, index) => lanes.set(entry.index, datedLanes + index + 1));
   const laneCount = Math.max(1, ...lanes.values());
 
-  const width = Math.min(maxWidth, 24 + laneCount * spacing);
+  const width = Math.min(maxWidth, 32 + laneCount * spacing);
   const mainX = Math.min(12, width / 2);
-  spacing = Math.min(spacing, (width - mainX - 6) / laneCount);
+  spacing = Math.min(spacing, (width - mainX - 12) / laneCount);
   const entries: TimelineEntry[] = dates.map((entry) => ({
     ...entry,
     lane: lanes.get(entry.index)!,
@@ -194,9 +205,9 @@ export function layoutCareerRows(jobs: TimelineJob[], now: number, { rowHeight, 
       entry.path = entry.ongoing ? `${fork} V${entry.headY}`
         : `${fork} V${entry.headY + 2 * entry.mergeRadius} ${roundedElbow(entry.x, entry.mergeX, entry.headY + 2 * entry.mergeRadius, entry.mergeRadius)}`;
     } else {
-      entry.forkRadius = Math.min(8, spacing / 3);
+      entry.forkRadius = Math.min(8, spacing / 3, (entry.forkY - entry.headY) / 2);
       entry.path = `M${mainX} ${entry.forkY} ${roundedElbow(mainX, entry.x, entry.forkY, entry.forkRadius)} V${entry.headY}`;
     }
   }
-  return { entries, width, height, mainX, order, spacing };
+  return { entries, width, height, mainX, order, spacing, yearMarkers, rowY };
 }
