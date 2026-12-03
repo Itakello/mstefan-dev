@@ -1,0 +1,64 @@
+tests/cms/lifecycle.test.mts
+  s_f9f056641c523c::t_dd831554a7b2cf 433-435,439,559-564,697
+  s_f9f056641c523c::t_edb7e9d9283bc5 590-597
+  s_f9f056641c523c::t_2195438610dc1d 297,360-365,405-406
+  s_f9f056641c523c::t_23b9f3976141d5 574-579,630,639-640,847-849
+  s_f9f056641c523c::t_07247f61863881 378,382
+e2e/design.consistency.spec.ts
+  s_f9f056641c523c::t_018d56e8af3186 208-209,212-220
+  s_f9f056641c523c::t_de17e7583ec785 158,184-185,187-190,192-197,221-230
+components/cms/AboutContent.module.css
+  s_f9f056641c523c::t_edb7e9d9283bc5 6,20,38
+  s_f9f056641c523c::t_2cd85c434f09cc 24-30
+  s_f9f056641c523c::t_018d56e8af3186 7
+  s_f9f056641c523c::t_f64a617f44afc3 31
+components/cms/AboutContent.tsx
+  s_f9f056641c523c::t_dd831554a7b2cf 4,23
+  s_f9f056641c523c::t_2cd85c434f09cc 37,40,65,79,85-89,91-94
+  s_f9f056641c523c::t_edb7e9d9283bc5 64,66-78,80-84
+  s_f9f056641c523c::t_3440a444d970a0 63
+  s_f9f056641c523c::t_9ebb4c32c7f512 44-46,52
+e2e/components.workshop.spec.ts
+  s_f9f056641c523c::t_dd831554a7b2cf 74-77
+  s_f9f056641c523c::t_099e5d9abb3dec 45-52,78
+deploy/payload-production/README.md
+  s_f9f056641c523c::t_23b9f3976141d5 15
+DESIGN.md
+  s_f9f056641c523c::t_edb7e9d9283bc5 28
+components/CareerGraph.tsx
+  s_f9f056641c523c::t_018d56e8af3186 3,8,14,30,33,48,57,73-74,91-99,115-126,131
+  s_f9f056641c523c::t_76b50bd654d662 132-152
+components/CareerGraph.module.css
+  s_f9f056641c523c::t_2cd85c434f09cc 38
+  s_f9f056641c523c::t_018d56e8af3186 2-6,8-16,18,20-21,30-32
+  s_f9f056641c523c::t_0bd92abde76897 1,37,39-40,42-43
+lib/career-timeline.ts
+  s_f9f056641c523c::t_018d56e8af3186 65
+  s_f9f056641c523c::t_f9f55d87b0f0ba 4-13,66-68,74-87,89-107,138,140,152,154,208,212
+app/globals.css
+  s_f9f056641c523c::t_ae3eaed75201e8 275-276
+components/Branch.tsx
+  s_f9f056641c523c::t_e414c520ca6b77 2,9-10
+e2e/mstefan-site.review.spec.ts
+  s_f9f056641c523c::t_71920dd3ed48f6 244-245,313
+lib/i18n/copy.ts
+  s_f9f056641c523c::t_f3a99684b6a293 71,164,255
+tests/career-timeline.test.ts
+  s_f9f056641c523c::t_b25dd5bf214d3c 3,12,21-22,119,195-197,207-253
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "8385288486da8976cf867607fcb12c3d32ac9a7e",
+  "prompts": {},
+  "sessions": {
+    "s_f9f056641c523c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23bad-073d-7322-94d0-fd7d2d5d1b8b",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
