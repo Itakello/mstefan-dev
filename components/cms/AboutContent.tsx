@@ -64,18 +64,16 @@ export function AboutContent({ content, career, locale, now }: Props) {
             <div className={styles.story} aria-live="polite" aria-atomic="true">
               <div className={styles.column}>
                 <article className={styles.text}>
-                  {selected ? <>
-                    <BranchTag as="p" name={selected.branchName} color={selected.color} className={styles.branch} />
-                    <header className={styles.storyHeader}>
-                      <h2>{selected.company}</h2>
-                      <p className={styles.qualification}>{selected.role}</p>
-                      <div className={styles.metadata}>
-                        {selected.positionTitle && <span><UserRound size={16} aria-hidden="true" />{selected.positionTitle}</span>}
-                        {selected.place && <span><MapPin size={16} aria-hidden="true" />{selected.place}</span>}
-                        <span><CalendarDays size={16} aria-hidden="true" />{formatCareerPeriod(selected, locale, now)}</span>
-                      </div>
-                    </header>
-                  </> : <BranchTag as="h2" name="master" color={career.mainlineColor || DEFAULT_MAINLINE_COLOR} className={styles.branch} />}
+                  <BranchTag as="p" name={selected?.branchName ?? "master"} color={selected ? selected.color : career.mainlineColor || DEFAULT_MAINLINE_COLOR} className={styles.branch} />
+                  <header className={styles.storyHeader}>
+                    <h2>{selected?.company ?? copy.career.mainTitle}</h2>
+                    <p className={styles.qualification}>{selected?.role ?? copy.career.mainSubtitle}</p>
+                    {selected && <div className={styles.metadata}>
+                      {selected.positionTitle && <span><UserRound size={16} aria-hidden="true" />{selected.positionTitle}</span>}
+                      {selected.place && <span><MapPin size={16} aria-hidden="true" />{selected.place}</span>}
+                      <span><CalendarDays size={16} aria-hidden="true" />{formatCareerPeriod(selected, locale, now)}</span>
+                    </div>}
+                  </header>
                   {picture}
                   {selected ? selected.summary && <p className={styles.summary}>{selected.summary}</p> : <>
                     <p>{content.firstParagraph}</p>

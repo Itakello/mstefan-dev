@@ -133,12 +133,13 @@ export function CareerGraph({ career, locale, now, selectedKey, onSelect }: { ca
         <CalendarYears markers={desktop.yearMarkers} label={copy.years} />
         <Graph name="desktop" layout={desktop} jobs={jobs} activeKey={selectedKey} highlighted={highlighted} onSelect={selectFromGraph} onHover={setHovered} className={styles.desktopGraph} accessible={{
           description: copy.intro,
-          label: (index) => index === null ? `master: ${copy.main}` : `${jobs[index].branchName}: ${jobs[index].company}, ${jobs[index].role}. ${period(index)}`,
+          label: (index) => index === null ? `master: ${copy.mainTitle} · ${copy.mainSubtitle}` : `${jobs[index].branchName}: ${jobs[index].company}, ${jobs[index].role}. ${period(index)}`,
         }} />
         <Graph name="phone" layout={mobile} jobs={jobs} activeKey={selectedKey} highlighted={highlighted} onSelect={onSelect} onHover={setHovered} className={styles.mobileGraph} />
         <div className={styles.rows}>
           <button ref={rowRef(MAIN_KEY)} type="button" data-career-main-row aria-pressed={selectedKey === MAIN_KEY} className={styles.mainRow} {...rowEvents(MAIN_KEY)}>
-            <BranchTag name="master" /><span className={styles.mainTitle}>{copy.main}</span>
+            <span className={styles.jobTitle}><BranchTag name="master" /><span className={styles.company}>{copy.mainTitle}</span></span>
+            <span className={styles.jobRole}>{copy.mainSubtitle}</span>
           </button>
           {desktop.order.map((index) => {
             const job = jobs[index];

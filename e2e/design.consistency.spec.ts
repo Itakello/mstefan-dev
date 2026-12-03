@@ -122,7 +122,7 @@ for (const mode of modes) {
         mask: [page.getByRole("img", { name: "Desktop: Screenshot of mstefan.dev", exact: true }), page.locator("footer p")],
       }, 100);
       await page.goto("/en/about");
-      await expect(page.getByRole("heading", { level: 2, name: "master" })).toBeVisible();
+      await expect(page.getByRole("heading", { level: 2, name: "Software engineer" })).toBeVisible();
       await stablePage(page);
       if (mode.name === "desktop") await expect(page.locator('#career svg[role="group"]')).toBeVisible();
       else await expect(page.locator('#career [data-career-graph="phone"]')).toBeVisible();
