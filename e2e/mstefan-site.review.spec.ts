@@ -241,7 +241,8 @@ test.describe("Public website review", () => {
     await page.setViewportSize({ width: 1440, height: 1000 });
     await aboutCareer.locator("button[data-career-job]", { hasText: "Amazon" }).click();
     await expect(aboutCareer.locator("button[data-career-job]", { hasText: "Amazon" })).toHaveAttribute("aria-pressed", "true");
-    await expect(story.getByRole("heading", { level: 2, name: "master" })).toBeVisible();
+    await expect(story.getByRole("heading", { level: 2, name: "Amazon" })).toBeVisible();
+    await expect(story.getByRole("img", { name: "Massimo Stefan standing in an elevator, holding a laptop" })).toHaveCount(0);
     await expect(aboutCareer.locator("[aria-live='polite']")).toHaveCount(0);
     await aboutCareer.locator("[data-career-main-row]").click();
     await expect(story.getByRole("heading", { level: 2, name: "master" })).toBeVisible();
@@ -309,7 +310,7 @@ test.describe("Public website review", () => {
     const mobileExplorerBox = await mobileExplorer.boundingBox();
     expect(mobileStoryBox && mobileExplorerBox && mobileStoryBox.y + mobileStoryBox.height <= mobileExplorerBox.y).toBeTruthy();
     await mobileExplorer.locator("button[data-career-job]", { hasText: "Amazon" }).click();
-    await expect(mobileStory.getByRole("heading", { level: 2, name: "master" })).toBeVisible();
+    await expect(mobileStory.getByRole("heading", { level: 2, name: "Amazon" })).toBeVisible();
     await expect(page.getByRole("link", { name: /Read story/ })).toHaveCount(0);
     await page.screenshot({ path: ".artifacts/playwright/career-about-mobile.png", fullPage: true });
     await page.setViewportSize({ width: 400, height: 800 });

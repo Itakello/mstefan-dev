@@ -42,6 +42,14 @@ for (const theme of ["light", "dark"] as const) {
       expect(ids.length).toBeGreaterThanOrEqual(11);
       for (const id of ids) {
         await story(page, id, theme);
+        if (id.startsWith("workshop-careergraph--")) {
+          const rail = page.getByRole("list", { name: "Calendar years", exact: true });
+          await expect(rail.locator("time")).toHaveText(["2024", "2023", "2022", "2021", "2020", "2019"]);
+          const positions = await rail.locator("time").evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect()));
+          const stride = positions[1].top - positions[0].top;
+          expect(stride).toBeGreaterThan(100);
+          expect(positions.slice(1).every((position, index) => Math.abs(position.top - positions[index].top - stride) < 1)).toBe(true);
+        }
         if (id === "workshop-aboutcontent--experience-media") {
           await expect(page.getByRole("img", { name: "Experience portrait", exact: true })).toBeVisible();
           await expect(page.locator("[data-document-stage]")).toHaveAttribute("aria-busy", "false");
@@ -63,7 +71,11 @@ for (const theme of ["light", "dark"] as const) {
         if (id === "workshop-aboutcontent--bachelors-results-without-summary") {
           const photo = page.getByRole("img", { name: "Experience portrait", exact: true });
           await expect(photo).toBeVisible();
-          expect((await photo.boundingBox())!.width).toBeLessThanOrEqual(320);
+          const frame = (await photo.boundingBox())!;
+          expect(frame.width).toBeGreaterThan(190);
+          expect(frame.height).toBeLessThanOrEqual(24 * 16);
+          expect(frame.width / frame.height).toBeCloseTo(1530 / 2054, 2);
+          expect(frame.y).toBeGreaterThan((await page.locator("#career-story header").boundingBox())!.y);
         }
         const name = `${id}-${size}-${theme}.png`;
         await page.locator("main").screenshot({ path: testInfo.outputPath(name), animations: "disabled" });
