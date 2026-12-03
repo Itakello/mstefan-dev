@@ -1,0 +1,31 @@
+tests/cms/lifecycle.test.mts
+  s_f9f056641c523c::t_fa489c2396ca72 295,500,594,599-600,602,729
+components/CareerGraph.tsx
+  s_f9f056641c523c::t_fa489c2396ca72 136,141-142
+components/cms/AboutContent.tsx
+  s_f9f056641c523c::t_fa489c2396ca72 67-76
+e2e/design.consistency.spec.ts
+  s_f9f056641c523c::t_fa489c2396ca72 125
+e2e/mstefan-site.review.spec.ts
+  s_f9f056641c523c::t_fa489c2396ca72 226,230,248,262
+lib/i18n/copy.ts
+  s_f9f056641c523c::t_fa489c2396ca72 71,164,255
+components/CareerGraph.module.css
+  s_f9f056641c523c::t_fa489c2396ca72 10,12-14
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "daf7e96162d9fa95d8cb2da3465656f41f41e754",
+  "prompts": {},
+  "sessions": {
+    "s_f9f056641c523c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23bad-073d-7322-94d0-fd7d2d5d1b8b",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
