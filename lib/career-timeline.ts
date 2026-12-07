@@ -40,7 +40,8 @@ export function formatCareerPeriod(job: TimelineJob, locale: "en" | "it", now: n
       ? (locale === "it" ? "Intervallo di date incompleto" : "Date range incomplete")
       : (locale === "it" ? "Date non indicate" : "Dates not provided");
   }
-  return `${formatCareerMonth(start!, locale)} – ${ongoing ? (locale === "it" ? "Presente" : "Present") : formatCareerMonth(end!, locale)}`;
+  const monthLabel = (date: number) => formatCareerMonth(date, locale).replace(/^\p{L}/u, (initial) => initial.toLocaleUpperCase(locale));
+  return `${monthLabel(start!)} – ${ongoing ? (locale === "it" ? "Presente" : "Present") : monthLabel(end!)}`;
 }
 
 /** Ongoing career entries, newest first. */

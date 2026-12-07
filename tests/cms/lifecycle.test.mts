@@ -795,7 +795,7 @@ test('degree results follow stories while other attachments retain previews', { 
       const saved = await (await request(`/api/globals/career?locale=${locale}&draft=false`, undefined, true)).json();
       const bachelorTitle = locale === 'it' ? 'Risultati degli esami triennali' : 'Bachelor’s exam results';
       const jobs = [
-        { branchName: 'education/trento-master', company: 'Università di Trento', role: 'Artificial Intelligence', summary: 'Master’s degree', color: '#1267ab', documents: [{ title, file: file.id }] },
+        { branchName: 'education/trento-master', company: 'Università di Trento', role: 'Artificial Intelligence', summary: 'Master’s degree', color: '#1267ab', startDate: '2022-09-01', endDate: '2024-07-01', documents: [{ title, file: file.id }] },
         { branchName: 'education/trento-bachelor', company: 'Università di Trento', role: 'Computer Science', color: '#1267ab', documents: [{ title: bachelorTitle, file: bachelorFile.id }] },
         { branchName: 'research/thesis', company: 'Research', role: 'Researcher', color: '#12abcd', documents: [{ title: 'Research attachment', file: file.id }] },
       ];
@@ -804,7 +804,13 @@ test('degree results follow stories while other attachments retain previews', { 
         assert.equal((await fetch(new URL(degreePhoto.url, base))).status, 200);
         await page.goto(`${base}/${locale}/about`);
         for (const [degree, attachment, role] of [['master', file, 'Artificial Intelligence'], ['bachelor', bachelorFile, 'Computer Science']] as const) {
-          await page.locator('button[data-career-job]', { hasText: `education/trento-${degree}` }).click();
+          const degreeRow = page.locator('button[data-career-job]', { hasText: `education/trento-${degree}` });
+          await degreeRow.click();
+          if (degree === 'master') {
+            const period = locale === 'it' ? 'Set 2022 – Lug 2024' : 'Sep 2022 – Jul 2024';
+            await expect(degreeRow).toContainText(period);
+            await expect(page.locator('#career-story article header')).toContainText(period);
+          }
           const link = page.getByRole('link', { name: `${verb} ${degree === 'master' ? title : bachelorTitle} (PDF)`, exact: true });
           await expect(link).toHaveText(locale === 'it' ? 'Risultati degli esami' : 'Exam results');
           await expect(link.locator('svg.lucide-download')).toHaveCount(1);
