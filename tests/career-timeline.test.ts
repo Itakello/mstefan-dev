@@ -130,7 +130,8 @@ test('the width follows the lanes up to a maximum, and spacing clamps safely', (
 test('story and graph periods share localized dates and missing-date behavior', () => {
   const now = Date.parse('2026-10-13');
   assert.equal(formatCareerPeriod({ startDate: '2022-09-01', endDate: '2024-07-01' }, 'en', now), 'Sep 2022 – Jul 2024');
-  assert.equal(formatCareerPeriod({ startDate: '2022-09-01', ongoing: true, endDate: '2020-01-01' }, 'it', now), 'set 2022 – Presente');
+  assert.equal(formatCareerPeriod({ startDate: '2022-09-01', endDate: '2024-07-01' }, 'it', now), 'Set 2022 – Lug 2024');
+  assert.equal(formatCareerPeriod({ startDate: '2022-09-01', ongoing: true, endDate: '2020-01-01' }, 'it', now), 'Set 2022 – Presente');
   assert.equal(formatCareerPeriod({}, 'en', now), 'Dates not provided');
   for (const job of [{ startDate: '2024-02-30', endDate: '2025-01-01' }, { startDate: '2024-01-01' }, { startDate: '2025-01-01', endDate: '2024-01-01' }]) {
     assert.equal(formatCareerPeriod(job, 'en', now), 'Date range incomplete');
