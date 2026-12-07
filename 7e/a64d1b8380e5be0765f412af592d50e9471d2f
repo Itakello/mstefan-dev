@@ -1,0 +1,21 @@
+app/globals.css
+  s_8faddaad9e2227::t_7d007739e4d932 278-282
+components/Branch.tsx
+  s_8faddaad9e2227::t_7d007739e4d932 14-17
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "7ea64d1b8380e5be0765f412af592d50e9471d2f",
+  "prompts": {},
+  "sessions": {
+    "s_8faddaad9e2227": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24e81-c550-7cb1-83f6-0473d1e0ebd7",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
