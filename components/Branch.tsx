@@ -10,7 +10,9 @@ export function BranchTag({ name, color, as: Tag = "span", className = "" }: { n
   return <Tag className={`career-tag ${className}`} style={{ "--branch-color": careerBranchColor(name, color) } as CSSProperties}><BranchIcon /><span>{name}</span></Tag>;
 }
 
-/** The `mstefan / <path>` bar that heads the Work and Experience panels. */
 export function RepoToolbar({ path, reference }: { path: string; reference: ReactNode }) {
-  return <div className="repo-toolbar"><BranchIcon /><span>mstefan <span className="repo-toolbar-muted">/</span> {path}</span><span className="repo-toolbar-ref">{reference}</span></div>;
+  return <div className="repo-toolbar">
+    <span className="repo-toolbar-path"><BranchIcon /><span>mstefan<span className="repo-toolbar-muted">/</span>{path}</span></span>
+    <span className="repo-toolbar-ref">{reference}</span>
+  </div>;
 }
