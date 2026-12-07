@@ -1,0 +1,19 @@
+tests/cms/lifecycle.test.mts
+  s_28c76811c6b01d::t_dd9af764b3e7c1 798,807-813
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "a2246e091a35cebc4acd1bdfec76149a81a9f3ad",
+  "prompts": {},
+  "sessions": {
+    "s_28c76811c6b01d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24eac-cb51-7700-a471-3105e9261fb2",
+        "model": "unknown"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
