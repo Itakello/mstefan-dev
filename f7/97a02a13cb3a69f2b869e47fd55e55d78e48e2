@@ -1,0 +1,43 @@
+scripts/pr-preview/private-proxy.mjs
+  s_f9f056641c523c::t_54a3d0a14d34c1 1-99
+scripts/pr-preview/private-host.py
+  s_f9f056641c523c::t_6fe204f3001f16 120-122,219-221,230,244,343-345,362
+  s_f9f056641c523c::t_43b74f38ea5ba1 1-14,16-119,123-144,153-218,222-229,231-243,245-299,301-302,321-342,346-361,363-388
+  s_f9f056641c523c::t_fc892c785c8fee 15,145-152,300,303-320
+scripts/pr-preview/private-proxy.test.mjs
+  s_f9f056641c523c::t_54a3d0a14d34c1 1-143
+scripts/pr-preview/test_private_host.py
+  s_f9f056641c523c::t_6fe204f3001f16 1-65
+.github/workflows/ci.yml
+  s_f9f056641c523c::t_fc892c785c8fee 149-151
+deploy/private-pr-previews/mstefan-private-preview-reconcile.timer
+  s_f9f056641c523c::t_6fe204f3001f16 1-10
+deploy/private-pr-previews/mstefan-private-preview-reconcile.service
+  s_f9f056641c523c::t_6fe204f3001f16 1-12
+scripts/pr-preview/private-start.mjs
+  s_f9f056641c523c::t_cfeccebba336ba 1-42
+deploy/private-pr-previews/README.md
+  s_f9f056641c523c::t_fc892c785c8fee 1-65
+scripts/pr-preview/private-artifact.mjs
+  s_f9f056641c523c::t_fc892c785c8fee 58
+deploy/private-pr-previews/mstefan-private-preview-proxy.service
+  s_f9f056641c523c::t_6fe204f3001f16 1-13
+scripts/pr-preview/private-artifact.test.mjs
+  s_f9f056641c523c::t_fc892c785c8fee 83
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "f797a02a13cb3a69f2b869e47fd55e55d78e48e2",
+  "prompts": {},
+  "sessions": {
+    "s_f9f056641c523c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23bad-073d-7322-94d0-fd7d2d5d1b8b",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
