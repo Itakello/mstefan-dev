@@ -1,0 +1,12 @@
+[Unit]
+Description=Reconcile the opted-in mstefan.dev private preview pilot
+After=docker.service network-online.target
+Requires=docker.service
+ConditionPathExists=/etc/mstefan-private-previews/activation.json
+
+[Service]
+Type=oneshot
+UMask=0077
+LoadCredential=github-token:/etc/mstefan-private-previews/github-token
+ExecStart=/usr/bin/python3 /opt/mstefan-private-previews/private-host.py
+TimeoutStartSec=9min

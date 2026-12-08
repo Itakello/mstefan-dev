@@ -80,6 +80,6 @@ test('rereads label, exact head and base before allowing a deployment', async ()
 
 test('a PR that changes the build workflow never supplies a deployment artifact', async () => {
   const changed = reader(pr, true);
-  assert.deepEqual(await resolvePrivateArtifact(173, changed.gh), { state: 'pending', head });
+  assert.deepEqual(await resolvePrivateArtifact(173, changed.gh), { state: 'withdraw' });
   assert.ok(!changed.calls.some(call => call.includes('/artifacts')));
 });

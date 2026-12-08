@@ -55,7 +55,7 @@ export async function resolvePrivateArtifact(number, gh) {
   ]);
   const workflowFiles = { base: baseWorkflow?.sha, head: headWorkflow?.sha };
   if (baseWorkflow?.type !== 'file' || headWorkflow?.type !== 'file'
-    || workflowFiles.base !== workflowFiles.head) return { state: 'pending', head };
+    || workflowFiles.base !== workflowFiles.head) return { state: 'withdraw' };
 
   for (const run of history?.workflow_runs ?? []) {
     // Use the same checks as the artifact validator before querying the run ID.
