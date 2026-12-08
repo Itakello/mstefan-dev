@@ -4,6 +4,11 @@
 
 Follow `.github/PR_POLICY.md` for pull request narratives and reviews. Automated reviewers must read that policy and this file from the pull request's base branch.
 
+## Portfolio descriptions
+
+- When adding or rewriting a Work or Experience description, start from Massimo's own words. Open with a first-person account of a real moment, explain what prompted the work or choice, and use a concrete detail to show what he did, decided, or learned. Describe features through how someone uses them or through the decisions that made them useful.
+- When the notes already contain the story, draft from them. If an essential detail is missing, ask a focused question that helps Massimo recall a specific moment, choice, obstacle, or contribution. Keep his wording where it carries his voice and adapt the Italian and English drafts naturally while preserving the facts.
+
 ## Code Review Rules
 
 ### Design consistency
