@@ -94,6 +94,6 @@ export function createPreviewServer({ stateDir, now = Date.now, upstreamTimeoutM
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const stateDir = process.env.PR_PREVIEW_STATE_DIR ?? '/var/lib/mstefan-private-previews';
+  const stateDir = process.env.PR_PREVIEW_STATE_DIR ?? '/var/lib/mstefan_private_previews';
   createPreviewServer({ stateDir }).listen(3150, '127.0.0.1');
 }

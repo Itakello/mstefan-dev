@@ -23,7 +23,7 @@ import zipfile
 
 REPO = "Itakello/mstefan-dev"
 INSTALL = Path(__file__).resolve().parent
-STATE = Path("/var/lib/mstefan-private-previews")
+STATE = Path("/var/lib/mstefan_private_previews")
 CONFIG = Path("/etc/mstefan-private-previews/activation.json")
 HEAD = re.compile(r"[0-9a-f]{40}\Z")
 DIGEST = re.compile(r"sha256:[0-9a-f]{64}\Z")
@@ -157,7 +157,8 @@ def download_image(artifact, token):
     loaded = json.loads(raw)
     if loaded["Config"]["Labels"].get("org.opencontainers.image.revision") != artifact["head"]:
         raise ValueError("Loaded image revision mismatch")
-    if loaded["Config"]["User"] not in {"node", "1000"} or not DIGEST.fullmatch(loaded["Id"]):
+    if (loaded["Config"]["User"] not in {"node", "1000"}
+        or loaded["Config"].get("Volumes") or not DIGEST.fullmatch(loaded["Id"])):
         raise ValueError("Unsafe preview image")
     return loaded["Id"]
 
@@ -439,8 +440,18 @@ class Pilot:
         return "ready"
 
 
+def verify_socket_storage():
+    path = STATE / "sockets"
+    info = command("findmnt", "--mountpoint", str(path), "--noheadings", "--output", "FSTYPE").decode().strip()
+    quota = os.statvfs(path)
+    if (info != "tmpfs" or quota.f_blocks * quota.f_frsize > 16 * 1024**2
+        or not 0 < quota.f_files <= 256):
+        raise ValueError("Unbounded preview socket directory")
+
+
 def main():
     cfg = safe_config()
+    verify_socket_storage()
     token = (Path(os.environ["CREDENTIALS_DIRECTORY"]) / "github-token").read_text().strip()
     if not token:
         raise ValueError("Empty GitHub credential")

@@ -22,12 +22,13 @@ The proxy expires manifests automatically when reconciliation stops.
 Use a reviewed, pinned copy of `scripts/pr-preview` under
 `/opt/mstefan-private-previews`, owned by root and writable only by root. Create
 a dedicated local preview group. Set the state directory
-`/var/lib/mstefan-private-previews` to root, that group, and mode 0750. The
+`/var/lib/mstefan_private_previews` to root, that group, and mode 0750. The
 proxy runs as UID 65534 with that GID and receives no credentials or Docker
 socket. Load a trusted Node image on the host and use its immutable image ID for
 `TOOL_IMAGE`; never use a PR image for a control process.
 
-Install the three units in this directory. The proxy uses the root-owned
+Install the four units in this directory. The socket mount is capped at 16 MiB and
+256 inodes. Start it before the proxy so the container sees that mount. The proxy uses the root-owned
 `/etc/mstefan-private-previews/proxy.env` containing `PROXY_GID` and
 `TOOL_IMAGE`. Store the dedicated seven-day GitHub pilot credential in
 1Password and set the protected root-only
