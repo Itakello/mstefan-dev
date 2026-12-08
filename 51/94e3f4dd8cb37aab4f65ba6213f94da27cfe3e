@@ -1,0 +1,25 @@
+scripts/pr-preview/private-artifact.test.mjs
+  s_f9f056641c523c::t_0b26b7a6dd1540 3,10,48-84
+  s_f9f056641c523c::t_e79d1835d3c11f 1-2,4-9,11-47,85
+scripts/pr-preview/private-artifact.mjs
+  s_f9f056641c523c::t_e79d1835d3c11f 2-13,21,23-36,97
+  s_f9f056641c523c::t_0b26b7a6dd1540 1,14-20,22,37-96
+.github/workflows/private-preview-image.yml
+  s_f9f056641c523c::t_43b37a79511a32 1-50
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "5194e3f4dd8cb37aab4f65ba6213f94da27cfe3e",
+  "prompts": {},
+  "sessions": {
+    "s_f9f056641c523c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23bad-073d-7322-94d0-fd7d2d5d1b8b",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
