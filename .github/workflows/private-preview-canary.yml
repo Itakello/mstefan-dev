@@ -1,0 +1,50 @@
+name: Private preview canary image
+
+on:
+  pull_request:
+    branches: [master]
+    types: [opened, reopened, synchronize]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: private-preview-canary-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    if: >-
+      github.event.pull_request.draft &&
+      github.event.pull_request.head.repo.id == github.event.repository.id &&
+      github.event.pull_request.head.ref == 'test/private-preview-canary' &&
+      github.event.pull_request.user.login == github.repository_owner
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      COMMIT: ${{ github.event.pull_request.head.sha }}
+      IMAGE: mstefan-dev-preview-canary
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Build the exact PR commit with preview-only inputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$COMMIT"
+          empty_sentry_token="$RUNNER_TEMP/empty-sentry-token"
+          : > "$empty_sentry_token"
+          docker build --file Dockerfile.build --tag "$IMAGE:$COMMIT" \
+            --build-arg "SENTRY_RELEASE=$COMMIT" \
+            --secret "id=sentry_auth_token,src=$empty_sentry_token" \
+            --label "org.opencontainers.image.revision=$COMMIT" .
+          docker save "$IMAGE:$COMMIT" | gzip -1 > "$RUNNER_TEMP/preview-image.tar.gz"
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: private-preview-image-${{ github.event.pull_request.head.sha }}
+          path: ${{ runner.temp }}/preview-image.tar.gz
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
