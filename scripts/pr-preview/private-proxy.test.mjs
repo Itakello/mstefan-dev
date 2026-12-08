@@ -46,7 +46,7 @@ test('private preview routing and boundaries', async t => {
     } else if (req.url === '/safe-redirect') {
       res.writeHead(307, { Location: '/it/about' });
     } else {
-      res.writeHead(200, { 'Content-Type':'text/plain', 'Set-Cookie':'secret=example',
+      res.writeHead(200, { 'Content-Type':'text/plain', 'Set-Cookie':'fixture=example; Secure; HttpOnly',
         'Cache-Control':'public, max-age=3600', 'X-Preview-Revision':'forged' });
     }
     res.end('child page');
