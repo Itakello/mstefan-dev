@@ -117,7 +117,9 @@ def download_image(artifact, token):
     if redirect.scheme != "https" or not (redirect.hostname or "").endswith(".blob.core.windows.net"):
         raise ValueError("Unknown artifact store")
 
-    if shutil.disk_usage("/var/tmp").free < 4 * 1024**3:
+    docker_dir = command("docker", "info", "--format", "{{.DockerRootDir}}").decode().strip()
+    if not docker_dir.startswith("/") or min(shutil.disk_usage(path).free
+        for path in ("/var/tmp", docker_dir)) < 8 * 1024**3:
         raise ValueError("Insufficient preview image disk headroom")
     with tempfile.TemporaryDirectory(prefix="preview-download-", dir="/var/tmp") as temp:
         archive = Path(temp) / "preview.zip"
@@ -214,6 +216,35 @@ class Pilot:
                     command("docker", "rm", child["Id"])
                 shutil.rmtree(self.directory / head, ignore_errors=True)
 
+    def image_proof(self, head):
+        return STATE / f"{self.key}-{head}.image.json"
+
+    def cached_image(self, head):
+        proof = read_json(self.image_proof(head))
+        if not proof:
+            return None
+        try:
+            actual = command("docker", "image", "inspect", "--format",
+                             "{{.Id}}", f"mstefan-dev-preview:{head}").decode().strip()
+        except subprocess.CalledProcessError:
+            return None
+        if actual != proof["image"] or not DIGEST.fullmatch(actual):
+            raise ValueError("Preview image ownership changed")
+        return actual
+
+    def drop_images(self, keep=None):
+        for proof in STATE.glob(f"{self.key}-*.image.json"):
+            head = proof.name.removeprefix(f"{self.key}-").removesuffix(".image.json")
+            if not HEAD.fullmatch(head) or head == keep:
+                continue
+            image = self.cached_image(head)
+            if image:
+                users = command("docker", "ps", "-aq", "--filter", f"ancestor={image}").strip()
+                if users:
+                    continue
+                command("docker", "image", "rm", f"mstefan-dev-preview:{head}", timeout=90)
+            proof.unlink()
+
     def start(self, head, image):
         target = self.directory / head
         # A crash can leave a socket directory after Docker has removed its container.
@@ -228,8 +259,11 @@ class Pilot:
             "--name", f"mstefan-preview-{self.key}-{head}",
             "--label", f"{OWNER}={self.key}", "--label", f"{OWNER}.head={head}",
             "--network", "none", "--user", "1000:1000", "--cap-drop", "ALL", "--security-opt", "no-new-privileges",
-            "--cpus", "1", "--memory", "768m", "--pids-limit", "128", "--log-opt", "max-size=5m",
+            "--cpus", "1", "--memory", "768m", "--pids-limit", "128", "--read-only",
+            "--log-driver", "json-file", "--log-opt", "max-size=5m", "--log-opt", "max-file=2",
             "--tmpfs", "/data:rw,nosuid,nodev,noexec,uid=1000,gid=1000,mode=0700,size=96m",
+            "--tmpfs", "/tmp:rw,nosuid,nodev,noexec,uid=1000,gid=1000,mode=0700,size=64m",
+            "--tmpfs", "/app/.next/cache:rw,nosuid,nodev,noexec,uid=1000,gid=1000,mode=0700,size=48m",
             "--mount", f"type=bind,source={target},target=/run/preview",
             "--mount", f"type=bind,source={INSTALL / 'private-start.mjs'},target=/run/private-start.mjs,readonly",
             "--entrypoint", "node", "-e", "PAYLOAD_SECRET", "-e", "SITE_DEPLOYMENT=private",
@@ -261,38 +295,73 @@ class Pilot:
                 client.close()
         return True
 
+    def owned_deployments(self, head=None):
+        env_name = f"{self.key}-private-preview"
+        where = f"environment={env_name}&per_page=20"
+        if head:
+            where += f"&sha={head}"
+        rows = git_request("/deployments?" + where, self.token)
+        owned = []
+        for row in rows:
+            revision = row.get("sha")
+            if not isinstance(revision, str) or not HEAD.fullmatch(revision):
+                continue
+            payload = row.get("payload")
+            if isinstance(payload, str):
+                try:
+                    payload = json.loads(payload)
+                except ValueError:
+                    continue
+            if row.get("environment") == env_name and payload == {
+                "purpose": OWNER, "pr": self.number, "head": revision,
+            } and type(row.get("id")) is int and row["id"] > 0:
+                owned.append(row)
+        return owned
+
     def deployment_status(self, head=None):
         seen = read_json(self.deployment)
         if head is None:
-            if seen:
-                git_request(f"/deployments/{seen['id']}/statuses", self.token, "POST", {"state":"inactive"})
-                self.deployment.unlink()
+            for deploy in self.owned_deployments():
+                url = f"/deployments/{deploy['id']}/statuses"
+                existing = git_request(url + "?per_page=1", self.token)
+                if not existing or existing[0].get("state") != "inactive":
+                    git_request(url, self.token, "POST", {"state":"inactive"})
+            self.deployment.unlink(missing_ok=True)
             return
-        if seen and seen["head"] == head:
+        if seen and seen["head"] == head and seen.get("ready"):
             return
-        if seen:
+        if seen and seen["head"] != head:
             self.deployment_status()
-        owner = {"purpose": OWNER, "pr": self.number, "head": head}
-        rows = git_request(f"/deployments?environment={self.key}-private-preview&sha={head}&per_page=10", self.token)
-        matches = [row for row in rows if row.get("payload") == owner and row.get("sha") == head]
+            seen = None
+        matches = self.owned_deployments(head)
         if len(matches) > 1:
             raise ValueError("Ambiguous preview deployment")
+        if seen and (not matches or matches[0]["id"] != seen["id"]):
+            raise ValueError("Preview deployment record changed")
         deploy = matches[0] if matches else git_request("/deployments", self.token, "POST", {
-            "ref": head, "environment": f"{self.key}-private-preview", "payload": owner,
+            "ref": head, "environment": f"{self.key}-private-preview",
+            "payload": {"purpose": OWNER, "pr": self.number, "head": head},
             "auto_merge": False, "required_contexts": [],
             "transient_environment": True, "production_environment": False,
         })
-        if deploy.get("sha") != head or type(deploy.get("id")) is not int:
+        if deploy.get("sha") != head or type(deploy.get("id")) is not int or deploy["id"] < 1:
             raise ValueError("Preview deployment identity mismatch")
-        git_request(f"/deployments/{deploy['id']}/statuses", self.token, "POST", {
-            "state":"success", "environment_url": f"https://{self.hostname}/en/about",
-            "description": "Private preview over Tailscale",
-        })
-        atomic_json(self.deployment, {"id": deploy["id"], "head": head})
+        record = {"id": deploy["id"], "head": head, "ready": False}
+        atomic_json(self.deployment, record)
+        statuses = f"/deployments/{deploy['id']}/statuses"
+        existing = git_request(statuses + "?per_page=1", self.token)
+        url = f"https://{self.hostname}/en/about"
+        if not existing or existing[0].get("state") != "success" or existing[0].get("environment_url") != url:
+            git_request(statuses, self.token, "POST", {
+                "state":"success", "environment_url": url,
+                "description": "Private preview over Tailscale",
+            })
+        atomic_json(self.deployment, dict(record, ready=True))
 
     def withdraw(self):
         self.manifest.unlink(missing_ok=True)
         self.drop_children()
+        self.drop_images()
         self.deployment_status()
 
     def serve(self, head):
@@ -319,6 +388,7 @@ class Pilot:
                 self.drop_children()
             raise
         self.drop_children(keep=head)
+        self.drop_images(keep=head)
         self.deployment_status(head)
 
     def reconcile(self):
@@ -336,15 +406,18 @@ class Pilot:
         if live and live["head"] == head and self.healthy(head):
             self.serve(head)
             return "current"
-        if desired["state"] == "pending":
-            return "waiting for trusted artifact"
-        if desired["state"] != "ready":
+        if desired["state"] not in {"pending", "ready"}:
             raise ValueError("Unknown artifact state")
+        image = self.cached_image(head)
+        if image is None and desired["state"] == "pending":
+            return "waiting for trusted artifact"
         old = live["head"] if live and self.healthy(live["head"]) else None
         if old is None:
             self.manifest.unlink(missing_ok=True)
         self.drop_children(keep=old)
-        image = download_image(desired, self.token)
+        if image is None:
+            image = download_image(desired, self.token)
+            atomic_json(self.image_proof(head), {"image": image, "digest": desired["digest"]})
         try:
             self.start(head, image)
             if self.config["expires_at"] <= time.time():
@@ -354,8 +427,9 @@ class Pilot:
             if updated["state"] == "withdraw":
                 self.withdraw()
                 return "withdrawn during build"
-            if updated != desired:
+            if updated.get("head") != head or updated["state"] not in {"ready", "pending"}:
                 self.drop_children(keep=old)
+                self.drop_images(keep=old)
                 return "PR moved during build"
         except Exception:
             self.drop_children(keep=old)

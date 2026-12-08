@@ -32,8 +32,8 @@ Install the three units in this directory. The proxy uses the root-owned
 `TOOL_IMAGE`. Store the dedicated seven-day GitHub pilot credential in
 1Password and set the protected root-only
 `/etc/mstefan-private-previews/github-token` file through the credential handoff.
-It is limited to this repository with Actions and Pull requests read access and
-Deployments write access. The app containers never receive it.
+It is limited to this repository with Actions, Contents, and Pull requests read access
+and Deployments write access. The app containers never receive it.
 
 The pilot authorizes only the PR numbered in root-owned
 `/etc/mstefan-private-previews/activation.json`. Its exact fields are `pr`,
