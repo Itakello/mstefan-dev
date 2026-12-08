@@ -1,0 +1,97 @@
+import { pathToFileURL } from 'node:url';
+import { validatePR } from './controller.mjs';
+
+const repo = 'Itakello/mstefan-dev';
+const workflow = '.github/workflows/private-preview-image.yml';
+const sha256 = /^sha256:[0-9a-f]{64}$/;
+const maxArtifactBytes = 750 * 1024 * 1024;
+
+export function hasPrivatePreview(pr, number) {
+  return validatePR(pr, number) && pr.state === 'open' && pr.base.ref === 'master'
+    && Array.isArray(pr.labels) && pr.labels.some(label => label?.name === 'preview');
+}
+
+function trustedRun(pr, run) {
+  return run?.event === 'pull_request' && run.status === 'completed' && run.conclusion === 'success'
+    && run.path === workflow && run.repository?.full_name === repo
+    && run.head_repository?.full_name === repo && run.head_sha === pr.head.sha && run.head_branch === pr.head.ref
+    && Number.isSafeInteger(run.id) && run.id > 0;
+}
+
+export function trustedPrivateArtifact(pr, number, run, artifacts, workflowFiles) {
+  if (!hasPrivatePreview(pr, number) || !trustedRun(pr, run)) return null;
+  const head = pr.head.sha;
+
+  // A PR build must use the same workflow definition as the protected base.
+  if (!/^[0-9a-f]{40}$/.test(workflowFiles?.base) || workflowFiles.head !== workflowFiles.base) return null;
+
+  const name = `private-preview-image-${head}`;
+  const matches = Array.isArray(artifacts) ? artifacts.filter(artifact => artifact?.name === name) : [];
+  if (matches.length !== 1) return null;
+  const artifact = matches[0];
+  if (artifact.expired !== false || !sha256.test(artifact.digest)
+    || !Number.isSafeInteger(artifact.id) || artifact.id < 1
+    || !Number.isSafeInteger(artifact.size_in_bytes) || artifact.size_in_bytes < 1
+    || artifact.size_in_bytes > maxArtifactBytes) return null;
+  return { id: artifact.id, digest: artifact.digest, head, size: artifact.size_in_bytes };
+}
+
+export async function resolvePrivateArtifact(number, gh) {
+  if (!Number.isSafeInteger(number) || number < 1) throw new Error('Invalid PR number');
+  const prefix = `/repos/${repo}`;
+  const prPath = `${prefix}/pulls/${number}`;
+  const pr = await gh(prPath);
+  if (!hasPrivatePreview(pr, number)) return { state: 'withdraw' };
+  const { sha: head } = pr.head;
+  const base = pr.base.sha;
+  if (!/^[0-9a-f]{40}$/.test(base)) throw new Error('Invalid PR base revision');
+
+  const files = `${prefix}/contents/${workflow}`;
+  const runs = `${prefix}/actions/workflows/private-preview-image.yml/runs`;
+  const [baseWorkflow, headWorkflow, history] = await Promise.all([
+    gh(`${files}?ref=${base}`, { missing: true }),
+    gh(`${files}?ref=${head}`, { missing: true }),
+    gh(`${runs}?event=pull_request&status=success&head_sha=${head}&per_page=10`, { missing: true }),
+  ]);
+  const workflowFiles = { base: baseWorkflow?.sha, head: headWorkflow?.sha };
+  if (baseWorkflow?.type !== 'file' || headWorkflow?.type !== 'file'
+    || workflowFiles.base !== workflowFiles.head) return { state: 'pending', head };
+
+  for (const run of history?.workflow_runs ?? []) {
+    // Use the same checks as the artifact validator before querying the run ID.
+    if (!trustedRun(pr, run)) continue;
+    const result = await gh(`${prefix}/actions/runs/${run.id}/artifacts?per_page=10`);
+    if (!Number.isSafeInteger(result?.total_count) || result.total_count > 10
+      || result.total_count !== result.artifacts?.length) continue;
+    const artifact = trustedPrivateArtifact(pr, number, run, result.artifacts, workflowFiles);
+    if (!artifact) continue;
+    const current = await gh(prPath);
+    if (!hasPrivatePreview(current, number)) return { state: 'withdraw' };
+    if (current.head.sha !== head || current.base.sha !== base) return { state: 'pending', head: current.head.sha };
+    return { state: 'ready', ...artifact };
+  }
+  return { state: 'pending', head };
+}
+
+function githubReader(token) {
+  if (!token) throw new Error('GITHUB_TOKEN is required');
+  return async (path, { missing = false } = {}) => {
+    const response = await fetch(`https://api.github.com${path}`, {
+      headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json' },
+      redirect: 'error', signal: AbortSignal.timeout(15_000),
+    });
+    if (missing && response.status === 404) return null;
+    if (!response.ok) throw new Error(`GitHub read failed (${response.status})`);
+    return response.json();
+  };
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  try {
+    const number = Number(process.argv[2]);
+    console.log(JSON.stringify(await resolvePrivateArtifact(number, githubReader(process.env.GITHUB_TOKEN))));
+  } catch (error) {
+    console.error(error.message);
+    process.exitCode = 1;
+  }
+}

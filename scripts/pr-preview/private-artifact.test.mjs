@@ -1,0 +1,85 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { hasPrivatePreview, resolvePrivateArtifact, trustedPrivateArtifact } from './private-artifact.mjs';
+
+const repo = { full_name: 'Itakello/mstefan-dev' };
+const head = 'a'.repeat(40);
+const blob = 'b'.repeat(40);
+const pr = {
+  number: 173, state: 'open', labels: [{ name: 'preview' }],
+  base: { ref: 'master', repo, sha: 'e'.repeat(40) },
+  head: { ref: 'feat/check-preview', repo, sha: head },
+};
+const run = {
+  id: 100, event: 'pull_request', status: 'completed', conclusion: 'success',
+  path: '.github/workflows/private-preview-image.yml',
+  repository: repo, head_repository: repo, head_sha: head, head_branch: pr.head.ref,
+};
+const artifact = {
+  name: `private-preview-image-${head}`, id: 101, digest: `sha256:${'c'.repeat(64)}`,
+  expired: false, size_in_bytes: 551042013,
+};
+const workflow = { base: blob, head: blob };
+
+test('only an open labeled PR from this repository targeting master asks for a preview', () => {
+  assert.equal(hasPrivatePreview(pr, 173), true);
+  assert.equal(hasPrivatePreview({ ...pr, labels: [] }, 173), false);
+  assert.equal(hasPrivatePreview({ ...pr, state: 'closed' }, 173), false);
+  assert.equal(hasPrivatePreview({ ...pr, base: { ...pr.base, ref: 'other' } }, 173), false);
+  assert.equal(hasPrivatePreview({ ...pr, head: { ...pr.head, repo: { full_name: 'other/mstefan-dev' } } }, 173), false);
+});
+
+test('accepts the sole live digest-bound artifact for the opted-in current head', () => {
+  assert.deepEqual(trustedPrivateArtifact(pr, 173, run, [artifact], workflow), {
+    id: artifact.id, digest: artifact.digest, head, size: artifact.size_in_bytes,
+  });
+});
+
+test('rejects stale, failed, forged-workflow and ambiguous artifacts', () => {
+  for (const override of [
+    { head_sha: 'd'.repeat(40) }, { head_branch: 'other' }, { conclusion: 'failure' },
+    { path: '.github/workflows/other.yml' }, { event: 'pull_request_target' },
+  ]) assert.equal(trustedPrivateArtifact(pr, 173, { ...run, ...override }, [artifact], workflow), null);
+  assert.equal(trustedPrivateArtifact(pr, 173, run, [artifact], { ...workflow, head }), null);
+  assert.equal(trustedPrivateArtifact(pr, 173, run, [artifact, { ...artifact, id: 102 }], workflow), null);
+  for (const override of [{ expired: true }, { digest: '' }, { size_in_bytes: 2 ** 32 }]) {
+    assert.equal(trustedPrivateArtifact(pr, 173, run, [{ ...artifact, ...override }], workflow), null);
+  }
+});
+
+function reader(next, changedWorkflow = false) {
+  let reads = 0;
+  const calls = [];
+  const gh = async path => {
+    calls.push(path);
+    if (path.endsWith('/pulls/173')) return reads++ === 0 ? pr : next;
+    if (path.includes('/contents/')) {
+      return { type: 'file', sha: changedWorkflow && path.endsWith(head) ? head : blob };
+    }
+    if (path.includes('/workflows/')) return { workflow_runs: [run] };
+    if (path.endsWith('/actions/runs/100/artifacts?per_page=10')) {
+      return { total_count: 1, artifacts: [artifact] };
+    }
+    throw new Error('Unexpected provider call');
+  };
+  return { gh, calls };
+}
+
+test('rereads label, exact head and base before allowing a deployment', async () => {
+  const accepted = reader(pr);
+  assert.equal((await resolvePrivateArtifact(173, accepted.gh)).state, 'ready');
+  assert.equal(accepted.calls.at(-1), '/repos/Itakello/mstefan-dev/pulls/173');
+
+  const removed = reader({ ...pr, labels: [] });
+  assert.deepEqual(await resolvePrivateArtifact(173, removed.gh), { state: 'withdraw' });
+
+  const headChanged = 'f'.repeat(40);
+  const changed = reader({ ...pr, head: { ...pr.head, sha: headChanged } });
+  assert.deepEqual(await resolvePrivateArtifact(173, changed.gh), { state: 'pending', head: headChanged });
+});
+
+test('a PR that changes the build workflow never supplies a deployment artifact', async () => {
+  const changed = reader(pr, true);
+  assert.deepEqual(await resolvePrivateArtifact(173, changed.gh), { state: 'pending', head });
+  assert.ok(!changed.calls.some(call => call.includes('/artifacts')));
+});
