@@ -1,0 +1,27 @@
+deploy/private-pr-previews/README.md
+  s_f9f056641c523c::t_aa421da8280f2e 35-36
+scripts/pr-preview/private-host.py
+  s_f9f056641c523c::t_7cfb1e1dfdcec6 298-320,324-329,331,333,335-336,339-340,342-343,347,349-359
+  s_f9f056641c523c::t_aa421da8280f2e 219-247,364,391,409,411-413,418-420,430,432
+  s_f9f056641c523c::t_4cc74b74f7338e 120-122,262-263,265-266
+scripts/pr-preview/test_private_host.py
+  s_f9f056641c523c::t_aa421da8280f2e 22,24,26,46,53,58-66
+  s_f9f056641c523c::t_7cfb1e1dfdcec6 68-77
+  s_f9f056641c523c::t_eaeb498213a1ee 67
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "1325c211a9ed50a98f9ba2414c456b6be7a040fb",
+  "prompts": {},
+  "sessions": {
+    "s_f9f056641c523c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23bad-073d-7322-94d0-fd7d2d5d1b8b",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
