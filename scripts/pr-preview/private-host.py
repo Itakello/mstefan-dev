@@ -461,6 +461,7 @@ def main():
         for path in (STATE / "sockets", pilot.directory):
             path.mkdir(exist_ok=True, mode=0o750)
             os.chown(path, 0, cfg["proxy_gid"])
+            path.chmod(0o750)
         print(f"Private preview {pilot.key}: {pilot.reconcile()}")
 
 

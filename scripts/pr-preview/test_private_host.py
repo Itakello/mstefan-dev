@@ -1,4 +1,5 @@
 import importlib.util
+import os
 from pathlib import Path
 import tempfile
 import time
@@ -24,6 +25,26 @@ class LifecycleTests(unittest.TestCase):
         self.artifact = {"state": "ready", "head": "a" * 40, "digest": "sha256:" + "b" * 64}
         self.effects.healthy.return_value = False
         self.effects.cached_image.return_value = None
+
+    def test_controller_makes_socket_ancestors_traversable_under_systemd_umask(self):
+        state = Path(self.temp.name)
+        (state / "github-token").write_text("dummy-test-value")
+        umask = os.umask(0o077)
+        try:
+            with (
+                patch.object(host, "STATE", state),
+                patch.object(host, "safe_config", return_value=self.config),
+                patch.object(host, "verify_socket_storage"),
+                patch.object(host.os, "chown"),
+                patch.object(host.Pilot, "reconcile", return_value="waiting"),
+                patch.dict(os.environ, {"CREDENTIALS_DIRECTORY": str(state)}),
+                patch("builtins.print"),
+            ):
+                host.main()
+        finally:
+            os.umask(umask)
+        for directory in (state / "sockets", state / "sockets" / "pr-174"):
+            self.assertEqual(directory.stat().st_mode & 0o777, 0o750)
 
     def test_close_or_unlabel_withdraws_without_loading_an_image(self):
         self.effects.resolve.return_value = {"state": "withdraw"}
