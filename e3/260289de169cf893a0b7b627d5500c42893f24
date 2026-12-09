@@ -1,0 +1,19 @@
+docs/private-preview-pilot-canary.md
+  s_f9f056641c523c::t_283ab970392385 5
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "e3260289de169cf893a0b7b627d5500c42893f24",
+  "prompts": {},
+  "sessions": {
+    "s_f9f056641c523c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23bad-073d-7322-94d0-fd7d2d5d1b8b",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
