@@ -146,7 +146,9 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm test
       - name: Verify isolated PR preview lifecycle
-        run: node --test scripts/pr-preview/*.test.mjs
+        run: |
+          node --test scripts/pr-preview/*.test.mjs
+          python3 -m unittest discover -s scripts/pr-preview -p 'test_private_host.py'
       - name: Verify Payload backup and Staging refresh
         run: python3 -m unittest discover -s deploy/payload-production -p 'test_*.py'
       - name: Verify guarded event deployment

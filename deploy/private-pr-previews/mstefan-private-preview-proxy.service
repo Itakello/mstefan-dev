@@ -1,0 +1,14 @@
+[Unit]
+Description=Loopback router for private PR previews
+After=docker.service
+Requires=docker.service var-lib-mstefan_private_previews-sockets.mount
+After=var-lib-mstefan_private_previews-sockets.mount
+
+[Service]
+EnvironmentFile=/etc/mstefan-private-previews/proxy.env
+ExecStart=/usr/bin/docker run --rm --pull never --name mstefan-private-preview-proxy --network host --read-only --user 65534:${PROXY_GID} --cap-drop ALL --security-opt no-new-privileges --memory 128m --pids-limit 48 --mount type=bind,source=/var/lib/mstefan_private_previews,target=/state,readonly --mount type=bind,source=/opt/mstefan-private-previews/private-proxy.mjs,target=/opt/private-proxy.mjs,readonly --entrypoint node -e PR_PREVIEW_STATE_DIR=/state ${TOOL_IMAGE} /opt/private-proxy.mjs
+ExecStop=-/usr/bin/docker stop -t 5 mstefan-private-preview-proxy
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target

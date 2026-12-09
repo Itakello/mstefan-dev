@@ -1,0 +1,8 @@
+[Unit]
+Description=Size-limited private portfolio preview sockets
+
+[Mount]
+What=tmpfs
+Where=/var/lib/mstefan_private_previews/sockets
+Type=tmpfs
+Options=mode=0750,size=16M,nr_inodes=256,nodev,nosuid,noexec
