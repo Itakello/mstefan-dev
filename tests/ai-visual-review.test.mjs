@@ -317,6 +317,46 @@ test('stale source run exits before writing any status on the current head', asy
   } finally { rmSync(directory,{recursive:true,force:true}); }
 });
 
+test('queued reviews skip a closed PR without writing a status or making a model request', async () => {
+  const { mkdtempSync, writeFileSync, rmSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const directory = mkdtempSync(join(tmpdir(), 'closed-visual-pr-'));
+  try {
+    const event = join(directory, 'event.json');
+    const env = {GITHUB_REPOSITORY:repository, GITHUB_EVENT_PATH:event};
+    const producer = {...run, head_branch:'exp/pilot', head_repository:{full_name:repository,owner:{login:'owner'}}};
+    const closed = {...pr, state:'closed', head:{...pr.head,ref:'exp/pilot',repo:{full_name:repository}}};
+    writeFileSync(event, JSON.stringify({action:'synchronize',pull_request:{number:1}}));
+    await main({env:{...env,GITHUB_EVENT_NAME:'pull_request_target'}, invalidate:true, fetcher:async (url, options) => {
+      assert.equal(options.method, undefined);
+      assert.ok(url.endsWith('/pulls/1'));
+      return Response.json(closed);
+    }});
+    writeFileSync(event, JSON.stringify({workflow_run:{id:7}}));
+    for (const [source, candidates, error] of [
+      [producer, [closed]],
+      [{...producer,pull_requests:[]}, [closed]],
+      [{...producer,pull_requests:[]}, [{...closed,state:'open'}], /Source run needs one PR/],
+      [{...producer,pull_requests:[]}, [{...closed,head:{...closed.head,sha:'other'}}], /Source run needs one PR/],
+      [{...producer,pull_requests:[],event:'workflow_dispatch'}, [closed], /Untrusted source workflow/],
+    ]) {
+      const result = main({env:{...env,GITHUB_EVENT_NAME:'workflow_run'}, fetcher:async (url, options) => {
+        assert.equal(options.method, undefined);
+        const {pathname,searchParams} = new URL(url);
+        if (pathname.endsWith('/actions/runs/7')) return Response.json(source);
+        if (pathname.endsWith('/pulls/1')) return Response.json(closed);
+        assert.ok(pathname.endsWith('/pulls'));
+        assert.equal(searchParams.get('head'), 'owner:exp/pilot');
+        assert.equal(searchParams.get('state'), 'all');
+        return Response.json(candidates);
+      }});
+      if (error) await assert.rejects(result, error);
+      else await result;
+    }
+  } finally { rmSync(directory, {recursive:true,force:true}); }
+});
+
 test('manual dispatch reaches bounded acceptance with automatic requests paused', async () => {
   const { mkdtempSync, writeFileSync, rmSync } = await import('node:fs');
   const { tmpdir } = await import('node:os');

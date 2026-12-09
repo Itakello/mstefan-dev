@@ -44,9 +44,12 @@ function ensure(condition, message) { if (!condition) throw new Error(message); 
 function currentRevision(pr, repository, sha, base) {
   return pr.state === 'open' && pr.base?.repo?.full_name === repository && pr.head?.sha === sha && pr.base?.sha === base;
 }
+function verifySource(run, repository) {
+  ensure(run.repository.full_name === repository && run.name === 'Visual review' && run.path === '.github/workflows/visual-review.yml' && run.event === 'pull_request' && run.status === 'completed', 'Untrusted source workflow');
+}
 export function verifyRevision(pr, run, repository) {
   ensure(pr.state === 'open' && pr.base.repo.full_name === repository, 'PR repository/state mismatch');
-  ensure(run.repository.full_name === repository && run.name === 'Visual review' && run.path === '.github/workflows/visual-review.yml' && run.event === 'pull_request' && run.status === 'completed', 'Untrusted source workflow');
+  verifySource(run, repository);
   ensure(run.head_sha === pr.head.sha, 'Stale immutable source head');
   ensure(run.pull_requests.length === 1 && run.pull_requests[0].number === pr.number && run.pull_requests[0].head.sha === pr.head.sha && run.pull_requests[0].base.sha === pr.base.sha, 'Stale head/base revision');
 }
@@ -374,6 +377,7 @@ export async function main({env = process.env, fetcher = fetch, gitDiff = native
   if (invalidate) {
     ensure(env.GITHUB_EVENT_NAME === 'pull_request_target' && ['opened','synchronize','reopened','edited'].includes(event.action) && Number.isSafeInteger(event.pull_request?.number), 'Untrusted invalidation event');
     const current = await github(`/pulls/${event.pull_request.number}`);
+    if (current.state === 'closed' && current.base.repo.full_name === repository) return;
     ensure(current.state === 'open' && current.base.repo.full_name === repository, 'PR repository/state mismatch');
     const statuses = await github(`/commits/${current.head.sha}/statuses?per_page=100`);
     ensure(Array.isArray(statuses), 'Invalid status history');
@@ -385,8 +389,20 @@ export async function main({env = process.env, fetcher = fetch, gitDiff = native
   const runId = event.workflow_run?.id ?? event.inputs?.source_run_id;
   ensure(/^\d+$/.test(String(runId)), 'Invalid source run');
   const run = await github(`/actions/runs/${runId}`);
+  verifySource(run, repository);
+  const automatic = env.GITHUB_EVENT_NAME === 'workflow_run';
+  // GitHub can omit the PR association after the PR closes. Use the branch lookup only to prove a no-op.
+  if (automatic && run.pull_requests.length === 0 && run.head_repository?.owner?.login && run.head_branch) {
+    const head = encodeURIComponent(`${run.head_repository.owner.login}:${run.head_branch}`);
+    const candidates = await github(`/pulls?state=all&head=${head}&per_page=100`);
+    if (Array.isArray(candidates) && candidates.length === 1) {
+      const [candidate] = candidates;
+      if (candidate.state === 'closed' && candidate.base?.repo?.full_name === repository && candidate.head?.repo?.full_name === run.head_repository.full_name && candidate.head.ref === run.head_branch && candidate.head.sha === run.head_sha) return;
+    }
+  }
   ensure(run.pull_requests.length === 1, 'Source run needs one PR');
   let pr = await github(`/pulls/${run.pull_requests[0].number}`);
+  if (automatic && pr.state === 'closed' && pr.base.repo.full_name === repository) return;
   const sha = pr.head.sha, base = pr.base.sha, marker = markerFor(pr);
   const status = (state, description) => publishStatus({number:pr.number,head:{sha},base:{sha:base}},state,description);
   verifyRevision(pr,run,repository);
