@@ -1,0 +1,27 @@
+components/WorkExplorer.tsx
+  s_8faddaad9e2227::t_ba8f350a6faea1 37
+  s_8faddaad9e2227::t_70c63db34ce5e0 216
+  s_8faddaad9e2227::t_bb756d93fa5870 19,21-22,38-41,119-120,135,217,229
+tests/notion-projects.test.ts
+  s_8faddaad9e2227::t_bb756d93fa5870 398-400,416
+lib/notion.ts
+  s_8faddaad9e2227::t_bb756d93fa5870 3,143
+lib/websiteShowcase.ts
+  s_8faddaad9e2227::t_bb756d93fa5870 8-11
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "6a87725d36bdf9e092c5bab662e4532dcf1a907c",
+  "prompts": {},
+  "sessions": {
+    "s_8faddaad9e2227": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24e81-c550-7cb1-83f6-0473d1e0ebd7",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
