@@ -21,10 +21,14 @@ import { isWorkVideo, type ShowcaseWebsite, websitePreviewUrl } from "@/lib/webs
 function WorkMediaItem({ url, title, mobile, unavailable, direction, onSize }: { url: string; title: string; mobile: boolean; unavailable: string; direction: number; onSize: (ratio: number) => void }) {
   const video = isWorkVideo(url);
   const image = useRef<HTMLImageElement>(null);
+  const player = useRef<HTMLVideoElement>(null);
   const [failed, setFailed] = useState(false);
   const reducedMotion = useReducedMotion();
   const present = useIsPresent();
   useEffect(() => {
+    if (player.current?.videoWidth && player.current.videoHeight) {
+      onSize(player.current.videoWidth / player.current.videoHeight);
+    }
     if (image.current?.complete) {
       if (image.current.naturalWidth === 0) setFailed(true);
       else onSize(image.current.naturalWidth / image.current.naturalHeight);
@@ -34,7 +38,7 @@ function WorkMediaItem({ url, title, mobile, unavailable, direction, onSize }: {
     <motion.div className="absolute inset-0 flex justify-center" custom={direction} aria-hidden={!present}
       variants={{ enter: (step: number) => ({ x: reducedMotion ? 0 : `${step * 100}%` }), exit: (step: number) => ({ x: reducedMotion ? 0 : `${step * -100}%` }) }}
       initial="enter" animate={{ x: 0 }} exit="exit" transition={{ duration: reducedMotion ? 0 : 0.26, ease: [0.22, 0.61, 0.36, 1] }}>
-      {failed ? <p role="status" className="text-sm text-black/60 dark:text-white/60">{unavailable}</p> : video ? <video src={url} poster={url.replace(/\.mp4$/, ".png")} aria-label={title} controls playsInline preload="metadata"
+      {failed ? <p role="status" className="text-sm text-black/60 dark:text-white/60">{unavailable}</p> : video ? <video ref={player} src={url} poster={url.replace(/\.mp4$/, ".png")} aria-label={title} controls playsInline preload="metadata"
         className="h-full w-full object-contain" onLoadedMetadata={event => {
           const { videoWidth, videoHeight } = event.currentTarget;
           if (present && videoWidth && videoHeight) onSize(videoWidth / videoHeight);
