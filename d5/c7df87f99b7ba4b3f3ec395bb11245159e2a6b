@@ -1,0 +1,22 @@
+scripts/pr-preview/test_private_host.py
+  s_f9f056641c523c::t_d5e3a61ec3e0ee 2,29-47
+  s_f9f056641c523c::t_2f8f487d96cb48 48
+scripts/pr-preview/private-host.py
+  s_f9f056641c523c::t_810212fc15fbd8 464
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "d5c7df87f99b7ba4b3f3ec395bb11245159e2a6b",
+  "prompts": {},
+  "sessions": {
+    "s_f9f056641c523c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23bad-073d-7322-94d0-fd7d2d5d1b8b",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
