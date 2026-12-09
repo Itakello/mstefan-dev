@@ -1,0 +1,23 @@
+tests/ai-visual-review.test.mjs
+  s_d98c0055e6055c::t_9a2184f3808b87 320-359
+scripts/visual-review/ai-review.mjs
+  s_d98c0055e6055c::t_40f7d454e76755 47-49,52,380,392-402,405
+pnpm-lock.yaml
+  s_d98c0055e6055c::t_d17386c53789f0 4195-4196,4878,7464,7957,8357
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "d0fe13b484607ead29b1b8dfdac42c35cdde37e7",
+  "prompts": {},
+  "sessions": {
+    "s_d98c0055e6055c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a259a7-22e9-7313-ab9e-2f1e99c258cf",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
