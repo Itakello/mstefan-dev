@@ -1,0 +1,32 @@
+components/CareerGraph.module.css
+  s_cabd625cad15c2::t_1d3a0878175966 11,13-14,18-22,24-26
+components/cms/AboutContent.module.css
+  s_cabd625cad15c2::t_1d3a0878175966 13-14
+components/CareerGraph.tsx
+  s_cabd625cad15c2::t_1d3a0878175966 4,137,142-143,148-150
+components/cms/AboutContent.tsx
+  s_cabd625cad15c2::t_1d3a0878175966 5,69-73
+e2e/design.consistency.spec.ts
+  s_cabd625cad15c2::t_6025a1567cfa34 88-91,279-280,299,303
+  s_cabd625cad15c2::t_a7566a2b651203 108
+e2e/mstefan-site.review.spec.ts
+  s_cabd625cad15c2::t_6025a1567cfa34 244,313
+tests/cms/lifecycle.test.mts
+  s_cabd625cad15c2::t_6025a1567cfa34 297,300,556,569,639
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "14d872962c59c73e095f4a033e76358f56c585c6",
+  "prompts": {},
+  "sessions": {
+    "s_cabd625cad15c2": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a25f2d-cdbb-7073-8527-2ae45d77c0b3",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
