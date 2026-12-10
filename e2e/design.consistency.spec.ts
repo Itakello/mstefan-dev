@@ -62,7 +62,7 @@ test("academic titles and universities fit on desktop and narrow phones", async 
     { branchName: "education/trento-bachelor", company: "Università di Trento", en: "Bachelor’s in Computer Science", it: "Laurea in Informatica", startDate: "2019-09-01", endDate: "2022-09-01" },
     { branchName: "education/trento-master", company: "Università di Trento", en: "Master’s in AI", it: "Magistrale in IA", startDate: "2022-09-01", endDate: "2025-03-01" },
     { branchName: "research/amsterdam", company: "University of Amsterdam", en: "Thesis Research in NLP", it: "Ricerca di tesi in NLP", startDate: "2024-09-01", endDate: "2024-12-01" },
-    { branchName: "education/segato", company: "ITIS G. Segato", en: "Technical and Professional Institute Diploma, Computer Science", it: "Diploma di istituto tecnico professionale, Informatica", place: "Belluno", startDate: "2014-09-01", endDate: "2019-07-01" },
+    { branchName: "education/segato", company: "ITIS G. Segato", en: "Technical and Professional Institute Diploma, Computer Science", it: "Diploma di istituto tecnico professionale, Informatica", place: "Belluno, IT", startDate: "2014-09-01", endDate: "2019-07-01" },
   ];
   const concurrentJobs = Array.from({ length: 5 }, (_, index) => ({
     branchName: `work/overlap-${index}`, company: "Example organisation", role: "Engineer", startDate: "2019-01-01", endDate: "2025-04-01",
@@ -117,19 +117,18 @@ test("academic titles and universities fit on desktop and narrow phones", async 
           await expect(university).toBeVisible();
           expect((await title.boundingBox())!.y).toBeLessThan((await university.boundingBox())!.y);
           for (const label of labels) {
-            const textFits = await label.evaluate((element) => {
+            const textOverflow = await label.evaluate((element) => {
               const row = element.closest("button")!;
               const range = document.createRange();
               range.selectNodeContents(element);
               const text = range.getBoundingClientRect();
               const bounds = row.getBoundingClientRect();
-              return text.left >= bounds.left && text.right <= bounds.right && text.top >= bounds.top && text.bottom <= bounds.bottom;
+              return Math.max(bounds.left - text.left, text.right - bounds.right, bounds.top - text.top, text.bottom - bounds.bottom);
             });
-            expect(textFits, `${locale} at ${width}px: ${await label.innerText()} fits inside its timeline row`).toBe(true);
+            expect(textOverflow, `${locale} at ${width}px: ${await label.innerText()} fits inside its timeline row`).toBeLessThanOrEqual(0);
           }
         }
-        await page.locator("#career").screenshot({ path: testInfo.outputPath(`academic-timeline-${locale}-${width}.png`), animations: "disabled" });
-        await page.locator("#career-story").screenshot({ path: testInfo.outputPath(`academic-detail-${locale}-${width}.png`), animations: "disabled" });
+        await page.screenshot({ path: testInfo.outputPath(`academic-timeline-${locale}-${width}.png`), fullPage: true, animations: "disabled" });
       }
     } finally {
       expect((await publish(jobs)).status()).toBe(200);
@@ -150,7 +149,7 @@ test("career graph captures stay identical across wall dates while timers run", 
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
     const captures: Buffer[] = [];
-    for (const [index, time] of ["2026-09-10T12:00:00Z", "2026-11-10T12:00:00Z"].entries()) {
+    for (const time of ["2026-09-10T12:00:00Z", "2026-11-10T12:00:00Z"]) {
       await page.clock.setFixedTime(time);
       await page.goto("/en/about");
       await stablePage(page);
@@ -158,10 +157,11 @@ test("career graph captures stay identical across wall dates while timers run", 
       await fixVisualDate(page);
       await page.reload();
       await stablePage(page);
-      captures.push(await graph.screenshot({ path: testInfo.outputPath(`career-fixed-date-${index}.png`), animations: "disabled" }));
+      captures.push(await graph.screenshot({ animations: "disabled" }));
       expect(await page.evaluate(() => new Promise<boolean>(resolve => setTimeout(() => resolve(true), 10)))).toBe(true);
     }
     expect(captures[0].equals(captures[1])).toBe(true);
+    await writeFile(testInfo.outputPath("career-fixed-date.png"), captures[0]);
   } finally {
     expect((await publish(jobs)).status()).toBe(200);
   }
