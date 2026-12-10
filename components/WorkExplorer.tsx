@@ -106,6 +106,12 @@ export function WorkExplorer({ locale, items, stackCatalog }: { locale: Locale; 
     return () => observer.disconnect();
   }, [selected?.id, stackCatalog]);
   if (!selected) return null;
+  const itemsByYear = new Map<string | undefined, ShowcaseWebsite[]>();
+  for (const item of items) {
+    const group = itemsByYear.get(item.year);
+    if (group) group.push(item);
+    else itemsByYear.set(item.year, [item]);
+  }
   const previewPages = selected.previewImages?.length
     ? selected.previewImages.map(image => ({ label: image.label, screenshots: { desktop: image.url, mobile: image.url } }))
     : selected.screenshotPages;
@@ -134,16 +140,25 @@ export function WorkExplorer({ locale, items, stackCatalog }: { locale: Locale; 
       <label className="block min-w-0 text-sm font-medium lg:hidden">
         {copy.work.selectorLabel}
         <select value={selected.id} onChange={event => selectProject(event.target.value)} className="mt-2 block w-full min-w-0 rounded-lg border border-[var(--surface-border)] bg-[var(--page-bg)] px-3 py-3 text-base text-[var(--page-text)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[hsl(var(--accent))]">
-          {items.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+          {Array.from(itemsByYear, ([year, projects]) => (
+            <optgroup key={year ?? ""} label={year ?? copy.work.undated}>
+              {projects.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+            </optgroup>
+          ))}
         </select>
       </label>
       <nav aria-label={copy.work.selectorLabel} className="hidden self-start lg:block">
-        {items.map(item => <button key={item.id} type="button" onClick={() => selectProject(item.id)}
-          aria-label={copy.websites.selectSite(item.name)} aria-current={item.id === selected.id ? "true" : undefined}
-          className={`block w-full border-b border-black/10 px-4 py-3 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[hsl(var(--accent))] dark:border-white/10 ${item.id === selected.id ? "bg-[var(--surface-selected)]" : "hover:bg-[var(--surface-hover)]"}`}>
-          <span className="flex flex-wrap items-center gap-2"><span className="font-semibold [overflow-wrap:anywhere]">{item.name}</span>{item.type && <span className="work-category" data-category={item.type}>{copy.work.types[item.type]}</span>}</span>
-          <span className="mt-1 line-clamp-1 text-sm leading-5 text-black/60 dark:text-white/60">{item.shortDescription || item.description}</span>
-        </button>)}
+        {Array.from(itemsByYear, ([year, projects]) => (
+          <section key={year ?? ""} className="mb-4 last:mb-0">
+            <h2 className="px-4 pb-1 text-sm font-medium text-[var(--page-muted)]">{year ?? copy.work.undated}</h2>
+            {projects.map(item => <button key={item.id} type="button" onClick={() => selectProject(item.id)}
+              aria-label={copy.websites.selectSite(item.name)} aria-current={item.id === selected.id ? "true" : undefined}
+              className={`block w-full border-b border-black/10 px-4 py-3 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[hsl(var(--accent))] dark:border-white/10 ${item.id === selected.id ? "bg-[var(--surface-selected)]" : "hover:bg-[var(--surface-hover)]"}`}>
+              <span className="flex flex-wrap items-center gap-2"><span className="font-semibold [overflow-wrap:anywhere]">{item.name}</span>{item.type && <span className="work-category" data-category={item.type}>{copy.work.types[item.type]}</span>}</span>
+              <span className="mt-1 line-clamp-1 text-sm leading-5 text-black/60 dark:text-white/60">{item.shortDescription || item.description}</span>
+            </button>)}
+          </section>
+        ))}
       </nav>
       <section aria-labelledby="selected-work-title" className="min-w-0 self-start overflow-hidden rounded-2xl border border-[var(--surface-border)] bg-[var(--surface-bg)]">
         <RepoToolbar path="work" reference={`${items.indexOf(selected) + 1} / ${items.length}`} />

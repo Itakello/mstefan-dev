@@ -113,8 +113,18 @@ for (const mode of modes) {
       await expectIconLinkColors(page, workGitHub.locator("xpath=ancestor::div[1]").locator("a svg"), theme);
       const githubShape = await workGitHub.innerHTML();
       await expect(page.locator('footer [data-brand-icon="github"]')).toHaveJSProperty("innerHTML", githubShape);
-      if (mode.name === "mobile") await page.getByRole("combobox", { name: "Choose a project" }).selectOption({ label: "mstefan.dev" });
-      else await page.getByRole("button", { name: "Select mstefan.dev", exact: true }).click();
+      if (mode.name === "mobile") {
+        const picker = page.getByRole("combobox", { name: "Choose a project" });
+        await expect(picker.locator("optgroup")).toHaveCount(3);
+        await expect(picker.locator('optgroup[label="2026"] option')).toHaveText(["The Karakal Times"]);
+        await expect(picker.locator('optgroup[label="2025"] option')).toHaveText(["mstefan.dev"]);
+        await expect(picker.locator('optgroup[label="2024"] option')).toHaveText(["LLM Interaction Simulator"]);
+        await picker.selectOption({ label: "mstefan.dev" });
+      } else {
+        const picker = page.getByRole("navigation", { name: "Choose a project" });
+        await expect(picker.getByRole("heading")).toHaveText(["2026", "2025", "2024"]);
+        await picker.getByRole("button", { name: "Select mstefan.dev", exact: true }).click();
+      }
       await expectTransparentBadges(page);
       await stablePage(page);
       await compareScreenshot(page, `work-${mode.name}-${theme}.png`, testInfo, {
