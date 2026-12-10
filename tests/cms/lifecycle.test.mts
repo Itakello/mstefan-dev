@@ -568,7 +568,7 @@ test('nested career branches share junctions and synchronize graph and Experienc
     await projectTitle.click();
     await expect(page.locator('#career-story article header').getByText('F', { exact: true })).toBeVisible();
 
-    assert.ok(await page.locator('#career-story img').evaluate((image) => (image as HTMLImageElement).complete && (image as HTMLImageElement).naturalWidth > 0));
+    await expect.poll(() => page.locator('#career-story img').evaluate((image) => (image as HTMLImageElement).complete && (image as HTMLImageElement).naturalWidth > 0)).toBe(true);
     await page.setViewportSize({ width: 1440, height: 900 });
     assert.ok(await page.locator('#career-story').evaluate((story) => story.querySelector('figure')!.getBoundingClientRect().width < story.getBoundingClientRect().width));
     assert.ok(await page.locator('#career-story article').evaluate((article) => {
