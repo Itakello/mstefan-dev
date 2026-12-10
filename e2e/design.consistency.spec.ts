@@ -235,6 +235,9 @@ for (const mode of modes) {
       }
       await expectTransparentBadges(page);
       await stablePage(page);
+      const footer = page.getByRole("contentinfo");
+      const footerHeight = () => footer.evaluate(node => node.getBoundingClientRect().height);
+      const sharedFooterHeight = await footerHeight();
       await compareScreenshot(page, `work-${mode.name}-${theme}.png`, testInfo, {
         fullPage: true, animations: "disabled",
         mask: [page.getByRole("img", { name: "Desktop: Screenshot of mstefan.dev", exact: true }), page.locator("footer p")],
@@ -247,7 +250,7 @@ for (const mode of modes) {
       await compareScreenshot(page, `about-${mode.name}-${theme}.png`, testInfo, {
         fullPage: true, animations: "disabled", mask: [page.locator("footer p")],
       }, 100);
-      const footer = page.locator("footer");
+      expect(await footerHeight()).toBe(sharedFooterHeight);
       await footer.scrollIntoViewIfNeeded();
       await compareScreenshot(footer, `footer-${mode.name}-${theme}.png`, testInfo, {
         animations: "disabled", mask: [footer.locator("p")],
@@ -263,6 +266,7 @@ for (const mode of modes) {
       await page.goto("/en");
       await expect(page.locator("main [data-featured-work]").first()).toBeVisible();
       await stablePage(page);
+      expect(await footerHeight()).toBe(sharedFooterHeight);
       await compareScreenshot(page, `home-${mode.name}-${theme}.png`, testInfo, {
         fullPage: true, animations: "disabled", mask: [page.locator("footer p")],
       }, 100);

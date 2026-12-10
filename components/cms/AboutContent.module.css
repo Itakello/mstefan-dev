@@ -25,8 +25,6 @@
   :global(.container):has(> main > .page) { height: 100svh; }
   main:has(> .page), main > .page { display: flex; flex-direction: column; min-height: 0; }
   main:has(> .page) { padding-block: 1.5rem; }
-  main:has(> .page) + footer { padding-block: 1rem 1.25rem; }
-  main:has(> .page) + footer > div { padding-top: 1rem; }
   main > .page { flex: 1; }
   main > .page > .layout {
     --career-pane-height: 100%;
