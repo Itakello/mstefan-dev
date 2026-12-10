@@ -44,8 +44,10 @@ for (const theme of ["light", "dark"] as const) {
         await story(page, id, theme);
         if (id.startsWith("workshop-careergraph--")) {
           const rail = page.getByRole("list", { name: "Calendar years", exact: true });
-          await expect(rail.locator("time")).toHaveText(["2024", "2023", "2022", "2021", "2020", "2019"]);
-          const positions = await rail.locator("time").evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect()));
+          await expect(rail.locator("[data-career-today] time")).toHaveText("Today");
+          const years = rail.locator("li:not([data-career-today]) time");
+          await expect(years).toHaveText(["2026", "2025", "2024", "2023", "2022", "2021", "2020", "2019"]);
+          const positions = await years.evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect()));
           const stride = positions[1].top - positions[0].top;
           expect(stride).toBeGreaterThan(100);
           expect(positions.slice(1).every((position, index) => Math.abs(position.top - positions[index].top - stride) < 1)).toBe(true);
