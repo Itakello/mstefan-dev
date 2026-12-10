@@ -261,7 +261,6 @@ test("PDF redraw keeps its loading message in the scrolled viewport", async ({ p
     await expect(message).toHaveText("Loading document…");
     const bounds = await host.boundingBox();
     const text = await message.evaluate(node => { const range = document.createRange(); range.selectNodeContents(node); const box = range.getBoundingClientRect(); return { top: box.top, bottom: box.bottom, left: box.left, right: box.right }; });
-    await page.screenshot({ path: testInfo.outputPath("scrolled-pdf-redraw.png"), fullPage: true });
     expect(text.top).toBeGreaterThanOrEqual(bounds!.y);
     expect(text.bottom).toBeLessThanOrEqual(bounds!.y + bounds!.height);
     expect(text.left).toBeGreaterThanOrEqual(bounds!.x);
@@ -275,6 +274,7 @@ test("PDF redraw keeps its loading message in the scrolled viewport", async ({ p
   await expect(reader.getByRole("status")).toHaveCount(0);
   await expect(reader.locator("canvas")).toBeVisible();
   expect(await host.evaluate(node => node.scrollTop)).toBe(scrollTop);
+  await page.screenshot({ path: testInfo.outputPath("scrolled-pdf-redraw.png"), fullPage: true });
   await reader.getByRole("button", { name: "Next page", exact: true }).click();
   await expect(reader.locator("[data-document-text]")).toContainText("Research paper second page");
   await expect(host).toHaveAttribute("aria-busy", "false");
