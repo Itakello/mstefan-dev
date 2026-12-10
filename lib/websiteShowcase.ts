@@ -9,6 +9,10 @@ export function isWorkVideo(url: string): boolean {
   return /^\/work-previews\/[a-z0-9-]+\.mp4$/.test(url);
 }
 
+export function firstWorkImage(media?: readonly { url: string }[]): string | undefined {
+  return media?.find(({ url }) => /\.(?:avif|gif|jpe?g|png|svg|webp)$/i.test(url.split(/[?#]/, 1)[0]))?.url;
+}
+
 export function websitePreviewTargets(project: { websiteUrl?: string; previewUrls?: string[] }): string[] {
   const extras = project.previewUrls ?? [];
   if (!project.websiteUrl) {

@@ -4,7 +4,7 @@ import { unstable_cache } from "next/cache";
 import { fetchProjectsFromNotion, fetchStackFromNotion, type NotionProject } from "@/lib/notion";
 import { PUBLICATION_CACHE_TAG, PUBLICATION_REVALIDATE_SECONDS } from "@/lib/publicationCache";
 import { assertProjectStackCoverage, type StackEntry } from "@/lib/stack";
-import { approvedWebsiteUrls } from "@/lib/websiteShowcase";
+import { approvedWebsiteUrls, firstWorkImage } from "@/lib/websiteShowcase";
 import { validateStackIcons } from "@/lib/websiteStack";
 import { publicationGeneration, safelyObservePublication } from "@/lib/publicationObservation";
 
@@ -35,7 +35,11 @@ export async function loadNotionPublicationSnapshot({
   if (projects === null) throw new Error("Notion Projects source is unavailable");
   if (stack === null || stack.length === 0) throw new Error("Notion Stack source is unavailable or empty");
 
-  approvedWebsiteUrls(projects);
+  const websiteUrls = approvedWebsiteUrls(projects);
+  const missingImages = projects.filter((project, index) => !websiteUrls[index] && !firstWorkImage(project.previewImages));
+  if (missingImages.length) {
+    throw new Error(`Missing public project preview image: ${missingImages.map(project => project.title).join(", ")}`);
+  }
   assertProjectStackCoverage(projects, stack);
   if (generation !== publicationGeneration()) throw new Error("Notion changed during publication refresh");
   const digest = createHash("sha256").update(JSON.stringify({ projects, stack })).digest("hex");
@@ -69,7 +73,7 @@ const loadCachedSnapshot = unstable_cache(
       throw error;
     }
   },
-  ["notion-publication-snapshot-v1", createHash("sha256").update(JSON.stringify([
+  ["notion-publication-snapshot-v2", createHash("sha256").update(JSON.stringify([
     process.env.NOTION_DATABASE_ID, process.env.NOTION_STACK_DATABASE_ID, process.env.NOTION_TOKEN,
   ])).digest("hex")],
   { revalidate: PUBLICATION_REVALIDATE_SECONDS, tags: [PUBLICATION_CACHE_TAG] },
