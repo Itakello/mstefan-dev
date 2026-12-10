@@ -1,0 +1,23 @@
+e2e/components.workshop.spec.ts
+  s_cfd2042c2e3b38::t_e1e785eb0bf6ba 277
+e2e/design.consistency.spec.ts
+  s_cfd2042c2e3b38::t_e1e785eb0bf6ba 124,132,136
+e2e/work-media.consistency.spec.ts
+  s_cfd2042c2e3b38::t_e1e785eb0bf6ba 21
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "6b21151b322fbcb8dec18a739ff2139c5e8c6cb9",
+  "prompts": {},
+  "sessions": {
+    "s_cfd2042c2e3b38": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a25f09-e1a9-7df1-a50e-cd645d9d6abb",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
