@@ -104,6 +104,9 @@ test("academic titles and universities fit on desktop and narrow phones", async 
             await expect(rowLocation.locator("svg.lucide-map-pin")).toHaveCount(1);
             await expect(location.locator("svg.lucide-map-pin")).toHaveAttribute("aria-hidden", "true");
             labels.push(rowLocation);
+            const rowLocationY = (await rowLocation.boundingBox())!.y;
+            expect(rowLocationY).toBeGreaterThan((await university.boundingBox())!.y);
+            expect((await period.boundingBox())!.y).toBeGreaterThan(rowLocationY);
             if (width === 1280) {
               const organizationBox = (await organization.boundingBox())!;
               expect((await location.boundingBox())!.y).toBeCloseTo(organizationBox.y);
