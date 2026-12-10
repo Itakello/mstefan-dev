@@ -1,0 +1,31 @@
+lib/career-timeline.ts
+  s_8faddaad9e2227::t_838df72fb89e8c 76-78,82,88,90,92-93,97,100,217
+  s_8faddaad9e2227::t_1cb0b57fbeeb87 81,91
+components/CareerGraph.module.css
+  s_8faddaad9e2227::t_838df72fb89e8c 6
+components/CareerGraph.tsx
+  s_8faddaad9e2227::t_838df72fb89e8c 93-98,101-102,104-106,145
+  s_8faddaad9e2227::t_79028f0ddf25b4 52-53,70-72,99,103
+tests/career-timeline.test.ts
+  s_8faddaad9e2227::t_838df72fb89e8c 215,217,229,235-236,238-241,243,245-256
+  s_8faddaad9e2227::t_6f792af26d937c 237,244,263-264
+  s_8faddaad9e2227::t_d98100251e2924 242,257
+e2e/design.consistency.spec.ts
+  s_8faddaad9e2227::t_3b543a71e4d1fd 195
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "41ddeb3453c16358ed5ae7f53205504919882992",
+  "prompts": {},
+  "sessions": {
+    "s_8faddaad9e2227": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24e81-c550-7cb1-83f6-0473d1e0ebd7",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
