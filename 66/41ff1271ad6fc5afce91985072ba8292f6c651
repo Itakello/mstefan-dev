@@ -1,0 +1,19 @@
+components/cms/AboutContent.module.css
+  s_5a0211ca92d4a4::t_b099898ff946bc 27-29
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "6641ff1271ad6fc5afce91985072ba8292f6c651",
+  "prompts": {},
+  "sessions": {
+    "s_5a0211ca92d4a4": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2610e-d801-7263-aebb-bf9ca00aea09",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
