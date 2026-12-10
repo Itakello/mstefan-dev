@@ -1,0 +1,19 @@
+app/globals.css
+  s_1d7c0e3ae4d532::t_56876ad03024f5 266-279,288
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "3851891f63120cab65f1d9eeac0f573c28da6f92",
+  "prompts": {},
+  "sessions": {
+    "s_1d7c0e3ae4d532": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26110-a6ed-7691-bac8-cc8157cee5d8",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
