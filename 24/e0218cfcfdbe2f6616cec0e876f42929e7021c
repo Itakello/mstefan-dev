@@ -1,0 +1,35 @@
+tests/notion-publication-snapshot.test.ts
+  s_cfd2042c2e3b38::t_b0ffc720a06034 18,73-83
+  s_cfd2042c2e3b38::t_4e1344bea313ba 84-85
+components/FeaturedWork.tsx
+  s_cfd2042c2e3b38::t_b0ffc720a06034 5,13
+lib/notionPublicationSnapshot.ts
+  s_cfd2042c2e3b38::t_bd5732fadd6311 76
+  s_cfd2042c2e3b38::t_b0ffc720a06034 7,38-42
+e2e/work-media.consistency.spec.ts
+  s_cfd2042c2e3b38::t_dc593c88d45372 13-26
+README.md
+  s_cfd2042c2e3b38::t_dc593c88d45372 88
+lib/websiteShowcase.ts
+  s_cfd2042c2e3b38::t_b0ffc720a06034 12,14-15
+  s_cfd2042c2e3b38::t_c7d38b4764f19e 13
+tests/cms/notion-publication-fixture.mjs
+  s_cfd2042c2e3b38::t_dc593c88d45372 23-27
+  s_cfd2042c2e3b38::t_c7d38b4764f19e 22,44-50,57,67
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "24e0218cfcfdbe2f6616cec0e876f42929e7021c",
+  "prompts": {},
+  "sessions": {
+    "s_cfd2042c2e3b38": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a25f09-e1a9-7df1-a50e-cd645d9d6abb",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
