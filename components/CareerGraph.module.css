@@ -3,6 +3,7 @@
 .grid { --graph-width: var(--graph-desktop); --row-height: var(--row-desktop); position: relative; display: grid; grid-template-columns: auto var(--graph-width) minmax(0, 1fr); }
 .years { grid-column: 1; grid-row: 1; position: relative; width: 2.5rem; margin: 0; padding: 0; list-style: none; }
 .year { position: absolute; inset-inline-end: .25rem; transform: translateY(-50%); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .6875rem; color: var(--page-muted); }
+.today { color: var(--page-text); font-weight: 650; text-align: end; }
 .graph { grid-column: 2; grid-row: 1; display: block; max-width: none; overflow: visible; }
 .mobileGraph { display: none; }
 .rows { grid-column: 3; grid-row: 1; position: relative; min-width: 0; }

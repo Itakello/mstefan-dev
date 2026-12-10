@@ -49,6 +49,8 @@ function Graph({ layout, jobs, activeKey, highlighted, className, name, onSelect
       onFocus: (event: FocusEvent<SVGGElement>) => { if (event.currentTarget.matches(":focus-visible")) onHover(key); }, onBlur: () => onHover(null),
     },
   });
+  const mainHeadY = layout.todayY ?? TOP / 2;
+  const mainPath = `M${layout.mainX} ${layout.height} V${layout.todayY === null ? mainHeadY : layout.calendarTop}`;
   return (
     <svg data-career-graph={name} className={`${styles.graph} ${className}`} viewBox={`0 0 ${layout.width} ${layout.height}`} width={layout.width} height={layout.height}
       onMouseLeave={() => onHover(null)} {...accessible ? { role: "group", "aria-label": accessible.description } : { "aria-hidden": true }}>
@@ -65,9 +67,9 @@ function Graph({ layout, jobs, activeKey, highlighted, className, name, onSelect
         </mask>)}
       </defs>
       <g data-career-main-branch data-highlighted={highlighted(MAIN_KEY)} className={styles.branchGroup} {...control(MAIN_KEY, null)}>
-        <path d={`M${layout.mainX} ${layout.height} V${TOP / 2}`} className={styles.hitPath} strokeWidth={hitWidth} />
-        <path d={`M${layout.mainX} ${layout.height} V${TOP / 2}`} className={styles.mainPath} />
-        <circle cx={layout.mainX} cy={TOP / 2} r="4" className={styles.mainDot} />
+        <path d={mainPath} className={styles.hitPath} strokeWidth={hitWidth} />
+        <path d={mainPath} className={styles.mainPath} />
+        <circle data-career-today-mark={layout.todayY !== null || undefined} cx={layout.mainX} cy={mainHeadY} r="4" className={styles.mainDot} />
       </g>
       {paintOrder.map((entry) => {
         const job = jobs[entry.index];
@@ -88,10 +90,20 @@ function Graph({ layout, jobs, activeKey, highlighted, className, name, onSelect
   );
 }
 
-function CalendarYears({ markers, label }: { markers: Layout["yearMarkers"]; label: string }) {
-  if (!markers.length) return null;
+function CalendarYears({ layout, label, locale, now }: { layout: Layout; label: string; locale: Locale; now: number }) {
+  const { yearMarkers, todayY, calendarTop } = layout;
+  if (todayY === null) return null;
+  const today = locale === "it" ? "Oggi" : "Today";
+  const date = new Date(now);
+  const dateLabel = new Intl.DateTimeFormat(locale, { dateStyle: "long", timeZone: "UTC" }).format(date);
+  const visibleYears = yearMarkers.filter(({ y }) => y >= calendarTop && Math.abs(y - todayY) >= 16);
   return <ol role="list" aria-label={label} data-career-years className={styles.years}>
-    {markers.map(({ year, y }) => <li key={year} className={styles.year} style={{ top: y }}>
+    <li data-career-today className={`${styles.year} ${styles.today}`} style={{ top: todayY }}>
+      <time dateTime={date.toISOString().slice(0, 10)} aria-label={`${today}, ${dateLabel}`} title={dateLabel}>
+        {today}
+      </time>
+    </li>
+    {visibleYears.map(({ year, y }) => <li key={year} className={styles.year} style={{ top: y }}>
       <time dateTime={String(year).padStart(4, "0")}>{year}</time>
     </li>)}
   </ol>;
@@ -130,7 +142,7 @@ export function CareerGraph({ career, locale, now, selectedKey, onSelect }: { ca
   return (
     <section id="career" className={styles.section} aria-label={copy.title} tabIndex={0} onClickCapture={clearPointerFocus} style={{ "--career-main": career.mainlineColor || DEFAULT_MAINLINE_COLOR, "--row-desktop": `${ROW.desktop}px`, "--row-mobile": `${ROW.mobile}px`, "--row-top": `${TOP}px`, "--graph-desktop": `${desktop.width}px`, "--graph-mobile": `${mobile.width}px` } as CSSProperties}>
       <div className={styles.grid}>
-        <CalendarYears markers={desktop.yearMarkers} label={copy.years} />
+        <CalendarYears layout={desktop} label={copy.years} locale={locale} now={now} />
         <Graph name="desktop" layout={desktop} jobs={jobs} activeKey={selectedKey} highlighted={highlighted} onSelect={selectFromGraph} onHover={setHovered} className={styles.desktopGraph} accessible={{
           description: copy.intro,
           label: (index) => index === null ? `master: ${copy.mainTitle} · ${copy.mainSubtitle}` : `${jobs[index].branchName}: ${jobs[index].company}, ${jobs[index].role}. ${period(index)}`,
