@@ -2,15 +2,14 @@
 
 import Image from "next/image";
 import { useCallback, useRef, useState, type CSSProperties } from "react";
-import { Building2, CalendarDays, Download, MapPin, UserRound } from "lucide-react";
+import { Download } from "lucide-react";
 import { useLivePreview } from "@payloadcms/live-preview-react";
 import { PdfPreview } from "@/components/PdfPreview";
 import { BranchTag, RepoToolbar } from "@/components/Branch";
-import { CareerGraph, DEFAULT_MAINLINE_COLOR, MAIN_KEY, careerEntryKey } from "@/components/CareerGraph";
+import { CareerEntryMetadata, CareerGraph, DEFAULT_MAINLINE_COLOR, MAIN_KEY, careerEntryKey } from "@/components/CareerGraph";
 import type { Career } from "@/payload-types";
 import { withCareerMedia, type CareerContent } from "@/lib/cms/career-media";
 import type { Locale } from "@/lib/i18n/config";
-import { formatCareerPeriod } from "@/lib/career-timeline";
 import { getCopy } from "@/lib/i18n/copy";
 import type { PageContent } from "@/lib/cms/types";
 import styles from "./AboutContent.module.css";
@@ -67,12 +66,9 @@ export function AboutContent({ content, career, locale, now }: Props) {
                   <BranchTag as="p" name={selected?.branchName ?? "master"} color={selected ? selected.color : career.mainlineColor || DEFAULT_MAINLINE_COLOR} className={styles.branch} />
                   <header className={styles.storyHeader}>
                     <h2>{selected?.role ?? copy.career.mainTitle}</h2>
-                    {selected ? <div className={styles.metadata}>
-                      <span><Building2 size={16} aria-hidden="true" />{selected.company}</span>
-                      {selected.place && <span><MapPin size={16} aria-hidden="true" />{selected.place}</span>}
-                      <span><CalendarDays size={16} aria-hidden="true" />{formatCareerPeriod(selected, locale, now)}</span>
-                      {selected.positionTitle && <span><UserRound size={16} aria-hidden="true" />{selected.positionTitle}</span>}
-                    </div> : <p className={styles.subtitle}>{copy.career.mainSubtitle}</p>}
+                    {selected
+                      ? <CareerEntryMetadata job={selected} locale={locale} now={now} className={styles.metadata} />
+                      : <p className={styles.subtitle}>{copy.career.mainSubtitle}</p>}
                   </header>
                   {picture}
                   {selected ? selected.summary && <p className={styles.summary}>{selected.summary}</p> : <>

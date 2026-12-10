@@ -20,13 +20,14 @@
 .subtitle { font-size: 13px; line-height: 16px; color: var(--page-muted); }
 .mainRow .title, .mainRow .subtitle { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .row .jobTitle { gap: 0; }
-.row .title, .row .subtitle { overflow-wrap: anywhere; }
-.row .subtitle { display: flex; align-items: flex-start; gap: .35rem; }
-.row .subtitle svg { flex: none; margin-top: 1px; }
+.row .title { overflow-wrap: anywhere; }
+.metadata { display: flex; flex-wrap: wrap; align-items: center; gap: 1px .5rem; font-size: 13px; line-height: 16px; color: var(--page-muted); }
+.metadata > span { display: inline-flex; align-items: center; gap: .25rem; min-width: 0; overflow-wrap: anywhere; }
+.metadata svg { flex: none; }
 @media (max-width: 359px) {
   .row { gap: 0; }
   .row .jobTitle { line-height: 15px; }
-  .row .subtitle { line-height: 14px; }
+  .metadata { row-gap: 0; line-height: 14px; }
 }
 .period { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; line-height: 14px; color: var(--page-muted); }
 .mainPath { fill: none; stroke: var(--career-main); stroke-width: 2; stroke-linecap: round; opacity: .5; }

@@ -88,23 +88,32 @@ test("academic titles and universities fit on desktop and narrow phones", async 
           await row.click();
           const title = row.getByText(entry[locale], { exact: true });
           const university = row.getByText(entry.company, { exact: true });
-          const period = row.locator(":scope > span").last();
+          const period = row.locator("svg.lucide-calendar-days").locator("..");
           const heading = page.locator("#career-story article header");
           const organization = heading.getByText(entry.company, { exact: true });
           await expect(heading.getByRole("heading", { level: 2 })).toHaveText(await title.innerText());
           await expect(organization).toHaveText(await university.innerText());
-          await expect(organization.locator("svg")).toHaveAttribute("aria-hidden", "true");
-          if (entry.place && width === 1280) {
+          await expect(university.locator("svg.lucide-building2")).toHaveCount(1);
+          await expect(organization.locator("svg.lucide-building2")).toHaveAttribute("aria-hidden", "true");
+          const dates = heading.getByText(await period.innerText(), { exact: true });
+          await expect(dates.locator("svg.lucide-calendar-days")).toHaveAttribute("aria-hidden", "true");
+          const labels = [title, university, period];
+          if (entry.place) {
+            const rowLocation = row.getByText(entry.place, { exact: true });
             const location = heading.getByText(entry.place, { exact: true });
-            const dates = heading.getByText(await period.innerText(), { exact: true });
-            const organizationBox = (await organization.boundingBox())!;
-            expect((await location.boundingBox())!.y).toBeCloseTo(organizationBox.y);
-            expect((await dates.boundingBox())!.y).toBeCloseTo(organizationBox.y);
+            await expect(rowLocation.locator("svg.lucide-map-pin")).toHaveCount(1);
+            await expect(location.locator("svg.lucide-map-pin")).toHaveAttribute("aria-hidden", "true");
+            labels.push(rowLocation);
+            if (width === 1280) {
+              const organizationBox = (await organization.boundingBox())!;
+              expect((await location.boundingBox())!.y).toBeCloseTo(organizationBox.y);
+              expect((await dates.boundingBox())!.y).toBeCloseTo(organizationBox.y);
+            }
           }
           await expect(title).toBeVisible();
           await expect(university).toBeVisible();
           expect((await title.boundingBox())!.y).toBeLessThan((await university.boundingBox())!.y);
-          for (const label of [title, university, period]) {
+          for (const label of labels) {
             const textFits = await label.evaluate((element) => {
               const row = element.closest("button")!;
               const range = document.createRange();
