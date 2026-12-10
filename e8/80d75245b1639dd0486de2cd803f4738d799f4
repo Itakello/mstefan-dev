@@ -1,0 +1,27 @@
+components/CareerGraph.module.css
+  s_cabd625cad15c2::t_94068dd63f70f3 23-26,30
+e2e/design.consistency.spec.ts
+  s_cabd625cad15c2::t_94068dd63f70f3 91,98-102,104-111,116
+  s_cabd625cad15c2::t_fa65c0375e03fc 96-97
+components/cms/AboutContent.tsx
+  s_cabd625cad15c2::t_94068dd63f70f3 5,9,69-71
+components/CareerGraph.tsx
+  s_cabd625cad15c2::t_5b8e404e06a4ad 15
+  s_cabd625cad15c2::t_94068dd63f70f3 4,25-36,174
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "e880d75245b1639dd0486de2cd803f4738d799f4",
+  "prompts": {},
+  "sessions": {
+    "s_cabd625cad15c2": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a25f2d-cdbb-7073-8527-2ae45d77c0b3",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
