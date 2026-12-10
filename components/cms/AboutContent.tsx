@@ -36,8 +36,13 @@ export function AboutContent({ className, content, career, locale, now }: Props)
   const panelBody = useRef<HTMLDivElement>(null);
   const select = useCallback((key: string) => {
     setSelectedKey(key);
-    if (panelBody.current) panelBody.current.scrollTop = 0;
-    if (panel.current && window.matchMedia("(max-width: 1099px)").matches && panel.current.getBoundingClientRect().top < 0) panel.current.scrollIntoView({ block: "start" });
+    const body = panelBody.current;
+    const story = panel.current;
+    if (!body || !story) return;
+    body.scrollTop = 0;
+    if (getComputedStyle(body).overflowY === "visible" && story.getBoundingClientRect().top < 0) {
+      story.scrollIntoView({ block: "start" });
+    }
   }, []);
   const jobs = career.jobs ?? [];
   const selected = jobs.find((job, index) => careerEntryKey(job, index) === selectedKey) ?? null;

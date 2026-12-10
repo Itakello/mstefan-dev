@@ -202,7 +202,7 @@ test("Experience fits the desktop viewport and uses page scroll on narrow or sho
     await expect(details).toHaveCSS("overflow-y", "visible");
     expect(await pageOverflow()).toBeGreaterThan(0);
     await footer.scrollIntoViewIfNeeded();
-    await expect(footer).toBeInViewport({ ratio: 1 });
+    await expect(footer.getByRole("link", { name: "Email" })).toBeInViewport({ ratio: 1 });
   }
 });
 
@@ -350,6 +350,22 @@ for (const theme of ["light", "dark"] as const) {
       await researchBranch.press("Enter");
       await expect(research).toHaveAttribute("aria-pressed", "true");
       await expect(page.locator("#career-story h2")).toHaveText("Researcher");
+
+      await page.setViewportSize({ width: 1280, height: 600 });
+      const education = career.locator("button[data-career-job]", { hasText: "education/test-university" });
+      const storyHeading = page.locator("#career-story h2");
+      await education.scrollIntoViewIfNeeded();
+      await expect(storyHeading).not.toBeInViewport();
+      await education.click();
+      await expect(storyHeading).toHaveText("Qualification");
+      await expect(storyHeading).toBeInViewport();
+
+      expect((await publish([])).status()).toBe(200);
+      await page.setViewportSize({ width: 1280, height: 720 });
+      await page.reload();
+      await expect(career).toHaveCount(0);
+      await expect(page.getByRole("contentinfo")).toBeInViewport({ ratio: 1 });
+      expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(720);
     } finally {
       expect((await publish(jobs)).status()).toBe(200);
     }

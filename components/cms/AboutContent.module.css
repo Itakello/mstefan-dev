@@ -34,7 +34,7 @@
   .layout { --career-pane-height: min(72svh, 48rem); }
   .panel { display: flex; flex-direction: column; }
   .panel > :first-child { flex: none; }
-  .layout > section + .panel { height: var(--career-pane-height); }
+  .page > .layout > .panel, .layout > section + .panel { height: var(--career-pane-height); }
   .panelBody { overflow-y: auto; overscroll-behavior-y: contain; scrollbar-gutter: stable both-edges; }
 }
 
