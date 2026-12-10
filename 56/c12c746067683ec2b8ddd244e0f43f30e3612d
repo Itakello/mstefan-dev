@@ -1,0 +1,35 @@
+components/cms/AboutContent.tsx
+  s_cabd625cad15c2::t_7eabc401867e17 5,9,13,71-76
+e2e/design.consistency.spec.ts
+  s_cabd625cad15c2::t_846c1d497f1d8b 62-65,77,87,90,93-94,96-97,99,102-103,111-113,268,270,313
+components/CareerGraph.tsx
+  s_cabd625cad15c2::t_7eabc401867e17 8,14,126-129,151,162-164
+e2e/mstefan-site.review.spec.ts
+  s_cabd625cad15c2::t_846c1d497f1d8b 297
+lib/career-timeline.ts
+  s_cabd625cad15c2::t_7eabc401867e17 36-44
+components/CareerGraph.module.css
+  s_cabd625cad15c2::t_7eabc401867e17 18,20,23,26
+tests/career-timeline.test.ts
+  s_cabd625cad15c2::t_2e72fa4e615e92 3,130,136-140,143
+tests/cms/lifecycle.test.mts
+  s_cabd625cad15c2::t_846c1d497f1d8b 338,369,375,378,391,400,408,410-411,491,556,620,632,637,660,675,696,808,812,870,882
+DESIGN.md
+  s_cabd625cad15c2::t_e7b53666fca365 30-31
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "56c12c746067683ec2b8ddd244e0f43f30e3612d",
+  "prompts": {},
+  "sessions": {
+    "s_cabd625cad15c2": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a25f2d-cdbb-7073-8527-2ae45d77c0b3",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
