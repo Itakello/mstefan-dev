@@ -10,6 +10,20 @@ test.beforeEach(async ({ context }) => {
 for (const size of ["desktop", "mobile"] as const) {
   test.describe(size, () => {
     test.use({ hasTouch: size === "mobile", isMobile: size === "mobile", viewport: size === "mobile" ? { width: 390, height: 844 } : { width: 1280, height: 900 } });
+    test("Home uses the first image when a project starts with video", async ({ page }, testInfo) => {
+      await writeFile(process.env.VISUAL_NOTION_FIXTURE_STATE!, "featured-media");
+      await page.goto("/en");
+      const project = page.getByRole("link", { name: /^PhysIQ\b/ });
+      const image = project.locator("img");
+      await expect(image).toHaveAttribute("src", "/work-previews/physiq-puzzles.png");
+      await image.scrollIntoViewIfNeeded();
+      await expect.poll(() => image.evaluate(node => (node as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+      await page.screenshot({ path: testInfo.outputPath(`home-featured-media-${size}.png`), fullPage: true, animations: "disabled" });
+      await project.click();
+      await expect(page.getByRole("heading", { name: "PhysIQ", exact: true })).toBeVisible();
+      const video = page.locator("[data-media-preview] video");
+      await expect.poll(() => video.evaluate(node => (node as HTMLVideoElement).videoWidth)).toBeGreaterThan(0);
+    });
     for (const theme of ["light", "dark"] as const) {
       test(`${theme}: integrated Work media inline and expanded`, async ({ page }, testInfo) => {
         test.setTimeout(120_000);
