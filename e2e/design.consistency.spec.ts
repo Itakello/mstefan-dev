@@ -62,6 +62,7 @@ test("academic titles and universities fit on desktop and narrow phones", async 
     { branchName: "education/trento-bachelor", company: "Università di Trento", en: "Bachelor’s in Computer Science", it: "Laurea in Informatica", startDate: "2019-09-01", endDate: "2022-09-01" },
     { branchName: "education/trento-master", company: "Università di Trento", en: "Master’s in AI", it: "Magistrale in IA", startDate: "2022-09-01", endDate: "2025-03-01" },
     { branchName: "research/amsterdam", company: "University of Amsterdam", en: "Thesis Research in NLP", it: "Ricerca di tesi in NLP", startDate: "2024-09-01", endDate: "2024-12-01" },
+    { branchName: "education/segato", company: "ITIS G. Segato", en: "Technical and Professional Institute Diploma, Computer Science", it: "Diploma di istituto tecnico professionale, Informatica", startDate: "2014-09-01", endDate: "2019-07-01" },
   ];
   const concurrentJobs = Array.from({ length: 5 }, (_, index) => ({
     branchName: `work/overlap-${index}`, company: "Example organisation", role: "Engineer", startDate: "2019-01-01", endDate: "2025-04-01",
@@ -79,6 +80,9 @@ test("academic titles and universities fit on desktop and narrow phones", async 
         await page.setViewportSize({ width, height: 900 });
         expect((await page.goto(`/${locale}/about`))?.status()).toBe(200);
         await stablePage(page);
+        const mainRow = page.locator("[data-career-main-row]");
+        const mainBounds = (await mainRow.boundingBox())!;
+        expect((await mainRow.locator(".career-tag").boundingBox())!.y).toBeGreaterThanOrEqual(mainBounds.y);
         for (const entry of entries) {
           const row = page.locator("button[data-career-job]", { hasText: entry.branchName });
           await row.click();
@@ -251,7 +255,7 @@ for (const theme of ["light", "dark"] as const) {
       const branch = career.locator('[data-career-branch][aria-label^="work/amazon:"]');
       await expect(row).toContainText("Jan 2022 – Jan 2024");
       await expect(career.getByRole("list", { name: "Calendar years", exact: true }).locator("time"))
-        .toHaveText(["2024", "2023", "2022", "2021", "2020", "2019", "2018", "2017", "2016", "2015", "2014"]);
+        .toHaveText(["Today", "2026", "2025", "2024", "2023", "2022", "2021", "2020", "2019", "2018", "2017", "2016", "2015", "2014"]);
       await expect(career.getByText("Dates not provided", { exact: true })).toHaveCount(0);
       await expect(branch.locator("[data-career-head]")).toHaveCSS("fill", "rgb(213, 104, 252)");
       await expect(row).toHaveCSS("border-bottom-width", "0px");

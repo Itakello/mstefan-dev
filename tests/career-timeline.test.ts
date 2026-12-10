@@ -212,9 +212,9 @@ test('the calendar rail shows all years in a normal span, including gaps between
     { id: 'earlier', startDate: '2019-08-01', endDate: '2020-02-01' },
     { id: 'unknown', startDate: '1997-01-01' },
   ]);
-  assert.deepEqual(result.yearMarkers.map(({ year }) => year), [2025, 2024, 2023, 2022, 2021, 2020, 2019]);
+  assert.deepEqual(result.yearMarkers.map(({ year }) => year), [2026, 2025, 2024, 2023, 2022, 2021, 2020, 2019]);
   const stride = result.yearMarkers[1].y - result.yearMarkers[0].y;
-  result.yearMarkers.slice(1).forEach(({ y }, index) => assert.equal(y - result.yearMarkers[index].y, stride));
+  result.yearMarkers.slice(1).forEach(({ y }, index) => assert.ok(Math.abs(y - result.yearMarkers[index].y - stride) < 1e-8));
   assert.ok(result.yearMarkers.at(-1)!.y < result.height);
 });
 
@@ -226,10 +226,47 @@ test('the year rail includes the current year for ongoing work and hides unverif
 
 test('long single-row careers thin regular year ticks without dropping the latest year', () => {
   const result = layout([{ id: 'long', startDate: '1931-12-29', endDate: '2020-01-01' }]);
-  assert.equal(result.yearMarkers[0].year, 2020);
+  assert.equal(result.yearMarkers[0].year, 2026);
   assert.equal(result.yearMarkers.at(-1)!.year, 1933);
   assert.ok(result.yearMarkers.length <= 40);
   result.yearMarkers.slice(1).forEach(({ y }, index) => assert.ok(y - result.yearMarkers[index].y >= 18));
+});
+
+test('today starts the visible calendar when every job has ended', () => {
+  const result = layoutCareerRows([
+    { id: 'closed', startDate: '2025-01-01', endDate: '2026-11-09' },
+  ], Date.parse('2026-12-10T00:00:00Z'), { rowHeight: 100, top: 60, maxWidth: 400 });
+
+  assert.equal(result.todayY, 30);
+  assert.equal(result.todayY, result.calendarTop);
+  assert.ok(result.yearMarkers[0].y > result.calendarTop);
+  assert.ok(result.entries[0].headY > result.todayY!);
+  assert.deepEqual(result.yearMarkers[1], { year: 2025, y: result.entries[0].forkY });
+});
+
+test('separate loads on the same date share calendar coordinates', () => {
+  const settings = { rowHeight: 100, top: 64, maxWidth: 400 };
+  const jobs = [
+    { id: 'closed', startDate: '2025-01-01', endDate: '2026-11-09' },
+    { id: 'ongoing', startDate: '2026-12-01', ongoing: true },
+  ];
+  const morning = layoutCareerRows(jobs, Date.parse('2026-12-10T01:00:00Z'), settings);
+  const night = layoutCareerRows(jobs, Date.parse('2026-12-10T23:00:00Z'), settings);
+
+  assert.equal(morning.todayY, night.todayY);
+  assert.deepEqual(morning.yearMarkers, night.yearMarkers);
+  assert.deepEqual(morning.entries.map(({ path }) => path), night.entries.map(({ path }) => path));
+});
+
+test('equal research endpoints share the calendar height while their cards stay readable', () => {
+  const result = layout([
+    job('master', 1, 12),
+    job('first', 2, 8, 'master'),
+    job('second', 8, 11, 'master'),
+  ]);
+
+  assert.equal(byKey(result, 'first').headY, byKey(result, 'second').forkY);
+  assert.notEqual(result.rowY[1], result.rowY[2]);
 });
 
 test('two nearby dated endpoints stay one month apart while their cards get full row spacing', () => {
@@ -237,7 +274,8 @@ test('two nearby dated endpoints stay one month apart while their cards get full
     { id: 'later', startDate: '2023-01-01', endDate: '2024-06-01' },
     { id: 'earlier', startDate: '2023-01-01', endDate: '2024-05-01' },
   ]);
-  assert.equal(result.entries[1].headY - result.entries[0].headY, (result.yearMarkers[1].y - result.yearMarkers[0].y) / 12);
+  const monthHeight = (result.yearMarkers[1].y - result.yearMarkers[0].y) / 12;
+  assert.ok(Math.abs(result.entries[1].headY - result.entries[0].headY - monthHeight) < 1e-8);
   assert.equal(result.rowY[1] - result.rowY[0], 100);
   assert.ok(result.rowY[1] > result.entries[1].headY);
   assert.equal(result.entries[0].forkY, result.entries[1].forkY);

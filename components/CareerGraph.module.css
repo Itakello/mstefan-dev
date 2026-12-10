@@ -3,6 +3,7 @@
 .grid { --graph-width: var(--graph-desktop); --row-height: var(--row-desktop); position: relative; display: grid; grid-template-columns: auto var(--graph-width) minmax(0, 1fr); }
 .years { grid-column: 1; grid-row: 1; position: relative; width: 2.5rem; margin: 0; padding: 0; list-style: none; }
 .year { position: absolute; inset-inline-end: .25rem; transform: translateY(-50%); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .6875rem; color: var(--page-muted); }
+.today { color: var(--page-text); font-weight: 650; text-align: end; }
 .graph { grid-column: 2; grid-row: 1; display: block; max-width: none; overflow: visible; }
 .mobileGraph { display: none; }
 .rows { grid-column: 3; grid-row: 1; position: relative; min-width: 0; }
@@ -15,9 +16,11 @@
 .row[aria-pressed="true"]::before, .mainRow[aria-pressed="true"]::before { content: ""; position: absolute; inset-inline-start: 2px; top: 50%; width: 5px; height: 5px; transform: translateY(-50%); border-radius: 50%; background: color-mix(in srgb, var(--branch-color, var(--career-main)) 85%, var(--page-text)); pointer-events: none; }
 .row:focus-visible, .mainRow:focus-visible { outline: 2px solid hsl(var(--accent)); outline-offset: -2px; box-shadow: none; }
 .jobTitle { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; max-width: 100%; font-size: 14px; font-weight: 600; line-height: 17px; }
-.title, .subtitle { max-width: 100%; min-width: 0; overflow-wrap: anywhere; }
+.title, .subtitle { max-width: 100%; min-width: 0; }
 .subtitle { font-size: 13px; line-height: 16px; color: var(--page-muted); }
+.mainRow .title, .mainRow .subtitle { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .row .jobTitle { gap: 0; }
+.row .title, .row .subtitle { overflow-wrap: anywhere; }
 .row .subtitle { display: flex; align-items: flex-start; gap: .35rem; }
 .row .subtitle svg { flex: none; margin-top: 1px; }
 @media (max-width: 359px) {

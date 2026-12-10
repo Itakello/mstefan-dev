@@ -73,33 +73,41 @@ export function layoutCareerRows(jobs: TimelineJob[], now: number, { rowHeight, 
   const spans = jobs.map((job) => careerSpan(job, now));
   const order = careerRowOrder(jobs, now);
   const dated = spans.filter((span) => span.dated);
-  const latestYear = dated.length ? new Date(Math.max(...dated.map((span) => span.end!))).getUTCFullYear() : 0;
-  const earliestYear = dated.length ? new Date(Math.min(...dated.map((span) => span.start!))).getUTCFullYear() : 0;
+  // Plot today at the middle of its UTC date so page loads agree within the day.
+  const today = new Date(now).setUTCHours(12, 0, 0, 0);
+  const halfDayMs = 12 * 60 * 60 * 1000;
+  const latest = Math.max(today, ...dated.filter((span) => !span.ongoing).map((span) => span.end!));
+  const latestYear = new Date(latest).getUTCFullYear();
+  const earliestYear = new Date(Math.min(now, ...dated.map((span) => span.start!))).getUTCFullYear();
   const step = Math.max(1, Math.ceil((latestYear - earliestYear) / (MAX_YEAR_LABELS - 1)));
   const yearHeight = YEAR_HEIGHT / step;
-  const origin = top + 16;
-  const atYearEnd = (year: number) => origin + (latestYear - year) * yearHeight;
-  const atDate = (time: number) => {
+  const calendarTop = top / 2;
+  const calendarOffset = (time: number) => {
+    if (time >= today - halfDayMs && time < today + halfDayMs) time = today;
     const date = new Date(time);
     const year = date.getUTCFullYear();
     const month = date.getUTCMonth();
     const start = new Date(0).setUTCFullYear(year, month, 1);
     const next = new Date(0).setUTCFullYear(year, month + 1, 1);
-    return atYearEnd(year) + (12 - month - (time - start) / (next - start)) * yearHeight / 12;
+    return (latestYear - year) * yearHeight + (12 - month - (time - start) / (next - start)) * yearHeight / 12;
   };
+  const origin = calendarTop - calendarOffset(latest);
+  const atYearStart = (year: number) => origin + (latestYear - year + 1) * yearHeight;
+  const atDate = (time: number) => origin + calendarOffset(time);
+  const todayY = dated.length ? atDate(today) : null;
   const yearMarkers: { year: number; y: number }[] = [];
   if (dated.length) {
     for (let year = latestYear; year >= earliestYear; year -= step) {
-      yearMarkers.push({ year, y: atYearEnd(year) });
+      yearMarkers.push({ year, y: atYearStart(year) });
     }
   }
-  const calendarBottom = dated.length ? atYearEnd(earliestYear - 1) : top;
+  const calendarBottom = dated.length ? atYearStart(earliestYear) : top;
   const headY: number[] = [];
   const rowY: number[] = [];
   let rowBottom = top;
   for (const index of order) {
     const span = spans[index];
-    const anchor = span.dated ? atDate(span.end!) : calendarBottom + rowHeight / 2;
+    const anchor = span.dated ? atDate(span.ongoing ? today : span.end!) : calendarBottom + rowHeight / 2;
     rowY[index] = Math.max(anchor, rowBottom + rowHeight / 2);
     headY[index] = span.dated ? anchor : rowY[index];
     rowBottom = rowY[index] + rowHeight / 2;
@@ -210,5 +218,5 @@ export function layoutCareerRows(jobs: TimelineJob[], now: number, { rowHeight, 
       entry.path = `M${mainX} ${entry.forkY} ${roundedElbow(mainX, entry.x, entry.forkY, entry.forkRadius)} V${entry.headY}`;
     }
   }
-  return { entries, width, height, mainX, order, spacing, yearMarkers, rowY };
+  return { entries, width, height, mainX, order, spacing, yearMarkers, calendarTop, todayY, rowY };
 }
