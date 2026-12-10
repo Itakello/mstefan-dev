@@ -1,0 +1,22 @@
+lib/career-timeline.ts
+  s_8faddaad9e2227::t_c02e5a07be1f3e 78-79,86
+  s_8faddaad9e2227::t_65c64302c7a6c8 76-77,97,110
+tests/career-timeline.test.ts
+  s_8faddaad9e2227::t_01419c21066e9b 247-260
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "df3ec6e7c9f4e98fe9ca6ba2741d71a455c7e636",
+  "prompts": {},
+  "sessions": {
+    "s_8faddaad9e2227": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24e81-c550-7cb1-83f6-0473d1e0ebd7",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
