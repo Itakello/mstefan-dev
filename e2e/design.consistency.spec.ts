@@ -181,6 +181,31 @@ test("official Iconify API fallbacks return the same pinned artwork offline", as
   expect(artwork[2]).toEqual(artwork[0]);
 });
 
+test("Experience fits the desktop viewport and uses page scroll on narrow or short screens", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto("/en/about");
+  await stablePage(page);
+  const timeline = page.getByRole("region", { name: "Career", exact: true });
+  const details = page.getByRole("group", { name: "Experience details" });
+  const footer = page.getByRole("contentinfo");
+  const pageOverflow = () => page.evaluate(() => document.documentElement.scrollHeight - document.documentElement.clientHeight);
+  await expect(footer).toBeInViewport({ ratio: 1 });
+  expect(await pageOverflow()).toBe(0);
+  await expect(timeline).toHaveCSS("overflow-y", "auto");
+  await details.hover();
+  await page.mouse.wheel(0, 160);
+  await expect.poll(() => details.evaluate(element => element.scrollTop)).toBeGreaterThan(0);
+  await expect(footer).toBeInViewport({ ratio: 1 });
+  for (const viewport of [{ width: 1280, height: 719 }, { width: 390, height: 844 }]) {
+    await page.setViewportSize(viewport);
+    await expect(timeline).toHaveCSS("overflow-y", "visible");
+    await expect(details).toHaveCSS("overflow-y", "visible");
+    expect(await pageOverflow()).toBeGreaterThan(0);
+    await footer.scrollIntoViewIfNeeded();
+    await expect(footer).toBeInViewport({ ratio: 1 });
+  }
+});
+
 for (const mode of modes) {
   for (const theme of ["light", "dark"] as const) {
     test(`${mode.name} ${theme}: Home, Work, About and footer remain consistent`, async ({ page }, testInfo) => {

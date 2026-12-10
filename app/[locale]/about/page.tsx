@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 
 import { getLocalizedMetadata } from "@/lib/i18n/metadata";
 import { isSupportedLocale } from "@/lib/i18n/routing";
+import styles from "@/components/cms/AboutContent.module.css";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
@@ -21,5 +22,5 @@ export default async function AboutPage({ params, searchParams }: { params: Prom
   const [content, career] = await Promise.all([getPageContent("about", locale, preview && !careerPreview), getCareerContent(locale, careerPreview)]);
 
   const Content = careerPreview ? AboutCareerLivePreview : preview ? AboutLivePreview : AboutContent;
-  return <Content content={content} career={career} locale={locale} now={Date.now()} />;
+  return <Content className={styles.page} content={content} career={career} locale={locale} now={Date.now()} />;
 }

@@ -15,7 +15,7 @@ import type { PageContent } from "@/lib/cms/types";
 import styles from "./AboutContent.module.css";
 
 /** `now` comes from the server render so the graph, periods and hydration agree on one date. */
-type Props = { content: PageContent<"about">; career: CareerContent; locale: Locale; now: number };
+type Props = { className?: string; content: PageContent<"about">; career: CareerContent; locale: Locale; now: number };
 
 function CareerPhoto({ src, alt, width, height, locale }: { src: string; alt: string; width: number; height: number; locale: Locale }) {
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
@@ -29,7 +29,7 @@ function CareerPhoto({ src, alt, width, height, locale }: { src: string; alt: st
   </figure>;
 }
 
-export function AboutContent({ content, career, locale, now }: Props) {
+export function AboutContent({ className, content, career, locale, now }: Props) {
   const copy = getCopy(locale);
   const [selectedKey, setSelectedKey] = useState(MAIN_KEY);
   const panel = useRef<HTMLElement>(null);
@@ -50,7 +50,7 @@ export function AboutContent({ content, career, locale, now }: Props) {
   const imageAlt = selected ? experiencePhoto?.alt || `${selected.company} · ${selected.role}` : content.imageAlt;
   const picture = photoURL && <CareerPhoto key={photoURL} src={photoURL} alt={imageAlt} width={photo?.width || 1530} height={photo?.height || 2054} locale={locale} />;
   return (
-    <div>
+    <div className={className}>
       <header className={styles.pageHeader}>
         <h1>{copy.nav.about}</h1>
         <p>{copy.career.intro}</p>
