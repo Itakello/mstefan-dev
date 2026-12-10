@@ -222,6 +222,9 @@ for (const theme of ["light", "dark"] as const) {
       await row.click();
       await expect(row).toHaveCSS("outline-style", "none");
       await expect(row).toHaveCSS("box-shadow", "none");
+      await branch.locator("[data-career-head]").click();
+      await expect(branch).toHaveCSS("outline-style", "none");
+      await capture("-pointer-selection");
       await page.keyboard.press("Tab");
       await branch.focus();
       await branch.locator("[data-career-head]").click();
