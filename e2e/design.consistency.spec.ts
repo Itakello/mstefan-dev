@@ -121,7 +121,7 @@ test("career graph captures stay identical across wall dates while timers run", 
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
     const captures: Buffer[] = [];
-    for (const [index, time] of ["2026-09-10T12:00:00Z", "2026-11-10T12:00:00Z"].entries()) {
+    for (const time of ["2026-09-10T12:00:00Z", "2026-11-10T12:00:00Z"]) {
       await page.clock.setFixedTime(time);
       await page.goto("/en/about");
       await stablePage(page);
@@ -129,10 +129,11 @@ test("career graph captures stay identical across wall dates while timers run", 
       await fixVisualDate(page);
       await page.reload();
       await stablePage(page);
-      captures.push(await graph.screenshot({ path: testInfo.outputPath(`career-fixed-date-${index}.png`), animations: "disabled" }));
+      captures.push(await graph.screenshot({ animations: "disabled" }));
       expect(await page.evaluate(() => new Promise<boolean>(resolve => setTimeout(() => resolve(true), 10)))).toBe(true);
     }
     expect(captures[0].equals(captures[1])).toBe(true);
+    await writeFile(testInfo.outputPath("career-fixed-date.png"), captures[0]);
   } finally {
     expect((await publish(jobs)).status()).toBe(200);
   }
