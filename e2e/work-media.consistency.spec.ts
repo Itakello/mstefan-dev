@@ -18,7 +18,9 @@ for (const size of ["desktop", "mobile"] as const) {
       await expect(image).toHaveAttribute("src", "/work-previews/physiq-puzzles.png");
       await image.scrollIntoViewIfNeeded();
       await expect.poll(() => image.evaluate(node => (node as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
-      await page.screenshot({ path: testInfo.outputPath(`home-featured-media-${size}.png`), fullPage: true, animations: "disabled" });
+      if (size === "mobile") {
+        await page.screenshot({ path: testInfo.outputPath("home-featured-media-mobile.png"), fullPage: true, animations: "disabled" });
+      }
       await project.click();
       await expect(page.getByRole("heading", { name: "PhysIQ", exact: true })).toBeVisible();
       const video = page.locator("[data-media-preview] video");
