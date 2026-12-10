@@ -73,13 +73,17 @@ export function layoutCareerRows(jobs: TimelineJob[], now: number, { rowHeight, 
   const spans = jobs.map((job) => careerSpan(job, now));
   const order = careerRowOrder(jobs, now);
   const dated = spans.filter((span) => span.dated);
-  const latest = Math.max(now, ...dated.map((span) => span.end!));
+  // Plot today at the middle of its UTC date so page loads agree within the day.
+  const today = new Date(now).setUTCHours(12, 0, 0, 0);
+  const halfDayMs = 12 * 60 * 60 * 1000;
+  const latest = Math.max(today, ...dated.filter((span) => !span.ongoing).map((span) => span.end!));
   const latestYear = new Date(latest).getUTCFullYear();
   const earliestYear = new Date(Math.min(now, ...dated.map((span) => span.start!))).getUTCFullYear();
   const step = Math.max(1, Math.ceil((latestYear - earliestYear) / (MAX_YEAR_LABELS - 1)));
   const yearHeight = YEAR_HEIGHT / step;
   const calendarTop = top / 2;
   const calendarOffset = (time: number) => {
+    if (time >= today - halfDayMs && time < today + halfDayMs) time = today;
     const date = new Date(time);
     const year = date.getUTCFullYear();
     const month = date.getUTCMonth();
@@ -90,7 +94,7 @@ export function layoutCareerRows(jobs: TimelineJob[], now: number, { rowHeight, 
   const origin = calendarTop - calendarOffset(latest);
   const atYearStart = (year: number) => origin + (latestYear - year + 1) * yearHeight;
   const atDate = (time: number) => origin + calendarOffset(time);
-  const todayY = dated.length ? atDate(now) : null;
+  const todayY = dated.length ? atDate(today) : null;
   const yearMarkers: { year: number; y: number }[] = [];
   if (dated.length) {
     for (let year = latestYear; year >= earliestYear; year -= step) {
@@ -103,7 +107,7 @@ export function layoutCareerRows(jobs: TimelineJob[], now: number, { rowHeight, 
   let rowBottom = top;
   for (const index of order) {
     const span = spans[index];
-    const anchor = span.dated ? atDate(span.end!) : calendarBottom + rowHeight / 2;
+    const anchor = span.dated ? atDate(span.ongoing ? today : span.end!) : calendarBottom + rowHeight / 2;
     rowY[index] = Math.max(anchor, rowBottom + rowHeight / 2);
     headY[index] = span.dated ? anchor : rowY[index];
     rowBottom = rowY[index] + rowHeight / 2;

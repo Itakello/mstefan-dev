@@ -244,6 +244,20 @@ test('today starts the visible calendar when every job has ended', () => {
   assert.deepEqual(result.yearMarkers[1], { year: 2025, y: result.entries[0].forkY });
 });
 
+test('separate loads on the same date share calendar coordinates', () => {
+  const settings = { rowHeight: 100, top: 64, maxWidth: 400 };
+  const jobs = [
+    { id: 'closed', startDate: '2025-01-01', endDate: '2026-11-09' },
+    { id: 'ongoing', startDate: '2026-12-01', ongoing: true },
+  ];
+  const morning = layoutCareerRows(jobs, Date.parse('2026-12-10T01:00:00Z'), settings);
+  const night = layoutCareerRows(jobs, Date.parse('2026-12-10T23:00:00Z'), settings);
+
+  assert.equal(morning.todayY, night.todayY);
+  assert.deepEqual(morning.yearMarkers, night.yearMarkers);
+  assert.deepEqual(morning.entries.map(({ path }) => path), night.entries.map(({ path }) => path));
+});
+
 test('equal research endpoints share the calendar height while their cards stay readable', () => {
   const result = layout([
     job('master', 1, 12),
