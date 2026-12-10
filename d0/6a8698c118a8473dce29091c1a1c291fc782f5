@@ -1,0 +1,22 @@
+components/CareerGraph.module.css
+  s_daf6cb381357eb::t_e58b65030c89ce 23,25-27
+  s_daf6cb381357eb::t_a43b1c7a2bdd9c 24
+e2e/design.consistency.spec.ts
+  s_daf6cb381357eb::t_e58b65030c89ce 92,99-100
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "d06a8698c118a8473dce29091c1a1c291fc782f5",
+  "prompts": {},
+  "sessions": {
+    "s_daf6cb381357eb": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a25d8e-78c1-7d33-8927-ff51a162e2bc",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
