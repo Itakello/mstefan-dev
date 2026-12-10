@@ -335,7 +335,7 @@ test('career admin live preview keeps About text intact and locale drafts privat
     await graph.locator('button[data-career-job]').first().click();
     await expect(page.getByText('Education fixture details', { exact: true })).toBeVisible();
     await expect(graph.locator('button[data-career-job]').first()).toHaveAttribute('aria-pressed', 'true');
-    const amazon = graph.locator('button[data-career-job]', { hasText: 'work/amazon' });
+    const amazon = graph.locator('button[data-career-job="work/amazon"]');
     await amazon.click();
     await expect(amazon).toHaveAttribute('aria-pressed', 'true');
     await expect(page.getByText('Amazon fixture details', { exact: true })).toBeVisible();
@@ -366,16 +366,16 @@ test('career admin live preview keeps About text intact and locale drafts privat
     await educationBranch.focus();
     await educationBranch.press('Enter');
     await expect(page.getByText('Education fixture details', { exact: true })).toBeVisible();
-    await expect(graph.locator('button[data-career-job]', { hasText: 'education/test-university' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(graph.locator('button[data-career-job="education/test-university"]')).toHaveAttribute('aria-pressed', 'true');
     await expect(educationBranch).toHaveAttribute('aria-pressed', 'true');
     await amazonBranch.focus();
     await amazonBranch.press('Space');
     await expect(page.getByText('Amazon fixture details', { exact: true })).toBeVisible();
     await expect(amazon).toHaveAttribute('aria-pressed', 'true');
-    await expect(graph.getByText('Dates not provided').first()).toBeVisible();
+    await expect(page.locator('#career-story').getByText('Dates not provided', { exact: true })).toBeVisible();
     await educationBranch.locator('[data-career-head]').click();
     await expect(page.getByText('Education fixture details', { exact: true })).toBeVisible();
-    await expect(graph.locator('button[data-career-job]', { hasText: 'education/test-university' })).toHaveCSS('outline-style', 'none');
+    await expect(graph.locator('button[data-career-job="education/test-university"]')).toHaveCSS('outline-style', 'none');
     await amazonBranch.locator('[data-career-head]').click();
     await expect(page.getByText('Amazon fixture details', { exact: true })).toBeVisible();
     await expect(amazon).toHaveAttribute('aria-pressed', 'true');
@@ -388,7 +388,7 @@ test('career admin live preview keeps About text intact and locale drafts privat
     });
     await page.mouse.click(pathPoint.x, pathPoint.y);
     await expect(page.getByText('Education fixture details', { exact: true })).toBeVisible();
-    await expect(graph.locator('button[data-career-job]', { hasText: 'education/test-university' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(graph.locator('button[data-career-job="education/test-university"]')).toHaveAttribute('aria-pressed', 'true');
 
     await update('career', 'en', { _status: 'published', jobs: [
       { branchName: 'education/test-university', company: 'Test University', role: 'Qualification', startDate: '2014-01-01', endDate: '2023-01-01', summary: `Education dated fixture\n${'Long description fixture. '.repeat(120)}`, color: '#1267ab' },
@@ -397,7 +397,7 @@ test('career admin live preview keeps About text intact and locale drafts privat
     ] }, '&publishSpecificLocale=en');
     await page.reload();
     await page.setViewportSize({ width: 320, height: 800 });
-    await expect(graph.locator('button[data-career-job]')).toHaveText([/work\/amazon/, /education\/test-university/, /work\/undated-fixture/]);
+    await expect(graph.locator('button[data-career-job]')).toHaveText([/Software Development Engineer I/, /Qualification/, /Test role/]);
     assert.ok(Number(await educationBranch.locator('[data-career-head]').getAttribute('cy')) > Number(await amazonBranch.locator('[data-career-head]').getAttribute('cy')), 'Later dates must appear above earlier dates despite title order');
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'Career page overflows at 320px');
     for (const width of [320, 1280]) {
@@ -405,9 +405,10 @@ test('career admin live preview keeps About text intact and locale drafts privat
       const rows = await graph.locator('button[data-career-job]').evaluateAll(elements => elements.map(row => row.getBoundingClientRect()));
       assert.ok(rows.slice(1).every((row, index) => row.top >= rows[index].bottom - 1), `Career labels must not overlap at ${width}px`);
     }
-    await graph.locator('button[data-career-job]', { hasText: 'work/undated-fixture' }).click();
+    await graph.locator('button[data-career-job="work/undated-fixture"]').click();
     await expect(page.getByText('Undated fixture details', { exact: true })).toBeVisible();
-    await expect(graph.locator('button[data-career-job]', { hasText: 'work/undated-fixture' })).toContainText('Dates not provided');
+    await expect(graph.locator('button[data-career-job="work/undated-fixture"]').getByText('Undated fixture', { exact: true })).toBeVisible();
+    await expect(page.locator('#career-story').getByText('Dates not provided', { exact: true })).toBeVisible();
     await page.setViewportSize({ width: 320, height: 800 });
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'Career page overflows at 320px');
     await context.close();
@@ -487,7 +488,7 @@ test('nested career branches share junctions and synchronize graph and Experienc
     const graph = page.getByRole('region', { name: 'Career', exact: true });
     const project = graph.locator('[data-career-branch][aria-label^="work/company/project:"]');
     const firstTitle = graph.locator('button[data-career-job]').first();
-    const projectTitle = graph.locator('button[data-career-job]', { hasText: 'work/company/project' });
+    const projectTitle = graph.locator('button[data-career-job="work/company/project"]');
     const careerBounds = () => graph.evaluate(element => { const box = element.getBoundingClientRect(); return { top: box.top + window.scrollY, height: box.height }; });
     const initialCareerBounds = await careerBounds();
     assert.ok(await graph.evaluate(element => document.querySelector('#career-story')!.getBoundingClientRect().left >= element.getBoundingClientRect().right), 'Desktop story should be beside the career graph');
@@ -552,7 +553,7 @@ test('nested career branches share junctions and synchronize graph and Experienc
     await expect(reader.locator('[data-document-text]')).not.toContainText('page two');
     await reader.getByRole('button', { name: 'Zoom in' }).click();
     await expect(reader.getByText('125%')).toBeVisible();
-    await graph.locator('button[data-career-job]', { hasText: 'work/next' }).click();
+    await graph.locator('button[data-career-job="work/next"]').click();
     await expect(page.locator('#career-story h2')).toHaveText('Synthetic test experience');
     await expect(page.locator('#career-story')).toHaveAttribute('aria-label', 'H');
     await expect(page.locator('#career-story img')).toHaveAttribute('src', new URL(documentPhoto.url, base).href);
@@ -616,7 +617,7 @@ test('nested career branches share junctions and synchronize graph and Experienc
     assert.notDeepEqual(await graph.locator('svg[role="group"] [data-career-head]').evaluateAll((points) => points.map((point) => Number(point.getAttribute('cx')))), beforeX, 'Lane spacing must change graph positions');
     const branchB = graph.locator('[data-career-branch][aria-label^="education/university:"]');
     const branchC = graph.locator('[data-career-branch][aria-label^="work/independent:"]');
-    await graph.locator('button[data-career-job]', { hasText: 'work/later' }).click();
+    await graph.locator('button[data-career-job="work/later"]').click();
     await branchB.locator('circle').first().scrollIntoViewIfNeeded();
     const sharedStart = await branchB.locator('circle').first().evaluate((circle) => {
       const box = circle.getBoundingClientRect(); return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
@@ -628,12 +629,12 @@ test('nested career branches share junctions and synchronize graph and Experienc
     const junction = await branchB.locator('circle').first().evaluate((dot) => ({ x: dot.getAttribute('cx'), y: dot.getAttribute('cy') }));
     const baseDots = await graph.locator('svg[role="group"] [data-career-branch] circle[r="4.5"]').evaluateAll((dots, { x, y }) => dots.filter((dot) => dot.getAttribute('cx') === x && dot.getAttribute('cy') === y).map((dot) => dot.getAttribute('fill')), junction);
     assert.equal(baseDots.at(-1), '#79c991', 'Closest lane must paint the shared base dot');
-    await graph.locator('button[data-career-job]', { hasText: 'education/university' }).filter({ hasNotText: 'internship' }).click();
+    await graph.locator('button[data-career-job="education/university"]').click();
     await branchB.locator('circle').first().click();
     await expect(branchC).toHaveAttribute('aria-pressed', 'true');
     await branchB.locator('circle').first().click();
     await expect(branchB).toHaveAttribute('aria-pressed', 'true');
-    const emptyStory = graph.locator('button[data-career-job]', { hasText: 'work/company' }).filter({ hasNotText: 'work/company/project' });
+    const emptyStory = graph.locator('button[data-career-job="work/company"]');
     await emptyStory.click();
     await expect(emptyStory).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('#career-story article header').getByText('E', { exact: true })).toBeVisible();
@@ -656,7 +657,7 @@ test('nested career branches share junctions and synchronize graph and Experienc
     await update('career', 'it', { jobs: localizedJobs, laneSpacing: 24, _status: 'published' }, '&publishSpecificLocale=it');
     await page.goto(`${base}/it/about`);
     const italianGraph = page.locator('#career');
-    await italianGraph.locator('button[data-career-job]', { hasText: 'work/company/project' }).click();
+    await italianGraph.locator('button[data-career-job="work/company/project"]').click();
     await expect(page.locator('#career-story figure').getByRole('status')).toHaveText('Foto non disponibile.');
     await expect(page.locator('#career-story img')).toBeHidden();
     await expect(reader.getByRole('status')).toContainText('Anteprima non disponibile.');
@@ -671,7 +672,7 @@ test('nested career branches share junctions and synchronize graph and Experienc
     const italianPDFGate = new Promise<void>(resolve => { releaseItalianPDF = resolve; });
     await page.route(`**${photo.url}`, async route => { await italianPhotoGate; await route.continue(); });
     await page.route(`**${pdfFile.url}`, async route => { await italianPDFGate; await route.continue(); });
-    await italianGraph.locator('button[data-career-job]', { hasText: 'work/company/project' }).click();
+    await italianGraph.locator('button[data-career-job="work/company/project"]').click();
     await expect(figure.getByRole('status')).toHaveText('Caricamento foto…');
     await expect(reader.getByRole('status')).toHaveText('Caricamento documento…');
     await expect(reader.getByRole('button', { name: 'Ingrandisci', exact: true })).toBeDisabled();
@@ -692,7 +693,7 @@ test('nested career branches share junctions and synchronize graph and Experienc
     await page.screenshot({ path: '.artifacts/playwright/experience-media-italian-recovered.png', fullPage: true });
     for (const locale of ['en', 'it']) {
       await page.goto(`${base}/${locale}/about#career`);
-      await page.locator('button[data-career-job]', { hasText: 'work/next' }).click();
+      await page.locator('button[data-career-job="work/next"]').click();
       await expect(page.locator('#career-story img')).toHaveAttribute('src', new URL(documentPhoto.url, base).href);
       await expect(page.locator('#career-story img')).toHaveAttribute('alt', locale === 'en' ? 'Document-only experience photo' : 'Foto esperienza con documento');
       await mkdir('.artifacts/career-document-photo-shared', { recursive: true });
@@ -804,11 +805,11 @@ test('degree results follow stories while other attachments retain previews', { 
         assert.equal((await fetch(new URL(degreePhoto.url, base))).status, 200);
         await page.goto(`${base}/${locale}/about`);
         for (const [degree, attachment, role] of [['master', file, 'Artificial Intelligence'], ['bachelor', bachelorFile, 'Computer Science']] as const) {
-          const degreeRow = page.locator('button[data-career-job]', { hasText: `education/trento-${degree}` });
+          const degreeRow = page.locator(`button[data-career-job="education/trento-${degree}"]`);
           await degreeRow.click();
           if (degree === 'master') {
             const period = locale === 'it' ? 'Set 2022 – Lug 2024' : 'Sep 2022 – Jul 2024';
-            await expect(degreeRow).toContainText(period);
+            await expect(degreeRow).toContainText('Università di Trento · 2022–2024');
             await expect(page.locator('#career-story article header')).toContainText(period);
           }
           const link = page.getByRole('link', { name: `${verb} ${degree === 'master' ? title : bachelorTitle} (PDF)`, exact: true });
@@ -866,7 +867,7 @@ test('degree results follow stories while other attachments retain previews', { 
           const englishBefore = await (await request('/api/globals/career?locale=en&draft=false', undefined, true)).json();
           await update('career', locale, { assets: jobs.map(({ branchName, documents }) => ({ branchName, photo: branchName === 'education/trento-bachelor' ? degreePhoto.id : null, documents: documents.map((document) => ({ ...document, title: branchName === 'education/trento-bachelor' ? null : document.title })) })), _status: 'published' }, '&publishSpecificLocale=it');
           await page.reload();
-          await page.locator('button[data-career-job]', { hasText: 'education/trento-bachelor' }).click();
+          await page.locator('button[data-career-job="education/trento-bachelor"]').click();
           const fallback = page.getByRole('link', { name: 'Scarica bachelor-grades.pdf (PDF)', exact: true });
           await expect(fallback).toHaveAttribute('href', bachelorFile.url);
           const download = page.waitForEvent('download');
@@ -878,7 +879,7 @@ test('degree results follow stories while other attachments retain previews', { 
           const titles = (assets: { documents: { title?: string | null }[] }[]) => assets.map((asset) => asset.documents.map((document) => document.title));
           assert.deepEqual(titles(englishAfter.assets), titles(englishBefore.assets));
         }
-        await page.locator('button[data-career-job]', { hasText: 'research/thesis' }).click();
+        await page.locator('button[data-career-job="research/thesis"]').click();
         await expect(page.locator('#career-story [data-pdf-document]')).toBeVisible();
       } finally {
         await update('career', locale, { jobs: saved.jobs, assets: saved.assets, _status: 'published' }, `&publishSpecificLocale=${locale}`);

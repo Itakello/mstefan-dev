@@ -290,11 +290,11 @@ test.describe("Public website review", () => {
     await page.goto("/en/about");
     const mobileCareer = page.getByRole("region", { name: "Career", exact: true });
     await expect(mobileCareer).toBeVisible();
-    await expect(mobileCareer.getByText("Dates not provided").first()).toBeVisible();
     const mobileBranch = mobileCareer.locator('button[data-career-job]');
     await mobileBranch.focus();
     await mobileBranch.press("Enter");
     await expect(mobileBranch).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator("#career-story").getByText("Dates not provided", { exact: true })).toBeVisible();
     await expect(mobileCareer.locator('button[data-career-job]')).toHaveAttribute("aria-pressed", "true");
     await expect(mobileCareer.locator('svg[role="group"]')).toBeHidden();
     await expect.poll(() => mobileCareer.evaluate(node => [...node.querySelectorAll("*")].every(element => {

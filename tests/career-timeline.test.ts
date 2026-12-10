@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { careerBranchColor, formatCareerPeriod, layoutCareerRows, ongoingCareerEntries } from '../lib/career-timeline';
+import { careerBranchColor, formatCareerPeriod, formatCareerYears, layoutCareerRows, ongoingCareerEntries } from '../lib/career-timeline';
 
 const now = Date.parse('2026-09-29T00:00:00Z');
 const date = (month: number) => `2024-${String(month).padStart(2, '0')}-01`;
@@ -127,14 +127,20 @@ test('the width follows the lanes up to a maximum, and spacing clamps safely', (
   assert.throws(() => layoutCareerRows(jobs, Number.NaN, { rowHeight: 100, top: 60, maxWidth: 400 }));
 });
 
-test('story and graph periods share localized dates and missing-date behavior', () => {
+test('story periods keep months while timeline periods use years', () => {
   const now = Date.parse('2026-10-13');
   assert.equal(formatCareerPeriod({ startDate: '2022-09-01', endDate: '2024-07-01' }, 'en', now), 'Sep 2022 – Jul 2024');
   assert.equal(formatCareerPeriod({ startDate: '2022-09-01', endDate: '2024-07-01' }, 'it', now), 'Set 2022 – Lug 2024');
   assert.equal(formatCareerPeriod({ startDate: '2022-09-01', ongoing: true, endDate: '2020-01-01' }, 'it', now), 'Set 2022 – Presente');
   assert.equal(formatCareerPeriod({}, 'en', now), 'Dates not provided');
+  assert.equal(formatCareerYears({ startDate: '2022-09-01', endDate: '2024-07-01' }, 'en', now), '2022–2024');
+  assert.equal(formatCareerYears({ startDate: '2024-07-01', endDate: '2024-12-01' }, 'en', now), '2024');
+  assert.equal(formatCareerYears({ startDate: '2024-07-01', ongoing: true }, 'en', now), '2024–Present');
+  assert.equal(formatCareerYears({ startDate: '2024-07-01', ongoing: true }, 'it', now), '2024–Presente');
+  assert.equal(formatCareerYears({}, 'en', now), null);
   for (const job of [{ startDate: '2024-02-30', endDate: '2025-01-01' }, { startDate: '2024-01-01' }, { startDate: '2025-01-01', endDate: '2024-01-01' }]) {
     assert.equal(formatCareerPeriod(job, 'en', now), 'Date range incomplete');
+    assert.equal(formatCareerYears(job, 'en', now), null);
   }
 });
 
