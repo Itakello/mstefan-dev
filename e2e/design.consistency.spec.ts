@@ -89,14 +89,15 @@ test("academic titles and universities fit on desktop and narrow phones", async 
           await expect(university).toBeVisible();
           expect((await title.boundingBox())!.y).toBeLessThan((await university.boundingBox())!.y);
           for (const label of [title, university, period]) {
-            expect(await label.evaluate((element) => {
+            const textFits = await label.evaluate((element) => {
               const row = element.closest("button")!;
               const range = document.createRange();
               range.selectNodeContents(element);
               const text = range.getBoundingClientRect();
               const bounds = row.getBoundingClientRect();
               return text.left >= bounds.left && text.right <= bounds.right && text.top >= bounds.top && text.bottom <= bounds.bottom;
-            })).toBe(true);
+            });
+            expect(textFits, `${locale} at ${width}px: ${await label.innerText()} fits inside its timeline row`).toBe(true);
           }
         }
         await page.locator("#career").screenshot({ path: testInfo.outputPath(`academic-timeline-${locale}-${width}.png`), animations: "disabled" });

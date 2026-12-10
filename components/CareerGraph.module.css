@@ -20,6 +20,11 @@
 .roleFirst { gap: 1px; padding-top: 0; }
 .roleFirst .jobTitle { gap: 0; }
 .roleFirst .company, .roleFirst .jobRole { overflow: visible; white-space: normal; }
+@media (max-width: 359px) {
+  .roleFirst { gap: 0; }
+  .roleFirst .jobTitle { line-height: 15px; }
+  .roleFirst .jobRole { line-height: 14px; }
+}
 .period { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; line-height: 14px; color: var(--page-muted); }
 .mainPath { fill: none; stroke: var(--career-main); stroke-width: 2; stroke-linecap: round; opacity: .5; }
 .branchGroup[data-highlighted="true"] .mainPath { opacity: 1; }
