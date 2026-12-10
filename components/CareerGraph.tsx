@@ -11,7 +11,7 @@ import styles from "./CareerGraph.module.css";
 export const MAIN_KEY = "__career_main__";
 export const DEFAULT_MAINLINE_COLOR = "#25b8f3";
 const TOP = 64;
-const ROW = { desktop: 112, mobile: 120 };
+const ROW = { desktop: 136, mobile: 140 };
 const MAX_WIDTH = { desktop: 160, mobile: 56 };
 
 type Job = NonNullable<CareerContent["jobs"]>[number];
