@@ -1,0 +1,19 @@
+e2e/work-media.consistency.spec.ts
+  s_cfd2042c2e3b38::t_6e4352953f414d 21-23
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "0faf0e99fddfcbecccc37d62b4db43192a4f5daa",
+  "prompts": {},
+  "sessions": {
+    "s_cfd2042c2e3b38": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a25f09-e1a9-7df1-a50e-cd645d9d6abb",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
