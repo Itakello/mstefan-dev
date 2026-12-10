@@ -246,7 +246,7 @@ for (const theme of ["light", "dark"] as const) {
       const branch = career.locator('[data-career-branch][aria-label^="work/amazon:"]');
       await expect(row).toContainText("Jan 2022 – Jan 2024");
       await expect(career.getByRole("list", { name: "Calendar years", exact: true }).locator("time"))
-        .toHaveText(["2024", "2023", "2022", "2021", "2020", "2019", "2018", "2017", "2016", "2015", "2014"]);
+        .toHaveText(["Today", "2026", "2025", "2024", "2023", "2022", "2021", "2020", "2019", "2018", "2017", "2016", "2015", "2014"]);
       await expect(career.getByText("Dates not provided", { exact: true })).toHaveCount(0);
       await expect(branch.locator("[data-career-head]")).toHaveCSS("fill", "rgb(213, 104, 252)");
       await expect(row).toHaveCSS("border-bottom-width", "0px");
