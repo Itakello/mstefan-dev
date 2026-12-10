@@ -294,10 +294,10 @@ test('career admin live preview keeps About text intact and locale drafts privat
     await expect(preview.locator('#career-story')).toHaveAttribute('aria-label', 'Experience');
     await expect(preview.locator('#career-story h2')).toHaveText('Software engineer');
     await preview.getByRole('region', { name: 'Career', exact: true }).locator('button[data-career-job]').first().click();
-    await expect(preview.locator('#career-story h2')).toHaveText('Amazon');
+    await expect(preview.locator('#career-story h2')).toHaveText('Software Development Engineer I');
     await page.locator('#field-jobs__0__summary').fill('Unsaved career live preview');
     await expect(preview.getByText('Unsaved career live preview', { exact: true })).toBeVisible();
-    await expect(preview.locator('#career-story h2')).toHaveText('Amazon');
+    await expect(preview.locator('#career-story h2')).toHaveText('Software Development Engineer I');
     const publicPage = await request('/en/about');
     assert.ok(!(await publicPage.text()).includes('Unsaved career live preview'));
     const saveDraft = page.waitForResponse((response) => response.request().method() === 'POST' && response.url().includes('/api/globals/career') && response.url().includes('draft=true'));
@@ -553,7 +553,7 @@ test('nested career branches share junctions and synchronize graph and Experienc
     await reader.getByRole('button', { name: 'Zoom in' }).click();
     await expect(reader.getByText('125%')).toBeVisible();
     await graph.locator('button[data-career-job]', { hasText: 'work/next' }).click();
-    await expect(page.locator('#career-story h2')).toHaveText('H');
+    await expect(page.locator('#career-story h2')).toHaveText('Synthetic test experience');
     await expect(page.locator('#career-story')).toHaveAttribute('aria-label', 'H');
     await expect(page.locator('#career-story img')).toHaveAttribute('src', new URL(documentPhoto.url, base).href);
     await expect(page.locator('#career-story img')).toHaveAttribute('alt', 'Document-only experience photo');
@@ -566,7 +566,7 @@ test('nested career branches share junctions and synchronize graph and Experienc
     await expect(page.getByRole('link', { name: /View documents/i })).toHaveCount(0);
     await expect(page.getByRole('link', { name: /Read story/i })).toHaveCount(0);
     await projectTitle.click();
-    await expect(page.locator('#career-story h2')).toHaveText('F');
+    await expect(page.locator('#career-story article header p')).toHaveText('F');
 
     assert.ok(await page.locator('#career-story img').evaluate((image) => (image as HTMLImageElement).complete && (image as HTMLImageElement).naturalWidth > 0));
     await page.setViewportSize({ width: 1440, height: 900 });
@@ -636,7 +636,7 @@ test('nested career branches share junctions and synchronize graph and Experienc
     const emptyStory = graph.locator('button[data-career-job]', { hasText: 'work/company' }).filter({ hasNotText: 'work/company/project' });
     await emptyStory.click();
     await expect(emptyStory).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.locator('#career-story h2')).toHaveText('E');
+    await expect(page.locator('#career-story article header p')).toHaveText('E');
     await expect(page.locator('#career-story img')).toHaveCount(0);
     await expect(page.getByRole('link', { name: /Read story/i })).toHaveCount(0);
     await page.setViewportSize({ width: 320, height: 800 });

@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useMemo, useRef, useState, type CSSProperties, type FocusEvent, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent } from "react";
+import { Building2 } from "lucide-react";
 import { BranchTag } from "@/components/Branch";
 import type { CareerContent } from "@/lib/cms/career-media";
 import type { Locale } from "@/lib/i18n/config";
@@ -13,7 +14,6 @@ export const DEFAULT_MAINLINE_COLOR = "#25b8f3";
 const TOP = 64;
 const ROW = { desktop: 88, mobile: 94 };
 const MAX_WIDTH = { desktop: 160, mobile: 56 };
-const roleFirstBranches = new Set(["education/trento-bachelor", "education/trento-master", "research/amsterdam"]);
 
 type Job = NonNullable<CareerContent["jobs"]>[number];
 type Layout = ReturnType<typeof layoutCareerRows>;
@@ -113,7 +113,6 @@ export function CareerGraph({ career, locale, now, selectedKey, onSelect }: { ca
 
   if (!jobs.length) return null;
   const period = (index: number) => formatCareerPeriod(jobs[index], locale, now);
-  const rowLabels = (job: Job) => roleFirstBranches.has(job.branchName) ? [job.role, job.company] : [job.company, job.role];
   const selectFromGraph = (key: string, fromKeyboard = false) => {
     onSelect(key);
     const row = rowButtons.current.get(key);
@@ -135,22 +134,20 @@ export function CareerGraph({ career, locale, now, selectedKey, onSelect }: { ca
         <CalendarYears markers={desktop.yearMarkers} label={copy.years} />
         <Graph name="desktop" layout={desktop} jobs={jobs} activeKey={selectedKey} highlighted={highlighted} onSelect={selectFromGraph} onHover={setHovered} className={styles.desktopGraph} accessible={{
           description: copy.intro,
-          label: (index) => index === null ? `master: ${copy.mainTitle} · ${copy.mainSubtitle}` : `${jobs[index].branchName}: ${rowLabels(jobs[index]).join(", ")}. ${period(index)}`,
+          label: (index) => index === null ? `master: ${copy.mainTitle} · ${copy.mainSubtitle}` : `${jobs[index].branchName}: ${jobs[index].role}, ${jobs[index].company}. ${period(index)}`,
         }} />
         <Graph name="phone" layout={mobile} jobs={jobs} activeKey={selectedKey} highlighted={highlighted} onSelect={onSelect} onHover={setHovered} className={styles.mobileGraph} />
         <div className={styles.rows}>
           <button ref={rowRef(MAIN_KEY)} type="button" data-career-main-row aria-pressed={selectedKey === MAIN_KEY} className={styles.mainRow} {...rowEvents(MAIN_KEY)}>
-            <span className={styles.jobTitle}><BranchTag name="master" /><span className={styles.company}>{copy.mainTitle}</span></span>
-            <span className={styles.jobRole}>{copy.mainSubtitle}</span>
+            <span className={styles.jobTitle}><BranchTag name="master" /><span className={styles.title}>{copy.mainTitle}</span></span>
+            <span className={styles.subtitle}>{copy.mainSubtitle}</span>
           </button>
           {desktop.order.map((index) => {
             const job = jobs[index];
             const key = keys[index];
-            const [title, subtitle] = rowLabels(job);
-            const rowClass = roleFirstBranches.has(job.branchName) ? `${styles.row} ${styles.roleFirst}` : styles.row;
-            return <button key={key} ref={rowRef(key)} type="button" data-career-job aria-pressed={selectedKey === key} className={rowClass} style={{ "--desktop-y": `${desktop.rowY[index]}px`, "--phone-y": `${mobile.rowY[index]}px`, "--branch-color": careerBranchColor(job.branchName, job.color) } as CSSProperties} {...rowEvents(key)}>
-              <span className={styles.jobTitle}><BranchTag name={job.branchName} color={job.color} /><span className={styles.company}>{title}</span></span>
-              <span className={styles.jobRole}>{subtitle}</span>
+            return <button key={key} ref={rowRef(key)} type="button" data-career-job aria-pressed={selectedKey === key} className={styles.row} style={{ "--desktop-y": `${desktop.rowY[index]}px`, "--phone-y": `${mobile.rowY[index]}px`, "--branch-color": careerBranchColor(job.branchName, job.color) } as CSSProperties} {...rowEvents(key)}>
+              <span className={styles.jobTitle}><BranchTag name={job.branchName} color={job.color} /><span className={styles.title}>{job.role}</span></span>
+              <span className={styles.subtitle}><Building2 size={13} aria-hidden="true" /><span>{job.company}</span></span>
               <span className={styles.period}>{period(index)}</span>
             </button>;
           })}

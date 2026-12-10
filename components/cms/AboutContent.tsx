@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useCallback, useRef, useState, type CSSProperties } from "react";
-import { CalendarDays, Download, MapPin, UserRound } from "lucide-react";
+import { Building2, CalendarDays, Download, MapPin, UserRound } from "lucide-react";
 import { useLivePreview } from "@payloadcms/live-preview-react";
 import { PdfPreview } from "@/components/PdfPreview";
 import { BranchTag, RepoToolbar } from "@/components/Branch";
@@ -66,8 +66,11 @@ export function AboutContent({ content, career, locale, now }: Props) {
                 <article className={styles.text}>
                   <BranchTag as="p" name={selected?.branchName ?? "master"} color={selected ? selected.color : career.mainlineColor || DEFAULT_MAINLINE_COLOR} className={styles.branch} />
                   <header className={styles.storyHeader}>
-                    <h2>{selected?.company ?? copy.career.mainTitle}</h2>
-                    <p className={styles.qualification}>{selected?.role ?? copy.career.mainSubtitle}</p>
+                    <h2>{selected?.role ?? copy.career.mainTitle}</h2>
+                    <p className={styles.subtitle}>
+                      {selected && <Building2 size={16} aria-hidden="true" />}
+                      <span>{selected?.company ?? copy.career.mainSubtitle}</span>
+                    </p>
                     {selected && <div className={styles.metadata}>
                       {selected.positionTitle && <span><UserRound size={16} aria-hidden="true" />{selected.positionTitle}</span>}
                       {selected.place && <span><MapPin size={16} aria-hidden="true" />{selected.place}</span>}

@@ -10,7 +10,8 @@
 .storyHeader { display: grid; gap: .375rem; }
 .text h2:not(.branch) { font-size: 1.5rem; line-height: 2rem; font-weight: 600; letter-spacing: -0.025em; overflow-wrap: anywhere; }
 .branch { width: fit-content; }
-.qualification { color: var(--page-muted); }
+.subtitle { display: flex; align-items: flex-start; gap: .35rem; color: var(--page-muted); overflow-wrap: anywhere; }
+.subtitle svg { flex: none; margin-top: .25rem; }
 .metadata { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; font-size: .875rem; line-height: 1.5; color: var(--page-muted); }
 .metadata > span { display: inline-flex; align-items: center; gap: .35rem; }
 .metadata svg { flex-shrink: 0; }

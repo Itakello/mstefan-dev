@@ -85,6 +85,10 @@ test("academic titles and universities fit on desktop and narrow phones", async 
           const title = row.getByText(entry[locale], { exact: true });
           const university = row.getByText(entry.company, { exact: true });
           const period = row.locator(":scope > span").last();
+          const heading = page.locator("#career-story article header");
+          await expect(heading.getByRole("heading", { level: 2 })).toHaveText(await title.innerText());
+          await expect(heading.locator("p")).toHaveText(await university.innerText());
+          await expect(heading.locator("p svg")).toHaveAttribute("aria-hidden", "true");
           await expect(title).toBeVisible();
           await expect(university).toBeVisible();
           expect((await title.boundingBox())!.y).toBeLessThan((await university.boundingBox())!.y);
@@ -101,6 +105,7 @@ test("academic titles and universities fit on desktop and narrow phones", async 
           }
         }
         await page.locator("#career").screenshot({ path: testInfo.outputPath(`academic-timeline-${locale}-${width}.png`), animations: "disabled" });
+        await page.locator("#career-story").screenshot({ path: testInfo.outputPath(`academic-detail-${locale}-${width}.png`), animations: "disabled" });
       }
     } finally {
       expect((await publish(jobs)).status()).toBe(200);
@@ -271,7 +276,8 @@ for (const theme of ["light", "dark"] as const) {
       await expect(row).toBeFocused();
       await expect(row).toHaveCSS("box-shadow", "none");
       await expect(row).toHaveCSS("outline-style", "solid");
-      await expect(page.locator("#career-story h2")).toHaveText("Amazon");
+      await expect(page.locator("#career-story h2")).toHaveText("Software Development Engineer I");
+      await expect(page.locator("#career-story article header p")).toHaveText("Amazon");
       await capture("-selection");
       await row.click();
       await expect(row).toHaveCSS("outline-style", "none");
@@ -290,11 +296,11 @@ for (const theme of ["light", "dark"] as const) {
       const researchBranch = career.locator('[data-career-branch][aria-label^="research/test-lab:"]');
       await research.click();
       await expect(researchBranch).toHaveAttribute("aria-pressed", "true");
-      await expect(page.locator("#career-story h2")).toHaveText("Test Lab");
+      await expect(page.locator("#career-story h2")).toHaveText("Researcher");
       await career.locator("[data-career-main-row]").click();
       await researchBranch.press("Enter");
       await expect(research).toHaveAttribute("aria-pressed", "true");
-      await expect(page.locator("#career-story h2")).toHaveText("Test Lab");
+      await expect(page.locator("#career-story h2")).toHaveText("Researcher");
     } finally {
       expect((await publish(jobs)).status()).toBe(200);
     }
