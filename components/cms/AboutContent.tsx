@@ -67,15 +67,12 @@ export function AboutContent({ content, career, locale, now }: Props) {
                   <BranchTag as="p" name={selected?.branchName ?? "master"} color={selected ? selected.color : career.mainlineColor || DEFAULT_MAINLINE_COLOR} className={styles.branch} />
                   <header className={styles.storyHeader}>
                     <h2>{selected?.role ?? copy.career.mainTitle}</h2>
-                    <p className={styles.subtitle}>
-                      {selected && <Building2 size={16} aria-hidden="true" />}
-                      <span>{selected?.company ?? copy.career.mainSubtitle}</span>
-                    </p>
-                    {selected && <div className={styles.metadata}>
-                      {selected.positionTitle && <span><UserRound size={16} aria-hidden="true" />{selected.positionTitle}</span>}
+                    {selected ? <div className={styles.metadata}>
+                      <span><Building2 size={16} aria-hidden="true" />{selected.company}</span>
                       {selected.place && <span><MapPin size={16} aria-hidden="true" />{selected.place}</span>}
                       <span><CalendarDays size={16} aria-hidden="true" />{formatCareerPeriod(selected, locale, now)}</span>
-                    </div>}
+                      {selected.positionTitle && <span><UserRound size={16} aria-hidden="true" />{selected.positionTitle}</span>}
+                    </div> : <p className={styles.subtitle}>{copy.career.mainSubtitle}</p>}
                   </header>
                   {picture}
                   {selected ? selected.summary && <p className={styles.summary}>{selected.summary}</p> : <>

@@ -62,7 +62,7 @@ test("academic titles and universities fit on desktop and narrow phones", async 
     { branchName: "education/trento-bachelor", company: "Università di Trento", en: "Bachelor’s in Computer Science", it: "Laurea in Informatica", startDate: "2019-09-01", endDate: "2022-09-01" },
     { branchName: "education/trento-master", company: "Università di Trento", en: "Master’s in AI", it: "Magistrale in IA", startDate: "2022-09-01", endDate: "2025-03-01" },
     { branchName: "research/amsterdam", company: "University of Amsterdam", en: "Thesis Research in NLP", it: "Ricerca di tesi in NLP", startDate: "2024-09-01", endDate: "2024-12-01" },
-    { branchName: "education/segato", company: "ITIS G. Segato", en: "Technical and Professional Institute Diploma, Computer Science", it: "Diploma di istituto tecnico professionale, Informatica", startDate: "2014-09-01", endDate: "2019-07-01" },
+    { branchName: "education/segato", company: "ITIS G. Segato", en: "Technical and Professional Institute Diploma, Computer Science", it: "Diploma di istituto tecnico professionale, Informatica", place: "Belluno", startDate: "2014-09-01", endDate: "2019-07-01" },
   ];
   const concurrentJobs = Array.from({ length: 5 }, (_, index) => ({
     branchName: `work/overlap-${index}`, company: "Example organisation", role: "Engineer", startDate: "2019-01-01", endDate: "2025-04-01",
@@ -90,9 +90,17 @@ test("academic titles and universities fit on desktop and narrow phones", async 
           const university = row.getByText(entry.company, { exact: true });
           const period = row.locator(":scope > span").last();
           const heading = page.locator("#career-story article header");
+          const organization = heading.getByText(entry.company, { exact: true });
           await expect(heading.getByRole("heading", { level: 2 })).toHaveText(await title.innerText());
-          await expect(heading.locator("p")).toHaveText(await university.innerText());
-          await expect(heading.locator("p svg")).toHaveAttribute("aria-hidden", "true");
+          await expect(organization).toHaveText(await university.innerText());
+          await expect(organization.locator("svg")).toHaveAttribute("aria-hidden", "true");
+          if (entry.place && width === 1280) {
+            const location = heading.getByText(entry.place, { exact: true });
+            const dates = heading.getByText(await period.innerText(), { exact: true });
+            const organizationBox = (await organization.boundingBox())!;
+            expect((await location.boundingBox())!.y).toBeCloseTo(organizationBox.y);
+            expect((await dates.boundingBox())!.y).toBeCloseTo(organizationBox.y);
+          }
           await expect(title).toBeVisible();
           await expect(university).toBeVisible();
           expect((await title.boundingBox())!.y).toBeLessThan((await university.boundingBox())!.y);
@@ -281,7 +289,7 @@ for (const theme of ["light", "dark"] as const) {
       await expect(row).toHaveCSS("box-shadow", "none");
       await expect(row).toHaveCSS("outline-style", "solid");
       await expect(page.locator("#career-story h2")).toHaveText("Software Development Engineer I");
-      await expect(page.locator("#career-story article header p")).toHaveText("Amazon");
+      await expect(page.locator("#career-story article header").getByText("Amazon", { exact: true })).toBeVisible();
       await capture("-selection");
       await row.click();
       await expect(row).toHaveCSS("outline-style", "none");

@@ -566,7 +566,7 @@ test('nested career branches share junctions and synchronize graph and Experienc
     await expect(page.getByRole('link', { name: /View documents/i })).toHaveCount(0);
     await expect(page.getByRole('link', { name: /Read story/i })).toHaveCount(0);
     await projectTitle.click();
-    await expect(page.locator('#career-story article header p')).toHaveText('F');
+    await expect(page.locator('#career-story article header').getByText('F', { exact: true })).toBeVisible();
 
     assert.ok(await page.locator('#career-story img').evaluate((image) => (image as HTMLImageElement).complete && (image as HTMLImageElement).naturalWidth > 0));
     await page.setViewportSize({ width: 1440, height: 900 });
@@ -636,7 +636,7 @@ test('nested career branches share junctions and synchronize graph and Experienc
     const emptyStory = graph.locator('button[data-career-job]', { hasText: 'work/company' }).filter({ hasNotText: 'work/company/project' });
     await emptyStory.click();
     await expect(emptyStory).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.locator('#career-story article header p')).toHaveText('E');
+    await expect(page.locator('#career-story article header').getByText('E', { exact: true })).toBeVisible();
     await expect(page.locator('#career-story img')).toHaveCount(0);
     await expect(page.getByRole('link', { name: /Read story/i })).toHaveCount(0);
     await page.setViewportSize({ width: 320, height: 800 });
