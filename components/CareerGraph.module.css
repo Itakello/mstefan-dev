@@ -10,6 +10,7 @@
 .row { position: absolute; inset-inline: 0; top: var(--desktop-y); transform: translateY(-50%); }
 .row, .mainRow { display: flex; flex-direction: column; justify-content: center; gap: 3px; width: 100%; height: var(--row-height); padding: 0 12px; overflow: hidden; border-radius: .5rem; text-align: left; cursor: pointer; }
 .row { gap: 1px; }
+.rowTag { align-self: flex-start; margin-block-end: 2px; }
 .mainRow { position: relative; height: var(--row-top); }
 .row:hover .title, .mainRow:hover .title { text-decoration: underline; text-underline-offset: .15em; }
 .row[aria-pressed="true"] .title, .mainRow[aria-pressed="true"] .title { font-weight: 700; }

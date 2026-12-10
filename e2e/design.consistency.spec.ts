@@ -91,6 +91,7 @@ test("academic titles and universities fit on desktop and narrow phones", async 
           const heading = page.locator("#career-story article header");
           const organization = heading.getByText(entry.company, { exact: true });
           await expect(heading.getByRole("heading", { level: 2 })).toHaveText(entry[locale]);
+          await expect(row.locator(".career-tag")).toHaveText(entry.branchName);
           await expect(row.locator("svg")).toHaveCount(0);
           await expect(organization.locator("svg.lucide-building2")).toHaveAttribute("aria-hidden", "true");
           const calendar = heading.locator("svg.lucide-calendar-days");

@@ -11,7 +11,7 @@ import styles from "./CareerGraph.module.css";
 export const MAIN_KEY = "__career_main__";
 export const DEFAULT_MAINLINE_COLOR = "#25b8f3";
 const TOP = 64;
-const ROW = { desktop: 100, mobile: 104 };
+const ROW = { desktop: 112, mobile: 120 };
 const MAX_WIDTH = { desktop: 160, mobile: 56 };
 
 type Job = NonNullable<CareerContent["jobs"]>[number];
@@ -157,6 +157,7 @@ export function CareerGraph({ career, locale, now, selectedKey, onSelect }: { ca
             const job = jobs[index];
             const key = keys[index];
             return <button key={key} ref={rowRef(key)} type="button" data-career-job={job.branchName} aria-pressed={selectedKey === key} className={styles.row} style={{ "--desktop-y": `${desktop.rowY[index]}px`, "--phone-y": `${mobile.rowY[index]}px`, "--branch-color": careerBranchColor(job.branchName, job.color) } as CSSProperties} {...rowEvents(key)}>
+              <BranchTag name={job.branchName} color={job.color} className={styles.rowTag} showIcon={false} />
               <span className={styles.title}>{job.role}</span>
               <span className={styles.subtitle}>{job.company}</span>
               {periods[index] && <span className={styles.subtitle}>{periods[index]}</span>}
