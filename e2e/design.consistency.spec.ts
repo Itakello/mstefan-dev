@@ -54,6 +54,59 @@ test.beforeEach(async ({ context, page }) => {
   await fixVisualDate(page);
 });
 
+test("academic titles and universities fit on desktop and narrow phones", async ({ page, request }, testInfo) => {
+  const credentials = { email: "visual-career@example.invalid", password: careerFixturePassword };
+  expect((await request.post(careerFixtureRegistered ? "/api/users/login" : "/api/users/first-register", { data: credentials })).status()).toBe(200);
+  careerFixtureRegistered = true;
+  const entries = [
+    { branchName: "education/trento-bachelor", company: "Università di Trento", en: "Bachelor’s in Computer Science", it: "Laurea in Informatica", startDate: "2019-09-01", endDate: "2022-09-01" },
+    { branchName: "education/trento-master", company: "Università di Trento", en: "Master’s in AI", it: "Magistrale in IA", startDate: "2022-09-01", endDate: "2025-03-01" },
+    { branchName: "research/amsterdam", company: "University of Amsterdam", en: "Thesis Research in NLP", it: "Ricerca di tesi in NLP", startDate: "2024-09-01", endDate: "2024-12-01" },
+  ];
+  const concurrentJobs = Array.from({ length: 5 }, (_, index) => ({
+    branchName: `work/overlap-${index}`, company: "Example organisation", role: "Engineer", startDate: "2019-01-01", endDate: "2025-04-01",
+  }));
+
+  for (const locale of ["en", "it"] as const) {
+    const original = await request.get(`/api/globals/career?locale=${locale}&draft=false`);
+    expect(original.status()).toBe(200);
+    const { jobs } = await original.json();
+    const publish = (value: unknown) => request.post(`/api/globals/career?locale=${locale}&publishSpecificLocale=${locale}`, { data: { jobs: value, _status: "published" } });
+    try {
+      const academicJobs = entries.map(({ en, it, ...entry }) => ({ ...entry, role: locale === "en" ? en : it }));
+      expect((await publish([...academicJobs, ...concurrentJobs])).status()).toBe(200);
+      for (const width of [320, 1280]) {
+        await page.setViewportSize({ width, height: 900 });
+        expect((await page.goto(`/${locale}/about`))?.status()).toBe(200);
+        await stablePage(page);
+        for (const entry of entries) {
+          const row = page.locator("button[data-career-job]", { hasText: entry.branchName });
+          await row.click();
+          const title = row.getByText(entry[locale], { exact: true });
+          const university = row.getByText(entry.company, { exact: true });
+          const period = row.locator(":scope > span").last();
+          await expect(title).toBeVisible();
+          await expect(university).toBeVisible();
+          expect((await title.boundingBox())!.y).toBeLessThan((await university.boundingBox())!.y);
+          for (const label of [title, university, period]) {
+            expect(await label.evaluate((element) => {
+              const row = element.closest("button")!;
+              const range = document.createRange();
+              range.selectNodeContents(element);
+              const text = range.getBoundingClientRect();
+              const bounds = row.getBoundingClientRect();
+              return text.left >= bounds.left && text.right <= bounds.right && text.top >= bounds.top && text.bottom <= bounds.bottom;
+            })).toBe(true);
+          }
+        }
+        await page.locator("#career").screenshot({ path: testInfo.outputPath(`academic-timeline-${locale}-${width}.png`), animations: "disabled" });
+      }
+    } finally {
+      expect((await publish(jobs)).status()).toBe(200);
+    }
+  }
+});
+
 test("career graph captures stay identical across wall dates while timers run", async ({ page, request }, testInfo) => {
   const credentials = { email: "visual-career@example.invalid", password: careerFixturePassword };
   expect((await request.post(careerFixtureRegistered ? "/api/users/login" : "/api/users/first-register", { data: credentials })).status()).toBe(200);

@@ -17,6 +17,9 @@
 .jobTitle { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; max-width: 100%; font-size: 14px; font-weight: 600; line-height: 17px; }
 .company, .jobRole { max-width: 100%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .jobRole { font-size: 13px; line-height: 16px; color: var(--page-muted); }
+.roleFirst { gap: 1px; padding-top: 0; }
+.roleFirst .jobTitle { gap: 0; }
+.roleFirst .company, .roleFirst .jobRole { overflow: visible; white-space: normal; }
 .period { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; line-height: 14px; color: var(--page-muted); }
 .mainPath { fill: none; stroke: var(--career-main); stroke-width: 2; stroke-linecap: round; opacity: .5; }
 .branchGroup[data-highlighted="true"] .mainPath { opacity: 1; }
