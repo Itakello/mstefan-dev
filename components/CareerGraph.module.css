@@ -29,7 +29,7 @@
 .rowBands rect { fill: transparent; cursor: pointer; }
 .branchGroup[data-highlighted="true"] .branch { opacity: .9; stroke-width: 2.4; }
 .branchGroup[data-highlighted="true"] .dot { opacity: 1; }
-.branchGroup:focus-visible { outline: none; box-shadow: none; }
+.branchGroup:focus { outline: none; box-shadow: none; }
 .branchGroup:focus-visible .branch, .branchGroup:focus-visible .mainPath { stroke-width: 3; }
 .branchGroup:focus-visible [data-career-head], .branchGroup:focus-visible .mainDot { stroke: var(--page-text); stroke-width: 2; }
 .hitPath { fill: none; stroke: transparent; pointer-events: stroke; }
