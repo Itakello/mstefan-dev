@@ -15,6 +15,7 @@ const projects: NotionProject[] = [{
   tags: ["TypeScript"],
   language: "TypeScript",
   status: "Added",
+  previewImages: [{ url: "/work-previews/physiq-puzzles.png", label: "Puzzle", labelIT: "Puzzle" }],
 }];
 const stack: StackEntry[] = [{ name: "TypeScript", category: "Language", iconKey: "logos:typescript-icon" }];
 
@@ -67,6 +68,19 @@ test("allows an empty approved Projects result so withdrawals are published", as
   });
 
   assert.deepEqual(snapshot.projects, []);
+});
+
+test("requires an image or an approved website screenshot for each published project", async () => {
+  const project = projects[0];
+  const video = { url: "/work-previews/physiq-simulation.mp4", label: "Simulation", labelIT: "Simulazione" };
+  const load = (overrides: Partial<NotionProject>) => loadNotionPublicationSnapshot({
+    fetchProjects: async () => [{ ...project, ...overrides }],
+    fetchStack: async () => stack,
+  });
+  await assert.rejects(load({ previewImages: undefined }), /Missing public project preview image: Example/);
+  await assert.rejects(load({ previewImages: [video] }), /Missing public project preview image: Example/);
+  await load({ previewImages: [video, ...project.previewImages!] });
+  await load({ previewImages: undefined, websiteUrl: "https://www.mstefan.dev/" });
 });
 
 test("rejects a source snapshot superseded by a signed event during refresh", async () => {
