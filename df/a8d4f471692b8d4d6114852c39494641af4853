@@ -1,0 +1,29 @@
+tests/career-timeline.test.ts
+  s_cabd625cad15c2::t_72e7a81222428a 3,130,136-140,143
+e2e/design.consistency.spec.ts
+  s_cabd625cad15c2::t_72e7a81222428a 62-65,77,90,98-101,116,273
+components/CareerGraph.tsx
+  s_cabd625cad15c2::t_80b8b974249c38 8,126,148,161-162
+tests/cms/lifecycle.test.mts
+  s_cabd625cad15c2::t_72e7a81222428a 812
+lib/career-timeline.ts
+  s_cabd625cad15c2::t_80b8b974249c38 36,39-40,44-46
+DESIGN.md
+  s_cabd625cad15c2::t_80b8b974249c38 30
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "dfa8d4f471692b8d4d6114852c39494641af4853",
+  "prompts": {},
+  "sessions": {
+    "s_cabd625cad15c2": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a25f2d-cdbb-7073-8527-2ae45d77c0b3",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
