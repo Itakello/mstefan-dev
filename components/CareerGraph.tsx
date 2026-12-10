@@ -5,7 +5,7 @@ import { BranchTag } from "@/components/Branch";
 import type { CareerContent } from "@/lib/cms/career-media";
 import type { Locale } from "@/lib/i18n/config";
 import { getCopy } from "@/lib/i18n/copy";
-import { careerBranchColor, formatCareerYears, layoutCareerRows } from "@/lib/career-timeline";
+import { careerBranchColor, formatDatedCareerPeriod, layoutCareerRows } from "@/lib/career-timeline";
 import styles from "./CareerGraph.module.css";
 
 export const MAIN_KEY = "__career_main__";
@@ -123,10 +123,7 @@ export function CareerGraph({ career, locale, now, selectedKey, onSelect }: { ca
   const highlighted = (key: string) => key === selectedKey || key === hovered;
 
   if (!jobs.length) return null;
-  const subtitles = jobs.map(job => {
-    const years = formatCareerYears(job, locale, now);
-    return years ? `${job.company} · ${years}` : job.company;
-  });
+  const periods = jobs.map(job => formatDatedCareerPeriod(job, locale, now));
   const selectFromGraph = (key: string, fromKeyboard = false) => {
     onSelect(key);
     const row = rowButtons.current.get(key);
@@ -148,7 +145,7 @@ export function CareerGraph({ career, locale, now, selectedKey, onSelect }: { ca
         <CalendarYears layout={desktop} label={copy.years} locale={locale} now={now} />
         <Graph name="desktop" layout={desktop} jobs={jobs} activeKey={selectedKey} highlighted={highlighted} onSelect={selectFromGraph} onHover={setHovered} className={styles.desktopGraph} accessible={{
           description: copy.intro,
-          label: (index) => index === null ? `master: ${copy.mainTitle} · ${copy.mainSubtitle}` : `${jobs[index].branchName}: ${jobs[index].role}, ${subtitles[index]}`,
+          label: (index) => index === null ? `master: ${copy.mainTitle} · ${copy.mainSubtitle}` : `${jobs[index].branchName}: ${[jobs[index].role, jobs[index].company, periods[index]].filter(Boolean).join(", ")}`,
         }} />
         <Graph name="phone" layout={mobile} jobs={jobs} activeKey={selectedKey} highlighted={highlighted} onSelect={onSelect} onHover={setHovered} className={styles.mobileGraph} />
         <div className={styles.rows}>
@@ -161,7 +158,8 @@ export function CareerGraph({ career, locale, now, selectedKey, onSelect }: { ca
             const key = keys[index];
             return <button key={key} ref={rowRef(key)} type="button" data-career-job={job.branchName} aria-pressed={selectedKey === key} className={styles.row} style={{ "--desktop-y": `${desktop.rowY[index]}px`, "--phone-y": `${mobile.rowY[index]}px`, "--branch-color": careerBranchColor(job.branchName, job.color) } as CSSProperties} {...rowEvents(key)}>
               <span className={styles.title}>{job.role}</span>
-              <span className={styles.subtitle}>{subtitles[index]}</span>
+              <span className={styles.subtitle}>{job.company}</span>
+              {periods[index] && <span className={styles.subtitle}>{periods[index]}</span>}
             </button>;
           })}
         </div>

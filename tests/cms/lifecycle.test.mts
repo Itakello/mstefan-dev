@@ -809,7 +809,7 @@ test('degree results follow stories while other attachments retain previews', { 
           await degreeRow.click();
           if (degree === 'master') {
             const period = locale === 'it' ? 'Set 2022 – Lug 2024' : 'Sep 2022 – Jul 2024';
-            await expect(degreeRow).toContainText('Università di Trento · 2022–2024');
+            await expect(degreeRow.getByText(period, { exact: true })).toBeVisible();
             await expect(page.locator('#career-story article header')).toContainText(period);
           }
           const link = page.getByRole('link', { name: `${verb} ${degree === 'master' ? title : bachelorTitle} (PDF)`, exact: true });

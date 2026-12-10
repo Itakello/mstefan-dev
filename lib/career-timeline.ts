@@ -33,24 +33,17 @@ export function formatCareerMonth(value: string | number, locale: "en" | "it") {
   return new Intl.DateTimeFormat(locale, { month: "short", year: "numeric", timeZone: "UTC" }).format(typeof value === "number" ? value : Date.parse(value));
 }
 
-export function formatCareerYears(job: TimelineJob, locale: "en" | "it", now: number): string | null {
+export function formatDatedCareerPeriod(job: TimelineJob, locale: "en" | "it", now: number): string | null {
   const { start, end, ongoing } = careerSpan(job, now);
   if (start === null || end === null) return null;
-  const firstYear = new Date(start).getUTCFullYear();
-  const lastYear = new Date(end).getUTCFullYear();
-  if (ongoing) return `${firstYear}–${locale === "it" ? "Presente" : "Present"}`;
-  return firstYear === lastYear ? String(firstYear) : `${firstYear}–${lastYear}`;
+  const monthLabel = (date: number) => formatCareerMonth(date, locale).replace(/^\p{L}/u, (initial) => initial.toLocaleUpperCase(locale));
+  return `${monthLabel(start)} – ${ongoing ? (locale === "it" ? "Presente" : "Present") : monthLabel(end)}`;
 }
 
 export function formatCareerPeriod(job: TimelineJob, locale: "en" | "it", now: number): string {
-  const { dated, start, end, ongoing } = careerSpan(job, now);
-  if (!dated) {
-    return job.startDate || job.endDate
-      ? (locale === "it" ? "Intervallo di date incompleto" : "Date range incomplete")
-      : (locale === "it" ? "Date non indicate" : "Dates not provided");
-  }
-  const monthLabel = (date: number) => formatCareerMonth(date, locale).replace(/^\p{L}/u, (initial) => initial.toLocaleUpperCase(locale));
-  return `${monthLabel(start!)} – ${ongoing ? (locale === "it" ? "Presente" : "Present") : monthLabel(end!)}`;
+  return formatDatedCareerPeriod(job, locale, now) ?? (job.startDate || job.endDate
+    ? (locale === "it" ? "Intervallo di date incompleto" : "Date range incomplete")
+    : (locale === "it" ? "Date non indicate" : "Dates not provided"));
 }
 
 /** Ongoing career entries, newest first. */

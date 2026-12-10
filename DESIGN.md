@@ -27,7 +27,7 @@ Use semantic page/surface tokens for component surfaces. Stack category headings
 
 Native scrollbars use the global track, thumb, width, and accent-hover rules. Do not override their appearance per component. Work and Experience share one layout: the list on the left and the selected item inside a surface panel headed by the shared `mstefan / …` toolbar. The Work stack pane contains its overscroll; the Career graph uses a calendar scale. On desktop, the timeline and story panes share a height and scroll independently when their content overflows. On smaller screens both scroll with the page. Profile and role photos are centered above the story, with shared size limits and their original proportions. Preserve keyboard access and selection visibility in both.
 
-Experience timeline rows lead with the role or qualification, followed by the company or school and years in plain text. The selected story shows the location, full date range, and metadata icons.
+Experience timeline rows lead with the role or qualification, followed by separate plain-text lines for the company or school and the month-and-year date range. The selected story also shows the location and metadata icons.
 
 ## Verification and AI review
 
