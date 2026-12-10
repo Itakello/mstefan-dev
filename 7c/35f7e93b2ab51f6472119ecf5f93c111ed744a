@@ -1,0 +1,21 @@
+components/CareerGraph.tsx
+  s_cabd625cad15c2::t_c82d54195a567b 15
+tests/cms/lifecycle.test.mts
+  s_cabd625cad15c2::t_c82d54195a567b 571
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "7c35f7e93b2ab51f6472119ecf5f93c111ed744a",
+  "prompts": {},
+  "sessions": {
+    "s_cabd625cad15c2": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a25f2d-cdbb-7073-8527-2ae45d77c0b3",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
