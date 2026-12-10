@@ -1,0 +1,21 @@
+e2e/design.consistency.spec.ts
+  s_5a0211ca92d4a4::t_70456f93c839e2 238-240,253,269
+components/Footer.tsx
+  s_5a0211ca92d4a4::t_70456f93c839e2 13-14
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "ba96883c95f273dac370ab92c76633e4d31e38c0",
+  "prompts": {},
+  "sessions": {
+    "s_5a0211ca92d4a4": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2610e-d801-7263-aebb-bf9ca00aea09",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
