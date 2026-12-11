@@ -557,7 +557,7 @@ class ContainerdSpaceTests(unittest.TestCase):
 
     def test_separate_bind_mount_reports_available_bytes_for_unprivileged_consumer(self):
         topology = self.topology('11 10 8:2 /containerd /var/lib/containerd rw - ext4 /dev/data rw')
-        usage = SimpleNamespace(f_bavail=15 * 1024**3 // 4096, f_frsize=4096)
+        usage = SimpleNamespace(f_bavail=15 * 1024**3 // 4096, f_frsize=4096, f_flag=0)
         process = p.MountTopology('20 1 8:3 / / rw - overlay overlay rw\n'
                                   '21 20 8:1 ' + MOUNTPOINT + ' /data rw - ext4 /dev/root rw\n')
         with patch.object(p.os, 'statvfs', return_value=usage) as statvfs:
@@ -573,11 +573,17 @@ class ContainerdSpaceTests(unittest.TestCase):
             with self.subTest(mount=mount), self.assertRaises(c.Blocked):
                 p.containerd_space(self.topology(mount))
 
+    def test_rw_bind_on_readonly_filesystem_fails_closed(self):
+        topology = self.topology('11 10 8:2 /containerd /var/lib/containerd rw - ext4 /dev/data ro')
+        usage = SimpleNamespace(f_bavail=20 * 1024**3 // 4096, f_frsize=4096, f_flag=os.ST_RDONLY)
+        with patch.object(p.os, 'statvfs', return_value=usage), self.assertRaisesRegex(c.Blocked, 'filesystem is read-only'):
+            p.containerd_space(topology)
+
     def test_invalid_capacity_and_stat_failure_fail_closed(self):
         topology = self.topology('11 10 8:2 /containerd /var/lib/containerd rw - ext4 /dev/data rw')
         for available, size in ((-1, 4096), (True, 4096), (1, 0)):
             with self.subTest(available=available, size=size), patch.object(p.os, 'statvfs',
-                    return_value=SimpleNamespace(f_bavail=available, f_frsize=size)), self.assertRaises(c.Blocked):
+                    return_value=SimpleNamespace(f_bavail=available, f_frsize=size, f_flag=0)), self.assertRaises(c.Blocked):
                 p.containerd_space(topology)
         with patch.object(p.os, 'statvfs', side_effect=OSError('unavailable')), self.assertRaises(OSError):
             p.containerd_space(topology)

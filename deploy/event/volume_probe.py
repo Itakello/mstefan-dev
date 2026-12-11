@@ -334,6 +334,8 @@ def containerd_space(topology):
             or not topology.entry_writable[path] or identity[1] == topology.identity('/')[1]):
         raise Blocked('Docker storage must be a separate writable host mount')
     usage = os.statvfs(path)
+    if usage.f_flag & os.ST_RDONLY:
+        raise Blocked('Docker storage filesystem is read-only')
     if type(usage.f_bavail) is not int or usage.f_bavail < 0 or type(usage.f_frsize) is not int or usage.f_frsize <= 0:
         raise Blocked('Docker free-space observation invalid')
     return usage.f_bavail * usage.f_frsize
