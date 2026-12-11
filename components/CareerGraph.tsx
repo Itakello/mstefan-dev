@@ -160,7 +160,7 @@ export function CareerGraph({ career, locale, now, selectedKey, onSelect }: { ca
               <BranchTag name={job.branchName} color={job.color} className={styles.rowTag} showIcon={false} />
               <span className={styles.title}>{job.role}</span>
               <span className={styles.subtitle}>{job.company}</span>
-              {periods[index] && <span className={styles.subtitle}>{periods[index]}</span>}
+              {periods[index] && <span className={`${styles.subtitle} ${styles.period}`}>{periods[index]}</span>}
             </button>;
           })}
         </div>

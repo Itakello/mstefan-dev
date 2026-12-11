@@ -20,6 +20,7 @@
 .title, .subtitle { max-width: 100%; min-width: 0; }
 .title { font-size: 14px; font-weight: 600; line-height: 17px; }
 .subtitle { font-size: 13px; line-height: 16px; color: var(--page-muted); }
+.period { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
 .mainRow .title, .mainRow .subtitle { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .row .title, .row .subtitle { overflow-wrap: anywhere; }
 @media (max-width: 359px) {

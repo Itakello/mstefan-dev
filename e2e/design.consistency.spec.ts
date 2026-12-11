@@ -99,6 +99,7 @@ test("academic titles and universities fit on desktop and narrow phones", async 
           const dates = calendar.locator("..");
           const timelineDates = row.getByText(await dates.innerText(), { exact: true });
           await expect(timelineDates).toBeVisible();
+          await expect(timelineDates).toHaveCSS("font-family", /monospace/);
           expect((await subtitle.boundingBox())!.y).toBeLessThan((await timelineDates.boundingBox())!.y);
           if (entry.place) {
             await expect(row.getByText(entry.place, { exact: true })).toHaveCount(0);
