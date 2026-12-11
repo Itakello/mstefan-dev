@@ -1,9 +1,10 @@
+import { selectionSlugs } from "./selectionSlugs";
 import type { Locale } from "./i18n/config";
 import { isGitHubRepositoryUrl } from "./projectPresentation";
 import type { Project, ProjectType } from "./projectPublication";
 
 const PERSONAL_SITE_ORIGIN = "https://www.mstefan.dev";
-export type ShowcaseWebsite = { id: string; type?: ProjectType; url?: string; sourceUrl?: string; preview: boolean; previewUrls?: string[]; previewImages?: { url: string; label: string }[]; screenshotPages?: { url: string; label: string; screenshots: { desktop: string; mobile: string } }[]; name: string; description: string; shortDescription?: string; year?: string; paperUrl?: string; slidesUrl?: string; slidesPreviewUrl?: string; publication?: string; language?: string; tags?: string[] };
+export type ShowcaseWebsite = { id: string; slug?: string; type?: ProjectType; url?: string; sourceUrl?: string; preview: boolean; previewUrls?: string[]; previewImages?: { url: string; label: string }[]; screenshotPages?: { url: string; label: string; screenshots: { desktop: string; mobile: string } }[]; name: string; description: string; shortDescription?: string; year?: string; paperUrl?: string; slidesUrl?: string; slidesPreviewUrl?: string; publication?: string; language?: string; tags?: string[] };
 
 export function isWorkVideo(url: string): boolean {
   return /^\/work-previews\/[a-z0-9-]+\.mp4$/.test(url);
@@ -46,8 +47,9 @@ export function approvedWebsiteUrls(projects: readonly { websiteUrl?: string; pr
 
 export function workItemsFromProjects(projects: readonly Project[]): ShowcaseWebsite[] {
   const urls = approvedWebsiteUrls(projects);
+  const slugs = selectionSlugs(projects.map(project => project.title));
   return projects.map((project, index) => {
-    const metadata = { type: project.type, name: project.title, description: project.summary, shortDescription: project.shortSummary,
+    const metadata = { slug: slugs[index], type: project.type, name: project.title, description: project.summary, shortDescription: project.shortSummary,
       paperUrl: project.paperUrl, slidesUrl: project.slidesUrl, slidesPreviewUrl: project.slidesPreviewUrl, publication: project.publication,
       year: project.year, language: project.language, tags: project.tags,
       previewUrls: project.previewUrls, previewImages: project.previewImages,

@@ -233,6 +233,13 @@ for (const mode of modes) {
         await expect(picker.getByRole("heading")).toHaveText(["2026", "2025", "2024"]);
         await picker.getByRole("button", { name: "Select mstefan.dev", exact: true }).click();
       }
+      await expect(page).toHaveURL(/\?project=mstefan-dev$/);
+      await page.goBack();
+      await expect(page.locator("#selected-work-title")).toHaveText("LLM Interaction Simulator");
+      await page.goForward();
+      await expect(page.locator("#selected-work-title")).toHaveText("mstefan.dev");
+      await page.reload();
+      await expect(page.locator("#selected-work-title")).toHaveText("mstefan.dev");
       await expectTransparentBadges(page);
       await stablePage(page);
       const footer = page.getByRole("contentinfo");
@@ -264,12 +271,27 @@ for (const mode of modes) {
       await expectIconLinkColors(page, footer.locator("svg"), theme);
       await writeFile(process.env.VISUAL_NOTION_FIXTURE_STATE!, "publication");
       await page.goto("/en");
-      await expect(page.locator("main [data-featured-work]").first()).toBeVisible();
+      await expect(page.locator("main [data-featured-work]").first()).toHaveAttribute("href", "/en/projects?project=llm-interaction-simulator");
       await stablePage(page);
       expect(await footerHeight()).toBe(sharedFooterHeight);
       await compareScreenshot(page, `home-${mode.name}-${theme}.png`, testInfo, {
         fullPage: true, animations: "disabled", mask: [page.locator("footer p")],
       }, 100);
+      const contact = page.getByRole("button", { name: "Get in touch" });
+      await contact.click();
+      await expect(page.getByText("me@mstefan.dev", { exact: true })).toBeVisible();
+      await expect(page.getByRole("link", { name: "Write", exact: true })).toHaveAttribute("href", "mailto:me@mstefan.dev");
+      await page.screenshot({ path: testInfo.outputPath(`contact-${mode.name}-${theme}.png`) });
+      await page.evaluate(() => {
+        Object.defineProperty(navigator, "clipboard", { value: { writeText: async (value: string) => {
+          document.body.dataset.copied = value;
+        } } });
+      });
+      await page.getByRole("button", { name: "Copy", exact: true }).click();
+      await expect(page.getByText("Email copied")).toBeVisible();
+      await expect(page.locator("body")).toHaveAttribute("data-copied", "me@mstefan.dev");
+      await contact.click();
+      await expect(contact).toHaveAttribute("aria-expanded", "false");
     });
   }
 }
@@ -331,6 +353,7 @@ for (const theme of ["light", "dark"] as const) {
       await expect(row).toHaveCSS("outline-style", "solid");
       await expect(page.locator("#career-story h2")).toHaveText("Software Development Engineer I");
       await expect(page.locator("#career-story article header").getByText("Amazon", { exact: true })).toBeVisible();
+      await expect(page).toHaveURL(/\?experience=amazon$/);
       await capture("-selection");
       await row.click();
       await expect(row).toHaveCSS("outline-style", "none");
@@ -350,7 +373,14 @@ for (const theme of ["light", "dark"] as const) {
       await research.click();
       await expect(researchBranch).toHaveAttribute("aria-pressed", "true");
       await expect(page.locator("#career-story h2")).toHaveText("Researcher");
+      await expect(page).toHaveURL(/\?experience=test-lab$/);
+      await page.goBack();
+      await expect(row).toHaveAttribute("aria-pressed", "true");
+      await page.goForward();
+      await page.reload();
+      await expect(research).toHaveAttribute("aria-pressed", "true");
       await career.locator("[data-career-main-row]").click();
+      await expect(page).toHaveURL(/\/en\/about$/);
       await researchBranch.press("Enter");
       await expect(research).toHaveAttribute("aria-pressed", "true");
       await expect(page.locator("#career-story h2")).toHaveText("Researcher");

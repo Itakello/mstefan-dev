@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
+import { Copy, Mail } from "lucide-react";
 import { useLivePreview } from "@payloadcms/live-preview-react";
 import type { Locale } from "@/lib/i18n/config";
 import { localizedPath } from "@/lib/i18n/routing";
@@ -13,7 +15,34 @@ type Props = {
   selectedWork: React.ReactNode;
 };
 
+const email = "me@mstefan.dev";
+
+function ContactOptions({ locale }: { locale: Locale }) {
+  const [feedback, setFeedback] = useState("");
+  const it = locale === "it";
+  async function copyEmail() {
+    try {
+      await navigator.clipboard.writeText(email);
+      setFeedback(it ? "Indirizzo copiato" : "Email copied");
+    } catch {
+      setFeedback(it ? "Seleziona e copia l’indirizzo manualmente." : "Select and copy the address manually.");
+    }
+  }
+  const action = "inline-flex items-center gap-2 rounded-lg border border-[var(--surface-border)] px-3 py-2 font-medium no-underline hover:border-accent";
+  return (
+    <div className="mt-3 flex w-fit max-w-full flex-wrap items-center gap-2 rounded-xl border border-[var(--surface-border)] bg-[var(--surface-bg)] p-3 text-sm">
+      <span className="select-all px-1 font-mono">{email}</span>
+      <div className="flex gap-2">
+        <button type="button" className={action} onClick={copyEmail}><Copy size={16} aria-hidden />{it ? "Copia" : "Copy"}</button>
+        <a className={action} href={`mailto:${email}`}><Mail size={16} aria-hidden />{it ? "Scrivi" : "Write"}</a>
+      </div>
+      <span role="status" className="basis-full px-1 text-[var(--page-muted)] empty:hidden">{feedback}</span>
+    </div>
+  );
+}
+
 export function HomeContent({ content, locale, current, selectedWork }: Props) {
+  const [contactOpen, setContactOpen] = useState(false);
   return (
     <section className="space-y-10">
       <header className="pt-4">
@@ -27,13 +56,16 @@ export function HomeContent({ content, locale, current, selectedWork }: Props) {
           >
             {content.projectsAction}
           </Link>
-          <a
-            href="mailto:me@mstefan.dev"
+          <button
+            type="button"
+            aria-expanded={contactOpen}
+            onClick={() => setContactOpen(open => !open)}
             className="rounded-xl border px-4 py-2 font-medium no-underline border-black/15 hover:border-accent dark:border-white/15"
           >
             {content.contactAction}
-          </a>
+          </button>
         </div>
+        {contactOpen && <ContactOptions locale={locale} />}
       </header>
 
       {current}
