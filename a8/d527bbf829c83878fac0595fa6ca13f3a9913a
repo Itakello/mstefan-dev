@@ -1,0 +1,27 @@
+deploy/event/README.md
+  s_cfd2042c2e3b38::t_87f2c7b9a3e11b 9,29
+deploy/event/controller.py
+  s_cfd2042c2e3b38::t_16707b6bf1d088 30,228,233-236,398-404,419,425,440
+deploy/event/test_controller.py
+  s_cfd2042c2e3b38::t_d680b16486f881 25,81,204-234,629-640
+deploy/event/test_volume_probe.py
+  s_cfd2042c2e3b38::t_7ae481a1158d40 76-78,343-347,550-585
+deploy/event/volume_probe.py
+  s_cfd2042c2e3b38::t_19b7b5073b9670 330-341,359-360
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "a8d527bbf829c83878fac0595fa6ca13f3a9913a",
+  "prompts": {},
+  "sessions": {
+    "s_cfd2042c2e3b38": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a25f09-e1a9-7df1-a50e-cd645d9d6abb",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
