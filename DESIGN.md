@@ -29,6 +29,8 @@ Native scrollbars use the global track, thumb, width, and accent-hover rules. Do
 
 Experience timeline rows use a colored text label for the branch. The role or qualification is the title, with separate lines for the company or school and the month-and-year date range. The selected story also shows the location and metadata icons.
 
+The graph uses calendar months for branch endpoints. A branch ending in the month another starts can hand off its lane at that junction. Keep the original dates in the CMS.
+
 ## Verification and AI review
 
 The isolated production fixture must render pinned real icon artwork and fail on missing fixtures. Check Home, Work, Experience, and contact links at desktop/mobile sizes in light/dark themes. Compare approved screenshot baselines and assert actual glyphs, transparent wrappers, consistent GitHub paths, and shared scrollbar styling. Keep named current screenshots in the CI evidence for independent review. Exercise selection, keyboard focus, scrolling, and existing bilingual navigation as well as appearance.
