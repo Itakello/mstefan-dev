@@ -281,3 +281,17 @@ test("PDF redraw keeps its loading message in the scrolled viewport", async ({ p
   await expect(reader.locator("[data-document-text]")).toContainText("Research paper second page");
   await expect(host).toHaveAttribute("aria-busy", "false");
 });
+
+test("contact form can be filled by keyboard in forced colors", async ({ page }) => {
+  await page.emulateMedia({ forcedColors: "active" });
+  await story(page, "workshop-homecontent--contact", "light");
+  await page.getByRole("button", { name: "Contattami" }).focus();
+  const email = page.getByLabel("La tua email");
+  const message = page.getByLabel("Messaggio", { exact: true });
+  const send = page.getByRole("button", { name: "Invia", exact: true });
+  for (const control of [email, message, send]) {
+    await page.keyboard.press("Tab");
+    await expect(control).toBeFocused();
+    await expect(control).toHaveCSS("outline-style", "solid");
+  }
+});

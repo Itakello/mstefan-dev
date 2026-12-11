@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page, type TestInfo } from "@playwright/test";
-import { writeFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
 import { randomBytes } from "node:crypto";
 import { installOfflineReview } from "./offline-review";
 import { expectDrawnIcons, fixVisualDate, stablePage } from "./visual-ready";
@@ -232,6 +232,13 @@ for (const mode of modes) {
         await expect(picker.getByRole("heading")).toHaveText(["2026", "2025", "2024"]);
         await picker.getByRole("button", { name: "Select mstefan.dev", exact: true }).click();
       }
+      await expect(page).toHaveURL(/\?project=mstefan-dev$/);
+      await page.goBack();
+      await expect(page.locator("#selected-work-title")).toHaveText("LLM Interaction Simulator");
+      await page.goForward();
+      await expect(page.locator("#selected-work-title")).toHaveText("mstefan.dev");
+      await page.reload();
+      await expect(page.locator("#selected-work-title")).toHaveText("mstefan.dev");
       await expectTransparentBadges(page);
       await stablePage(page);
       const footer = page.getByRole("contentinfo");
@@ -263,12 +270,38 @@ for (const mode of modes) {
       await expectIconLinkColors(page, footer.locator("svg"), theme);
       await writeFile(process.env.VISUAL_NOTION_FIXTURE_STATE!, "publication");
       await page.goto("/en");
-      await expect(page.locator("main [data-featured-work]").first()).toBeVisible();
+      await expect(page.locator("main [data-featured-work]").first()).toHaveAttribute("href", "/en/projects?project=llm-interaction-simulator");
       await stablePage(page);
       expect(await footerHeight()).toBe(sharedFooterHeight);
       await compareScreenshot(page, `home-${mode.name}-${theme}.png`, testInfo, {
         fullPage: true, animations: "disabled", mask: [page.locator("footer p")],
       }, 100);
+      const contact = page.getByRole("button", { name: "Get in touch" });
+      await contact.click();
+      const email = page.getByLabel("Your email");
+      const message = page.getByLabel("Message", { exact: true });
+      await expect(email).toBeVisible();
+      await expect(message).toBeVisible();
+      await page.screenshot({ path: testInfo.outputPath(`contact-${mode.name}-${theme}.png`) });
+      const send = page.getByRole("button", { name: "Send", exact: true });
+      if (mode.name === "desktop" && theme === "light") {
+        await email.fill("unavailable@example.test");
+        await message.fill("I would like to discuss a project.");
+        await send.click();
+        await expect(page.getByRole("status")).toContainText("Your message could not be sent.");
+        await expect(message).toHaveValue("I would like to discuss a project.");
+      }
+      await email.fill("visitor@example.test");
+      await message.fill("I would like to discuss a project.");
+      await send.click();
+      await expect(page.getByRole("status")).toHaveText("Thanks, your message was sent.");
+      const delivery = JSON.parse(await readFile(process.env.VISUAL_CONTACT_OUTBOX!, "utf8"));
+      expect(delivery).toMatchObject({
+        to: "me@mstefan.dev", reply_to: "visitor@example.test",
+        text: "From: visitor@example.test\n\nI would like to discuss a project."
+      });
+      await contact.click();
+      await expect(contact).toHaveAttribute("aria-expanded", "false");
     });
   }
 }
@@ -330,6 +363,7 @@ for (const theme of ["light", "dark"] as const) {
       await expect(row).toHaveCSS("outline-style", "solid");
       await expect(page.locator("#career-story h2")).toHaveText("Software Development Engineer I");
       await expect(page.locator("#career-story article header").getByText("Amazon", { exact: true })).toBeVisible();
+      await expect(page).toHaveURL(/\?experience=amazon$/);
       await capture("-selection");
       await row.click();
       await expect(row).toHaveCSS("outline-style", "none");
@@ -349,7 +383,14 @@ for (const theme of ["light", "dark"] as const) {
       await research.click();
       await expect(researchBranch).toHaveAttribute("aria-pressed", "true");
       await expect(page.locator("#career-story h2")).toHaveText("Researcher");
+      await expect(page).toHaveURL(/\?experience=test-lab$/);
+      await page.goBack();
+      await expect(row).toHaveAttribute("aria-pressed", "true");
+      await page.goForward();
+      await page.reload();
+      await expect(research).toHaveAttribute("aria-pressed", "true");
       await career.locator("[data-career-main-row]").click();
+      await expect(page).toHaveURL(/\/en\/about$/);
       await researchBranch.press("Enter");
       await expect(research).toHaveAttribute("aria-pressed", "true");
       await expect(page.locator("#career-story h2")).toHaveText("Researcher");

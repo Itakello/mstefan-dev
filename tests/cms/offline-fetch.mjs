@@ -4,6 +4,13 @@ import { readFileSync, writeFileSync } from 'node:fs';
 const realFetch = globalThis.fetch;
 globalThis.fetch = async (input, init) => {
   const url = new URL(typeof input === 'string' || input instanceof URL ? input : input.url);
+  if (process.env.VISUAL_CONTACT_OUTBOX &&
+      url.href === 'https://api.cloudflare.com/client/v4/accounts/visual-review/email/sending/send') {
+    const mail = JSON.parse(init.body);
+    if (mail.reply_to === 'unavailable@example.test') return new Response(null, { status: 503 });
+    writeFileSync(process.env.VISUAL_CONTACT_OUTBOX, JSON.stringify(mail), { mode: 0o600 });
+    return Response.json({ success: true, result: { queued: [mail.to] } });
+  }
   if (url.hostname === 'api.github.com') return Response.json(process.env.WORK_CONTENT_REVIEW_FIXTURE
     ? JSON.parse(readFileSync(process.env.WORK_CONTENT_REVIEW_FIXTURE, 'utf8')).repos ?? []
     : process.env.VISUAL_NOTION_FIXTURE_STATE ? [{ html_url: 'https://github.com/Itakello/mstefan-dev', created_at: '2025-01-01T00:00:00Z' }] : []);
