@@ -179,6 +179,31 @@ test("official Iconify API fallbacks return the same pinned artwork offline", as
   expect(artwork[2]).toEqual(artwork[0]);
 });
 
+test("Experience fits the desktop viewport and uses page scroll on narrow or short screens", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto("/en/about");
+  await stablePage(page);
+  const timeline = page.getByRole("region", { name: "Career", exact: true });
+  const details = page.getByRole("group", { name: "Experience details" });
+  const footer = page.getByRole("contentinfo");
+  const pageOverflow = () => page.evaluate(() => document.documentElement.scrollHeight - document.documentElement.clientHeight);
+  await expect(footer).toBeInViewport({ ratio: 1 });
+  expect(await pageOverflow()).toBe(0);
+  await expect(timeline).toHaveCSS("overflow-y", "auto");
+  await details.hover();
+  await page.mouse.wheel(0, 160);
+  await expect.poll(() => details.evaluate(element => element.scrollTop)).toBeGreaterThan(0);
+  await expect(footer).toBeInViewport({ ratio: 1 });
+  for (const viewport of [{ width: 1280, height: 719 }, { width: 390, height: 844 }]) {
+    await page.setViewportSize(viewport);
+    await expect(timeline).toHaveCSS("overflow-y", "visible");
+    await expect(details).toHaveCSS("overflow-y", "visible");
+    expect(await pageOverflow()).toBeGreaterThan(0);
+    await footer.scrollIntoViewIfNeeded();
+    await expect(footer.getByRole("link", { name: "Email" })).toBeInViewport({ ratio: 1 });
+  }
+});
+
 for (const mode of modes) {
   for (const theme of ["light", "dark"] as const) {
     test(`${mode.name} ${theme}: Home, Work, About and footer remain consistent`, async ({ page }, testInfo) => {
@@ -208,6 +233,9 @@ for (const mode of modes) {
       }
       await expectTransparentBadges(page);
       await stablePage(page);
+      const footer = page.getByRole("contentinfo");
+      const footerHeight = () => footer.evaluate(node => node.getBoundingClientRect().height);
+      const sharedFooterHeight = await footerHeight();
       await compareScreenshot(page, `work-${mode.name}-${theme}.png`, testInfo, {
         fullPage: true, animations: "disabled",
         mask: [page.getByRole("img", { name: "Desktop: Screenshot of mstefan.dev", exact: true }), page.locator("footer p")],
@@ -220,7 +248,7 @@ for (const mode of modes) {
       await compareScreenshot(page, `about-${mode.name}-${theme}.png`, testInfo, {
         fullPage: true, animations: "disabled", mask: [page.locator("footer p")],
       }, 100);
-      const footer = page.locator("footer");
+      expect(await footerHeight()).toBe(sharedFooterHeight);
       await footer.scrollIntoViewIfNeeded();
       await compareScreenshot(footer, `footer-${mode.name}-${theme}.png`, testInfo, {
         animations: "disabled", mask: [footer.locator("p")],
@@ -236,6 +264,7 @@ for (const mode of modes) {
       await page.goto("/en");
       await expect(page.locator("main [data-featured-work]").first()).toBeVisible();
       await stablePage(page);
+      expect(await footerHeight()).toBe(sharedFooterHeight);
       await compareScreenshot(page, `home-${mode.name}-${theme}.png`, testInfo, {
         fullPage: true, animations: "disabled", mask: [page.locator("footer p")],
       }, 100);
@@ -323,6 +352,22 @@ for (const theme of ["light", "dark"] as const) {
       await researchBranch.press("Enter");
       await expect(research).toHaveAttribute("aria-pressed", "true");
       await expect(page.locator("#career-story h2")).toHaveText("Researcher");
+
+      await page.setViewportSize({ width: 1280, height: 600 });
+      const education = career.locator("button[data-career-job]", { hasText: "education/test-university" });
+      const storyHeading = page.locator("#career-story h2");
+      await education.scrollIntoViewIfNeeded();
+      await expect(storyHeading).not.toBeInViewport();
+      await education.click();
+      await expect(storyHeading).toHaveText("Qualification");
+      await expect(storyHeading).toBeInViewport();
+
+      expect((await publish([])).status()).toBe(200);
+      await page.setViewportSize({ width: 1280, height: 720 });
+      await page.reload();
+      await expect(career).toHaveCount(0);
+      await expect(page.getByRole("contentinfo")).toBeInViewport({ ratio: 1 });
+      expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(720);
     } finally {
       expect((await publish(jobs)).status()).toBe(200);
     }
