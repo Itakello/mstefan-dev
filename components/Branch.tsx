@@ -6,8 +6,8 @@ export function BranchIcon() {
 }
 
 /** A branch name in its branch color, as tags show it across Home, Work and Experience. */
-export function BranchTag({ name, color, as: Tag = "span", className = "" }: { name: string; color?: string | null; as?: "span" | "p" | "h2"; className?: string }) {
-  return <Tag className={`career-tag ${className}`} style={{ "--branch-color": careerBranchColor(name, color) } as CSSProperties}><BranchIcon /><span>{name}</span></Tag>;
+export function BranchTag({ name, color, as: Tag = "span", className = "", showIcon = true }: { name: string; color?: string | null; as?: "span" | "p" | "h2"; className?: string; showIcon?: boolean }) {
+  return <Tag className={`career-tag ${className}`} style={{ "--branch-color": careerBranchColor(name, color) } as CSSProperties}>{showIcon && <BranchIcon />}<span>{name}</span></Tag>;
 }
 
 export function RepoToolbar({ path, reference }: { path: string; reference: ReactNode }) {

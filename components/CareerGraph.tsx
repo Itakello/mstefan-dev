@@ -1,12 +1,11 @@
 "use client";
 
 import { useId, useMemo, useRef, useState, type CSSProperties, type FocusEvent, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent } from "react";
-import { Building2, CalendarDays, MapPin, UserRound } from "lucide-react";
 import { BranchTag } from "@/components/Branch";
 import type { CareerContent } from "@/lib/cms/career-media";
 import type { Locale } from "@/lib/i18n/config";
 import { getCopy } from "@/lib/i18n/copy";
-import { careerBranchColor, formatCareerPeriod, layoutCareerRows } from "@/lib/career-timeline";
+import { careerBranchColor, formatDatedCareerPeriod, layoutCareerRows } from "@/lib/career-timeline";
 import styles from "./CareerGraph.module.css";
 
 export const MAIN_KEY = "__career_main__";
@@ -20,18 +19,6 @@ type Layout = ReturnType<typeof layoutCareerRows>;
 
 export function careerEntryKey(job: Job, index: number) {
   return job.id ?? `entry-${index}`;
-}
-
-export function CareerEntryMetadata({ job, locale, now, className, compact = false }: {
-  job: Job; locale: Locale; now: number; className: string; compact?: boolean;
-}) {
-  const iconSize = compact ? 13 : 16;
-  return <span className={className}>
-    <span><Building2 size={iconSize} aria-hidden="true" />{job.company}</span>
-    {job.place && <span><MapPin size={iconSize} aria-hidden="true" />{job.place}</span>}
-    <span className={compact ? styles.period : undefined}><CalendarDays size={iconSize} aria-hidden="true" />{formatCareerPeriod(job, locale, now)}</span>
-    {!compact && job.positionTitle && <span><UserRound size={iconSize} aria-hidden="true" />{job.positionTitle}</span>}
-  </span>;
 }
 
 type Accessible = { label: (index: number | null) => string; description: string };
@@ -136,7 +123,7 @@ export function CareerGraph({ career, locale, now, selectedKey, onSelect }: { ca
   const highlighted = (key: string) => key === selectedKey || key === hovered;
 
   if (!jobs.length) return null;
-  const period = (index: number) => formatCareerPeriod(jobs[index], locale, now);
+  const periods = jobs.map(job => formatDatedCareerPeriod(job, locale, now));
   const selectFromGraph = (key: string, fromKeyboard = false) => {
     const row = rowButtons.current.get(key);
     if (fromKeyboard) row?.focus({ preventScroll: true });
@@ -158,7 +145,7 @@ export function CareerGraph({ career, locale, now, selectedKey, onSelect }: { ca
         <CalendarYears layout={desktop} label={copy.years} locale={locale} now={now} />
         <Graph name="desktop" layout={desktop} jobs={jobs} activeKey={selectedKey} highlighted={highlighted} onSelect={selectFromGraph} onHover={setHovered} className={styles.desktopGraph} accessible={{
           description: copy.intro,
-          label: (index) => index === null ? `master: ${copy.mainTitle} · ${copy.mainSubtitle}` : `${jobs[index].branchName}: ${jobs[index].role}, ${jobs[index].company}. ${period(index)}`,
+          label: (index) => index === null ? `master: ${copy.mainTitle} · ${copy.mainSubtitle}` : `${jobs[index].branchName}: ${[jobs[index].role, jobs[index].company, periods[index]].filter(Boolean).join(", ")}`,
         }} />
         <Graph name="phone" layout={mobile} jobs={jobs} activeKey={selectedKey} highlighted={highlighted} onSelect={onSelect} onHover={setHovered} className={styles.mobileGraph} />
         <div className={styles.rows}>
@@ -169,9 +156,11 @@ export function CareerGraph({ career, locale, now, selectedKey, onSelect }: { ca
           {desktop.order.map((index) => {
             const job = jobs[index];
             const key = keys[index];
-            return <button key={key} ref={rowRef(key)} type="button" data-career-job aria-pressed={selectedKey === key} className={styles.row} style={{ "--desktop-y": `${desktop.rowY[index]}px`, "--phone-y": `${mobile.rowY[index]}px`, "--branch-color": careerBranchColor(job.branchName, job.color) } as CSSProperties} {...rowEvents(key)}>
-              <span className={styles.jobTitle}><BranchTag name={job.branchName} color={job.color} /><span className={styles.title}>{job.role}</span></span>
-              <CareerEntryMetadata job={job} locale={locale} now={now} className={styles.metadata} compact />
+            return <button key={key} ref={rowRef(key)} type="button" data-career-job={job.branchName} aria-pressed={selectedKey === key} className={styles.row} style={{ "--desktop-y": `${desktop.rowY[index]}px`, "--phone-y": `${mobile.rowY[index]}px`, "--branch-color": careerBranchColor(job.branchName, job.color) } as CSSProperties} {...rowEvents(key)}>
+              <BranchTag name={job.branchName} color={job.color} className={styles.rowTag} showIcon={false} />
+              <span className={styles.title}>{job.role}</span>
+              <span className={styles.subtitle}>{job.company}</span>
+              {periods[index] && <span className={`${styles.subtitle} ${styles.period}`}>{periods[index]}</span>}
             </button>;
           })}
         </div>

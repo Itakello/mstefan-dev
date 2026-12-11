@@ -84,29 +84,28 @@ test("academic titles and universities fit on desktop and narrow phones", async 
         const mainBounds = (await mainRow.boundingBox())!;
         expect((await mainRow.locator(".career-tag").boundingBox())!.y).toBeGreaterThanOrEqual(mainBounds.y);
         for (const entry of entries) {
-          const row = page.locator("button[data-career-job]", { hasText: entry.branchName });
+          const row = page.locator(`button[data-career-job="${entry.branchName}"]`);
           await row.click();
           const title = row.getByText(entry[locale], { exact: true });
-          const university = row.getByText(entry.company, { exact: true });
-          const period = row.locator("svg.lucide-calendar-days").locator("..");
+          const subtitle = row.getByText(entry.company, { exact: true });
           const heading = page.locator("#career-story article header");
           const organization = heading.getByText(entry.company, { exact: true });
-          await expect(heading.getByRole("heading", { level: 2 })).toHaveText(await title.innerText());
-          await expect(organization).toHaveText(await university.innerText());
-          await expect(university.locator("svg.lucide-building2")).toHaveCount(1);
+          await expect(heading.getByRole("heading", { level: 2 })).toHaveText(entry[locale]);
+          await expect(row.locator(".career-tag")).toHaveText(entry.branchName);
+          await expect(row.locator("svg")).toHaveCount(0);
           await expect(organization.locator("svg.lucide-building2")).toHaveAttribute("aria-hidden", "true");
-          const dates = heading.getByText(await period.innerText(), { exact: true });
-          await expect(dates.locator("svg.lucide-calendar-days")).toHaveAttribute("aria-hidden", "true");
-          const labels = [title, university, period];
+          const calendar = heading.locator("svg.lucide-calendar-days");
+          await expect(calendar).toHaveAttribute("aria-hidden", "true");
+          const dates = calendar.locator("..");
+          const timelineDates = row.getByText(await dates.innerText(), { exact: true });
+          await expect(timelineDates).toBeVisible();
+          await expect(timelineDates).toHaveCSS("font-family", /monospace/);
+          expect((await subtitle.boundingBox())!.y).toBeLessThan((await timelineDates.boundingBox())!.y);
           if (entry.place) {
-            const rowLocation = row.getByText(entry.place, { exact: true });
+            await expect(row.getByText(entry.place, { exact: true })).toHaveCount(0);
             const location = heading.getByText(entry.place, { exact: true });
-            await expect(rowLocation.locator("svg.lucide-map-pin")).toHaveCount(1);
             await expect(location.locator("svg.lucide-map-pin")).toHaveAttribute("aria-hidden", "true");
-            labels.push(rowLocation);
-            const rowLocationY = (await rowLocation.boundingBox())!.y;
-            expect(rowLocationY).toBeGreaterThan((await university.boundingBox())!.y);
-            expect((await period.boundingBox())!.y).toBeGreaterThan(rowLocationY);
+            await expect(dates).toHaveText(locale === "it" ? "Set 2014 – Lug 2019" : "Sep 2014 – Jul 2019");
             if (width === 1280) {
               const organizationBox = (await organization.boundingBox())!;
               expect((await location.boundingBox())!.y).toBeCloseTo(organizationBox.y);
@@ -114,9 +113,9 @@ test("academic titles and universities fit on desktop and narrow phones", async 
             }
           }
           await expect(title).toBeVisible();
-          await expect(university).toBeVisible();
-          expect((await title.boundingBox())!.y).toBeLessThan((await university.boundingBox())!.y);
-          for (const label of labels) {
+          await expect(subtitle).toBeVisible();
+          expect((await title.boundingBox())!.y).toBeLessThan((await subtitle.boundingBox())!.y);
+          for (const label of [title, subtitle, timelineDates]) {
             const textOverflow = await label.evaluate((element) => {
               const row = element.closest("button")!;
               const range = document.createRange();
@@ -300,9 +299,9 @@ for (const theme of ["light", "dark"] as const) {
       await page.goto("/en/about");
       await stablePage(page);
       const career = page.getByRole("region", { name: "Career", exact: true });
-      const row = career.locator("button[data-career-job]", { hasText: "work/amazon" });
+      const row = career.locator('button[data-career-job="work/amazon"]');
       const branch = career.locator('[data-career-branch][aria-label^="work/amazon:"]');
-      await expect(row).toContainText("Jan 2022 – Jan 2024");
+      await expect(row.getByText("Jan 2022 – Jan 2024", { exact: true })).toBeVisible();
       await expect(career.getByRole("list", { name: "Calendar years", exact: true }).locator("time"))
         .toHaveText(["Today", "2026", "2025", "2024", "2023", "2022", "2021", "2020", "2019", "2018", "2017", "2016", "2015", "2014"]);
       await expect(career.getByText("Dates not provided", { exact: true })).toHaveCount(0);
@@ -345,7 +344,7 @@ for (const theme of ["light", "dark"] as const) {
       await expect(branch).toHaveCSS("box-shadow", "none");
       await expect(row).toHaveCSS("outline-style", "none");
 
-      const research = career.locator("button[data-career-job]", { hasText: "research/test-lab" });
+      const research = career.locator('button[data-career-job="research/test-lab"]');
       const researchBranch = career.locator('[data-career-branch][aria-label^="research/test-lab:"]');
       await research.click();
       await expect(researchBranch).toHaveAttribute("aria-pressed", "true");
