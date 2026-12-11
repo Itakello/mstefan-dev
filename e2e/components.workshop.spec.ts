@@ -281,3 +281,22 @@ test("PDF redraw keeps its loading message in the scrolled viewport", async ({ p
   await expect(reader.locator("[data-document-text]")).toContainText("Research paper second page");
   await expect(host).toHaveAttribute("aria-busy", "false");
 });
+
+test("contact actions retain keyboard focus and a manual fallback in forced colors", async ({ page }) => {
+  await page.emulateMedia({ forcedColors: "active" });
+  await story(page, "workshop-homecontent--contact", "light");
+  await page.evaluate(() => Object.defineProperty(navigator, "clipboard", { value: undefined }));
+  const toggle = page.getByRole("button", { name: "Contattami" });
+  await toggle.focus();
+  await page.keyboard.press("Tab");
+  const copy = page.getByRole("button", { name: "Copia", exact: true });
+  await expect(copy).toBeFocused();
+  await expect(copy).toHaveCSS("outline-style", "solid");
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("status")).toContainText("manualmente");
+  await expect(page.getByText("me@mstefan.dev")).toBeVisible();
+  await page.keyboard.press("Tab");
+  const write = page.getByRole("link", { name: "Scrivi" });
+  await expect(write).toBeFocused();
+  await expect(write).toHaveCSS("outline-style", "solid");
+});

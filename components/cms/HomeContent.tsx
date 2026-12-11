@@ -16,6 +16,7 @@ type Props = {
 };
 
 const email = "me@mstefan.dev";
+const focus = "forced-colors:focus-visible:outline forced-colors:focus-visible:outline-2 forced-colors:focus-visible:outline-offset-2";
 
 function ContactOptions({ locale }: { locale: Locale }) {
   const [feedback, setFeedback] = useState("");
@@ -28,7 +29,7 @@ function ContactOptions({ locale }: { locale: Locale }) {
       setFeedback(it ? "Seleziona e copia l’indirizzo manualmente." : "Select and copy the address manually.");
     }
   }
-  const action = "inline-flex items-center gap-2 rounded-lg border border-[var(--surface-border)] px-3 py-2 font-medium no-underline hover:border-accent";
+  const action = `${focus} inline-flex items-center gap-2 rounded-lg border border-[var(--surface-border)] px-3 py-2 font-medium no-underline hover:border-accent`;
   return (
     <div className="mt-3 flex w-fit max-w-full flex-wrap items-center gap-2 rounded-xl border border-[var(--surface-border)] bg-[var(--surface-bg)] p-3 text-sm">
       <span className="select-all px-1 font-mono">{email}</span>
@@ -60,7 +61,7 @@ export function HomeContent({ content, locale, current, selectedWork }: Props) {
             type="button"
             aria-expanded={contactOpen}
             onClick={() => setContactOpen(open => !open)}
-            className="rounded-xl border px-4 py-2 font-medium no-underline border-black/15 hover:border-accent dark:border-white/15"
+            className={`${focus} rounded-xl border px-4 py-2 font-medium border-black/15 hover:border-accent dark:border-white/15`}
           >
             {content.contactAction}
           </button>
