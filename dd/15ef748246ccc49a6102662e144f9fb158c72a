@@ -1,0 +1,21 @@
+deploy/event/test_volume_probe.py
+  s_cfd2042c2e3b38::t_322006a18c1d97 560,576-581,586
+deploy/event/volume_probe.py
+  s_cfd2042c2e3b38::t_322006a18c1d97 337-338
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "dd15ef748246ccc49a6102662e144f9fb158c72a",
+  "prompts": {},
+  "sessions": {
+    "s_cfd2042c2e3b38": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a25f09-e1a9-7df1-a50e-cd645d9d6abb",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
