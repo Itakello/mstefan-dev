@@ -29,8 +29,9 @@ export function proxy(request: NextRequest) {
     catch { return new NextResponse(null, { status: 404 }); }
     const api = pathname === "/api" || pathname.startsWith("/api/");
     const publishedFile = (pathname.startsWith("/api/media/file/") || pathname.startsWith("/api/documents/file/")) && ["GET", "HEAD"].includes(request.method);
+    const contact = pathname === "/api/contact" && request.method === "POST";
     const webhook = ["/api/webhooks/github", "/api/webhooks/notion"].includes(pathname) && request.method === "POST";
-    if (pathname === "/admin" || pathname.startsWith("/admin/") || request.nextUrl.searchParams.has("preview") || (api && !publishedFile && !webhook)) {
+    if (pathname === "/admin" || pathname.startsWith("/admin/") || request.nextUrl.searchParams.has("preview") || (api && !publishedFile && !webhook && !contact)) {
       return new NextResponse(null, { status: 404, headers: { "Cache-Control": "no-store" } });
     }
     if (publishedFile) {

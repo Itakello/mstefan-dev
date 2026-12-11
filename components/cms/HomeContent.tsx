@@ -1,8 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
-import { Copy, Mail } from "lucide-react";
+import { useState, type FormEvent } from "react";
 import { useLivePreview } from "@payloadcms/live-preview-react";
 import type { Locale } from "@/lib/i18n/config";
 import { localizedPath } from "@/lib/i18n/routing";
@@ -15,32 +14,57 @@ type Props = {
   selectedWork: React.ReactNode;
 };
 
-const email = "me@mstefan.dev";
-const gmailCompose = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(email)}`;
 const focus = "forced-colors:focus-visible:outline forced-colors:focus-visible:outline-2 forced-colors:focus-visible:outline-offset-2";
 
-function ContactOptions({ locale }: { locale: Locale }) {
-  const [feedback, setFeedback] = useState("");
+function ContactForm({ locale }: { locale: Locale }) {
+  const [status, setStatus] = useState<"idle" | "sending" | "sent" | "error" | "limited">("idle");
   const it = locale === "it";
-  async function copyEmail() {
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (status === "sending" || status === "sent") return;
+    const form = event.currentTarget;
+    setStatus("sending");
     try {
-      await navigator.clipboard.writeText(email);
-      setFeedback(it ? "Indirizzo copiato" : "Email copied");
+      const response = await fetch("/api/contact", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(Object.fromEntries(new FormData(form))),
+      });
+      if (!response.ok) {
+        setStatus(response.status === 429 ? "limited" : "error");
+        return;
+      }
+      form.reset();
+      setStatus("sent");
     } catch {
-      setFeedback(it ? "Seleziona e copia l’indirizzo manualmente." : "Select and copy the address manually.");
+      setStatus("error");
     }
   }
-  const action = `${focus} inline-flex items-center gap-2 rounded-lg border border-[var(--surface-border)] px-3 py-2 font-medium no-underline hover:border-accent`;
+
+  const field = `${focus} w-full rounded-lg border border-[var(--surface-border)] bg-[var(--page-bg)] px-3 py-2 text-base`;
   return (
-    <div className="mt-3 flex w-fit max-w-full flex-wrap items-center gap-2 rounded-xl border border-[var(--surface-border)] bg-[var(--surface-bg)] p-3 text-sm">
-      <span className="select-all px-1 font-mono">{email}</span>
-      <div className="flex flex-wrap gap-2">
-        <button type="button" className={action} onClick={copyEmail}><Copy size={16} aria-hidden />{it ? "Copia" : "Copy"}</button>
-        <a className={action} href={gmailCompose} target="_blank" rel="noopener noreferrer">Gmail</a>
-        <a className={action} href={`mailto:${email}`}><Mail size={16} aria-hidden />{it ? "App email" : "Email app"}</a>
-      </div>
-      <span role="status" className="basis-full px-1 text-[var(--page-muted)] empty:hidden">{feedback}</span>
-    </div>
+    <form aria-label={it ? "Contattami" : "Get in touch"} onSubmit={submit}
+      className="mt-4 grid w-full max-w-lg gap-3 rounded-xl border border-[var(--surface-border)] bg-[var(--surface-bg)] p-4">
+      {status !== "sent" && <>
+        <label className="grid gap-1 text-sm font-medium">
+          {it ? "La tua email" : "Your email"}
+          <input className={field} name="email" type="email" autoComplete="email" maxLength={254} required />
+        </label>
+        <label className="grid gap-1 text-sm font-medium">
+          {it ? "Messaggio" : "Message"}
+          <textarea className={field} name="message" rows={4} maxLength={4000} required />
+        </label>
+        <button type="submit" disabled={status === "sending"}
+          className={`${focus} w-fit rounded-xl bg-[hsl(var(--accent))] px-4 py-2 font-medium text-white hover:opacity-90 disabled:opacity-60`}>
+          {status === "sending" ? (it ? "Invio in corso…" : "Sending…") : (it ? "Invia" : "Send")}
+        </button>
+      </>}
+      <p role="status" className="text-sm empty:hidden">
+        {status === "sent" && (it ? "Grazie, messaggio inviato." : "Thanks, your message was sent.")}
+        {status === "limited" && (it ? "Attendi un minuto e riprova." : "Wait a minute and try again.")}
+        {status === "error" && (it ? "Invio non riuscito. Riprova tra poco." : "Your message could not be sent. Try again shortly.")}
+      </p>
+    </form>
   );
 }
 
@@ -62,13 +86,14 @@ export function HomeContent({ content, locale, current, selectedWork }: Props) {
           <button
             type="button"
             aria-expanded={contactOpen}
+            aria-controls="home-contact"
             onClick={() => setContactOpen(open => !open)}
             className={`${focus} rounded-xl border px-4 py-2 font-medium border-black/15 hover:border-accent dark:border-white/15`}
           >
             {content.contactAction}
           </button>
         </div>
-        {contactOpen && <ContactOptions locale={locale} />}
+        <div id="home-contact" hidden={!contactOpen}><ContactForm locale={locale} /></div>
       </header>
 
       {current}

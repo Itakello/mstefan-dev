@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page, type TestInfo } from "@playwright/test";
-import { writeFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
 import { randomBytes } from "node:crypto";
 import { installOfflineReview } from "./offline-review";
 import { expectDrawnIcons, fixVisualDate, stablePage } from "./visual-ready";
@@ -279,20 +279,28 @@ for (const mode of modes) {
       }, 100);
       const contact = page.getByRole("button", { name: "Get in touch" });
       await contact.click();
-      await expect(page.getByText("me@mstefan.dev", { exact: true })).toBeVisible();
-      await expect(page.getByRole("link", { name: "Email app", exact: true })).toHaveAttribute("href", "mailto:me@mstefan.dev");
-      const gmail = page.getByRole("link", { name: "Gmail", exact: true });
-      await expect(gmail).toHaveAttribute("href", "https://mail.google.com/mail/?view=cm&fs=1&to=me%40mstefan.dev");
-      await expect(gmail).toHaveAttribute("target", "_blank");
+      const email = page.getByLabel("Your email");
+      const message = page.getByLabel("Message", { exact: true });
+      await expect(email).toBeVisible();
+      await expect(message).toBeVisible();
       await page.screenshot({ path: testInfo.outputPath(`contact-${mode.name}-${theme}.png`) });
-      await page.evaluate(() => {
-        Object.defineProperty(navigator, "clipboard", { value: { writeText: async (value: string) => {
-          document.body.dataset.copied = value;
-        } } });
+      const send = page.getByRole("button", { name: "Send", exact: true });
+      if (mode.name === "desktop" && theme === "light") {
+        await email.fill("unavailable@example.test");
+        await message.fill("I would like to discuss a project.");
+        await send.click();
+        await expect(page.getByRole("status")).toContainText("Your message could not be sent.");
+        await expect(message).toHaveValue("I would like to discuss a project.");
+      }
+      await email.fill("visitor@example.test");
+      await message.fill("I would like to discuss a project.");
+      await send.click();
+      await expect(page.getByRole("status")).toHaveText("Thanks, your message was sent.");
+      const delivery = JSON.parse(await readFile(process.env.VISUAL_CONTACT_OUTBOX!, "utf8"));
+      expect(delivery).toMatchObject({
+        to: "me@mstefan.dev", reply_to: "visitor@example.test",
+        text: "From: visitor@example.test\n\nI would like to discuss a project."
       });
-      await page.getByRole("button", { name: "Copy", exact: true }).click();
-      await expect(page.getByText("Email copied")).toBeVisible();
-      await expect(page.locator("body")).toHaveAttribute("data-copied", "me@mstefan.dev");
       await contact.click();
       await expect(contact).toHaveAttribute("aria-expanded", "false");
     });

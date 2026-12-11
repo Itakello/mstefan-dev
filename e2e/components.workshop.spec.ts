@@ -282,25 +282,16 @@ test("PDF redraw keeps its loading message in the scrolled viewport", async ({ p
   await expect(host).toHaveAttribute("aria-busy", "false");
 });
 
-test("contact actions retain keyboard focus and a manual fallback in forced colors", async ({ page }) => {
+test("contact form can be filled by keyboard in forced colors", async ({ page }) => {
   await page.emulateMedia({ forcedColors: "active" });
   await story(page, "workshop-homecontent--contact", "light");
-  await page.evaluate(() => Object.defineProperty(navigator, "clipboard", { value: undefined }));
-  const toggle = page.getByRole("button", { name: "Contattami" });
-  await toggle.focus();
-  await page.keyboard.press("Tab");
-  const copy = page.getByRole("button", { name: "Copia", exact: true });
-  await expect(copy).toBeFocused();
-  await expect(copy).toHaveCSS("outline-style", "solid");
-  await page.keyboard.press("Enter");
-  await expect(page.getByRole("status")).toContainText("manualmente");
-  await expect(page.getByText("me@mstefan.dev")).toBeVisible();
-  await page.keyboard.press("Tab");
-  const gmail = page.getByRole("link", { name: "Gmail", exact: true });
-  await expect(gmail).toBeFocused();
-  await expect(gmail).toHaveCSS("outline-style", "solid");
-  await page.keyboard.press("Tab");
-  const emailApp = page.getByRole("link", { name: "App email" });
-  await expect(emailApp).toBeFocused();
-  await expect(emailApp).toHaveCSS("outline-style", "solid");
+  await page.getByRole("button", { name: "Contattami" }).focus();
+  const email = page.getByLabel("La tua email");
+  const message = page.getByLabel("Messaggio", { exact: true });
+  const send = page.getByRole("button", { name: "Invia", exact: true });
+  for (const control of [email, message, send]) {
+    await page.keyboard.press("Tab");
+    await expect(control).toBeFocused();
+    await expect(control).toHaveCSS("outline-style", "solid");
+  }
 });
