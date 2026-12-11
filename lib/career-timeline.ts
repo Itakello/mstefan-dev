@@ -33,20 +33,22 @@ export function formatCareerMonth(value: string | number, locale: "en" | "it") {
   return new Intl.DateTimeFormat(locale, { month: "short", year: "numeric", timeZone: "UTC" }).format(typeof value === "number" ? value : Date.parse(value));
 }
 
-export function formatCareerPeriod(job: TimelineJob, locale: "en" | "it", now: number): string {
-  const { dated, start, end, ongoing } = careerSpan(job, now);
-  if (!dated) {
-    return job.startDate || job.endDate
-      ? (locale === "it" ? "Intervallo di date incompleto" : "Date range incomplete")
-      : (locale === "it" ? "Date non indicate" : "Dates not provided");
-  }
+export function formatDatedCareerPeriod(job: TimelineJob, locale: "en" | "it", now: number): string | null {
+  const { start, end, ongoing } = careerSpan(job, now);
+  if (start === null || end === null) return null;
   const monthLabel = (date: number) => formatCareerMonth(date, locale).replace(/^\p{L}/u, (initial) => initial.toLocaleUpperCase(locale));
-  return `${monthLabel(start!)} – ${ongoing ? (locale === "it" ? "Presente" : "Present") : monthLabel(end!)}`;
+  return `${monthLabel(start)} – ${ongoing ? (locale === "it" ? "Presente" : "Present") : monthLabel(end)}`;
+}
+
+export function formatCareerPeriod(job: TimelineJob, locale: "en" | "it", now: number): string {
+  return formatDatedCareerPeriod(job, locale, now) ?? (job.startDate || job.endDate
+    ? (locale === "it" ? "Intervallo di date incompleto" : "Date range incomplete")
+    : (locale === "it" ? "Date non indicate" : "Dates not provided"));
 }
 
 /** Ongoing career entries, newest first. */
 export function ongoingCareerEntries<T extends TimelineJob>(jobs: T[], now: number): T[] {
-  return careerRowOrder(jobs, now).map((index) => jobs[index]).filter((job) => job.ongoing === true);
+  return careerRowOrder(jobs.map(job => careerSpan(job, now))).map((index) => jobs[index]).filter((job) => job.ongoing === true);
 }
 
 function roundedElbow(from: number, to: number, y: number, radius: number): string {
@@ -57,8 +59,8 @@ function roundedElbow(from: number, to: number, y: number, radius: number): stri
 }
 
 /** Orders career entries newest first by end date (ongoing ones first on ties), then by start date; undated ones last. */
-function careerRowOrder(jobs: TimelineJob[], now: number): number[] {
-  return jobs.map((job, index) => ({ index, ...careerSpan(job, now) }))
+function careerRowOrder(spans: ReturnType<typeof careerSpan>[]): number[] {
+  return spans.map((span, index) => ({ index, ...span }))
     .sort((a, b) => Number(b.dated) - Number(a.dated) || (b.end ?? 0) - (a.end ?? 0) || Number(b.ongoing) - Number(a.ongoing) || (b.start ?? 0) - (a.start ?? 0) || a.index - b.index)
     .map((row) => row.index);
 }
@@ -66,12 +68,21 @@ function careerRowOrder(jobs: TimelineJob[], now: number): number[] {
 const YEAR_HEIGHT = 132;
 const MAX_YEAR_LABELS = 40;
 
+function monthStart(timestamp: number) {
+  const date = new Date(timestamp);
+  return new Date(0).setUTCFullYear(date.getUTCFullYear(), date.getUTCMonth(), 1);
+}
+
 /** Calendar positions use equal-width months; only crowded cards move away from their markers. */
 export function layoutCareerRows(jobs: TimelineJob[], now: number, { rowHeight, top, maxWidth, spacing = 24 }: { rowHeight: number; top: number; maxWidth: number; spacing?: number }) {
   if (!Number.isFinite(now)) throw new Error('A valid current date is required.');
   spacing = Number.isFinite(spacing) ? Math.max(18, Math.min(64, spacing)) : 24;
-  const spans = jobs.map((job) => careerSpan(job, now));
-  const order = careerRowOrder(jobs, now);
+  const spans = jobs.map((job) => {
+    const span = careerSpan(job, now);
+    if (span.start === null || span.end === null) return span;
+    return { ...span, start: monthStart(span.start), end: span.ongoing ? now : monthStart(span.end) };
+  });
+  const order = careerRowOrder(spans);
   const dated = spans.filter((span) => span.dated);
   // Plot today at the middle of its UTC date so page loads agree within the day.
   const today = new Date(now).setUTCHours(12, 0, 0, 0);
@@ -143,14 +154,19 @@ export function layoutCareerRows(jobs: TimelineJob[], now: number, { rowHeight, 
   cyclic.forEach((index) => { parents[index] = null; });
   const depthOf = (index: number): number => parents[index] === null ? 0 : 1 + depthOf(parents[index]!);
   const lanes = new Map<number, number>();
-  const occupiedUntil: number[] = [];
+  const occupants: typeof dates = [];
   const datedEntries = dates.filter((entry) => entry.dated)
     .sort((a, b) => a.start! - b.start! || depthOf(a.index) - depthOf(b.index) || b.end! - a.end! || a.key.localeCompare(b.key) || a.index - b.index);
   for (const entry of datedEntries) {
     let lane = parents[entry.index] === null ? 1 : lanes.get(parents[entry.index]!)! + 1;
-    while (occupiedUntil[lane] !== undefined && occupiedUntil[lane] <= forkY[entry.index]) lane++;
+    // A completed branch can hand its lane to the next one at the same month boundary.
+    while (occupants[lane]) {
+      const previous = occupants[lane];
+      if (!previous.ongoing && previous.end! <= entry.start! && previous.start !== entry.start) break;
+      lane++;
+    }
     lanes.set(entry.index, lane);
-    occupiedUntil[lane] = headY[entry.index];
+    occupants[lane] = entry;
   }
   // Undated entries span to the bottom of the graph, so they take their own lanes beyond every dated one.
   const datedLanes = Math.max(0, ...lanes.values());

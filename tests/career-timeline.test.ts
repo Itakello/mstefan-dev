@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { careerBranchColor, formatCareerPeriod, layoutCareerRows, ongoingCareerEntries } from '../lib/career-timeline';
+import { careerBranchColor, formatCareerPeriod, formatDatedCareerPeriod, layoutCareerRows, ongoingCareerEntries } from '../lib/career-timeline';
 
 const now = Date.parse('2026-09-29T00:00:00Z');
 const date = (month: number) => `2024-${String(month).padStart(2, '0')}-01`;
@@ -18,6 +18,8 @@ test('rows sort newest first without overlapping and the mainline stays on the l
     { id: 'undated', branchName: 'undated' },
   ]);
   assert.deepEqual(result.order, [1, 2, 3, 0, 4]);
+  assert.equal(byKey(result, 'bachelor').lane, 1);
+  assert.equal(byKey(result, 'master').lane, 1);
   result.order.slice(1).forEach((index, row) => assert.ok(result.rowY[index] - result.rowY[result.order[row]] >= 100 - 1e-9));
   assert.ok(result.height >= result.rowY[result.order.at(-1)!] + 50);
   for (const entry of result.entries) {
@@ -49,6 +51,23 @@ test('overlapping experiences take separate lanes and later ones reuse the small
   const result = layout([job('a', 1, 4), job('b', 2, 6), job('c', 7, 9)]);
   assert.notEqual(byKey(result, 'a').lane, byKey(result, 'b').lane);
   assert.equal(byKey(result, 'c').lane, 1);
+});
+
+test('lane handoffs use calendar months without changing recorded days', () => {
+  const bachelor = { ...job('bachelor', 1, 9), endDate: '2024-09-30' };
+  const master = { ...job('master', 9, 12), startDate: '2024-09-03' };
+  const [first, second, overlap] = layout([bachelor, master, job('overlap', 8, 10)]).entries;
+  assert.equal(first.lane, 1);
+  assert.equal(second.lane, 1);
+  assert.equal(first.headY, second.forkY);
+  assert.notEqual(overlap.lane, first.lane);
+  assert.equal(bachelor.endDate, '2024-09-30');
+  assert.equal(master.startDate, '2024-09-03');
+});
+
+test('two experiences contained in one month still get distinct lanes', () => {
+  const [first, second] = layout([job('first', 9, 9), job('second', 9, 9)]).entries;
+  assert.notEqual(first.lane, second.lane);
 });
 
 test('nested branches resolve names regardless of order and sit farther from the mainline than their parent', () => {
@@ -127,14 +146,20 @@ test('the width follows the lanes up to a maximum, and spacing clamps safely', (
   assert.throws(() => layoutCareerRows(jobs, Number.NaN, { rowHeight: 100, top: 60, maxWidth: 400 }));
 });
 
-test('story and graph periods share localized dates and missing-date behavior', () => {
+test('story and timeline periods share dates and give missing dates different treatment', () => {
   const now = Date.parse('2026-10-13');
   assert.equal(formatCareerPeriod({ startDate: '2022-09-01', endDate: '2024-07-01' }, 'en', now), 'Sep 2022 – Jul 2024');
   assert.equal(formatCareerPeriod({ startDate: '2022-09-01', endDate: '2024-07-01' }, 'it', now), 'Set 2022 – Lug 2024');
   assert.equal(formatCareerPeriod({ startDate: '2022-09-01', ongoing: true, endDate: '2020-01-01' }, 'it', now), 'Set 2022 – Presente');
   assert.equal(formatCareerPeriod({}, 'en', now), 'Dates not provided');
+  assert.equal(formatDatedCareerPeriod({ startDate: '2022-09-01', endDate: '2024-07-01' }, 'en', now), 'Sep 2022 – Jul 2024');
+  assert.equal(formatDatedCareerPeriod({ startDate: '2024-07-01', endDate: '2024-12-01' }, 'en', now), 'Jul 2024 – Dec 2024');
+  assert.equal(formatDatedCareerPeriod({ startDate: '2024-07-01', ongoing: true }, 'en', now), 'Jul 2024 – Present');
+  assert.equal(formatDatedCareerPeriod({ startDate: '2024-07-01', ongoing: true }, 'it', now), 'Lug 2024 – Presente');
+  assert.equal(formatDatedCareerPeriod({}, 'en', now), null);
   for (const job of [{ startDate: '2024-02-30', endDate: '2025-01-01' }, { startDate: '2024-01-01' }, { startDate: '2025-01-01', endDate: '2024-01-01' }]) {
     assert.equal(formatCareerPeriod(job, 'en', now), 'Date range incomplete');
+    assert.equal(formatDatedCareerPeriod(job, 'en', now), null);
   }
 });
 
