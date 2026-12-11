@@ -1,0 +1,36 @@
+components/cms/HomeContent.tsx
+  s_f8bd63f05f571e::t_a82ae8c57dfbe5 46,89,96
+  s_f8bd63f05f571e::t_4936aff377c4c1 4,19-20,22-26,28-38,40,43-44,47-67
+proxy.ts
+  s_f8bd63f05f571e::t_4936aff377c4c1 32,34
+deploy/payload-production/README.md
+  s_f8bd63f05f571e::t_aa3eedcff0b51a 17
+  s_f8bd63f05f571e::t_fe86bd9b1ab87d 23-29
+app/api/contact/route.ts
+  s_f8bd63f05f571e::t_4936aff377c4c1 1-29,33-84
+  s_f8bd63f05f571e::t_6df930ef33b321 30-32
+e2e/components.workshop.spec.ts
+  s_f8bd63f05f571e::t_a82ae8c57dfbe5 285,288-296
+scripts/visual-review/run-fixture.mjs
+  s_f8bd63f05f571e::t_a82ae8c57dfbe5 35-36
+e2e/design.consistency.spec.ts
+  s_f8bd63f05f571e::t_a82ae8c57dfbe5 2,282-285,287-302
+tests/cms/offline-fetch.mjs
+  s_f8bd63f05f571e::t_a82ae8c57dfbe5 7-13
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "d61ccc9a8e3d85305093cd95a763a9f62eeccb6a",
+  "prompts": {},
+  "sessions": {
+    "s_f8bd63f05f571e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26334-4c14-74d2-b66a-91c50199668a",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
