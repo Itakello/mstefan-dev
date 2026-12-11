@@ -280,7 +280,10 @@ for (const mode of modes) {
       const contact = page.getByRole("button", { name: "Get in touch" });
       await contact.click();
       await expect(page.getByText("me@mstefan.dev", { exact: true })).toBeVisible();
-      await expect(page.getByRole("link", { name: "Write", exact: true })).toHaveAttribute("href", "mailto:me@mstefan.dev");
+      await expect(page.getByRole("link", { name: "Email app", exact: true })).toHaveAttribute("href", "mailto:me@mstefan.dev");
+      const gmail = page.getByRole("link", { name: "Gmail", exact: true });
+      await expect(gmail).toHaveAttribute("href", "https://mail.google.com/mail/?view=cm&fs=1&to=me%40mstefan.dev");
+      await expect(gmail).toHaveAttribute("target", "_blank");
       await page.screenshot({ path: testInfo.outputPath(`contact-${mode.name}-${theme}.png`) });
       await page.evaluate(() => {
         Object.defineProperty(navigator, "clipboard", { value: { writeText: async (value: string) => {

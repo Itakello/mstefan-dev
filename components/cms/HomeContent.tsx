@@ -16,6 +16,7 @@ type Props = {
 };
 
 const email = "me@mstefan.dev";
+const gmailCompose = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(email)}`;
 const focus = "forced-colors:focus-visible:outline forced-colors:focus-visible:outline-2 forced-colors:focus-visible:outline-offset-2";
 
 function ContactOptions({ locale }: { locale: Locale }) {
@@ -33,9 +34,10 @@ function ContactOptions({ locale }: { locale: Locale }) {
   return (
     <div className="mt-3 flex w-fit max-w-full flex-wrap items-center gap-2 rounded-xl border border-[var(--surface-border)] bg-[var(--surface-bg)] p-3 text-sm">
       <span className="select-all px-1 font-mono">{email}</span>
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         <button type="button" className={action} onClick={copyEmail}><Copy size={16} aria-hidden />{it ? "Copia" : "Copy"}</button>
-        <a className={action} href={`mailto:${email}`}><Mail size={16} aria-hidden />{it ? "Scrivi" : "Write"}</a>
+        <a className={action} href={gmailCompose} target="_blank" rel="noopener noreferrer">Gmail</a>
+        <a className={action} href={`mailto:${email}`}><Mail size={16} aria-hidden />{it ? "App email" : "Email app"}</a>
       </div>
       <span role="status" className="basis-full px-1 text-[var(--page-muted)] empty:hidden">{feedback}</span>
     </div>

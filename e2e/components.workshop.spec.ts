@@ -296,7 +296,11 @@ test("contact actions retain keyboard focus and a manual fallback in forced colo
   await expect(page.getByRole("status")).toContainText("manualmente");
   await expect(page.getByText("me@mstefan.dev")).toBeVisible();
   await page.keyboard.press("Tab");
-  const write = page.getByRole("link", { name: "Scrivi" });
-  await expect(write).toBeFocused();
-  await expect(write).toHaveCSS("outline-style", "solid");
+  const gmail = page.getByRole("link", { name: "Gmail", exact: true });
+  await expect(gmail).toBeFocused();
+  await expect(gmail).toHaveCSS("outline-style", "solid");
+  await page.keyboard.press("Tab");
+  const emailApp = page.getByRole("link", { name: "App email" });
+  await expect(emailApp).toBeFocused();
+  await expect(emailApp).toHaveCSS("outline-style", "solid");
 });
