@@ -1,0 +1,37 @@
+e2e/mstefan-site.review.spec.ts
+  s_f8bd63f05f571e::t_b1b798381cca02 297
+tests/cms/lifecycle.test.mts
+  s_f8bd63f05f571e::t_b1b798381cca02 338,369,375,378,391,400,408,410-411,491,556,620,632,637,660,675,696,808,812,870,882
+components/CareerGraph.module.css
+  s_f8bd63f05f571e::t_b1b798381cca02 13,19,21,23,25,28
+components/CareerGraph.tsx
+  s_f8bd63f05f571e::t_b1b798381cca02 8,126,148,159-163
+components/Branch.tsx
+  s_f8bd63f05f571e::t_b1b798381cca02 9-10
+components/cms/AboutContent.tsx
+  s_f8bd63f05f571e::t_b1b798381cca02 7,11,15,84-89
+e2e/design.consistency.spec.ts
+  s_f8bd63f05f571e::t_b1b798381cca02 87,90,93-95,97-103,105,108,116-118,335,337,381
+lib/career-timeline.ts
+  s_f8bd63f05f571e::t_b1b798381cca02 36-38,40-46,51,62-63,71-75,80-85,157,162-167,169
+tests/career-timeline.test.ts
+  s_f8bd63f05f571e::t_b1b798381cca02 3,21-22,56-72,149,155-159,162
+DESIGN.md
+  s_f8bd63f05f571e::t_b1b798381cca02 30-33
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "30d3c22d46913d309bb458c409cc22806a44c948",
+  "prompts": {},
+  "sessions": {
+    "s_f8bd63f05f571e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26334-4c14-74d2-b66a-91c50199668a",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
