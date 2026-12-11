@@ -263,7 +263,20 @@ a {
 
 .media-preview:modal [data-media-download] { right: 12px; }
 [data-media-fallback] [data-media-download] { position: static; opacity: 1; }
-.work-category { display: inline-flex; border: 1px solid currentColor; border-radius: 3px; padding: 1px 5px; font-size: 11px; line-height: 17px; color: var(--category-color); background: color-mix(in srgb, var(--category-color) 12%, transparent); }
+.work-category,
+.career-tag {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid color-mix(in srgb, var(--badge-color) 73%, var(--page-text));
+  border-radius: 3px;
+  padding: 1px 5px;
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 17px;
+  color: color-mix(in srgb, var(--page-text) 76%, var(--badge-color));
+  background: color-mix(in srgb, var(--badge-color) 12%, transparent);
+}
+.work-category { --badge-color: var(--category-color); }
 .work-category[data-category="Website"] { --category-color: #055d7d; }
 .work-category[data-category="App"] { --category-color: #7545b9; }
 .work-category[data-category="Tool"] { --category-color: #066b54; }
@@ -272,7 +285,7 @@ a {
 .dark .work-category[data-category="App"] { --category-color: #c084fc; }
 .dark .work-category[data-category="Tool"] { --category-color: #34d399; }
 .dark .work-category[data-category="Research"] { --category-color: #bf8a2b; }
-.career-tag { --branch-color: var(--career-main, #25b8f3); display: inline-flex; flex-shrink: 0; max-width: 100%; align-items: center; gap: 5px; border: 1px solid color-mix(in srgb, var(--branch-color) 73%, var(--page-text)); border-radius: 3px; padding: 1px 5px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; font-weight: 400; line-height: 17px; color: color-mix(in srgb, var(--page-text) 76%, var(--branch-color)); background: color-mix(in srgb, var(--branch-color) 12%, transparent); }
+.career-tag { --branch-color: var(--career-main, #25b8f3); --badge-color: var(--branch-color); flex-shrink: 0; max-width: 100%; gap: 5px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
 .career-tag svg { flex-shrink: 0; color: color-mix(in srgb, var(--branch-color) 63%, var(--page-text)); }
 .career-tag > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .repo-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 12px 20px; border-bottom: 1px solid var(--surface-border); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; overflow-wrap: anywhere; }
