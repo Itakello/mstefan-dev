@@ -73,6 +73,9 @@ class ProbeTests(unittest.TestCase):
         self.topology_patch = patch.object(p.MountTopology, 'read', side_effect=topology_fixture)
         self.topology_patch.start()
         self.addCleanup(self.topology_patch.stop)
+        self.space_patch = patch.object(p, 'containerd_space', return_value=c.MIN_CONTAINERD_FREE)
+        self.space_patch.start()
+        self.addCleanup(self.space_patch.stop)
 
     def test_reports_only_approved_metadata_using_fixed_get_paths(self):
         docker = DockerFake()
@@ -337,6 +340,11 @@ class ProbeTests(unittest.TestCase):
 
 
 class KernelTopologyTests(unittest.TestCase):
+    def setUp(self):
+        space_patch = patch.object(p, 'containerd_space', return_value=c.MIN_CONTAINERD_FREE)
+        space_patch.start()
+        self.addCleanup(space_patch.stop)
+
     def alias_topology(self):
         volume_root = os.path.realpath(MOUNTPOINT)
         return topology_fixture('11 10 8:1 ' + volume_root + ' /srv/payload-data rw - ext4 /dev/test rw\n')
@@ -537,6 +545,48 @@ class KernelTopologyTests(unittest.TestCase):
         target = os.path.realpath(MOUNTPOINT)
         topology = topology_fixture(metadata=lambda path: SimpleNamespace(st_dev=os.makedev(8, 1), st_ino=1 if path in {target, '/srv/unusual-alias'} else abs(hash(path))))
         self.assertTrue(topology.overlaps('/srv/unusual-alias', MOUNTPOINT))
+
+
+class ContainerdSpaceTests(unittest.TestCase):
+    def topology(self, mount=None):
+        text = '10 1 8:1 / / rw - ext4 /dev/root rw\n'
+        if mount is not None:
+            text += mount + '\n'
+        return p.MountTopology(text, canonical=lambda path: path,
+            stat_path=lambda path: SimpleNamespace(st_dev=os.makedev(8, 2 if path == '/var/lib/containerd' and mount else 1), st_ino=1))
+
+    def test_separate_bind_mount_reports_available_bytes_for_unprivileged_consumer(self):
+        topology = self.topology('11 10 8:2 /containerd /var/lib/containerd rw - ext4 /dev/data rw')
+        usage = SimpleNamespace(f_bavail=15 * 1024**3 // 4096, f_frsize=4096, f_flag=0)
+        process = p.MountTopology('20 1 8:3 / / rw - overlay overlay rw\n'
+                                  '21 20 8:1 ' + MOUNTPOINT + ' /data rw - ext4 /dev/root rw\n')
+        with patch.object(p.os, 'statvfs', return_value=usage) as statvfs:
+            result = p.probe(DockerFake(), topology_factory=lambda: topology,
+                             process_reader=lambda *args: (process, 'fixed-test-mounts'))
+            self.assertEqual(result, writer_fixture())
+        statvfs.assert_called_once_with('/var/lib/containerd')
+
+    def test_missing_readonly_and_root_backed_mount_fail_closed(self):
+        for mount in (None,
+                      '11 10 8:2 /containerd /var/lib/containerd ro - ext4 /dev/data rw',
+                      '11 10 8:1 /containerd /var/lib/containerd rw - ext4 /dev/root rw'):
+            with self.subTest(mount=mount), self.assertRaises(c.Blocked):
+                p.containerd_space(self.topology(mount))
+
+    def test_rw_bind_on_readonly_filesystem_fails_closed(self):
+        topology = self.topology('11 10 8:2 /containerd /var/lib/containerd rw - ext4 /dev/data ro')
+        usage = SimpleNamespace(f_bavail=20 * 1024**3 // 4096, f_frsize=4096, f_flag=os.ST_RDONLY)
+        with patch.object(p.os, 'statvfs', return_value=usage), self.assertRaisesRegex(c.Blocked, 'filesystem is read-only'):
+            p.containerd_space(topology)
+
+    def test_invalid_capacity_and_stat_failure_fail_closed(self):
+        topology = self.topology('11 10 8:2 /containerd /var/lib/containerd rw - ext4 /dev/data rw')
+        for available, size in ((-1, 4096), (True, 4096), (1, 0)):
+            with self.subTest(available=available, size=size), patch.object(p.os, 'statvfs',
+                    return_value=SimpleNamespace(f_bavail=available, f_frsize=size, f_flag=0)), self.assertRaises(c.Blocked):
+                p.containerd_space(topology)
+        with patch.object(p.os, 'statvfs', side_effect=OSError('unavailable')), self.assertRaises(OSError):
+            p.containerd_space(topology)
 
 
 class SocketClientTests(unittest.TestCase):
