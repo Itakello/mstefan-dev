@@ -27,6 +27,7 @@ PROBE_SOCKET = '/run/mstefan-event-deploy-probe.sock'
 SAFEGUARD_SOCKET = '/run/mstefan-event-deploy-safeguard.sock'
 SAFEGUARD_TIMEOUT = 5 * 60
 PROBE_LIMIT = 32 * 1024
+MIN_CONTAINERD_FREE = 15 * 1024**3
 SHA = re.compile(r'^[0-9a-f]{40}$')
 LIMIT = 40 * 60
 PUBLIC = tuple('/' + locale + suffix for locale in ('en', 'it') for suffix in ('', '/projects', '/about'))
@@ -224,11 +225,15 @@ class Client:
     def volume_writer(self, deployment_id, attestation):
         storage_config(attestation)
         response = self.probe()
-        if not isinstance(response, dict) or set(response) != {'ok', 'volume', 'count', 'users'} or response['ok'] is not True or response['volume'] != VOLUME or type(response['count']) is not int or response['count'] != 1 or not isinstance(response['users'], list) or len(response['users']) != 1:
+        if not isinstance(response, dict) or set(response) != {'ok', 'volume', 'count', 'users', 'containerd_free_bytes'} or response['ok'] is not True or response['volume'] != VOLUME or type(response['count']) is not int or response['count'] != 1 or not isinstance(response['users'], list) or len(response['users']) != 1:
             raise Blocked('volume probe did not establish one writer')
         user = response['users'][0]
         if not isinstance(user, dict) or set(user) != {'id', 'name', 'status', 'destination', 'rw', 'mount_type'} or not re.fullmatch('[0-9a-f]{64}', str(user['id'])) or user['name'] != CONTAINER_PREFIX + deployment_id or user['status'] != 'running' or user['destination'] != '/data' or user['rw'] is not True or user['mount_type'] != 'volume':
             raise Blocked('volume writer identity or mount mismatch')
+        available = response['containerd_free_bytes']
+        if type(available) is not int or available < 0:
+            raise Blocked('Docker free-space observation invalid')
+        return available
 
     def submit(self, sha):
         result = self.ship('POST', '/api/deployments', {'projectId': PROJECT, 'branch': 'master', 'commitSha': sha, 'environment': 'production'})
@@ -390,6 +395,13 @@ def capture_release(client, state, path):
     save(path, state)
 
 
+def require_containerd_space(available):
+    if type(available) is not int or available < 0:
+        raise Blocked('Docker free-space observation invalid')
+    if available < MIN_CONTAINERD_FREE:
+        raise Blocked(f'Docker volume has {available} bytes available; at least {MIN_CONTAINERD_FREE} bytes (15 GiB) required before image pull')
+
+
 def tick(client, state, path, sha, run_id, attestation, now):
     register_release_ledger(state, path)
     if state['phase'] == 'paused':
@@ -404,12 +416,13 @@ def tick(client, state, path, sha, run_id, attestation, now):
         client.gate(sha, run_id)
         client.activation(attestation, now)
         baseline = client.baseline()
-        client.volume_writer(baseline['id'], attestation)
+        available = client.volume_writer(baseline['id'], attestation)
         if baseline['sha'] == sha:
             client.smoke(baseline['id'], sha, attestation)
             state.update(last_success=sha, last_deployment=baseline['id'])
             save(path, state)
             return
+        require_containerd_space(available)
         if sha in state['failed_shas']:
             raise Blocked('failed SHA cannot retry unattended')
         try:
@@ -424,7 +437,7 @@ def tick(client, state, path, sha, run_id, attestation, now):
         client.activation(attestation, now)
         if client.baseline() != state['baseline']:
             raise Blocked('active baseline changed before submission')
-        client.volume_writer(state['baseline']['id'], attestation)
+        require_containerd_space(client.volume_writer(state['baseline']['id'], attestation))
         if client.baseline() != state['baseline']:
             raise Blocked('active baseline changed during writer verification')
         client.current_master(sha)

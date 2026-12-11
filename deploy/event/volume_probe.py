@@ -327,6 +327,18 @@ def snapshot(docker, mountpoint, topology, process_reader):
     return sorted(identities), sorted(users, key=lambda user: (user['id'], user['destination'], user['mount_type']))
 
 
+def containerd_space(topology):
+    path = '/var/lib/containerd'
+    identity = topology.identity(path)
+    if (identity[0] != path or path not in topology.entries
+            or not topology.entry_writable[path] or identity[1] == topology.identity('/')[1]):
+        raise Blocked('Docker storage must be a separate writable host mount')
+    usage = os.statvfs(path)
+    if type(usage.f_bavail) is not int or usage.f_bavail < 0 or type(usage.f_frsize) is not int or usage.f_frsize <= 0:
+        raise Blocked('Docker free-space observation invalid')
+    return usage.f_bavail * usage.f_frsize
+
+
 def probe(docker, topology_factory=None, process_reader=None):
     volume = docker.get('/volumes/' + VOLUME)
     mountpoint = volume.get('Mountpoint') if isinstance(volume, dict) else None
@@ -344,7 +356,8 @@ def probe(docker, topology_factory=None, process_reader=None):
     after = snapshot(docker, mountpoint, after_topology, process_reader)
     if topology.lines != after_topology.lines or before_identity != after_topology.identity(mountpoint) or before != after:
         raise Blocked('volume users changed during probe')
-    result = {'ok': True, 'volume': VOLUME, 'count': len(after[1]), 'users': after[1]}
+    result = {'ok': True, 'volume': VOLUME, 'count': len(after[1]), 'users': after[1],
+              'containerd_free_bytes': containerd_space(after_topology)}
     if len(json.dumps(result).encode()) > PROBE_LIMIT:
         raise Blocked('probe response too large')
     return result
