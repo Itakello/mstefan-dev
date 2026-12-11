@@ -1,0 +1,33 @@
+lib/career-timeline.ts
+  s_cabd625cad15c2::t_f71a4fd1715c16 71-75,80-84,157,162-167,169
+  s_cabd625cad15c2::t_12018cbe2f28b5 51,62-63,85
+tests/career-timeline.test.ts
+  s_cabd625cad15c2::t_f71a4fd1715c16 21-22,56-71
+  s_5a0211ca92d4a4::t_40e07865754e9f 72
+DESIGN.md
+  s_cabd625cad15c2::t_f71a4fd1715c16 32-33
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "a72b866048f9cbc08f8bddd0370b8a5c7bd0f5b8",
+  "prompts": {},
+  "sessions": {
+    "s_5a0211ca92d4a4": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2610e-d801-7263-aebb-bf9ca00aea09",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    },
+    "s_cabd625cad15c2": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a25f2d-cdbb-7073-8527-2ae45d77c0b3",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
