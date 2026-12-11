@@ -138,10 +138,10 @@ export function CareerGraph({ career, locale, now, selectedKey, onSelect }: { ca
   if (!jobs.length) return null;
   const period = (index: number) => formatCareerPeriod(jobs[index], locale, now);
   const selectFromGraph = (key: string, fromKeyboard = false) => {
-    onSelect(key);
     const row = rowButtons.current.get(key);
     if (fromKeyboard) row?.focus({ preventScroll: true });
     row?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    onSelect(key);
   };
   const clearPointerFocus = (event: MouseEvent<HTMLElement>) => {
     if (event.detail === 0) return;
