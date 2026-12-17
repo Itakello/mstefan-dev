@@ -22,7 +22,7 @@ def project_fixture():
 
 
 def writer_fixture(deployment_id='dep_new'):
-    return {'ok': True, 'volume': c.VOLUME, 'count': 1, 'users': [{'id': '1' * 64, 'name': c.CONTAINER_PREFIX + deployment_id,
+    return {'ok': True, 'volume': c.VOLUME, 'containerd_free_bytes': c.MIN_CONTAINERD_FREE, 'count': 1, 'users': [{'id': '1' * 64, 'name': c.CONTAINER_PREFIX + deployment_id,
             'status': 'running', 'destination': '/data', 'rw': True, 'mount_type': 'volume'}]}
 
 OLD, NEW = 'a' * 40, 'b' * 40
@@ -78,7 +78,7 @@ class Fake:
         return self.complete
 
     def volume_writer(self, deployment_id, attestation):
-        pass
+        return c.MIN_CONTAINERD_FREE
 
     def smoke(self, deployment_id, sha, attestation):
         if self.health_error or self.active != {'id': deployment_id, 'sha': sha}:
@@ -200,6 +200,37 @@ class FlowTests(unittest.TestCase):
                 with self.assertRaises(c.Blocked):
                     c.run(self.client, self.state, self.path, NEW, 5, attestation(), clock=lambda: 10)
                 self.assertEqual(self.client.posts, 0)
+
+    def test_low_space_blocks_before_safeguard_and_can_retry(self):
+        self.client.volume_writer = lambda *args: c.MIN_CONTAINERD_FREE - 1
+        def protected(*args):
+            raise c.ProtectedChange()
+        self.client.compatible = protected
+        with self.assertRaisesRegex(c.Blocked, '15 GiB'):
+            self.run_flow()
+        self.assertEqual(self.client.safeguards, [])
+        self.assertEqual(self.client.posts, 0)
+        self.assertEqual(self.state['phase'], 'idle')
+        self.assertEqual(self.state['failed_shas'], [])
+        self.client.volume_writer = lambda *args: c.MIN_CONTAINERD_FREE
+        self.run_flow()
+        self.assertEqual(self.client.posts, 1)
+
+    def test_space_drop_before_submission_blocks_and_preserves_retry(self):
+        free = iter((c.MIN_CONTAINERD_FREE, c.MIN_CONTAINERD_FREE - 1))
+        self.client.volume_writer = lambda *args: next(free)
+        with self.assertRaisesRegex(c.Blocked, 'before image pull'):
+            self.run_flow()
+        self.assertEqual(self.client.posts, 0)
+        self.assertEqual(self.state['phase'], 'idle')
+        self.assertEqual(self.state['failed_shas'], [])
+
+    def test_already_active_sha_verifies_health_with_low_space(self):
+        self.client.active = {'id': ID, 'sha': NEW}
+        self.client.volume_writer = lambda *args: 0
+        self.run_flow()
+        self.assertEqual(self.client.posts, 0)
+        self.assertEqual(self.state['last_success'], NEW)
 
     def test_current_active_same_sha_checks_health_without_post(self):
         self.client.active = {'id': ID, 'sha': NEW}
@@ -594,6 +625,18 @@ class Contracts(unittest.TestCase):
                 self.client.probe = lambda: result
                 with self.assertRaises(c.Blocked):
                     self.client.volume_writer('dep_new', attestation())
+
+    def test_volume_probe_rejects_missing_and_malformed_free_space(self):
+        for value in (None, -1, True, '16106127360', 15.0):
+            with self.subTest(value=value):
+                self.client.probe = lambda: dict(writer_fixture(), containerd_free_bytes=value)
+                with self.assertRaisesRegex(c.Blocked, 'free-space'):
+                    self.client.volume_writer('dep_new', attestation())
+        result = writer_fixture()
+        del result['containerd_free_bytes']
+        self.client.probe = lambda: result
+        with self.assertRaises(c.Blocked):
+            self.client.volume_writer('dep_new', attestation())
 
     def test_deployment_record_mismatch_and_build_failure(self):
         self.client.ship = lambda method, path: {'projectId': 'other', 'commitSha': NEW, 'status': 'ready'}
