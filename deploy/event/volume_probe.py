@@ -11,17 +11,19 @@ import stat
 import sys
 import time
 import urllib.parse
-from controller import Blocked, PROBE_LIMIT, VOLUME, activation_config, read_activation
+from controller import Blocked, IMAGE_ID, PROBE_LIMIT, VOLUME, activation_config, read_activation
 
 LIVE = {'running', 'paused', 'restarting'}
 IDS = re.compile('[0-9a-f]{64}')
 LIST_PATH = '/containers/json?all=1&filters=' + urllib.parse.quote(json.dumps({'status': sorted(LIVE)}, separators=(',', ':')))
 DOCKER_LIMIT = 4 * 1024 * 1024
+OPENSHIP_API_NAME = 'mstefan-openship-api-1'
+OPENSHIP_API_PATH = f'/containers/{OPENSHIP_API_NAME}/json'
 
 
 class Docker:
     def get(self, path):
-        if path != LIST_PATH and path != '/volumes/' + VOLUME and not re.fullmatch('/containers/[0-9a-f]{64}/json', path):
+        if path not in {LIST_PATH, '/volumes/' + VOLUME, OPENSHIP_API_PATH} and not re.fullmatch('/containers/[0-9a-f]{64}/json', path):
             raise Blocked('probe endpoint refused')
         connection = http.client.HTTPConnection('localhost', timeout=2)
         connection.sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
@@ -342,6 +344,7 @@ def containerd_space(topology):
 
 
 def probe(docker, topology_factory=None, process_reader=None):
+    api = openship_api_identity(docker)
     volume = docker.get('/volumes/' + VOLUME)
     mountpoint = volume.get('Mountpoint') if isinstance(volume, dict) else None
     if not isinstance(volume, dict) or volume.get('Name') != VOLUME or not isinstance(mountpoint, str) or not mountpoint.startswith('/') or mountpoint == '/' or mountpoint.endswith('/'):
@@ -358,11 +361,25 @@ def probe(docker, topology_factory=None, process_reader=None):
     after = snapshot(docker, mountpoint, after_topology, process_reader)
     if topology.lines != after_topology.lines or before_identity != after_topology.identity(mountpoint) or before != after:
         raise Blocked('volume users changed during probe')
+    if openship_api_identity(docker) != api:
+        raise Blocked('OpenShip API changed during host observation')
     result = {'ok': True, 'volume': VOLUME, 'count': len(after[1]), 'users': after[1],
-              'containerd_free_bytes': containerd_space(after_topology)}
+              'containerd_free_bytes': containerd_space(after_topology), 'openship_api_image': api[1]}
     if len(json.dumps(result).encode()) > PROBE_LIMIT:
         raise Blocked('probe response too large')
     return result
+
+
+def openship_api_identity(docker):
+    record = docker.get(OPENSHIP_API_PATH)
+    if not isinstance(record, dict) or record.get('Name') != '/' + OPENSHIP_API_NAME:
+        raise Blocked('OpenShip API container identity invalid')
+    container_id, image, state = record.get('Id'), record.get('Image'), record.get('State')
+    if (not isinstance(container_id, str) or not IDS.fullmatch(container_id)
+            or not isinstance(image, str) or not IMAGE_ID.fullmatch(image)
+            or not isinstance(state, dict) or state.get('Status') != 'running'):
+        raise Blocked('OpenShip API container or image unavailable')
+    return container_id, image
 
 
 def main():

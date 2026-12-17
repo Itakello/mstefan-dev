@@ -29,6 +29,7 @@ SAFEGUARD_TIMEOUT = 5 * 60
 PROBE_LIMIT = 32 * 1024
 MIN_CONTAINERD_FREE = 15 * 1024**3
 SHA = re.compile(r'^[0-9a-f]{40}$')
+IMAGE_ID = re.compile(r'sha256:[0-9a-f]{64}')
 LIMIT = 40 * 60
 PUBLIC = tuple('/' + locale + suffix for locale in ('en', 'it') for suffix in ('', '/projects', '/about'))
 PRIVATE = ('/admin', '/admin/login', '/api/users', '/api/users/first-register', '/api/globals/about?draft=true',
@@ -225,8 +226,13 @@ class Client:
     def volume_writer(self, deployment_id, attestation):
         storage_config(attestation)
         response = self.probe()
-        if not isinstance(response, dict) or set(response) != {'ok', 'volume', 'count', 'users', 'containerd_free_bytes'} or response['ok'] is not True or response['volume'] != VOLUME or type(response['count']) is not int or response['count'] != 1 or not isinstance(response['users'], list) or len(response['users']) != 1:
+        if not isinstance(response, dict) or set(response) != {'ok', 'volume', 'count', 'users', 'containerd_free_bytes', 'openship_api_image'} or response['ok'] is not True or response['volume'] != VOLUME or type(response['count']) is not int or response['count'] != 1 or not isinstance(response['users'], list) or len(response['users']) != 1:
             raise Blocked('volume probe did not establish one writer')
+        image = response['openship_api_image']
+        if not isinstance(image, str) or not IMAGE_ID.fullmatch(image):
+            raise Blocked('OpenShip API image observation invalid')
+        if image != attestation['installed_api_revision']:
+            raise Blocked('OpenShip API image changed; repeat installed verification and renew the attestation')
         user = response['users'][0]
         if not isinstance(user, dict) or set(user) != {'id', 'name', 'status', 'destination', 'rw', 'mount_type'} or not re.fullmatch('[0-9a-f]{64}', str(user['id'])) or user['name'] != CONTAINER_PREFIX + deployment_id or user['status'] != 'running' or user['destination'] != '/data' or user['rw'] is not True or user['mount_type'] != 'volume':
             raise Blocked('volume writer identity or mount mismatch')
@@ -280,7 +286,7 @@ def activation_config(attestation, now):
     for proof in ('native_stop_first_verified', 'retained_image_verified', 'isolated_restore_verified', 'installed_api_verified'):
         if attestation.get(proof) is not True:
             raise Blocked('activation proof missing: ' + proof)
-    if not isinstance(attestation.get('installed_api_revision'), str) or not attestation['installed_api_revision']:
+    if not isinstance(attestation.get('installed_api_revision'), str) or not IMAGE_ID.fullmatch(attestation['installed_api_revision']):
         raise Blocked('installed API revision missing')
     if not isinstance(attestation.get('host_mount_namespace'), str) or not re.fullmatch(r'mnt:\[[1-9][0-9]*\]', attestation['host_mount_namespace']):
         raise Blocked('attested host mount namespace missing or invalid')
