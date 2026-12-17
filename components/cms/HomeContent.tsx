@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useState, type FormEvent } from "react";
 import { useLivePreview } from "@payloadcms/live-preview-react";
 import type { Locale } from "@/lib/i18n/config";
 import { localizedPath } from "@/lib/i18n/routing";
@@ -13,7 +14,62 @@ type Props = {
   selectedWork: React.ReactNode;
 };
 
+const focus = "forced-colors:focus-visible:outline forced-colors:focus-visible:outline-2 forced-colors:focus-visible:outline-offset-2";
+
+function ContactForm({ locale }: { locale: Locale }) {
+  const [status, setStatus] = useState<"idle" | "sending" | "sent" | "error" | "limited">("idle");
+  const it = locale === "it";
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (status === "sending" || status === "sent") return;
+    const form = event.currentTarget;
+    setStatus("sending");
+    try {
+      const response = await fetch("/api/contact", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(Object.fromEntries(new FormData(form))),
+      });
+      if (!response.ok) {
+        setStatus(response.status === 429 ? "limited" : "error");
+        return;
+      }
+      form.reset();
+      setStatus("sent");
+    } catch {
+      setStatus("error");
+    }
+  }
+
+  const field = `${focus} w-full rounded-lg border border-[var(--surface-border)] bg-[var(--page-bg)] px-3 py-2 text-base`;
+  return (
+    <form aria-label={it ? "Contattami" : "Get in touch"} onSubmit={submit}
+      className="mt-4 grid w-full max-w-lg gap-3 rounded-xl border border-[var(--surface-border)] bg-[var(--surface-bg)] p-4">
+      {status !== "sent" && <>
+        <label className="grid gap-1 text-sm font-medium">
+          {it ? "La tua email" : "Your email"}
+          <input className={field} name="email" type="email" autoComplete="email" maxLength={254} required />
+        </label>
+        <label className="grid gap-1 text-sm font-medium">
+          {it ? "Messaggio" : "Message"}
+          <textarea className={field} name="message" rows={4} maxLength={4000} required />
+        </label>
+        <button type="submit" disabled={status === "sending"}
+          className={`${focus} w-fit rounded-xl bg-[hsl(var(--accent))] px-4 py-2 font-medium text-white hover:opacity-90 disabled:opacity-60`}>
+          {status === "sending" ? (it ? "Invio in corso…" : "Sending…") : (it ? "Invia" : "Send")}
+        </button>
+      </>}
+      <p role="status" className="text-sm empty:hidden">
+        {status === "sent" && (it ? "Grazie, messaggio inviato." : "Thanks, your message was sent.")}
+        {status === "limited" && (it ? "Attendi un minuto e riprova." : "Wait a minute and try again.")}
+        {status === "error" && (it ? "Invio non riuscito. Riprova tra poco." : "Your message could not be sent. Try again shortly.")}
+      </p>
+    </form>
+  );
+}
+
 export function HomeContent({ content, locale, current, selectedWork }: Props) {
+  const [contactOpen, setContactOpen] = useState(false);
   return (
     <section className="space-y-10">
       <header className="pt-4">
@@ -27,13 +83,17 @@ export function HomeContent({ content, locale, current, selectedWork }: Props) {
           >
             {content.projectsAction}
           </Link>
-          <a
-            href="mailto:me@mstefan.dev"
-            className="rounded-xl border px-4 py-2 font-medium no-underline border-black/15 hover:border-accent dark:border-white/15"
+          <button
+            type="button"
+            aria-expanded={contactOpen}
+            aria-controls="home-contact"
+            onClick={() => setContactOpen(open => !open)}
+            className={`${focus} rounded-xl border px-4 py-2 font-medium border-black/15 hover:border-accent dark:border-white/15`}
           >
             {content.contactAction}
-          </a>
+          </button>
         </div>
+        <div id="home-contact" hidden={!contactOpen}><ContactForm locale={locale} /></div>
       </header>
 
       {current}

@@ -1,5 +1,6 @@
 "use client";
 
+import { useSelectionQuery } from "./useSelectionQuery";
 import { BookOpen, Images, Presentation, ChevronDown, ChevronLeft, ChevronRight, ExternalLink, Monitor, Smartphone, Trophy } from "lucide-react";
 import { AnimatePresence, motion, useIsPresent, useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
@@ -95,13 +96,13 @@ export function WorkExplorer({ locale, items, stackCatalog }: { locale: Locale; 
     setMoreStack(Boolean(element && element.scrollHeight > element.clientHeight + element.scrollTop + 1));
     setMoreStackColumns(Boolean(element && element.scrollWidth > element.clientWidth + element.scrollLeft + 1));
   };
-  const [selectedId, setSelectedId] = useState(items[0]?.id);
-  const selected = items.find(item => item.id === selectedId) || items[0];
+  const [requested, selectSlug] = useSelectionQuery("project");
+  const selected = items.find(item => item.slug === requested)
+    ?? items.find(item => item.id === requested || item.name === requested) ?? items[0];
   useEffect(() => {
-    const requested = new URLSearchParams(window.location.search).get("project");
-    const initial = items.find(item => item.id === requested || item.name === requested);
-    if (initial) setSelectedId(initial.id);
-  }, []);
+    setDocumentKind("photos");
+    setPageIndex(0);
+  }, [selected?.id]);
   useEffect(() => {
     const element = stackScroll.current;
     if (!element) return;
@@ -134,7 +135,7 @@ export function WorkExplorer({ locale, items, stackCatalog }: { locale: Locale; 
   const hasStackColumn = groups.length > 0 || Boolean(stackCatalog.message);
   const metadata = [selected.year, groups.length ? undefined : selected.language].filter(Boolean);
   const linkClass = `inline-flex items-center gap-2 text-sm font-medium ${ICON_LINK_COLOR_CLASS}`;
-  const selectProject = (id: string) => { setSelectedId(id); setDocumentKind("photos"); setPageIndex(0); };
+  const selectProject = (id: string) => { selectSlug(items.find(item => item.id === id)?.slug ?? id); };
   const changePreview = (direction: number) => {
     const count = previewPages?.length ?? 0;
     if (count < 2) return;

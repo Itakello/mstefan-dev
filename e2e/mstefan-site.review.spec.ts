@@ -115,7 +115,7 @@ test.describe("Public website review", () => {
     await page.keyboard.press("Enter");
     await expect(page.locator("iframe")).toHaveCount(0);
     await expect(page.getByRole("img", { name: "Desktop: Screenshot of The Karakal Times", exact: true })).toBeVisible();
-    await expect(page).toHaveURL(/\/en\/projects$/);
+    await expect(page).toHaveURL(/\/en\/projects\?project=the-karakal-times$/);
     await expect(page.getByRole("link", { name: "Visit website", exact: true })).toBeVisible();
     await expect(page.getByRole("link", { name: "Source code", exact: true })).toHaveCount(0);
     await page.goto("/en/projects?project=LLM%20Interaction%20Simulator");

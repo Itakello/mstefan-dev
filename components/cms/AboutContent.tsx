@@ -1,7 +1,9 @@
 "use client";
 
 import Image from "next/image";
-import { useCallback, useRef, useState, type CSSProperties } from "react";
+import { useSelectionQuery } from "@/components/useSelectionQuery";
+import { selectionSlugs } from "@/lib/selectionSlugs";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Building2, CalendarDays, Download, MapPin, UserRound } from "lucide-react";
 import { useLivePreview } from "@payloadcms/live-preview-react";
 import { PdfPreview } from "@/components/PdfPreview";
@@ -32,11 +34,19 @@ function CareerPhoto({ src, alt, width, height, locale }: { src: string; alt: st
 
 export function AboutContent({ className, content, career, locale, now }: Props) {
   const copy = getCopy(locale);
-  const [selectedKey, setSelectedKey] = useState(MAIN_KEY);
+  const jobs = career.jobs ?? [];
+  const slugs = selectionSlugs(jobs.map(job => (job.branchName ?? "").replace(/^[^/]+\//, "")));
+  const [requested, selectSlug] = useSelectionQuery("experience");
+  const index = requested ? slugs.indexOf(requested) : -1;
+  const selected = jobs[index] ?? null;
+  const selectedKey = selected ? careerEntryKey(selected, index) : MAIN_KEY;
   const panel = useRef<HTMLElement>(null);
   const panelBody = useRef<HTMLDivElement>(null);
-  const select = useCallback((key: string) => {
-    setSelectedKey(key);
+  useEffect(() => {
+    if (panelBody.current) panelBody.current.scrollTop = 0;
+  }, [selectedKey]);
+  function select(key: string) {
+    selectSlug(slugs[jobs.findIndex((job, i) => careerEntryKey(job, i) === key)] ?? null);
     const body = panelBody.current;
     const story = panel.current;
     if (!body || !story) return;
@@ -44,9 +54,7 @@ export function AboutContent({ className, content, career, locale, now }: Props)
     if (getComputedStyle(body).overflowY === "visible" && story.getBoundingClientRect().top < 0) {
       story.scrollIntoView({ block: "start" });
     }
-  }, []);
-  const jobs = career.jobs ?? [];
-  const selected = jobs.find((job, index) => careerEntryKey(job, index) === selectedKey) ?? null;
+  }
   const documents = (selected?.documents ?? []).flatMap((document) => document.file && typeof document.file === "object" && document.file.url && /^(?:\/(?!\/)|https?:\/\/)/i.test(document.file.url) ? [{ ...document, file: { ...document.file, url: document.file.url } }] : []);
   const results = documents.filter((document) => (selected?.branchName === "education/trento-master" && document.file.filename === "master-grades.pdf") || (selected?.branchName === "education/trento-bachelor" && document.file.filename === "bachelor-grades.pdf"));
   const profilePhoto = content.photo && typeof content.photo === "object" ? content.photo : null;
