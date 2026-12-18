@@ -1,0 +1,22 @@
+components/cms/AboutContent.tsx
+  s_8faddaad9e2227::t_8a27b4c17f6737 100-108
+  s_8faddaad9e2227::t_a1706a93307f99 3,67-70,97-99
+components/cms/AboutContent.module.css
+  s_8faddaad9e2227::t_76e6683d48e1cf 51-54
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a712da68ca4a157abab10fc444497217930f591f",
+  "prompts": {},
+  "sessions": {
+    "s_8faddaad9e2227": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24e81-c550-7cb1-83f6-0473d1e0ebd7",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
