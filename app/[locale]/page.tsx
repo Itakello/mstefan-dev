@@ -20,7 +20,7 @@ const FEATURED_PROJECTS = [
   "https://github.com/Itakello/PhysIQ",
   "https://github.com/Itakello/ai_agents",
   "https://github.com/mobs-fbk/llm_interaction_simulator",
-  "https://www.thekarakaltimes.com",
+  "https://github.com/Itakello/Lecture_summarizer",
 ].map(featureKey);
 
 export const revalidate = 86_400;
