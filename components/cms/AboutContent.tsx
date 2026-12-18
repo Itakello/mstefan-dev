@@ -1,5 +1,6 @@
 "use client";
 
+import { MediaPreview } from "@/components/MediaPreview";
 import Image from "next/image";
 import { useSelectionQuery } from "@/components/useSelectionQuery";
 import { selectionSlugs } from "@/lib/selectionSlugs";
@@ -63,6 +64,10 @@ export function AboutContent({ className, content, career, locale, now }: Props)
   const photoURL = selected ? photo?.url : photo?.url || "/profile-photo.jpg";
   const imageAlt = selected ? experiencePhoto?.alt || `${selected.company} · ${selected.role}` : content.imageAlt;
   const picture = photoURL && <CareerPhoto key={photoURL} src={photoURL} alt={imageAlt} width={photo?.width || 1530} height={photo?.height || 2054} locale={locale} />;
+  const paragraphs = selected?.summary?.split(/\r?\n\s*\r?\n/) ?? [];
+  const report = selected?.branchName === "work/trento-internship" && picture
+    ? paragraphs.findIndex(paragraph => paragraph.includes("pandas-profiling"))
+    : -1;
   return (
     <div className={className}>
       <header className={styles.pageHeader}>
@@ -89,10 +94,18 @@ export function AboutContent({ className, content, career, locale, now }: Props)
                       </span>
                       : <p className={styles.subtitle}>{copy.career.mainSubtitle}</p>}
                   </header>
-                  {picture}
-                  {selected ? selected.summary && <p className={styles.summary}>{selected.summary}</p> : <>
-                    <p>{content.firstParagraph}</p>
-                    <p>{content.secondParagraph}</p>
+                  {report >= 0 ? <>
+                    <p className={styles.summary}>{paragraphs.slice(0, report + 1).join("\n\n")}</p>
+                    <MediaPreview title={imageAlt} locale={locale}>
+                      {enlarge => <div data-preview-stage className={styles.chart}>{picture}{enlarge}</div>}
+                    </MediaPreview>
+                    {report + 1 < paragraphs.length && <p className={styles.summary}>{paragraphs.slice(report + 1).join("\n\n")}</p>}
+                  </> : <>
+                    {picture}
+                    {selected ? selected.summary && <p className={styles.summary}>{selected.summary}</p> : <>
+                      <p>{content.firstParagraph}</p>
+                      <p>{content.secondParagraph}</p>
+                    </>}
                   </>}
                 </article>
                 {results.map((document) => {
