@@ -1,6 +1,6 @@
 "use client";
 
-import { AcademicMaterials } from "@/components/AcademicMaterials";
+import { AcademicMaterials, projectMaterialsScope } from "@/components/AcademicMaterials";
 
 import { useSelectionQuery } from "./useSelectionQuery";
 import { BookOpen, Images, Presentation, ChevronDown, ChevronLeft, ChevronRight, ExternalLink, Monitor, Smartphone, Trophy } from "lucide-react";
@@ -232,7 +232,7 @@ export function WorkExplorer({ locale, items, stackCatalog }: { locale: Locale; 
             </div>
           </aside> : stackCatalog.message && <p role="status" className="text-xs leading-5 text-black/55 dark:text-white/55">{copy.publication.stack[stackCatalog.message]}</p>}
         </div>
-        <AcademicMaterials scope={selected.slug} locale={locale} />
+        <AcademicMaterials scope={projectMaterialsScope(selected.sourceUrl)} locale={locale} />
         {(screenshotUrl || selected.paperUrl || selected.slidesUrl) && <section aria-label={selected.paperUrl || selected.slidesUrl ? copy.work.research : copy.work.media} className="mt-7">
         <MediaPreview key={selected.id} title={selected.name} locale={locale} controls={mediaControls}>{enlarge => <>
         {activeKind === "photos" && screenshotUrl && <div>
