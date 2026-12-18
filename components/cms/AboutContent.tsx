@@ -1,5 +1,7 @@
 "use client";
 
+import { AcademicMaterials } from "@/components/AcademicMaterials";
+
 import { MediaPreview } from "@/components/MediaPreview";
 import Image from "next/image";
 import { useSelectionQuery } from "@/components/useSelectionQuery";
@@ -108,6 +110,7 @@ export function AboutContent({ className, content, career, locale, now }: Props)
                     </>}
                   </>}
                 </article>
+                <AcademicMaterials scope={selected?.branchName} locale={locale} />
                 {results.map((document) => {
                   const file = document.file;
                   return <a key={document.id || file.id} href={file.url} download={`massimo-stefan-${selected?.branchName === "education/trento-master" ? "masters" : "bachelors"}-exam-results.pdf`} className={styles.results} aria-label={`${locale === "it" ? "Scarica" : "Download"} ${document.title || file.filename || "PDF"} (PDF)`}><Download size={14} aria-hidden="true" />{locale === "it" ? "Risultati degli esami" : "Exam results"}</a>;
