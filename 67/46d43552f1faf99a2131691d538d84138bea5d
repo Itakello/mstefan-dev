@@ -1,0 +1,27 @@
+components/AcademicMaterials.tsx
+  s_c7625e3f587f92::t_a0b076385301b2 1-52
+components/cms/AboutContent.tsx
+  s_c7625e3f587f92::t_a0b076385301b2 3-4,113
+.gitattributes
+  s_c7625e3f587f92::t_89e663d6764fbb 2
+components/WorkExplorer.tsx
+  s_c7625e3f587f92::t_a0b076385301b2 3-4,235
+tests/academic-materials.test.ts
+  s_c7625e3f587f92::t_e043ee281560de 1-18
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "6746d43552f1faf99a2131691d538d84138bea5d",
+  "prompts": {},
+  "sessions": {
+    "s_c7625e3f587f92": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28add-25f1-7241-9600-2c606518f0d1",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
