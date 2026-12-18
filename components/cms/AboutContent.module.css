@@ -48,3 +48,7 @@
   .story { padding: 1.25rem; }
   .document { padding: 0 1.25rem 1.25rem; }
 }
+
+.chart { position: relative; overflow-x: auto; }
+.chart .photo { width: 100%; margin: 0; }
+:global(dialog:modal) .chart .photo { min-width: 970px; }
