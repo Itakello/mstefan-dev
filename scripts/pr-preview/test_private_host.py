@@ -157,6 +157,50 @@ class PersistentTests(unittest.TestCase):
             host.persistent_reconcile(self.config, 'test')
         self.assertEqual(host.read_json(self.state / 'active.json'), {'pr': 3})
 
+    def test_withdraw_waits_for_auto_removal_before_removing_image(self):
+        pilot = host.Pilot(dict(self.config, pr=8), 'test')
+        head = 'a' * 40
+        container = 'b' * 64
+        image = 'sha256:' + 'c' * 64
+        child = {'Id': container, 'Config': {'Labels': {f'{host.OWNER}.head': head}},
+                 'State': {'Running': True}}
+        proof = pilot.image_proof(head)
+        proof.write_text(host.json.dumps({'image': image}))
+        responses = [b'', container.encode(), b'', image.encode(), b'', b'']
+        with patch.object(pilot, 'children', return_value=[child]), \
+             patch.object(pilot, 'deployment_status'), \
+             patch.object(host.time, 'sleep') as sleep, \
+             patch.object(host, 'command', side_effect=responses) as command:
+            pilot.withdraw()
+        sleep.assert_called_once_with(0.25)
+        calls = [call.args for call in command.call_args_list]
+        self.assertEqual(calls, [
+            ('docker', 'stop', '-t', '5', container),
+            ('docker', 'ps', '-aq', '--no-trunc', '--filter', f'id={container}'),
+            ('docker', 'ps', '-aq', '--no-trunc', '--filter', f'id={container}'),
+            ('docker', 'image', 'inspect', '--format', '{{.Id}}', f'mstefan-dev-preview:{head}'),
+            ('docker', 'ps', '-aq', '--filter', f'ancestor={image}'),
+            ('docker', 'image', 'rm', f'mstefan-dev-preview:{head}'),
+        ])
+        self.assertFalse(proof.exists())
+
+    def test_withdraw_preserves_image_proof_when_removal_times_out(self):
+        pilot = host.Pilot(dict(self.config, pr=8), 'test')
+        head = 'a' * 40
+        container = 'b' * 64
+        child = {'Id': container, 'Config': {'Labels': {f'{host.OWNER}.head': head}},
+                 'State': {'Running': True}}
+        proof = pilot.image_proof(head)
+        proof.write_text(host.json.dumps({'image': 'sha256:' + 'c' * 64}))
+        with patch.object(pilot, 'children', return_value=[child]), \
+             patch.object(pilot, 'deployment_status'), \
+             patch.object(host.time, 'monotonic', side_effect=[0, 15]), \
+             patch.object(host, 'command', side_effect=[b'', container.encode()]) as command:
+            with self.assertRaisesRegex(ValueError, 'Preview container removal timed out'):
+                pilot.withdraw()
+        self.assertEqual(command.call_count, 2)
+        self.assertTrue(proof.exists())
+
     def test_ambiguous_or_truncated_inventory_never_selects(self):
         for rows in ([self.pr(3), self.pr(3)], [self.pr(n) for n in range(1, 101)], [{'number': 1}]):
             with self.subTest(rows=len(rows)), patch.object(host, 'git_request', return_value=rows):
