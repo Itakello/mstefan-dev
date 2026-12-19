@@ -141,6 +141,12 @@ test("academic titles and universities fit on desktop and narrow phones", async 
             expect(textOverflow, `${locale} at ${width}px: ${await label.innerText()} fits inside its timeline row`).toBeLessThanOrEqual(0);
           }
         }
+        const concurrent = page.locator("li[data-entry] button", { hasText: "work/overlap-" });
+        await expect(concurrent).toHaveCount(concurrentJobs.length);
+        const bounds = await concurrent.evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().toJSON()));
+        for (let index = 1; index < bounds.length; index++) {
+          expect(bounds[index].top).toBeGreaterThanOrEqual(bounds[index - 1].bottom - 0.5);
+        }
         await page.screenshot({ path: testInfo.outputPath(`academic-timeline-${locale}-${width}.png`), fullPage: true, animations: "disabled" });
       }
     } finally {

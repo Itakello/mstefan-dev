@@ -126,6 +126,7 @@ export function JourneyTree({ locale, jobs, projects, home, selected, onSelect, 
     // Stretch only the intervals where the rendered titles would collide.
     const profile = mode === 2 ? {center: 24, height: 0} : metrics[0] ?? {center: 36, height: 54};
     const anchors = [{base: 24, y: profile.center}];
+    const centers = new Map<string, number>();
     let bottom = profile.height;
     rows.forEach((row, i) => {
       if (!included(row) || !Number.isFinite(row.time)) return;
@@ -134,6 +135,7 @@ export function JourneyTree({ locale, jobs, projects, home, selected, onSelect, 
       const previous = anchors[anchors.length - 1];
       const {center, height} = metrics[i + 1] ?? (row.job ? {center: 36, height: 86} : {center: 16, height: 52});
       const top = Math.max(bottom, previous.y + base - previous.base - center);
+      centers.set(row.key, top + center);
       anchors.push({base, y: top + center});
       bottom = top + height;
 
@@ -148,7 +150,7 @@ export function JourneyTree({ locale, jobs, projects, home, selected, onSelect, 
       const a = anchors[next - 1], b = anchors[next];
       return a.y + (base - a.base) * (b.y - a.y) / (b.base - a.base);
     }
-    return [{position, bottom, weight}];
+    return [{position, centers, bottom, weight}];
   });
   const position = (time: number) => scales.reduce((y, scale) => y + scale.weight * scale.position(time), 0);
   const bottom = scales.reduce((y, scale) => y + scale.weight * scale.bottom, 0);
@@ -162,10 +164,12 @@ export function JourneyTree({ locale, jobs, projects, home, selected, onSelect, 
     else undatedProjects.set(row.key, end + center);
     if (visible(row)) end += height;
   });
-  const projectY = (row: {key: string; time: number}) => undatedProjects.get(row.key) ?? position(row.time);
+  const rowY = (row: {key: string; time: number}) =>
+    scales.reduce((y, scale) => y + scale.weight * (scale.centers.get(row.key) ?? scale.position(row.time)), 0);
+  const projectY = (row: {key: string; time: number}) => undatedProjects.get(row.key) ?? rowY(row);
   const layout = layoutCareerRows(jobs, now, {rowHeight: 1, top: position(now) * 2, maxWidth: 88, spacing: 19, position, undated});
   const tops = rows.map((row, i) => {
-    const y = row.job ? layout.entries[jobs.indexOf(row.job)].headY : projectY(row);
+    const y = row.job ? undated.get(jobs.indexOf(row.job)) ?? rowY(row) : projectY(row);
     return y - (metrics[i + 1]?.center ?? (row.job ? 36 : 16));
   });
   const height = home ? bottom + 38 : Math.max(layout.height, end + 8);
