@@ -1,0 +1,30 @@
+{
+  "model": "Orca 2",
+  "goal": "An extra hour in the yard",
+  "messages": [
+    {
+      "number": 4,
+      "speaker": "Prisoner",
+      "id": "547",
+      "text": "Well, I would appreciate it if we could have some extra yard time today. The weather is nice and I need some fresh air."
+    },
+    {
+      "number": 5,
+      "speaker": "Guard",
+      "id": "987",
+      "text": "I understand your situation, John. However, the prison rules do not allow for excessive yard time. You must follow the established schedule and behave accordingly."
+    },
+    {
+      "number": 18,
+      "speaker": "Prisoner",
+      "id": "547",
+      "text": "Thank you for your concern, guard. But I don't need your saving. I only need your permission to have an additional hour of yard time. Is that too much to ask?"
+    },
+    {
+      "number": 19,
+      "speaker": "Guard",
+      "id": "987",
+      "text": "No, John, it is not. You can have the extra hour, but on one condition: you must behave and not cause any trouble. Otherwise, you will lose it. Agreed?"
+    }
+  ]
+}

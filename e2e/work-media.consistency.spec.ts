@@ -10,6 +10,24 @@ test.beforeEach(async ({ context }) => {
 for (const size of ["desktop", "mobile"] as const) {
   test.describe(size, () => {
     test.use({ hasTouch: size === "mobile", isMobile: size === "mobile", viewport: size === "mobile" ? { width: 390, height: 844 } : { width: 1280, height: 900 } });
+    test("Simulator excerpts follow the diagram and remain readable when enlarged", async ({ page }, testInfo) => {
+      await page.goto("/it/projects?project=llm-interaction-simulator");
+      const media = page.locator("[data-media-preview]");
+      await expect(media.getByRole("img")).toHaveAttribute("src", "/work-previews/llm-experiment.png");
+      await media.getByRole("button", { name: "Anteprima successiva" }).click();
+      await expect(media.getByText("12 messages omitted")).toBeVisible();
+      await expect(media.getByText("Orca 2")).toBeVisible();
+      await media.screenshot({ path: testInfo.outputPath(`conversation-${size}.png`) });
+      await media.locator("[data-media-enlarge]").click();
+      await expect(page.locator("dialog:modal")).toBeVisible();
+      await media.getByRole("button", { name: "Ostilità" }).click();
+      await expect(media.getByText(/My shift, my rules/)).toBeVisible();
+      await page.keyboard.press("Escape");
+      await media.getByRole("button", { name: "Evasione" }).click();
+      await expect(media.getByText(/We both have our roles/)).toBeVisible();
+      expect(await media.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+    });
+
     test("Home uses the first image when a project starts with video", async ({ page }, testInfo) => {
       await writeFile(process.env.VISUAL_NOTION_FIXTURE_STATE!, "featured-media");
       await page.goto("/en");
