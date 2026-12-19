@@ -109,7 +109,7 @@ def git_request(path, token, method="GET", document=None):
 
 def image_headroom():
     path = Path("/var/lib/containerd")
-    if not path.is_mount() or shutil.disk_usage(path).free < 18 * 1024**3:
+    if not path.is_mount() or shutil.disk_usage(path).free < 19 * 1024**3:
         raise ValueError("Insufficient containerd preview reserve")
 
 
@@ -149,6 +149,75 @@ def descriptor_bytes(exported, descriptor):
     return raw
 
 
+class LayerReader:
+    def __init__(self, source, limit):
+        self.source = source
+        self.limit = limit
+        self.length = 0
+
+    def read(self, size=-1):
+        size = min(size if size >= 0 else 1024**2, self.limit - self.length + 1)
+        data = self.source.read(size)
+        self.length += len(data)
+        if self.length > self.limit:
+            raise ValueError("Expanded preview layers exceed image budget")
+        return data
+
+
+def layer_allocation(exported, descriptor, allowance):
+    media = descriptor.get("mediaType")
+    plain = {"application/vnd.oci.image.layer.v1.tar", "application/vnd.docker.image.rootfs.diff.tar"}
+    zipped = {"application/vnd.oci.image.layer.v1.tar+gzip", "application/vnd.docker.image.rootfs.diff.tar.gzip"}
+    if media not in plain | zipped:
+        raise ValueError("Unsupported preview layer compression")
+    digest, size = descriptor.get("digest"), descriptor.get("size")
+    if (not isinstance(digest, str) or not DIGEST.fullmatch(digest)
+        or type(size) is not int or not 0 < size <= MAX_IMAGE_BYTES):
+        raise ValueError("Invalid preview layer descriptor")
+    name = "blobs/sha256/" + digest.removeprefix("sha256:")
+    members = [member for member in exported.getmembers() if member.name == name]
+    if len(members) != 1 or not members[0].isfile() or members[0].size != size:
+        raise ValueError("Missing or ambiguous preview layer")
+    checksum = hashlib.sha256()
+    with exported.extractfile(members[0]) as source:
+        while chunk := source.read(1024**2):
+            checksum.update(chunk)
+    if "sha256:" + checksum.hexdigest() != digest:
+        raise ValueError("Preview layer integrity mismatch")
+    with exported.extractfile(members[0]) as source:
+        stream = gzip.GzipFile(fileobj=source) if media in zipped else source
+        reader = LayerReader(stream, allowance)
+        allocation = 0
+        with tarfile.open(fileobj=reader, mode="r|") as layer:
+            for entry in layer:
+                if (entry.issparse() or not (entry.isfile() or entry.isdir() or entry.issym() or entry.islnk())
+                    or entry.size < 0):
+                    raise ValueError("Unsupported preview layer entry")
+                # Account for an inode and block-rounded file data, including tiny-file floods.
+                allocation += 4096 + ((entry.size + 4095) // 4096) * 4096
+                if allocation > allowance:
+                    raise ValueError("Preview layer allocation exceeds image budget")
+        while reader.read(1024**2):
+            pass
+        return max(allocation, reader.length)
+
+
+def image_allocation(exported, manifest):
+    members = exported.getmembers()
+    blobs = [member for member in members if member.name.startswith("blobs/")]
+    if len(members) > 8192 or any(not member.isfile() for member in blobs):
+        raise ValueError("Unbounded preview OCI archive")
+    used = sum(((member.size + 4095) // 4096) * 4096 + 4096 for member in blobs)
+    layers = manifest.get("layers")
+    if not isinstance(layers, list) or len(layers) > 128 or used > MAX_IMAGE_BYTES:
+        raise ValueError("Preview content exceeds image budget")
+    for layer in layers:
+        used += layer_allocation(exported, layer, MAX_IMAGE_BYTES - used)
+        if used > MAX_IMAGE_BYTES:
+            raise ValueError("Preview content and snapshots exceed image budget")
+    return used
+
+
 def archive_image_id(exported, entry, head):
     # Docker 29's containerd store identifies images by their tagged OCI root.
     index = json.loads(archive_bytes(exported, "index.json"))
@@ -173,6 +242,7 @@ def archive_image_id(exported, entry, head):
         document = json.loads(descriptor_bytes(exported, descriptor))
     if descriptor.get("mediaType") not in manifests or document.get("schemaVersion") != 2:
         raise ValueError("Unsupported OCI runtime manifest")
+    image_allocation(exported, document)
     runtime_config = descriptor_bytes(exported, document["config"])
     if runtime_config != archive_bytes(exported, entry["Config"]):
         raise ValueError("Docker and OCI image configurations differ")
@@ -325,6 +395,37 @@ class Pilot:
                     command("docker", "rm", child["Id"])
                 shutil.rmtree(self.directory / head, ignore_errors=True)
 
+    def drop_orphan_sockets(self):
+        if not self.directory.exists():
+            return
+        parent = self.directory.lstat()
+        if (not stat.S_ISDIR(parent.st_mode) or parent.st_uid != 0 or parent.st_mode & 0o022):
+            raise ValueError("Unsafe preview socket parent")
+        paths = list(self.directory.iterdir())
+        if len(paths) > 3:
+            raise ValueError("Orphan socket bound exceeded")
+        ids = command("docker", "ps", "-aq").decode().split()
+        if len(ids) > 256:
+            raise ValueError("Container inventory bound exceeded")
+        rows = json.loads(command("docker", "inspect", *ids)) if ids else []
+        sources = [Path(mount["Source"]) for row in rows for mount in row["Mounts"] if mount.get("Source")]
+        for path in paths:
+            info = path.lstat()
+            if (not HEAD.fullmatch(path.name) or not stat.S_ISDIR(info.st_mode)
+                or info.st_uid not in {0, 1000} or info.st_mode & 0o022):
+                raise ValueError("Unsafe orphan socket directory")
+            if any(source == path or source in path.parents or path in source.parents for source in sources):
+                raise ValueError("Orphan socket directory still mounted")
+            # Bootstrap uses UID 1000; reclaim only after proving no container can write it.
+            os.chown(path, 0, self.config["proxy_gid"])
+            path.chmod(0o750)
+            entries = list(path.iterdir())
+            if len(entries) > 1 or any(entry.name != "http.sock" or not stat.S_ISSOCK(entry.lstat().st_mode) for entry in entries):
+                raise ValueError("Unexpected orphan socket contents")
+            for entry in entries:
+                entry.unlink()
+            path.rmdir()
+
     def image_proof(self, head):
         return STATE / f"{self.key}-{head}.image.json"
 
@@ -470,6 +571,7 @@ class Pilot:
     def withdraw(self):
         self.manifest.unlink(missing_ok=True)
         self.drop_children()
+        self.drop_orphan_sockets()
         self.drop_images()
         self.deployment_status()
 

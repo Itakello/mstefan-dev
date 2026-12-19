@@ -11,9 +11,10 @@ The host reconciles opted-in PRs every 90 seconds with one active preview slot.
 It retains a still-eligible PR and withdraws it before selecting the oldest
 eligible PR. Further labeled PRs wait for the slot. A waiting PR whose one-day
 image artifact expires needs a fresh build via a head update or label reapply.
-New image loads require 18 GiB free on the mounted containerd volume, preserving
-the 15 GiB deployment reserve and up to 3 GiB of image data. Loads take the
-existing deployment lock and Docker build queue lease. It accepts only
+New image loads require 19 GiB free on the mounted containerd volume. OCI layer
+content and estimated snapshot allocations are bounded to 3 GiB in total,
+leaving the 15 GiB deployment reserve and an additional 1 GiB margin. Loads
+take the existing deployment lock and Docker build queue lease. It accepts only
 matching build workflow blobs at the current head and protected base, and it
 rereads state after deploying the image. The container has no Docker networking,
 published ports, or durable application data. The host reaches it through a

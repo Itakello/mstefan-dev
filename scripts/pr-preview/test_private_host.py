@@ -1,6 +1,7 @@
 import importlib.util
 import io
 import tarfile
+import socket
 import os
 from pathlib import Path
 import tempfile
@@ -281,14 +282,83 @@ class PersistentTests(unittest.TestCase):
             self.assertEqual(host.persistent_reconcile(dict(self.config, mode='disabled'), 'test'), 'idle')
             github.assert_not_called()
 
+    def test_closed_pr_cleans_orphan_socket_then_selects_next(self):
+        host.atomic_json(self.state / 'active.json', {'pr': 8})
+        parent = self.state / 'sockets' / 'pr-8'
+        orphan = parent / ('a' * 40)
+        orphan.mkdir(parents=True)
+        connection = socket.socket(socket.AF_UNIX)
+        self.addCleanup(connection.close)
+        previous = os.getcwd()
+        try:
+            os.chdir(orphan)
+            connection.bind('http.sock')
+        finally:
+            os.chdir(previous)
+        real_lstat = Path.lstat
+        def root_metadata(path, **kwargs):
+            original = real_lstat(path, **kwargs)
+            return Mock(st_mode=original.st_mode, st_uid=0)
+        with patch.object(Path, 'lstat', root_metadata), \
+             patch.object(host.Pilot, 'deployment_status'), \
+             patch.object(host, 'git_request', side_effect=[self.pr(8, 'closed'), [self.pr(3)], self.pr(3)]):
+            host.persistent_reconcile(self.config, 'test')
+        self.assertFalse(parent.exists())
+        self.assertEqual(host.read_json(self.state / 'active.json'), {'pr': 3})
+
+    def test_orphan_cleanup_rejects_unknown_or_symlink_entries(self):
+        pilot = host.Pilot(dict(self.config, pr=8), 'test')
+        pilot.directory.mkdir(parents=True)
+        unknown = pilot.directory / ('a' * 40)
+        unknown.symlink_to(self.state, target_is_directory=True)
+        original = Path.lstat
+        def root_metadata(path, **kwargs):
+            info = original(path, **kwargs)
+            return Mock(st_mode=info.st_mode, st_uid=0)
+        with patch.object(Path, 'lstat', root_metadata), self.assertRaises(ValueError):
+            pilot.drop_orphan_sockets()
+        self.assertTrue(unknown.is_symlink())
+
+    def layer_archive(self, data, compressed=True):
+        layer = io.BytesIO()
+        with tarfile.open(fileobj=layer, mode='w') as output:
+            entry = tarfile.TarInfo('file')
+            entry.size = len(data)
+            output.addfile(entry, io.BytesIO(data))
+        raw = host.gzip.compress(layer.getvalue()) if compressed else layer.getvalue()
+        digest = 'sha256:' + host.hashlib.sha256(raw).hexdigest()
+        descriptor = {'mediaType': 'application/vnd.oci.image.layer.v1.tar' + ('+gzip' if compressed else ''),
+                      'size': len(raw), 'digest': digest}
+        archive = io.BytesIO()
+        with tarfile.open(fileobj=archive, mode='w') as output:
+            entry = tarfile.TarInfo('blobs/sha256/' + digest.removeprefix('sha256:'))
+            entry.size = len(raw)
+            output.addfile(entry, io.BytesIO(raw))
+        archive.seek(0)
+        return tarfile.open(fileobj=archive), descriptor
+
+    def test_compressed_layer_expansion_is_bounded_before_load(self):
+        archive, descriptor = self.layer_archive(b'0' * (256 * 1024))
+        with archive, patch.object(host, 'MAX_IMAGE_BYTES', 128 * 1024):
+            with self.assertRaises(ValueError):
+                host.image_allocation(archive, {'layers': [descriptor]})
+
+    def test_small_layers_include_content_and_snapshot_block_allocation(self):
+        for compressed in (True, False):
+            archive, descriptor = self.layer_archive(b'hello', compressed)
+            with archive:
+                estimate = host.image_allocation(archive, {'layers': [descriptor]})
+            self.assertGreaterEqual(estimate, 8192 + 10240)
+            self.assertLess(estimate, 128 * 1024)
+
     def test_containerd_reserve_and_mount_are_required(self):
-        for mounted, free in ((False, 20 * 1024**3), (True, 18 * 1024**3 - 1)):
+        for mounted, free in ((False, 20 * 1024**3), (True, 19 * 1024**3 - 1)):
             with patch.object(Path, 'is_mount', return_value=mounted), \
                  patch.object(host.shutil, 'disk_usage', return_value=Mock(free=free)):
                 with self.assertRaises(ValueError):
                     host.image_headroom()
         with patch.object(Path, 'is_mount', return_value=True), \
-             patch.object(host.shutil, 'disk_usage', return_value=Mock(free=18 * 1024**3)):
+             patch.object(host.shutil, 'disk_usage', return_value=Mock(free=19 * 1024**3)):
             host.image_headroom()
 
 
