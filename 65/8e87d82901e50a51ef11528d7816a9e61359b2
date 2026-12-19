@@ -1,0 +1,25 @@
+app/[locale]/about/page.tsx
+  s_c7625e3f587f92::t_7e206894e9bb24 50,64,69
+app/[locale]/page.tsx
+  s_c7625e3f587f92::t_7e206894e9bb24 42,61
+lib/cms/career.ts
+  s_c7625e3f587f92::t_7e206894e9bb24 9-13
+scripts/visual-review/run-fixture.mjs
+  s_c7625e3f587f92::t_7e206894e9bb24 35
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "658e87d82901e50a51ef11528d7816a9e61359b2",
+  "prompts": {},
+  "sessions": {
+    "s_c7625e3f587f92": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28add-25f1-7241-9600-2c606518f0d1",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
