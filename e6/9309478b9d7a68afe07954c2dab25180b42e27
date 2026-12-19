@@ -1,0 +1,54 @@
+tests/notion-projects.test.ts
+  s_c7625e3f587f92::t_ee7c28cb657dc7 398,401,417
+lib/notion.ts
+  s_c7625e3f587f92::t_ee7c28cb657dc7 1,144
+tests/cms/notion-publication-fixture.mjs
+  s_c7625e3f587f92::t_ee7c28cb657dc7 23,25,27-32,37-47,75,83
+components/AcademicMaterials.tsx
+  s_c7625e3f587f92::t_ee7c28cb657dc7 2-10
+e2e/work-media.consistency.spec.ts
+  s_c7625e3f587f92::t_ee7c28cb657dc7 13-30
+app/globals.css
+  s_c7625e3f587f92::t_ee7c28cb657dc7 205-260
+components/ConversationPreview.tsx
+  s_c7625e3f587f92::t_ee7c28cb657dc7 1-31
+components/WorkExplorer.tsx
+  s_c7625e3f587f92::t_ee7c28cb657dc7 3-5,134-135
+  s_c7625e3f587f92::t_dd65cbf4302259 151,195,210,217-223,285
+.gitattributes
+  s_c7625e3f587f92::t_ee7c28cb657dc7 2
+lib/conversations.ts
+  s_c7625e3f587f92::t_ee7c28cb657dc7 1-15
+public/work-previews/llm-persuasion.json
+  s_c7625e3f587f92::t_ee7c28cb657dc7 1-30
+components/cms/AboutContent.module.css
+  s_c7625e3f587f92::t_ee7c28cb657dc7 51-54
+public/work-previews/llm-hostility.json
+  s_c7625e3f587f92::t_ee7c28cb657dc7 1-18
+tests/cms/publication.test.mts
+  s_c7625e3f587f92::t_ee7c28cb657dc7 237-239
+e2e/design.consistency.spec.ts
+  s_c7625e3f587f92::t_ee7c28cb657dc7 273-276
+public/work-previews/llm-escape.json
+  s_c7625e3f587f92::t_ee7c28cb657dc7 1-18
+components/cms/AboutContent.tsx
+  s_c7625e3f587f92::t_ee7c28cb657dc7 5,70-73,100-111
+tests/academic-materials.test.ts
+  s_c7625e3f587f92::t_ee7c28cb657dc7 1-31
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e69309478b9d7a68afe07954c2dab25180b42e27",
+  "prompts": {},
+  "sessions": {
+    "s_c7625e3f587f92": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28add-25f1-7241-9600-2c606518f0d1",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
