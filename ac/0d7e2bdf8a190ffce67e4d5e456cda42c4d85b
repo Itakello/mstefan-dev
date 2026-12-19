@@ -1,0 +1,21 @@
+components/Journey.tsx
+  s_c7625e3f587f92::t_1261bcaa730637 6,34-37
+lib/websiteShowcase.ts
+  s_c7625e3f587f92::t_1261bcaa730637 4,52
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "ac0d7e2bdf8a190ffce67e4d5e456cda42c4d85b",
+  "prompts": {},
+  "sessions": {
+    "s_c7625e3f587f92": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28add-25f1-7241-9600-2c606518f0d1",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
