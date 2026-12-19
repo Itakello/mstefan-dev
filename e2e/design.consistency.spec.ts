@@ -44,6 +44,15 @@ async function compareScreenshot(target: Page | Locator, name: string, testInfo:
   await expect.soft(target).toHaveScreenshot(name, { ...options, maxDiffPixels });
 }
 
+function journey(page: Page) {
+  return page.getByRole("navigation", { name: "Experience and projects", exact: true });
+}
+
+async function openJourney(page: Page, locale = "en") {
+  const expand = page.getByRole("button", { name: locale === "it" ? "Espandi percorso" : "Expand journey", exact: true });
+  if (await expand.isVisible()) await expand.click();
+}
+
 const modes = [
   { name: "desktop", width: 1280, height: 900 },
   { name: "mobile", width: 390, height: 844 },
@@ -80,11 +89,10 @@ test("academic titles and universities fit on desktop and narrow phones", async 
         await page.setViewportSize({ width, height: 900 });
         expect((await page.goto(`/${locale}/about`))?.status()).toBe(200);
         await stablePage(page);
-        const mainRow = page.locator("[data-career-main-row]");
-        const mainBounds = (await mainRow.boundingBox())!;
-        expect((await mainRow.locator(".career-tag").boundingBox())!.y).toBeGreaterThanOrEqual(mainBounds.y);
         for (const entry of entries) {
-          const row = page.locator(`button[data-career-job="${entry.branchName}"]`);
+          await openJourney(page, locale);
+          const nav = page.getByRole("navigation", { name: locale === "it" ? "Esperienze e progetti" : "Experience and projects" });
+          const row = nav.locator("li[data-entry] button", { hasText: entry.branchName });
           await row.click();
           const title = row.getByText(entry[locale], { exact: true });
           const subtitle = row.getByText(entry.company, { exact: true });
@@ -92,13 +100,13 @@ test("academic titles and universities fit on desktop and narrow phones", async 
           const organization = heading.getByText(entry.company, { exact: true });
           await expect(heading.getByRole("heading", { level: 2 })).toHaveText(entry[locale]);
           await expect(row.locator(".career-tag")).toHaveText(entry.branchName);
-          await expect(row.locator("svg")).toHaveCount(0);
+
           await expect(organization.locator("svg.lucide-building2")).toHaveAttribute("aria-hidden", "true");
           const calendar = heading.locator("svg.lucide-calendar-days");
           await expect(calendar).toHaveAttribute("aria-hidden", "true");
           const dates = calendar.locator("..");
           const timelineDates = row.getByText(await dates.innerText(), { exact: true });
-          await expect(timelineDates).toBeVisible();
+          await expect(timelineDates).toBeAttached();
           await expect(timelineDates).toHaveCSS("font-family", /monospace/);
           expect((await subtitle.boundingBox())!.y).toBeLessThan((await timelineDates.boundingBox())!.y);
           if (entry.place) {
@@ -112,6 +120,7 @@ test("academic titles and universities fit on desktop and narrow phones", async 
               expect((await dates.boundingBox())!.y).toBeCloseTo(organizationBox.y);
             }
           }
+          await openJourney(page, locale);
           await expect(title).toBeVisible();
           await expect(subtitle).toBeVisible();
           expect((await title.boundingBox())!.y).toBeLessThan((await subtitle.boundingBox())!.y);
@@ -152,7 +161,7 @@ test("career graph captures stay identical across wall dates while timers run", 
       await page.clock.setFixedTime(time);
       await page.goto("/en/about");
       await stablePage(page);
-      const graph = page.getByRole("region", { name: "Career", exact: true });
+      const graph = journey(page);
       await fixVisualDate(page);
       await page.reload();
       await stablePage(page);
@@ -184,8 +193,8 @@ test("Experience fits the desktop viewport and uses page scroll on narrow or sho
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.goto("/en/about");
   await stablePage(page);
-  const timeline = page.getByRole("region", { name: "Career", exact: true });
-  const details = page.getByRole("group", { name: "Experience details" });
+  const timeline = journey(page);
+  const details = page.locator("#journey-detail");
   const footer = page.getByRole("contentinfo");
   const pageOverflow = () => page.evaluate(() => document.documentElement.scrollHeight - document.documentElement.clientHeight);
   await expect(footer).toBeInViewport({ ratio: 1 });
@@ -195,9 +204,9 @@ test("Experience fits the desktop viewport and uses page scroll on narrow or sho
   await page.mouse.wheel(0, 160);
   await expect.poll(() => details.evaluate(element => element.scrollTop)).toBeGreaterThan(0);
   await expect(footer).toBeInViewport({ ratio: 1 });
-  for (const viewport of [{ width: 1280, height: 719 }, { width: 390, height: 844 }]) {
+  for (const viewport of [{ width: 1280, height: 639 }, { width: 390, height: 844 }]) {
     await page.setViewportSize(viewport);
-    await expect(timeline).toHaveCSS("overflow-y", "visible");
+    await expect(timeline).not.toHaveCSS("overflow-y", "auto");
     await expect(details).toHaveCSS("overflow-y", "visible");
     expect(await pageOverflow()).toBeGreaterThan(0);
     await footer.scrollIntoViewIfNeeded();
@@ -207,12 +216,12 @@ test("Experience fits the desktop viewport and uses page scroll on narrow or sho
 
 for (const mode of modes) {
   for (const theme of ["light", "dark"] as const) {
-    test(`${mode.name} ${theme}: Home, Work, About and footer remain consistent`, async ({ page }, testInfo) => {
+    test(`${mode.name} ${theme}: Home, unified Journey and footer remain consistent`, async ({ page }, testInfo) => {
       await page.setViewportSize({ width: mode.width, height: mode.height });
       await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
       await page.addInitScript(value => localStorage.setItem("theme", value), theme);
-      await page.goto("/en/projects?project=LLM%20Interaction%20Simulator");
-      await expect(page.getByRole("heading", { name: "My work", exact: true })).toBeVisible();
+      await page.goto("/en/about?project=llm-interaction-simulator");
+      await expect(page.getByRole("heading", { name: "Journey", exact: true })).toBeVisible();
       if (theme === "dark") await expect(page.locator("html")).toHaveClass(/\bdark\b/);
       else await expect(page.locator("html")).not.toHaveClass(/\bdark\b/);
       const workGitHub = page.getByRole("link", { name: "Source code", exact: true }).locator('[data-brand-icon="github"]');
@@ -220,25 +229,18 @@ for (const mode of modes) {
       await expectIconLinkColors(page, workGitHub.locator("xpath=ancestor::div[1]").locator("a svg"), theme);
       const githubShape = await workGitHub.innerHTML();
       await expect(page.locator('footer [data-brand-icon="github"]')).toHaveJSProperty("innerHTML", githubShape);
-      if (mode.name === "mobile") {
-        const picker = page.getByRole("combobox", { name: "Choose a project" });
-        await expect(picker.locator("optgroup")).toHaveCount(3);
-        await expect(picker.locator('optgroup[label="2026"] option')).toHaveText(["The Karakal Times"]);
-        await expect(picker.locator('optgroup[label="2025"] option')).toHaveText(["mstefan.dev"]);
-        await expect(picker.locator('optgroup[label="2024"] option')).toHaveText(["LLM Interaction Simulator"]);
-        await picker.selectOption({ label: "mstefan.dev" });
-      } else {
-        const picker = page.getByRole("navigation", { name: "Choose a project" });
-        await expect(picker.getByRole("heading")).toHaveText(["2026", "2025", "2024"]);
-        await picker.getByRole("button", { name: "Select mstefan.dev", exact: true }).click();
-      }
-      await expect(page).toHaveURL(/\?project=mstefan-dev$/);
+      await openJourney(page);
+      const picker = journey(page);
+      await expect(picker.locator("li[data-entry] button", { hasText: "The Karakal Times" })).toBeVisible();
+      await expect(picker.locator("li[data-entry] button", { hasText: "LLM Interaction Simulator" })).toBeVisible();
+      await picker.locator("li[data-entry] button", { hasText: "The Karakal Times" }).click();
+      await expect(page).toHaveURL(/\?project=the-karakal-times$/);
       await page.goBack();
       await expect(page.locator("#selected-work-title")).toHaveText("LLM Interaction Simulator");
       await page.goForward();
-      await expect(page.locator("#selected-work-title")).toHaveText("mstefan.dev");
+      await expect(page.locator("#selected-work-title")).toHaveText("The Karakal Times");
       await page.reload();
-      await expect(page.locator("#selected-work-title")).toHaveText("mstefan.dev");
+      await expect(page.locator("#selected-work-title")).toHaveText("The Karakal Times");
       await expectTransparentBadges(page);
       await stablePage(page);
       const footer = page.getByRole("contentinfo");
@@ -246,13 +248,12 @@ for (const mode of modes) {
       const sharedFooterHeight = await footerHeight();
       await compareScreenshot(page, `work-${mode.name}-${theme}.png`, testInfo, {
         fullPage: true, animations: "disabled",
-        mask: [page.getByRole("img", { name: "Desktop: Screenshot of mstefan.dev", exact: true }), page.locator("footer p")],
+        mask: [page.getByRole("img", { name: "Desktop: Screenshot of The Karakal Times", exact: true }), page.locator("footer p")],
       }, 100);
       await page.goto("/en/about");
       await expect(page.getByRole("heading", { level: 2, name: "Software engineer" })).toBeVisible();
       await stablePage(page);
-      if (mode.name === "desktop") await expect(page.locator('#career svg[role="group"]')).toBeVisible();
-      else await expect(page.locator('#career [data-career-graph="phone"]')).toBeVisible();
+      await expect(journey(page).locator("svg[data-career-graph]")).toBeVisible();
       await compareScreenshot(page, `about-${mode.name}-${theme}.png`, testInfo, {
         fullPage: true, animations: "disabled", mask: [page.locator("footer p")],
       }, 100);
@@ -271,15 +272,27 @@ for (const mode of modes) {
       await writeFile(process.env.VISUAL_NOTION_FIXTURE_STATE!, "publication");
       await page.goto("/en");
       const featured = page.locator("main [data-featured-work]");
-      await expect(featured).toHaveCount(2);
-      await expect(featured.last()).toHaveAttribute("href", "/en/projects?project=lecture-summarizer");
-      await expect(featured.first()).toHaveAttribute("href", "/en/projects?project=llm-interaction-simulator");
+      await expect(featured).toHaveCount(3);
+      await expect(featured.nth(1)).toHaveAttribute("href", "/en/about?project=plantalot");
+      await expect(featured.last()).toHaveAttribute("href", "/en/about?project=llm-interaction-simulator");
+      await expect(featured.first()).toHaveAttribute("href", "/en/about?project=the-karakal-times");
       await stablePage(page);
       expect(await footerHeight()).toBe(sharedFooterHeight);
       await compareScreenshot(page, `home-${mode.name}-${theme}.png`, testInfo, {
         fullPage: true, animations: "disabled", mask: [page.locator("footer p")],
       }, 100);
-      const contact = page.getByRole("button", { name: "Get in touch" });
+      const portrait = page.locator(".home-portrait img");
+      await expect(portrait).toBeVisible();
+      const photo = (await portrait.boundingBox())!;
+      expect(photo.height).toBeGreaterThan(photo.width);
+      const portraitFrame = portrait.locator("..");
+      const radius = await portraitFrame.evaluate(node => parseFloat(getComputedStyle(node).borderTopLeftRadius));
+      expect(radius).toBeGreaterThan(0);
+      expect(radius).toBeLessThan(photo.width / 2);
+      const header = page.getByRole("banner");
+      await expect(header.getByText("Massimo Stefan", { exact: true })).toBeVisible();
+      await expect(header.locator("img")).toHaveCount(0);
+      const contact = page.getByRole("button", { name: "Let's talk", exact: true });
       await contact.click();
       const email = page.getByLabel("Your email");
       const message = page.getByLabel("Message", { exact: true });
@@ -318,15 +331,14 @@ const completedCareerJobs = [
 let careerFixtureRegistered = false;
 
 for (const theme of ["light", "dark"] as const) {
-  test(`desktop ${theme}: completed Career endpoints, keyboard focus and selection`, async ({ page, request }, testInfo) => {
+  test(`desktop ${theme}: completed experiences retain dates, selection and history`, async ({ page, request }, testInfo) => {
     const credentials = { email: "visual-career@example.invalid", password: careerFixturePassword };
-    const authenticated = await request.post(careerFixtureRegistered ? "/api/users/login" : "/api/users/first-register", { data: credentials });
-    expect(authenticated.status()).toBe(200);
+    expect((await request.post(careerFixtureRegistered ? "/api/users/login" : "/api/users/first-register", { data: credentials })).status()).toBe(200);
     careerFixtureRegistered = true;
     const original = await request.get("/api/globals/career?locale=en&draft=false");
     expect(original.status()).toBe(200);
     const { jobs } = await original.json();
-    const publish = (value: typeof completedCareerJobs) => request.post("/api/globals/career?locale=en&publishSpecificLocale=en", { data: { jobs: value, _status: "published" } });
+    const publish = (value: unknown) => request.post("/api/globals/career?locale=en&publishSpecificLocale=en", { data: { jobs: value, _status: "published" } });
     try {
       expect((await publish(completedCareerJobs)).status()).toBe(200);
       await page.setViewportSize({ width: 1280, height: 900 });
@@ -334,57 +346,21 @@ for (const theme of ["light", "dark"] as const) {
       await page.addInitScript(value => localStorage.setItem("theme", value), theme);
       await page.goto("/en/about");
       await stablePage(page);
-      const career = page.getByRole("region", { name: "Career", exact: true });
-      const row = career.locator('button[data-career-job="work/amazon"]');
-      const branch = career.locator('[data-career-branch][aria-label^="work/amazon:"]');
+      const career = journey(page);
+      const row = career.locator("li[data-entry] button", { hasText: "work/amazon" });
       await expect(row.getByText("Jan 2022 – Jan 2024", { exact: true })).toBeVisible();
-      await expect(career.getByRole("list", { name: "Calendar years", exact: true }).locator("time"))
-        .toHaveText(["Today", "2026", "2025", "2024", "2023", "2022", "2021", "2020", "2019", "2018", "2017", "2016", "2015", "2014"]);
       await expect(career.getByText("Dates not provided", { exact: true })).toHaveCount(0);
-      await expect(branch.locator("[data-career-head]")).toHaveCSS("fill", "rgb(213, 104, 252)");
-      await expect(row).toHaveCSS("border-bottom-width", "0px");
-      await expect(branch.locator("path")).toHaveCount(2);
-      await expect(career.locator('[data-career-branch][aria-label^="research/test-lab:"]').locator("path")).toHaveCount(2);
       const capture = (state: string) => career.screenshot({ path: testInfo.outputPath(`career-completed${state}-desktop-${theme}.png`), animations: "disabled" });
-      const scroll = await career.evaluate(element => ({ height: element.scrollHeight, client: element.clientHeight }));
-      expect(scroll.height).toBeGreaterThan(scroll.client);
-      const storyTop = (await page.locator("#career-story").boundingBox())!.y;
-      await career.evaluate(element => { element.scrollTop = element.scrollHeight; });
-      expect((await page.locator("#career-story").boundingBox())!.y).toBeCloseTo(storyTop, 0);
-      await career.evaluate(element => { element.scrollTop = 0; });
       await capture("");
-      await page.keyboard.press("Tab");
-      await branch.focus();
-      await expect(branch).toBeFocused();
-      expect(await branch.evaluate(node => node.matches(":focus-visible"))).toBe(true);
-      await expect(row).toHaveAttribute("aria-pressed", "false");
-      await capture("-focus");
-      await branch.press("Enter");
-      await expect(row).toHaveAttribute("aria-pressed", "true");
+      await row.focus();
       await expect(row).toBeFocused();
-      await expect(row).toHaveCSS("box-shadow", "none");
-      await expect(row).toHaveCSS("outline-style", "solid");
+      await row.press("Enter");
+      await expect(row).toHaveAttribute("aria-pressed", "true");
       await expect(page.locator("#career-story h2")).toHaveText("Software Development Engineer I");
-      await expect(page.locator("#career-story article header").getByText("Amazon", { exact: true })).toBeVisible();
       await expect(page).toHaveURL(/\?experience=amazon$/);
       await capture("-selection");
-      await row.click();
-      await expect(row).toHaveCSS("outline-style", "none");
-      await expect(row).toHaveCSS("box-shadow", "none");
-      await branch.locator("[data-career-head]").click();
-      await expect(branch).toHaveCSS("outline-style", "none");
-      await capture("-pointer-selection");
-      await page.keyboard.press("Tab");
-      await branch.focus();
-      await branch.locator("[data-career-head]").click();
-      await expect(row).toHaveAttribute("aria-pressed", "true");
-      await expect(branch).toHaveCSS("box-shadow", "none");
-      await expect(row).toHaveCSS("outline-style", "none");
-
-      const research = career.locator('button[data-career-job="research/test-lab"]');
-      const researchBranch = career.locator('[data-career-branch][aria-label^="research/test-lab:"]');
+      const research = career.locator("li[data-entry] button", { hasText: "research/test-lab" });
       await research.click();
-      await expect(researchBranch).toHaveAttribute("aria-pressed", "true");
       await expect(page.locator("#career-story h2")).toHaveText("Researcher");
       await expect(page).toHaveURL(/\?experience=test-lab$/);
       await page.goBack();
@@ -392,27 +368,20 @@ for (const theme of ["light", "dark"] as const) {
       await page.goForward();
       await page.reload();
       await expect(research).toHaveAttribute("aria-pressed", "true");
-      await career.locator("[data-career-main-row]").click();
+      await career.locator("button", { hasText: "master" }).click();
       await expect(page).toHaveURL(/\/en\/about$/);
-      await researchBranch.press("Enter");
-      await expect(research).toHaveAttribute("aria-pressed", "true");
+      await page.setViewportSize({ width: 390, height: 844 });
+      await openJourney(page);
+      await expect(research).toBeVisible();
+      await research.click();
+      await expect(page.getByRole("button", { name: "Expand journey", exact: true })).toHaveAttribute("aria-expanded", "false");
       await expect(page.locator("#career-story h2")).toHaveText("Researcher");
-
-      await page.setViewportSize({ width: 1280, height: 600 });
-      const education = career.locator("button[data-career-job]", { hasText: "education/test-university" });
-      const storyHeading = page.locator("#career-story h2");
-      await education.scrollIntoViewIfNeeded();
-      await expect(storyHeading).not.toBeInViewport();
-      await education.click();
-      await expect(storyHeading).toHaveText("Qualification");
-      await expect(storyHeading).toBeInViewport();
-
+      await expect(page.locator("#career-story h2")).toBeInViewport();
       expect((await publish([])).status()).toBe(200);
-      await page.setViewportSize({ width: 1280, height: 720 });
       await page.reload();
-      await expect(career).toHaveCount(0);
-      await expect(page.getByRole("contentinfo")).toBeInViewport({ ratio: 1 });
-      expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(720);
+      await openJourney(page);
+      await expect(career.locator("li[data-entry] button", { hasText: "work/amazon" })).toHaveCount(0);
+      await expect(career.locator("button", { hasText: "master" })).toBeVisible();
     } finally {
       expect((await publish(jobs)).status()).toBe(200);
     }

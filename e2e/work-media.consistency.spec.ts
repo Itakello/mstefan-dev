@@ -11,7 +11,7 @@ for (const size of ["desktop", "mobile"] as const) {
   test.describe(size, () => {
     test.use({ hasTouch: size === "mobile", isMobile: size === "mobile", viewport: size === "mobile" ? { width: 390, height: 844 } : { width: 1280, height: 900 } });
     test("Simulator excerpts follow the diagram and remain readable when enlarged", async ({ page }, testInfo) => {
-      await page.goto("/it/projects?project=llm-interaction-simulator");
+      await page.goto("/it/about?project=llm-interaction-simulator");
       const media = page.locator("[data-media-preview]");
       await expect(media.getByRole("img")).toHaveAttribute("src", "/work-previews/llm-experiment.png");
       await media.getByRole("button", { name: "Anteprima successiva" }).click();
@@ -31,14 +31,15 @@ for (const size of ["desktop", "mobile"] as const) {
     test("Home uses the first image when a project starts with video", async ({ page }, testInfo) => {
       await writeFile(process.env.VISUAL_NOTION_FIXTURE_STATE!, "featured-media");
       await page.goto("/en");
-      const project = page.getByRole("link", { name: /^PhysIQ\b/ });
+      const project = page.getByRole("link", { name: /^Job Application Toolkit\b/ });
       const image = project.locator("img");
       await expect(image).toHaveAttribute("src", "/work-previews/physiq-puzzles.png");
       await image.scrollIntoViewIfNeeded();
       await expect.poll(() => image.evaluate(node => (node as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
       await page.screenshot({ path: testInfo.outputPath(`home-featured-media-${size}.png`), fullPage: true, animations: "disabled" });
       await project.click();
-      await expect(page.getByRole("heading", { name: "PhysIQ", exact: true })).toBeVisible();
+      await expect(page).toHaveURL(/\/en\/about\?project=job-application-toolkit$/);
+      await expect(page.getByRole("heading", { name: "Job Application Toolkit", exact: true })).toBeVisible();
       const video = page.locator("[data-media-preview] video");
       await expect.poll(() => video.evaluate(node => (node as HTMLVideoElement).videoWidth)).toBeGreaterThan(0);
     });
@@ -47,7 +48,7 @@ for (const size of ["desktop", "mobile"] as const) {
         test.setTimeout(120_000);
         await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
         await page.addInitScript(value => localStorage.setItem("theme", value), theme);
-        await page.goto("/en/projects?project=PhysIQ");
+        await page.goto("/en/about?project=physiq");
         await expect(page.getByRole("heading", { name: "PhysIQ", exact: true })).toBeVisible();
         await page.evaluate(() => document.fonts.ready);
         const media = page.locator("[data-media-preview]");
@@ -149,6 +150,7 @@ for (const size of ["desktop", "mobile"] as const) {
 test("forced colors: integrated document controls and expanded close", async ({ page }, testInfo) => {
   await page.emulateMedia({ forcedColors: "active", reducedMotion: "reduce" });
   await page.goto("/en/projects?project=PhysIQ");
+  await expect(page).toHaveURL(/\/en\/about\?project=physiq$/);
   const paper = page.getByRole("button", { name: "Paper", exact: true });
   await page.keyboard.press("Tab");
   await paper.focus();

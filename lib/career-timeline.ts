@@ -21,7 +21,7 @@ function parseDate(value?: string | null): number | null {
   return calendar.getUTCFullYear() === year && calendar.getUTCMonth() === month - 1 && calendar.getUTCDate() === day ? timestamp : null;
 }
 
-function careerSpan(job: TimelineJob, now: number) {
+export function careerSpan(job: TimelineJob, now: number) {
   const start = parseDate(job.startDate);
   const ongoing = job.ongoing === true;
   const end = ongoing ? now : parseDate(job.endDate);
@@ -74,7 +74,7 @@ function monthStart(timestamp: number) {
 }
 
 /** Calendar positions use equal-width months; only crowded cards move away from their markers. */
-export function layoutCareerRows(jobs: TimelineJob[], now: number, { rowHeight, top, maxWidth, spacing = 24, position }: { position?: (time: number) => number; rowHeight: number; top: number; maxWidth: number; spacing?: number }) {
+export function layoutCareerRows(jobs: TimelineJob[], now: number, { rowHeight, top, maxWidth, spacing = 24, position, undated }: { undated?: Map<number, number>; position?: (time: number) => number; rowHeight: number; top: number; maxWidth: number; spacing?: number }) {
   if (!Number.isFinite(now)) throw new Error('A valid current date is required.');
   spacing = Number.isFinite(spacing) ? Math.max(18, Math.min(64, spacing)) : 24;
   const spans = jobs.map((job) => {
@@ -118,7 +118,7 @@ export function layoutCareerRows(jobs: TimelineJob[], now: number, { rowHeight, 
   let rowBottom = top;
   for (const index of order) {
     const span = spans[index];
-    const anchor = span.dated ? atDate(span.ongoing ? today : span.end!) : calendarBottom + rowHeight / 2;
+    const anchor = span.dated ? atDate(span.ongoing ? today : span.end!) : undated?.get(index) ?? calendarBottom + rowHeight / 2;
     rowY[index] = Math.max(anchor, rowBottom + rowHeight / 2);
     headY[index] = span.dated ? anchor : rowY[index];
     rowBottom = rowY[index] + rowHeight / 2;

@@ -43,7 +43,7 @@ for (const width of [1280, 390]) {
       await expect(page.getByRole("heading", { level: 1 })).toHaveText(locale === "it" ? "Questa pagina non c’è." : "This page isn't here.");
       await expect(page.getByRole("link", { name: "Massimo Stefan", exact: false })).toHaveAttribute("href", `/${locale}`);
       await page.getByRole("button", { name: locale === "it" ? "Apri navigazione" : "Open navigation" }).click();
-      await expect(page.getByRole("link", { name: locale === "it" ? "Esperienza" : "Experience", exact: true })).toHaveAttribute("href", `/${locale}/about`);
+      await expect(page.getByRole("link", { name: locale === "it" ? "Percorso" : "Journey", exact: true })).toHaveAttribute("href", `/${locale}/about`);
       await expect(page.getByRole("button", { name: locale === "it" ? "Cambia tema" : "Toggle theme" })).toBeVisible();
       await expect(page.getByRole("menuitemradio", { name: /English/ })).toBeVisible();
     });
@@ -65,9 +65,9 @@ for (const width of [1280, 390]) {
     await expect(page.locator("html")).toHaveClass(/dark/);
     await page.goto("/it/old-page");
     await page.getByRole("button", { name: "Apri navigazione" }).click();
-    await page.getByRole("link", { name: "Esperienza", exact: true }).click();
+    await page.getByRole("link", { name: "Percorso", exact: true }).click();
     await expect(page).toHaveURL(/\/it\/about$/);
-    await expect(page.locator("#career-story")).toHaveAttribute("aria-label", "Esperienza");
+    await expect(page.locator("#career-story")).toHaveAttribute("aria-label", "Percorso");
     await expect(page.locator("html")).toHaveClass(/dark/);
   });
 }

@@ -285,7 +285,7 @@ test("PDF redraw keeps its loading message in the scrolled viewport", async ({ p
 test("contact form can be filled by keyboard in forced colors", async ({ page }) => {
   await page.emulateMedia({ forcedColors: "active" });
   await story(page, "workshop-homecontent--contact", "light");
-  await page.getByRole("button", { name: "Contattami" }).focus();
+  await page.getByRole("button", { name: "Parliamone" }).focus();
   const email = page.getByLabel("La tua email");
   const message = page.getByLabel("Messaggio", { exact: true });
   const send = page.getByRole("button", { name: "Invia", exact: true });

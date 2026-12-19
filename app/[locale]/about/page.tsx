@@ -1,3 +1,4 @@
+import { projectPublicationView } from "@/lib/publicationPresentation";
 import { journeyProjects } from "@/lib/journeyProjects";
 import { Journey } from "@/components/Journey";
 import { assertProjectStackCoverage } from "@/lib/stack";
@@ -56,7 +57,13 @@ export default async function AboutPage({ params, searchParams }: { params: Prom
       : await loadWebsiteStack();
     if (stackCatalog.status === "ready") assertProjectStackCoverage(publication.projects, stackCatalog.entries);
     const items = withScreenshotPages(projects, locale, Boolean(snapshot));
-    return <Journey content={content} career={career} locale={locale} now={Date.now()} items={items} stackCatalog={stackCatalog} />;
+    const notice = publication.message && projectPublicationView(locale, publication.message);
+    return (
+      <div data-publication-digest={snapshot?.digest} data-publication-checked-at={snapshot?.checkedAt}>
+        {notice && <p role={notice.role} data-project-publication-status={publication.status} className="mb-4 text-sm">{notice.message}</p>}
+        <Journey content={content} career={career} locale={locale} now={Date.now()} items={items} stackCatalog={stackCatalog} />
+      </div>
+    );
   }
   const Content = careerPreview ? AboutCareerLivePreview : preview ? AboutLivePreview : AboutContent;
   return <Content className={styles.page} content={content} career={career} locale={locale} now={Date.now()} />;
