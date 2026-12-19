@@ -76,9 +76,8 @@ export function HomeContent({ content, locale, current, selectedWork }: Props) {
         <div className="home-portrait">
           <img src="/portrait-2.webp" alt="" />
         </div>
-        <p className="text-sm text-[var(--page-muted)] md:text-base md:font-medium">{content.eyebrow}</p>
-        <h1 className="mt-3 md:mt-5 whitespace-pre-line text-balance text-3xl font-bold tracking-tight sm:text-4xl">{content.title.replace(". ", ".\n")}</h1>
-        <p className="clear-both mt-4 max-w-prose leading-relaxed text-black/70 dark:text-white/70">{content.introduction}</p>
+        <h1 className="whitespace-pre-line text-balance text-3xl font-bold tracking-tight sm:text-4xl">{content.title.replace(". ", ".\n")}</h1>
+        <p className="max-md:clear-both mt-4 max-w-prose leading-relaxed text-black/70 dark:text-white/70">{content.introduction}</p>
         <div className="mt-6 flex flex-wrap items-center gap-4">
           <button
             type="button"
