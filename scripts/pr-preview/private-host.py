@@ -34,6 +34,7 @@ DIGEST = re.compile(r"sha256:[0-9a-f]{64}\Z")
 OWNER = "dev.mstefan.private-preview"
 LEASE = 600
 MAX_IMAGE_BYTES = 3 * 1024**3
+MAX_IMAGE_ALLOCATION = 4 * 1024**3
 
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -107,9 +108,10 @@ def git_request(path, token, method="GET", document=None):
         return json.load(response)
 
 
-def image_headroom():
+def image_headroom(allocation):
     path = Path("/var/lib/containerd")
-    if not path.is_mount() or shutil.disk_usage(path).free < 19 * 1024**3:
+    if (type(allocation) is not int or not 0 <= allocation <= MAX_IMAGE_ALLOCATION
+        or not path.is_mount() or shutil.disk_usage(path).free < 16 * 1024**3 + allocation):
         raise ValueError("Insufficient containerd preview reserve")
 
 
@@ -204,18 +206,67 @@ def layer_allocation(exported, descriptor, allowance):
 
 def image_allocation(exported, manifest):
     members = exported.getmembers()
-    blobs = [member for member in members if member.name.startswith("blobs/")]
-    if len(members) > 8192 or any(not member.isfile() for member in blobs):
+    blobs = []
+    if len(members) > 8192:
         raise ValueError("Unbounded preview OCI archive")
+    for member in members:
+        if member.name in {"blobs", "blobs/sha256"}:
+            if not member.isdir():
+                raise ValueError("Invalid OCI blob directory")
+        elif member.name.startswith("blobs/"):
+            if not re.fullmatch(r"blobs/sha256/[0-9a-f]{64}", member.name) or not member.isfile():
+                raise ValueError("Unexpected OCI blob path")
+            blobs.append(member)
     used = sum(((member.size + 4095) // 4096) * 4096 + 4096 for member in blobs)
     layers = manifest.get("layers")
-    if not isinstance(layers, list) or len(layers) > 128 or used > MAX_IMAGE_BYTES:
+    if not isinstance(layers, list) or len(layers) > 128 or used > MAX_IMAGE_ALLOCATION:
         raise ValueError("Preview content exceeds image budget")
     for layer in layers:
-        used += layer_allocation(exported, layer, MAX_IMAGE_BYTES - used)
-        if used > MAX_IMAGE_BYTES:
+        used += layer_allocation(exported, layer, MAX_IMAGE_ALLOCATION - used)
+        if used > MAX_IMAGE_ALLOCATION:
             raise ValueError("Preview content and snapshots exceed image budget")
     return used
+
+
+def runtime_child(exported, children):
+    if not isinstance(children, list) or not 1 <= len(children) <= 5:
+        raise ValueError("Ambiguous OCI runtime manifests")
+    runtime = []
+    attestations = []
+    for child in children:
+        platform = child.get("platform")
+        annotations = child.get("annotations", {})
+        if annotations.get("vnd.docker.reference.type") == "attestation-manifest":
+            attestations.append(child)
+        elif platform == {"architecture": "amd64", "os": "linux"} or (len(children) == 1 and platform is None):
+            runtime.append(child)
+        else:
+            raise ValueError("Unsupported OCI index child")
+    if len(runtime) != 1:
+        raise ValueError("Ambiguous OCI runtime manifests")
+    selected = runtime[0]
+    for child in attestations:
+        if (child.get("mediaType") != "application/vnd.oci.image.manifest.v1+json"
+            or child.get("platform") != {"architecture": "unknown", "os": "unknown"}
+            or child["annotations"].get("vnd.docker.reference.digest") != selected["digest"]):
+            raise ValueError("Invalid OCI attestation identity")
+        manifest = json.loads(descriptor_bytes(exported, child))
+        if manifest.get("schemaVersion") != 2 or manifest.get("config", {}).get("mediaType") != "application/vnd.oci.image.config.v1+json":
+            raise ValueError("Unsupported OCI attestation manifest")
+        config = json.loads(descriptor_bytes(exported, manifest["config"]))
+        if (config.get("architecture") != "unknown" or config.get("os") != "unknown"
+            or config.get("config") not in (None, {})):
+            raise ValueError("Runnable OCI attestation config")
+        layers = manifest.get("layers")
+        if not isinstance(layers, list) or not 1 <= len(layers) <= 4:
+            raise ValueError("Unbounded OCI attestation layers")
+        if config.get("rootfs") != {"type": "layers", "diff_ids": [layer.get("digest") for layer in layers]}:
+            raise ValueError("OCI attestation diff IDs mismatch")
+        for layer in layers:
+            if layer.get("mediaType") != "application/vnd.in-toto+json":
+                raise ValueError("Unsupported OCI attestation payload")
+            json.loads(descriptor_bytes(exported, layer))
+    return selected
 
 
 def archive_image_id(exported, entry, head):
@@ -236,21 +287,21 @@ def archive_image_id(exported, entry, head):
     document = json.loads(descriptor_bytes(exported, descriptor))
     if descriptor.get("mediaType") in indexes:
         children = document.get("manifests")
-        if document.get("schemaVersion") != 2 or not isinstance(children, list) or len(children) != 1:
-            raise ValueError("Ambiguous OCI runtime manifests")
-        descriptor = children[0]
+        if document.get("schemaVersion") != 2:
+            raise ValueError("Invalid OCI index version")
+        descriptor = runtime_child(exported, children)
         document = json.loads(descriptor_bytes(exported, descriptor))
     if descriptor.get("mediaType") not in manifests or document.get("schemaVersion") != 2:
         raise ValueError("Unsupported OCI runtime manifest")
-    image_allocation(exported, document)
+    allocation = image_allocation(exported, document)
     runtime_config = descriptor_bytes(exported, document["config"])
     if runtime_config != archive_bytes(exported, entry["Config"]):
         raise ValueError("Docker and OCI image configurations differ")
-    return root["digest"], json.loads(runtime_config).get("config", {})
+    return root["digest"], json.loads(runtime_config).get("config", {}), allocation
 
 
 def prepare_load_proof(exported, entry, head, artifact_digest, proof_path):
-    image, config = archive_image_id(exported, entry, head)
+    image, config, allocation = archive_image_id(exported, entry, head)
     if (config.get("Labels", {}).get("org.opencontainers.image.revision") != head
         or config.get("User") not in {"node", "1000"} or config.get("Volumes")):
         raise ValueError("Unsafe preview image configuration")
@@ -264,6 +315,7 @@ def prepare_load_proof(exported, entry, head, artifact_digest, proof_path):
     if previous is not None and previous != proof:
         raise ValueError("Preview load proof changed")
     atomic_json(proof_path, proof)
+    return allocation
 
 
 def download_image(artifact, token, *, persistent=False, proof_path=None):
@@ -283,7 +335,7 @@ def download_image(artifact, token, *, persistent=False, proof_path=None):
         raise ValueError("Unknown artifact store")
 
     if persistent:
-        image_headroom()
+        image_headroom(0)
     docker_dir = command("docker", "info", "--format", "{{.DockerRootDir}}").decode().strip()
     if not docker_dir.startswith("/") or min(shutil.disk_usage(path).free
         for path in ("/var/tmp", docker_dir)) < 8 * 1024**3:
@@ -323,10 +375,10 @@ def download_image(artifact, token, *, persistent=False, proof_path=None):
                 if proof_path is None:
                     raise ValueError("Missing durable image proof")
                 # Persist the exact verified config ID before Docker can create the tag.
-                prepare_load_proof(exported, entries[0], artifact["head"], artifact["digest"], proof_path)
+                allocation = prepare_load_proof(exported, entries[0], artifact["head"], artifact["digest"], proof_path)
         with image_load_lease() if persistent else contextlib.nullcontext() as endpoint:
             if persistent:
-                image_headroom()
+                image_headroom(allocation)
             args = ("--host", "unix://" + str(endpoint)) if persistent else ()
             command("docker", *args, "load", "--input", str(image), timeout=120)
     raw = command("docker", "image", "inspect", "--format", "{{json .}}", tag)

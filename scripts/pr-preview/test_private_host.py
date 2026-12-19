@@ -215,7 +215,17 @@ class PersistentTests(unittest.TestCase):
         config = blob(raw, 'application/vnd.oci.image.config.v1+json')
         manifest = blob({'schemaVersion': 2, 'config': config, 'layers': []},
                         'application/vnd.oci.image.manifest.v1+json')
-        root = blob({'schemaVersion': 2, 'manifests': [manifest]}, 'application/vnd.oci.image.index.v1+json')
+        manifest['platform'] = {'architecture': 'amd64', 'os': 'linux'}
+        payload = blob({'_type': 'https://in-toto.io/Statement/v0.1'}, 'application/vnd.in-toto+json')
+        attestation_config = blob({'architecture': 'unknown', 'os': 'unknown', 'config': {},
+                                   'rootfs': {'type': 'layers', 'diff_ids': [payload['digest']]}},
+                                  'application/vnd.oci.image.config.v1+json')
+        attestation = blob({'schemaVersion': 2, 'config': attestation_config, 'layers': [payload]},
+                           'application/vnd.oci.image.manifest.v1+json')
+        attestation['platform'] = {'architecture': 'unknown', 'os': 'unknown'}
+        attestation['annotations'] = {'vnd.docker.reference.type': 'attestation-manifest',
+                                      'vnd.docker.reference.digest': manifest['digest']}
+        root = blob({'schemaVersion': 2, 'manifests': [manifest, attestation]}, 'application/vnd.oci.image.index.v1+json')
         root['annotations'] = {'io.containerd.image.name': 'docker.io/library/mstefan-dev-preview:' + head}
         image = root['digest']
         self.assertNotEqual(image, config['digest'])
@@ -223,6 +233,10 @@ class PersistentTests(unittest.TestCase):
         blobs['config.json'] = raw
         archive = io.BytesIO()
         with tarfile.open(fileobj=archive, mode='w') as exported:
+            for name in ('blobs', 'blobs/sha256'):
+                directory = tarfile.TarInfo(name)
+                directory.type = tarfile.DIRTYPE
+                exported.addfile(directory)
             for name, data in blobs.items():
                 info = tarfile.TarInfo(name)
                 info.size = len(data)
@@ -232,6 +246,12 @@ class PersistentTests(unittest.TestCase):
         with tarfile.open(fileobj=archive) as exported:
             host.prepare_load_proof(exported, {'Config': 'config.json'}, head,
                                     'sha256:' + 'b' * 64, pilot.image_proof(head))
+            with self.assertRaises(ValueError):
+                host.runtime_child(exported, [manifest, manifest, attestation])
+            wrong_reference = dict(attestation, annotations={**attestation['annotations'],
+                                   'vnd.docker.reference.digest': 'sha256:' + 'e' * 64})
+            with self.assertRaises(ValueError):
+                host.runtime_child(exported, [manifest, wrong_reference])
         self.assertEqual(host.read_json(pilot.image_proof(head))['image'], image)
         # Docker load succeeded, then the process died before returning to reconcile.
         with patch.object(host, 'command', side_effect=[image.encode(), b'', b'']) as command:
@@ -366,7 +386,7 @@ class PersistentTests(unittest.TestCase):
 
     def test_compressed_layer_expansion_is_bounded_before_load(self):
         archive, descriptor = self.layer_archive(b'0' * (256 * 1024))
-        with archive, patch.object(host, 'MAX_IMAGE_BYTES', 128 * 1024):
+        with archive, patch.object(host, 'MAX_IMAGE_ALLOCATION', 128 * 1024):
             with self.assertRaises(ValueError):
                 host.image_allocation(archive, {'layers': [descriptor]})
 
@@ -379,14 +399,21 @@ class PersistentTests(unittest.TestCase):
             self.assertLess(estimate, 128 * 1024)
 
     def test_containerd_reserve_and_mount_are_required(self):
-        for mounted, free in ((False, 20 * 1024**3), (True, 19 * 1024**3 - 1)):
+        allocation = 4142342144
+        threshold = 16 * 1024**3 + allocation
+        for mounted, free in ((False, threshold + 1), (True, threshold - 1)):
             with patch.object(Path, 'is_mount', return_value=mounted), \
                  patch.object(host.shutil, 'disk_usage', return_value=Mock(free=free)):
                 with self.assertRaises(ValueError):
-                    host.image_headroom()
+                    host.image_headroom(allocation)
         with patch.object(Path, 'is_mount', return_value=True), \
-             patch.object(host.shutil, 'disk_usage', return_value=Mock(free=19 * 1024**3)):
-            host.image_headroom()
+             patch.object(host.shutil, 'disk_usage', return_value=Mock(free=threshold)):
+            host.image_headroom(allocation)
+        with patch.object(Path, 'is_mount', return_value=True), \
+             patch.object(host.shutil, 'disk_usage', return_value=Mock(free=16 * 1024**3)):
+            host.image_headroom(0)
+            with self.assertRaises(ValueError):
+                host.image_headroom(host.MAX_IMAGE_ALLOCATION + 1)
 
 
 if __name__ == "__main__":
