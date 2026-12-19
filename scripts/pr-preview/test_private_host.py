@@ -319,6 +319,33 @@ class PersistentTests(unittest.TestCase):
             pilot.drop_orphan_sockets()
         self.assertTrue(unknown.is_symlink())
 
+    def test_orphan_cleanup_allows_only_exact_readonly_proxy_state_mount(self):
+        pilot = host.Pilot(dict(self.config, pr=8), 'test')
+        orphan = pilot.directory / ('a' * 40)
+        orphan.mkdir(parents=True)
+        mount = {'Type': 'bind', 'Source': str(self.state), 'Destination': '/state', 'RW': False}
+        original = Path.lstat
+        def root_metadata(path, **kwargs):
+            info = original(path, **kwargs)
+            return Mock(st_mode=info.st_mode, st_uid=0)
+        for name, binding, permitted in (
+            ('/unrelated', dict(mount, RW=True), False),
+            ('/mstefan-private-preview-proxy', dict(mount, RW=True), False),
+            ('/unrelated', mount, False),
+            ('/mstefan-private-preview-proxy', mount, True),
+        ):
+            inventory = [{'Name': name, 'Mounts': [binding]}]
+            with self.subTest(name=name, binding=binding), \
+                 patch.object(Path, 'lstat', root_metadata), \
+                 patch.object(host, 'command', side_effect=[b'proxy', host.json.dumps(inventory).encode()]):
+                if permitted:
+                    pilot.drop_orphan_sockets()
+                    self.assertFalse(orphan.exists())
+                else:
+                    with self.assertRaises(ValueError):
+                        pilot.drop_orphan_sockets()
+                    self.assertTrue(orphan.exists())
+
     def layer_archive(self, data, compressed=True):
         layer = io.BytesIO()
         with tarfile.open(fileobj=layer, mode='w') as output:

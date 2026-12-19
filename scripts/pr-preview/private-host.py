@@ -408,14 +408,20 @@ class Pilot:
         if len(ids) > 256:
             raise ValueError("Container inventory bound exceeded")
         rows = json.loads(command("docker", "inspect", *ids)) if ids else []
-        sources = [Path(mount["Source"]) for row in rows for mount in row["Mounts"] if mount.get("Source")]
+        mounts = [(row, mount) for row in rows for mount in row["Mounts"] if mount.get("Source")]
         for path in paths:
             info = path.lstat()
             if (not HEAD.fullmatch(path.name) or not stat.S_ISDIR(info.st_mode)
                 or info.st_uid not in {0, 1000} or info.st_mode & 0o022):
                 raise ValueError("Unsafe orphan socket directory")
-            if any(source == path or source in path.parents or path in source.parents for source in sources):
-                raise ValueError("Orphan socket directory still mounted")
+            for row, mount in mounts:
+                source = Path(mount["Source"])
+                if source == path or source in path.parents or path in source.parents:
+                    proxy_reader = (row.get("Name") == "/mstefan-private-preview-proxy"
+                        and source == STATE and mount.get("Destination") == "/state"
+                        and mount.get("Type") == "bind" and mount.get("RW") is False)
+                    if not proxy_reader:
+                        raise ValueError("Orphan socket directory still mounted")
             # Bootstrap uses UID 1000; reclaim only after proving no container can write it.
             os.chown(path, 0, self.config["proxy_gid"])
             path.chmod(0o750)
