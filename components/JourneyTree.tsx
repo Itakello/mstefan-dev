@@ -6,6 +6,7 @@ import { BranchTag } from "./Branch";
 import { Graph, CalendarYears, careerEntryKey, MAIN_KEY, DEFAULT_MAINLINE_COLOR } from "./CareerGraph";
 import { layoutCareerRows, careerBranchColor, formatCareerPeriod } from "@/lib/career-timeline";
 import type { CareerContent } from "@/lib/cms/career-media";
+import { repositoryUrlKey } from "@/lib/projectPublication";
 import { getCopy } from "@/lib/i18n/copy";
 import type { Locale } from "@/lib/i18n/config";
 import type { ShowcaseWebsite } from "@/lib/websiteShowcase";
@@ -14,7 +15,16 @@ import styles from "./JourneyTree.module.css";
 type Job = NonNullable<CareerContent["jobs"]>[number];
 type Props = { expanded: boolean; setExpanded: (value: boolean) => void; filter: string | null; locale: Locale; jobs: Job[]; projects: ShowcaseWebsite[]; home: boolean; selected: string; onSelect: (key: string) => void; now?: number };
 const DAY = 86400000;
-const projectBranch: Record<string, string> = { "pruning-tom": "education/trento-master", physiq: "research/amsterdam", plantalot: "education/trento-bachelor", nevegapp: "education/segato", "llm-simulator": "research/mobs-fbk" };
+const projectBranches: Record<string, string> = {
+  "https://github.com/itakello/prune_on_tom": "education/trento-master",
+  "https://github.com/itakello/physiq": "research/amsterdam",
+  "https://github.com/itakello/plantalot": "education/trento-bachelor",
+  "https://github.com/davideberga/nevegapp": "education/segato",
+  "https://github.com/mobs-fbk/llm_interaction_simulator": "research/mobs-fbk",
+};
+function projectBranch(item: ShowcaseWebsite) {
+  return projectBranches[repositoryUrlKey(item.sourceUrl ?? "")];
+}
 export function journeyProjectKey(project: ShowcaseWebsite) { return `project:${project.slug ?? project.id}`; }
 export function journeyJobKey(job: Job, index: number) { return `job:${careerEntryKey(job, index)}`; }
 export const JOURNEY_PERSONAL_KEY = `job:${MAIN_KEY}`;
@@ -55,7 +65,7 @@ export function JourneyTree({ locale, jobs, projects, home, selected, onSelect, 
   }));
   const work = projects.map(project => {
     const year = Number(project.year);
-    const branch = jobs.find(job => job.branchName === projectBranch[project.slug ?? ""] &&
+    const branch = jobs.find(job => job.branchName === projectBranch(project) &&
       Date.parse(job.startDate ?? "") < Date.UTC(year + 1, 0) && (job.ongoing || Date.parse(job.endDate ?? "") >= Date.UTC(year, 0)));
     if (branch?.branchName?.startsWith("research/") && branch.endDate) {
       const start = Math.max(Date.UTC(year, 0), Date.parse(branch.startDate ?? ""));
@@ -63,7 +73,7 @@ export function JourneyTree({ locale, jobs, projects, home, selected, onSelect, 
       return { key: journeyProjectKey(project), project, job: null, branch, time: (start + end) / 2 };
     }
     if (!branch) {
-      const peers = projects.filter(item => item.year === project.year && !projectBranch[item.slug ?? ""]);
+      const peers = projects.filter(item => item.year === project.year && !projectBranch(item));
       const end = Math.min(now, Date.UTC(year + 1, 0));
       const time = end - (end - Date.UTC(year, 0)) * (peers.indexOf(project) + 1) / (peers.length + 1);
       return { key: journeyProjectKey(project), project, job: null, branch, time };
@@ -125,7 +135,7 @@ export function JourneyTree({ locale, jobs, projects, home, selected, onSelect, 
       const top = Math.max(bottom, previous.y + base - previous.base - center);
       anchors.push({base, y: top + center});
       bottom = top + height;
-  
+
     });
     function position(time: number) {
       const base = calendar(time);
@@ -204,7 +214,7 @@ export function JourneyTree({ locale, jobs, projects, home, selected, onSelect, 
               <strong>{r.job.role}</strong><span>{r.job.company}</span>
               <time>{formatCareerPeriod(r.job,locale,now)}</time>
             </> : <>
-              <strong>{r.project.slug === "llm-simulator" ? "LLM Interaction Simulator" : r.project.name}</strong>
+              <strong>{r.project.name}</strong>
               <span className="text-xs">
                 <time>{r.project.year}</time>
                 {r.project.type && <> · {categories[r.project.type]}</>}

@@ -3,7 +3,7 @@ User-agent: *
 Allow: /
 
 # Host
-Host: https://mstefan.dev
+Host: https://www.mstefan.dev
 
 # Sitemaps
-Sitemap: https://mstefan.dev/sitemap.xml
+Sitemap: https://www.mstefan.dev/sitemap.xml

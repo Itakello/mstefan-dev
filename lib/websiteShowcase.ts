@@ -1,7 +1,7 @@
 import { selectionSlugs } from "./selectionSlugs";
 import type { Locale } from "./i18n/config";
 import { isGitHubRepositoryUrl } from "./projectPresentation";
-import type { Project, ProjectType } from "./projectPublication";
+import { repositoryUrlKey, type Project, type ProjectType } from "./projectPublication";
 
 const PERSONAL_SITE_ORIGIN = "https://www.mstefan.dev";
 export type ShowcaseWebsite = { id: string; slug?: string; type?: ProjectType; url?: string; sourceUrl?: string; preview: boolean; previewUrls?: string[]; previewImages?: { url: string; label: string }[]; screenshotPages?: { url: string; label: string; screenshots: { desktop: string; mobile: string } }[]; name: string; description: string; shortDescription?: string; year?: string; paperUrl?: string; slidesUrl?: string; slidesPreviewUrl?: string; publication?: string; language?: string; tags?: string[] };
@@ -49,7 +49,9 @@ export function workItemsFromProjects(projects: readonly Project[]): ShowcaseWeb
   const urls = approvedWebsiteUrls(projects);
   const slugs = selectionSlugs(projects.map(project => project.title));
   return projects.map((project, index) => {
-    const metadata = { slug: slugs[index], type: project.type, name: project.title, description: project.summary, shortDescription: project.shortSummary,
+    const name = project.title === "LLM Simulator" && repositoryUrlKey(project.url ?? "") === "https://github.com/mobs-fbk/llm_interaction_simulator"
+      ? "LLM Interaction Simulator" : project.title;
+    const metadata = { slug: slugs[index], type: project.type, name, description: project.summary, shortDescription: project.shortSummary,
       paperUrl: project.paperUrl, slidesUrl: project.slidesUrl, slidesPreviewUrl: project.slidesPreviewUrl, publication: project.publication,
       year: project.year, language: project.language, tags: project.tags,
       previewUrls: project.previewUrls, previewImages: project.previewImages,

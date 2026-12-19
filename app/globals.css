@@ -409,3 +409,6 @@ a {
   .home-layout [data-featured-work] > span:first-child { margin: 8px; aspect-ratio: 1; }
   .home-layout [data-featured-work] > span:last-child { padding: 12px 10px 12px 4px; }
 }
+
+:root { --nav-accent: hsl(270 89% 42%); }
+.dark { --nav-accent: hsl(270 95% 78%); }

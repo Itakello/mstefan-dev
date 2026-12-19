@@ -74,8 +74,8 @@ export function Header({ locale }: { locale: Locale }) {
             href={link.href}
             onClick={() => setMenuOpen(false)}
             className={clsx(
-              "hover:text-[hsl(var(--accent))] transition-colors",
-              pathname === link.href && "text-[hsl(var(--accent))]"
+              "hover:text-[var(--nav-accent)] transition-colors",
+              pathname === link.href && "text-[var(--nav-accent)]"
             )}
           >
             {link.label}
@@ -105,7 +105,7 @@ export function Header({ locale }: { locale: Locale }) {
               onClick={() => setMenuOpen(false)}
               className={clsx(
                 "rounded-md px-3 py-2 no-underline transition-colors hover:bg-black/5 dark:hover:bg-white/10",
-                pathname === link.href && "text-[hsl(var(--accent))]",
+                pathname === link.href && "text-[var(--nav-accent)]",
               )}
             >
               {link.label}

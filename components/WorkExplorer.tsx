@@ -57,7 +57,7 @@ function WorkMediaItem({ url, title, mobile, unavailable, direction, onSize }: {
 export function WorkExplorer({ locale, items, stackCatalog, detail }: { detail?: ShowcaseWebsite; locale: Locale; items: ShowcaseWebsite[]; stackCatalog: WebsiteStackState }) {
   const copy = getCopy(locale);
   const [documentKind, setDocumentKind] = useState<"photos" | "paper" | "slides">("photos");
-  const [imageRatio, setImageRatio] = useState(8 / 5);
+  const [imageSize, setImageSize] = useState<{ url: string; ratio: number } | null>(null);
   const [pageIndex, setPageIndex] = useState(0);
   const [pageDirection, setPageDirection] = useState(1);
   const swipeStart = useRef<{ x: number; y: number } | null>(null);
@@ -133,6 +133,9 @@ export function WorkExplorer({ locale, items, stackCatalog, detail }: { detail?:
   const screenshotUrl = selectedPage?.screenshots[mobile ? "mobile" : "desktop"];
   const conversation = screenshotUrl && conversationFor(screenshotUrl);
   const hasConversations = previewPages?.some(page => conversationFor(page.screenshots.desktop));
+  const mobileCapture = screenshotUrl && /-mobile\.png(?:\?|$)/.test(screenshotUrl);
+  const initialRatio = mobileCapture ? 1080 / 2400 : screenshotUrl === "/work-previews/plantalot-design.png" ? 388 / 840 : 8 / 5;
+  const imageRatio = imageSize && imageSize.url === screenshotUrl ? imageSize.ratio : initialRatio;
   const activeVideo = Boolean(screenshotUrl && isWorkVideo(screenshotUrl));
   const hasVideo = selected.previewImages?.some(item => isWorkVideo(item.url));
   const activeKind = documentKind === "photos" && screenshotUrl ? "photos" : documentKind === "slides" && selected.slidesUrl ? "slides" : selected.paperUrl ? "paper" : selected.slidesUrl ? "slides" : "photos";
@@ -184,7 +187,7 @@ export function WorkExplorer({ locale, items, stackCatalog, detail }: { detail?:
         <div className="p-4 sm:p-6" data-work-content>
         <div className="grid grid-cols-1 gap-5">
           <div className="min-w-0">
-            <h2 id="selected-work-title" className="text-2xl font-semibold tracking-tight [overflow-wrap:anywhere]">{selected.slug === "llm-simulator" ? "LLM Interaction Simulator" : selected.name}</h2>
+            <h2 id="selected-work-title" className="text-2xl font-semibold tracking-tight [overflow-wrap:anywhere]">{selected.name}</h2>
             {(selected.type || metadata.length > 0) && <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-black/55 dark:text-white/55">
               {metadata.length > 0 && <span>{metadata.join(" · ")}</span>}
               {selected.type && <span className="work-category" data-category={selected.type}>{copy.work.types[selected.type]}</span>}
@@ -203,9 +206,9 @@ export function WorkExplorer({ locale, items, stackCatalog, detail }: { detail?:
                     const dy = event.changedTouches[0].clientY - start.y;
                     if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.5) changePreview(dx < 0 ? 1 : -1);
                   }}>
-                  <div className="relative overflow-hidden" style={{ aspectRatio: imageRatio }}>
+                  {conversation ? <ConversationPreview conversation={conversation} /> : <div className="relative overflow-hidden" style={{ aspectRatio: imageRatio }}>
                   <AnimatePresence key={`${selected.id}-${mobile}`} initial={false} custom={pageDirection}>
-                    <WorkMediaItem key={screenshotUrl} url={screenshotUrl} title={selected.previewImages?.length ? `${selected.name}: ${selectedPage.label}` : `${mobile ? copy.work.mobile : copy.work.desktop}: ${copy.websites.previewTitle(selected.name)}`} mobile={mobile && !selected.previewImages?.length} unavailable={copy.websites.unavailable} direction={pageDirection} onSize={setImageRatio} />
+                    <WorkMediaItem key={screenshotUrl} url={screenshotUrl} title={selected.previewImages?.length ? `${selected.name}: ${selectedPage.label}` : `${mobile ? copy.work.mobile : copy.work.desktop}: ${copy.websites.previewTitle(selected.name)}`} mobile={mobile && !selected.previewImages?.length} unavailable={copy.websites.unavailable} direction={pageDirection} onSize={ratio => setImageSize({ url: screenshotUrl, ratio })} />
                   </AnimatePresence>
                   </div>}
                   {enlarge}
@@ -246,7 +249,7 @@ export function WorkExplorer({ locale, items, stackCatalog, detail }: { detail?:
           </div>
           {groups.length > 0 ? <aside aria-label={copy.projectCard.technologiesByCategory(selected.name)} className="relative w-full max-w-full self-start min-h-0 min-w-0">
             <div className="flex flex-col">
-            <h3 className="text-left text-xs font-semibold uppercase tracking-wider text-black/50 dark:text-white/50">Stack</h3>
+            <h3 className="text-left text-xs font-semibold uppercase tracking-wider text-[var(--page-muted)]">Stack</h3>
             <div ref={stackScroll} data-work-stack-scroll tabIndex={stackScrollable ? 0 : undefined} className="mt-3 overflow-visible overscroll-contain sm:max-h-[158px] sm:overflow-auto sm:pr-1" onScroll={updateStackOverflow}>
             <ul className="grid grid-cols-[repeat(auto-fill,28px)] items-start gap-2 sm:min-w-max sm:grid-flow-col sm:auto-cols-[28px] sm:grid-cols-none">
               {groups.map(group => <li key={group.category} aria-label={displayStackCategory(group.category, locale)}>

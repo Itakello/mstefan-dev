@@ -15,7 +15,7 @@ export const dynamic = "force-dynamic";
 export const dynamicParams = false;
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://mstefan.dev"),
+  metadataBase: new URL("https://www.mstefan.dev"),
   title: { default: "Massimo Stefan", template: "%s · Massimo Stefan" },
 };
 

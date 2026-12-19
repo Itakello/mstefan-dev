@@ -86,8 +86,8 @@ export const copy = {
         description: "Selected websites and software projects by Massimo Stefan.",
       },
       about: {
-        title: "Experience",
-        description: "Massimo Stefan’s experience building dependable AI systems as a software engineer.",
+        title: "Journey",
+        description: "Explore Massimo Stefan’s software projects, research and professional experience.",
       },
     },
     header: {
@@ -136,7 +136,7 @@ export const copy = {
     home: {
       eyebrow: "Software Engineer",
       title: "Tell me about the problem. Let's figure out the solution together.",
-      introduction: "You might need a website, custom software, or an AI system. Maybe a combination of all three. My job is to figure out what's worth building and build it.",
+      introduction: "I build websites, apps and AI systems. The upside of doing a bit of everything? I can see how the pieces fit together and make them work as a whole.",
       projectsAction: "Explore my journey",
       contactAction: "Let's talk",
       selectedWork: "Selected work",
@@ -177,8 +177,8 @@ export const copy = {
         description: "Siti web e progetti software selezionati di Massimo Stefan.",
       },
       about: {
-        title: "Esperienza",
-        description: "Esperienza di Massimo Stefan, ingegnere del software che realizza sistemi di IA affidabili.",
+        title: "Percorso",
+        description: "Esplora i progetti software, la ricerca e le esperienze professionali di Massimo Stefan.",
       },
     },
     header: {
@@ -227,7 +227,7 @@ export const copy = {
     home: {
       eyebrow: "Software Engineer",
       title: "Raccontami il problema. Alla soluzione ci pensiamo insieme.",
-      introduction: "Potrebbe servirti un sito, un software su misura o un sistema di intelligenza artificiale. O magari una combinazione di tutte queste cose. Il mio lavoro è capire cosa ha senso costruire e realizzarlo.",
+      introduction: "Sviluppo siti, applicazioni e sistemi di intelligenza artificiale. Il vantaggio di sapere fare un po’ di tutto? Posso capire come collegarli e costruire una soluzione che funzioni nel suo insieme.",
       projectsAction: "Esplora il mio percorso",
       contactAction: "Parliamone",
       selectedWork: "Lavori selezionati",

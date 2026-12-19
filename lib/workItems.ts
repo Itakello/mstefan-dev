@@ -9,7 +9,7 @@ export function withScreenshotPages(items: readonly ShowcaseWebsite[], locale: L
   const pageLabels: Record<string, string> = { "/projects": copy.nav.projects, "/about": copy.nav.about, "/karakal": "The Karakal Times", "/yoga": "The Yoga Times" };
   return items.map(item => {
     if (item.slidesUrl?.startsWith("https://www.mstefan.dev/academic/")) {
-      return { ...item, slidesUrl: new URL(item.slidesUrl).pathname };
+      item = { ...item, slidesUrl: new URL(item.slidesUrl).pathname };
     }
     return item.preview && item.url
     ? { ...item, screenshotPages: websitePreviewTargets({ websiteUrl: item.url, previewUrls: item.previewUrls }).map((url, index) => {

@@ -3,6 +3,9 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
 
+import { getCopy } from "../lib/i18n/copy";
+import { getLocalizedMetadata } from "../lib/i18n/metadata";
+
 const root = process.cwd();
 
 async function source(file: string) {
@@ -36,16 +39,24 @@ test("localized public routes expose the supported public and disclosure paths",
   }
 });
 
-test("public copy and metadata are locale-aware", async () => {
-  const copy = await source("lib/i18n/copy.ts");
-  const metadata = await source("lib/i18n/metadata.ts");
-
-  assert.match(copy, /Software engineer · AI systems/);
-  assert.match(copy, /Ingegnere del software · sistemi di IA/);
-  assert.match(metadata, /en_US/);
-  assert.match(metadata, /it_IT/);
-  assert.match(metadata, /canonical/);
-  assert.match(metadata, /languages/);
+test("public copy and metadata are locale-aware", () => {
+  const english = getCopy("en").home;
+  const italian = getCopy("it").home;
+  assert.equal(english.eyebrow, "Software Engineer");
+  assert.equal(italian.eyebrow, "Software Engineer");
+  assert.equal(english.title, "Tell me about the problem. Let's figure out the solution together.");
+  assert.equal(italian.title, "Raccontami il problema. Alla soluzione ci pensiamo insieme.");
+  assert.notEqual(english.introduction, italian.introduction);
+  for (const locale of ["en", "it"] as const) {
+    for (const page of ["home", "projects", "about"] as const) {
+      const metadata = getLocalizedMetadata(locale, page);
+      const pathname = page === "home" ? "" : page === "projects" ? "/projects" : "/about";
+      assert.equal(metadata.openGraph?.locale, locale === "it" ? "it_IT" : "en_US");
+      assert.equal(metadata.alternates?.canonical, `/${locale}${pathname}`);
+      assert.deepEqual(metadata.alternates?.languages, { en: `/en${pathname}`, it: `/it${pathname}` });
+      assert.equal(metadata.description, getCopy(locale).metadata[page].description);
+    }
+  }
 });
 
 test("the proxy persists explicit locales and redirects unprefixed public paths", async () => {
@@ -75,15 +86,13 @@ test("sitemap adds localized canonicals and excludes legacy public paths", async
 
   for (const localePath of [
     "/en",
-    "/en/projects",
     "/en/about",
     "/it",
-    "/it/projects",
     "/it/about",
   ]) {
     assert.ok(config.includes(localePath));
     assert.ok(sitemap.includes(`mstefan.dev${localePath}`));
   }
-  assert.doesNotMatch(sitemap, /mstefan\.dev\/(?:en|it)\/websites/);
+  assert.doesNotMatch(sitemap, /mstefan\.dev\/(?:en|it)\/(?:websites|projects)/);
   assert.doesNotMatch(sitemap, /mstefan\.dev\/(?:about|projects|websites)(?:<|\/)/);
 });

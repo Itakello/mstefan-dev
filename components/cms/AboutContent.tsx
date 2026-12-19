@@ -64,7 +64,7 @@ export function AboutContent({ detail, className, content, career, locale, now }
   const profilePhoto = content.photo && typeof content.photo === "object" ? content.photo : null;
   const experiencePhoto = selected?.photo && typeof selected.photo === "object" ? selected.photo : null;
   const photo = selected ? experiencePhoto : profilePhoto;
-  const photoURL = selected ? photo?.url : photo?.url || "/profile-photo.jpg";
+  const photoURL = selected ? photo?.url : photo?.url || "/profile-photo.webp";
   const imageAlt = selected ? experiencePhoto?.alt || `${selected.company} · ${selected.role}` : content.imageAlt;
   const picture = photoURL && <CareerPhoto key={photoURL} src={photoURL} alt={imageAlt} width={photo?.width || 1530} height={photo?.height || 2054} locale={locale} />;
   const paragraphs = selected?.summary?.split(/\r?\n\s*\r?\n/) ?? [];
