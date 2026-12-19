@@ -1241,3 +1241,52 @@ test('stale revisions and ambiguous failures cannot replay a request', async () 
     assert.equal(calls,1);
   }
 });
+
+test('only a verified automatic run can fall back after a provider outage', async t => {
+  const {mkdtempSync,writeFileSync,rmSync} = await import('node:fs');
+  const {join} = await import('node:path');
+  const {tmpdir} = await import('node:os');
+  const dir = mkdtempSync(join(tmpdir(),'visual-outage-'));
+  t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  const event = join(dir,'event.json');
+  writeFileSync(event,JSON.stringify({workflow_run:{id:7}}));
+  writeFileSync(join(dir,'ai-visual-request.json'),JSON.stringify({sha:'head',base:'base',sourceRun:7,reservedMicroUsd:180050,names:REQUIRED,body:requestBody('',[])}));
+  const env={GITHUB_REPOSITORY:repository,GITHUB_EVENT_PATH:event,GITHUB_EVENT_NAME:'workflow_run',GITHUB_RUN_ATTEMPT:'1',GITHUB_RUN_ID:'5',RUNNER_TEMP:dir,OPENAI_API_KEY:'fixture',ENABLED:'true'};
+  for (const scenario of ['429','503','401','stale','failed producer','manual','timeout']) {
+    const writes=[], waits=[];
+    if (scenario==='timeout') {
+      const timeout = AbortSignal.timeout;
+      t.mock.method(AbortSignal,'timeout', ms => ms===300000 ? AbortSignal.abort(new DOMException('expired','TimeoutError')) : timeout(ms));
+    }
+    let calls=0;
+    const fetcher=async(url,options)=>{
+      if(url.endsWith('/input_tokens')) return Response.json({object:'response.input_tokens',input_tokens:10});
+      if(url.endsWith('/responses')) {
+        calls++;
+        options.signal.throwIfAborted();
+        return new Response('',{status:scenario==='503'?503:scenario==='401'?401:429});
+      }
+      if(options.method==='POST') {writes.push(JSON.parse(options.body));return Response.json({});}
+      if(url.endsWith('/actions/runs/7')) return Response.json(scenario==='failed producer'?{...run,conclusion:'failure'}:run);
+      if(url.endsWith('/pulls/1')) return Response.json({...pr,changed_files:1,labels:[],state:scenario==='stale'&&waits.includes(60000)?'closed':'open'});
+      if(url.includes('/statuses?')) return Response.json([]);
+      if(url.includes('/files?')) return Response.json([{filename:'components/Footer.tsx'}]);
+      if(url.includes('/workflows/codex-ui-exploration.yml/runs?')) return Response.json({total_count:0,workflow_runs:[]});
+      if(url.includes('/workflows/ai-visual-review.yml/runs?')) return Response.json({total_count:1,workflow_runs:[{id:5,status:'in_progress',updated_at:new Date().toISOString()}]});
+      if(url.includes('/jobs?')) return Response.json({total_count:1,jobs:[{run_attempt:1,steps:[{name:PAID_STEP+' (180050 microUSD)',status:'in_progress',started_at:new Date().toISOString()}]}]});
+      throw Error('Unexpected endpoint');
+    };
+    const result=main({env:scenario==='manual'?{...env,GITHUB_EVENT_NAME:'workflow_dispatch'}:env,fetcher,request:true,wait:async ms=>waits.push(ms)});
+    if (['429','503','timeout'].includes(scenario)) {
+      await result;
+      assert.equal(calls,scenario==='429'?2:1);
+      assert.deepEqual(waits,scenario==='429'?[15000,60000]:scenario==='timeout'?[]:[60000]);
+      assert.equal(writes.at(-1).state,'success');
+      assert.match(writes.at(-1).description,/AI unavailable/);
+    } else {
+      await assert.rejects(result);
+      assert.equal(writes.some(item=>item.state==='success'),false);
+      if (scenario==='failed producer') assert.equal(calls,0);
+    }
+  }
+});

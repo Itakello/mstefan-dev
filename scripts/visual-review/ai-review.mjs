@@ -212,11 +212,25 @@ export function retryRateLimit(fetcher, checkRevision, wait = delay) {
   };
 }
 
+class ProviderUnavailable extends Error {
+  constructor(status) {
+    super(status ? `OpenAI HTTP ${status}` : 'OpenAI timeout');
+    this.timedOut = !status;
+  }
+}
+
 async function openaiCall(path, payload, key, fetcher) {
   ensure(key, 'Missing OpenAI credential');
-  const response = await fetcher(`https://api.openai.com/v1/responses${path}`, {method:'POST',headers:{Authorization:`Bearer ${key}`,'Content-Type':'application/json'},body:JSON.stringify(payload),signal:AbortSignal.timeout(path ? 60000 : 360000)});
-  ensure(response.ok, `OpenAI request failed (${response.status})`);
-  const text = await response.text(); ensure(Buffer.byteLength(text) <= 500000, 'Oversized OpenAI response'); return JSON.parse(text);
+  const signal = AbortSignal.timeout(path ? 60000 : 300000);
+  try {
+    const response = await fetcher(`https://api.openai.com/v1/responses${path}`, {method:'POST',headers:{Authorization:`Bearer ${key}`,'Content-Type':'application/json'},body:JSON.stringify(payload),signal});
+    if ([408,429,500,502,503,504].includes(response.status)) throw new ProviderUnavailable(response.status);
+    ensure(response.ok, `OpenAI request failed (${response.status})`);
+    const text = await response.text(); ensure(Buffer.byteLength(text) <= 500000, 'Oversized OpenAI response'); return JSON.parse(text);
+  } catch (error) {
+    if (signal.aborted && (error === signal.reason || error.name === 'AbortError')) throw new ProviderUnavailable();
+    throw error;
+  }
 }
 export async function reviewBudget(body, key, fetcher = fetch) {
   const count = await openaiCall('/input_tokens', {model:body.model,instructions:body.instructions,input:body.input,text:body.text,tools:[]},key,fetcher);
@@ -368,7 +382,7 @@ export async function paidAttempts(github, now = Date.now(), currentRun, expecte
   return {count,microUsd};
 }
 
-export async function main({env = process.env, fetcher = fetch, gitDiff = nativeGitDiff, invalidate = false, request = false} = {}) {
+export async function main({env = process.env, fetcher = fetch, wait = delay, gitDiff = nativeGitDiff, invalidate = false, request = false} = {}) {
   const repository = env.GITHUB_REPOSITORY;
   ensure(/^[\w.-]+\/[\w.-]+$/.test(repository), 'Invalid repository');
   const root = `https://api.github.com/repos/${repository}`;
@@ -426,7 +440,7 @@ export async function main({env = process.env, fetcher = fetch, gitDiff = native
   const provider = retryRateLimit(fetcher, async () => {
     const current = await github(`/pulls/${pr.number}`);
     ensure(currentRevision(current,repository,sha,base), 'Revisions changed before rate-limit retry');
-  });
+  }, wait);
   let revisionProven = false;
   try {
     const statuses = await github(`/commits/${sha}/statuses?per_page=100`);
@@ -520,6 +534,15 @@ export async function main({env = process.env, fetcher = fetch, gitDiff = native
       appendFileSync(env.GITHUB_OUTPUT,`reserved_micro_usd=${reservedMicroUsd}\nready=true\n`);
     } finally { rmSync(directory,{recursive:true,force:true}); }
   } catch (error) {
+    if (revisionProven && automatic && error instanceof ProviderUnavailable) {
+      if (!error.timedOut) await wait(60000);
+      const current = await github(`/pulls/${pr.number}`);
+      ensure(currentRevision(current,repository,sha,base), 'Revisions changed before provider fallback');
+      const note = `Visual tests passed; AI unavailable (${error.message})`;
+      if (env.GITHUB_STEP_SUMMARY) writeFileSync(env.GITHUB_STEP_SUMMARY,`${note}. No AI verdict for ${sha} against ${base}.\n`);
+      await status('success',note);
+      return;
+    }
     if (revisionProven) {
       const current = await github(`/pulls/${pr.number}`);
       if (currentRevision(current,repository,sha,base)) await status('error',error.message);
