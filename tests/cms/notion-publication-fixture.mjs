@@ -29,6 +29,17 @@ fixtureRows[0].properties.URL = { url: 'https://github.com/Itakello/mstefan-dev'
 fixtureRows[2].properties['Paper URL'] = { type: 'url', url: 'https://arxiv.org/pdf/2410.07109' };
 fixtureRows[2].properties['Slides URL'] = { type: 'url', url: 'https://example.com/research-slides.pdf' };
 fixtureRows[2].properties.Publication = { rich_text: [{ plain_text: 'Co-author · I Want to Break Free! (TMLR, 2025)' }] };
+const lectureRow = { id: 'visual-lecture', properties: {
+  ...fixtureRows[0].properties,
+  Name: { title: [{ plain_text: 'Lecture Summarizer' }] },
+  Type: { type: 'select', select: { name: 'Tool' } },
+  Year: { number: 2023 },
+  URL: { url: 'https://github.com/Itakello/Lecture_summarizer' },
+  'Website URL': { type: 'url', url: null },
+  Summary: { rich_text: [{ plain_text: 'From recordings to structured notes.' }] },
+  'Summary IT': { rich_text: [{ plain_text: 'Dalle registrazioni agli appunti strutturati.' }] },
+  'Preview images': previewImages({ url: '/work-previews/lecture-workflow.svg', label: 'Lecture workflow', labelIT: 'Flusso della lezione' }),
+} };
 const mediaRow = { ...fixtureRows[2], id: 'visual-physiq', properties: { ...fixtureRows[2].properties,
   Name: { title: [{ plain_text: 'PhysIQ' }] },
   Summary: { rich_text: [{ plain_text: 'Research media fixture for production Work integration.' }] },
@@ -56,7 +67,7 @@ function fixturePayload() {
   if (mode === 'error') return { status: 503, body: { object: 'error', code: 'service_unavailable', message: 'Synthetic publication outage' } };
   if (!['multiple', 'one', 'empty', 'dense', 'publication', 'changedsummary', 'changedicon', 'recovered', 'pages', 'media', 'featured-media'].includes(mode)) throw new Error('Unexpected publication fixture state');
   const denseRow = { ...fixtureRows[0], properties: { ...fixtureRows[0].properties, Tags: { multi_select: stackRows.map(row => ({ name: row.properties.Name.title[0].plain_text })) } } };
-  const publicationRows = fixtureRows.map((row, index) => index === 1 ? { ...row, properties: { ...row.properties,
+  const publicationRows = [...fixtureRows, lectureRow].map(row => row === lectureRow ? { ...row, properties: { ...row.properties,
     Name: mode === 'changedsummary' ? { title: [{ plain_text: 'Renamed portfolio' }] } : row.properties.Name,
     ...(mode === 'changedsummary' || mode === 'recovered' ? {
       Summary: { rich_text: [{ plain_text: mode === 'changedsummary' ? 'Changed publication fixture.' : 'Recovered publication fixture.' }] },
