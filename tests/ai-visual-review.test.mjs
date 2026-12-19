@@ -3,7 +3,7 @@ import { readFileSync, existsSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import test from 'node:test';
 import { classifyVisualReview } from '../scripts/visual-review/classify.mjs';
-import { REQUIRED, main, PAID_STEP, SETTLED_STEP, paidAttempts, reviewBudget, checkBudget, baseRequiresWorkshop, nativeGitDiff, projectVisualDiff, ASSET_MANIFEST, verifyDiff, verifyRevision, verifyEvidence, reviewResult, trialEvidence, requestBody, modelReview, alreadyAttempted, actualUsage, publishUsage } from '../scripts/visual-review/ai-review.mjs';
+import { retryRateLimit, REQUIRED, main, PAID_STEP, SETTLED_STEP, paidAttempts, reviewBudget, checkBudget, baseRequiresWorkshop, nativeGitDiff, projectVisualDiff, ASSET_MANIFEST, verifyDiff, verifyRevision, verifyEvidence, reviewResult, trialEvidence, requestBody, modelReview, alreadyAttempted, actualUsage, publishUsage } from '../scripts/visual-review/ai-review.mjs';
 const repository = 'owner/repo';
 const pr = {state:'open',number:1,head:{sha:'head'},base:{sha:'base',repo:{full_name:repository}}};
 const run = {id:7,head_sha:'head',repository:{full_name:repository},name:'Visual review',path:'.github/workflows/visual-review.yml',event:'pull_request',status:'completed',conclusion:'success',pull_requests:[{number:1,head:{sha:'head'},base:{sha:'base'}}]};
@@ -1214,4 +1214,30 @@ test('only exact completed legacy identities retain their verified bounds withou
   checkBudget(history,2000000);
   checkBudget({...history,count:20},2000000);
   assert.throws(()=>checkBudget({...history,microUsd:8000001},2000000),/dollar cap/);
+});
+
+test('429 waits once within the original deadline and checks the revision before retrying', async () => {
+  for (const [code, after, attempts] of [[429,'2',2],[429,'120',1],[429,'invalid',1],[500,'1',1],[401,'1',1]]) {
+    const events = [];
+    const options = {signal: AbortSignal.timeout(10000)};
+    const provider = retryRateLimit(async (_, sent) => {
+      assert.equal(sent,options);
+      events.push('call');
+      return new Response('',{status:code,headers:{'retry-after':after}});
+    }, async () => events.push('check'), async ms => events.push(ms));
+    assert.equal((await provider('endpoint',options)).status,code);
+    assert.deepEqual(events,attempts === 2 ? ['call',2000,'check','call'] : ['call']);
+  }
+});
+test('stale revisions and ambiguous failures cannot replay a request', async () => {
+  for (const stale of [true,false]) {
+    let calls = 0;
+    const provider = retryRateLimit(async () => {
+      calls++;
+      if (!stale) throw new Error('network failure');
+      return new Response('',{status:429});
+    }, async () => {throw new Error('stale')}, async () => {});
+    await assert.rejects(provider('endpoint',{signal:AbortSignal.timeout(10000)}),stale ? /stale/ : /network failure/);
+    assert.equal(calls,1);
+  }
 });

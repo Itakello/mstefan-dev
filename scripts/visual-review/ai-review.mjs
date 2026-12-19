@@ -1,4 +1,5 @@
 import { appendFileSync, readFileSync, readdirSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs';
+import { setTimeout as delay } from 'node:timers/promises';
 import { tmpdir } from 'node:os';
 import { join, basename } from 'node:path';
 import { execFileSync } from 'node:child_process';
@@ -196,9 +197,24 @@ export function requestBody(text, images) {
   const resultSchema = {...schema,properties:{...schema.properties,coverage:{type:'array',minItems:names.length,maxItems:names.length,items:{type:'string',...(names.length ? {enum:names} : {})}},findings:{type:'array',items:{...findingSchema,properties:{...findingSchema.properties,evidence:{type:'array',minItems:1,items:{type:'string',...(evidenceNames.length ? {enum:evidenceNames} : {})}}}}}}};
   return { model:'gpt-6.1-sol', reasoning:{effort:'medium'}, service_tier:'default', store:false, tools:[], max_output_tokens:MAX_OUTPUT, truncation:'disabled', instructions, input:[{role:'user',content}], text:{format:{type:'json_schema',name:'visual_review',strict:true,schema:resultSchema}} };
 }
+export function retryRateLimit(fetcher, checkRevision, wait = delay) {
+  return async (url, options) => {
+    const first = await fetcher(url, options);
+    if (first.status !== 429) return first;
+    const after = first.headers.get('retry-after');
+    const ms = after === null ? 15000 : /^\d+$/.test(after) ? Number(after) * 1000 : Date.parse(after) - Date.now();
+    if (!Number.isFinite(ms) || ms > 30000) return first;
+    await first.body?.cancel();
+    await wait(Math.max(1000, ms), undefined, {signal: options.signal});
+    await checkRevision();
+    options.signal.throwIfAborted();
+    return fetcher(url, options);
+  };
+}
+
 async function openaiCall(path, payload, key, fetcher) {
   ensure(key, 'Missing OpenAI credential');
-  const response = await fetcher(`https://api.openai.com/v1/responses${path}`, {method:'POST',headers:{Authorization:`Bearer ${key}`,'Content-Type':'application/json'},body:JSON.stringify(payload),signal:AbortSignal.timeout(480000)});
+  const response = await fetcher(`https://api.openai.com/v1/responses${path}`, {method:'POST',headers:{Authorization:`Bearer ${key}`,'Content-Type':'application/json'},body:JSON.stringify(payload),signal:AbortSignal.timeout(path ? 60000 : 360000)});
   ensure(response.ok, `OpenAI request failed (${response.status})`);
   const text = await response.text(); ensure(Buffer.byteLength(text) <= 500000, 'Oversized OpenAI response'); return JSON.parse(text);
 }
@@ -407,6 +423,10 @@ export async function main({env = process.env, fetcher = fetch, gitDiff = native
   const status = (state, description) => publishStatus({number:pr.number,head:{sha},base:{sha:base}},state,description);
   verifyRevision(pr,run,repository);
   ensure(run.conclusion === 'success', `Visual producer ended in ${run.conclusion}; base revision unproven`);
+  const provider = retryRateLimit(fetcher, async () => {
+    const current = await github(`/pulls/${pr.number}`);
+    ensure(currentRevision(current,repository,sha,base), 'Revisions changed before rate-limit retry');
+  });
   let revisionProven = false;
   try {
     const statuses = await github(`/commits/${sha}/statuses?per_page=100`);
@@ -440,8 +460,8 @@ export async function main({env = process.env, fetcher = fetch, gitDiff = native
         await validateRecovery({env,fetcher});
       }
       pr = await github(`/pulls/${pr.number}`); ensure(currentRevision(pr,repository,sha,base),'Revisions changed before request');
-      await status('pending','request claimed; no retries');
-      const response = await modelReview(prepared.body,env.OPENAI_API_KEY,fetcher,prepared.reservedMicroUsd);
+      await status('pending','request claimed; retry only on HTTP 429');
+      const response = await modelReview(prepared.body,env.OPENAI_API_KEY,provider,prepared.reservedMicroUsd);
       const actual = actualUsage(response,prepared.reservedMicroUsd);
       writeFileSync(join(env.RUNNER_TEMP,'ai-visual-usage.json'),JSON.stringify({runId:env.GITHUB_RUN_ID,attempt:env.GITHUB_RUN_ATTEMPT,workflowSha:env.GITHUB_SHA,job:env.GITHUB_JOB,reservedMicroUsd:prepared.reservedMicroUsd,response:actual}),{mode:0o600});
       appendFileSync(env.GITHUB_OUTPUT,`settled_micro_usd=${actual.microUsd}\n`);
@@ -493,7 +513,7 @@ export async function main({env = process.env, fetcher = fetch, gitDiff = native
       }
       const body = requestBody(`Base DESIGN.md:\n${design}\nBase AGENTS.md:\n${agents}\nBase .github/PR_POLICY.md:\n${policy}\nValidated exact diff ${base}...${sha} for visual review:\n${context}\nCurrent captures:\n${names.join('\n')}`,images);
       pr = await github(`/pulls/${pr.number}`); ensure(currentRevision(pr,repository,sha,base),'Revisions changed before request');
-      const reservedMicroUsd = await reviewBudget(body,env.OPENAI_API_KEY,fetcher);
+      const reservedMicroUsd = await reviewBudget(body,env.OPENAI_API_KEY,provider);
       checkBudget(await sharedBudget(),reservedMicroUsd);
       pr = await github(`/pulls/${pr.number}`); ensure(currentRevision(pr,repository,sha,base),'Revisions changed before preparation');
       writeFileSync(join(env.RUNNER_TEMP,'ai-visual-request.json'),JSON.stringify({sha,base,sourceRun:run.id,names,body,reservedMicroUsd}),{mode:0o600});
