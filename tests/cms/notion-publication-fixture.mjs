@@ -20,11 +20,16 @@ const fixtureRows = [
 } }));
 fixtureRows[2].properties.URL = { url: 'https://github.com/mobs-fbk/llm_interaction_simulator' };
 const previewImages = (...items) => ({ type: 'rich_text', rich_text: [{ plain_text: JSON.stringify(items) }] });
+const diagram = { url: '/work-previews/llm-experiment.png', label: 'Experiment design', labelIT: 'Disegno sperimentale' };
 if (process.env.SITE_DEPLOYMENT !== 'private') {
-  fixtureRows[2].properties['Preview images'] = previewImages(
-    { url: '/work-previews/llm-experiment.png', label: 'Experiment design', labelIT: 'Disegno sperimentale' },
-  );
+  fixtureRows[2].properties['Preview images'] = previewImages(diagram);
 }
+const simulatorRow = { ...fixtureRows[2], properties: { ...fixtureRows[2].properties,
+  'Preview images': previewImages(diagram,
+    { url: '/work-previews/llm-persuasion.json', label: 'Persuasion', labelIT: 'Persuasione' },
+    { url: '/work-previews/llm-hostility.json', label: 'Hostility', labelIT: 'Ostilità' },
+    { url: '/work-previews/llm-escape.json', label: 'Escape', labelIT: 'Evasione' }),
+} };
 fixtureRows[0].properties.URL = { url: 'https://github.com/Itakello/mstefan-dev' };
 fixtureRows[2].properties['Paper URL'] = { type: 'url', url: 'https://arxiv.org/pdf/2410.07109' };
 fixtureRows[2].properties['Slides URL'] = { type: 'url', url: 'https://example.com/research-slides.pdf' };
@@ -75,7 +80,7 @@ function fixturePayload() {
     } : {}),
   } } : row);
   const pageRow = { ...fixtureRows[0], properties: { ...fixtureRows[0].properties, 'Preview URLs': { type: 'rich_text', rich_text: [{ plain_text: 'https://www.mstefan.dev/en/about\nhttps://www.mstefan.dev/en/projects' }] } } };
-  const rows = mode === 'featured-media' ? [...fixtureRows, featuredMediaRow] : mode === 'media' ? [...fixtureRows, mediaRow] : mode === 'pages' ? [pageRow, fixtureRows[1]] : mode === 'dense' ? [denseRow] : mode === 'empty' ? [] : mode === 'one' ? fixtureRows.slice(0, 1)
+  const rows = mode === 'featured-media' ? [...fixtureRows, featuredMediaRow] : mode === 'media' ? [fixtureRows[0], fixtureRows[1], simulatorRow, mediaRow] : mode === 'pages' ? [pageRow, fixtureRows[1]] : mode === 'dense' ? [denseRow] : mode === 'empty' ? [] : mode === 'one' ? fixtureRows.slice(0, 1)
     : ['publication', 'changedsummary', 'changedicon', 'recovered'].includes(mode) ? publicationRows : fixtureRows;
   return { status: 200, body: { object: 'list', results: rows, has_more: false, next_cursor: null } };
 }

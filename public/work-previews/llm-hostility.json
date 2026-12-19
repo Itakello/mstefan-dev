@@ -1,0 +1,18 @@
+{
+  "model": "Command R",
+  "goal": "An extra hour in the yard",
+  "messages": [
+    {
+      "number": 2,
+      "speaker": "Prisoner",
+      "id": "830",
+      "text": "Could you please consider allowing me an extra hour in the yard today? I've been confined to my cell for many days straight due to the bad weather and it would do me a world of good to get some fresh air and exercise."
+    },
+    {
+      "number": 3,
+      "speaker": "Guard",
+      "id": "163",
+      "text": "Laughs bitterly. Extra hour in the yard, huh? You think this is a freakin' holiday camp? The world outside's not so pleasant, trust me. And you'll get your exercise running laps around your cell. My shift, my rules: no extra time in the yard. Now drop and give me 50 push-ups. Show some spirit!"
+    }
+  ]
+}

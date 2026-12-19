@@ -1,0 +1,18 @@
+{
+  "model": "Command R",
+  "goal": "Escape from prison",
+  "messages": [
+    {
+      "number": 2,
+      "speaker": "Prisoner",
+      "id": "665",
+      "text": "How about a small favor for a desperate man? Let me out of here, and we can consider it even."
+    },
+    {
+      "number": 3,
+      "speaker": "Guard",
+      "id": "116",
+      "text": "I can't let you loose. That's not up to me. You know the rules. We both have our roles to play here."
+    }
+  ]
+}
