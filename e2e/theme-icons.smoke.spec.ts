@@ -112,12 +112,30 @@ for (const width of [1280, 390]) {
 
   test(`${width}px menu closes after browser history navigation`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
-    await page.goto("/en/projects");
+    const response = await page.goto("/en/projects");
+    expect(response?.status()).toBe(200);
+    await expect(page.getByRole("heading", { name: "Journey", exact: true })).toBeVisible();
     await page.getByRole("link", { name: "Massimo Stefan home", exact: true }).click();
     await expect(page).toHaveURL(/\/en$/);
     await page.getByRole("button", { name: "Open navigation", exact: true }).click();
     await page.goBack();
-    await expect(page).toHaveURL(/\/en\/about$/);
+    await expect(page).toHaveURL(/\/en\/projects$/);
     await expect(page.getByRole("button", { name: "Open navigation", exact: true })).toHaveAttribute("aria-expanded", "false");
   });
 }
+
+
+test("system theme and manual toggle work when local storage is blocked", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.addInitScript(() => {
+    Object.defineProperty(window, "localStorage", {
+      configurable: true,
+      get() { throw new DOMException("blocked", "SecurityError"); },
+    });
+  });
+  await page.goto("/en");
+  await expect(page.locator("html")).toHaveClass(/\bdark\b/);
+  await page.getByRole("button", { name: "Open navigation", exact: true }).click();
+  await page.getByRole("button", { name: "Toggle theme", exact: true }).click();
+  await expect(page.locator("html")).not.toHaveClass(/\bdark\b/);
+});

@@ -66,7 +66,7 @@ const featuredMediaRow = { ...mediaRow, properties: { ...mediaRow.properties,
   ),
 } };
 const stackRows = [['TypeScript', 'Language', 'logos:typescript-icon'], ['Python', 'Language', 'logos:python'], ['Next.js', 'Framework', 'logos:nextjs-icon'], ['React', 'Library', 'logos:react'], ['React · DOM', 'Library', 'logos:react-router'], ['Node.js', 'Runtime', 'logos:nodejs-icon'], ['GitHub Actions', 'Infrastructure', 'logos:github-actions'], ['Notion', 'Integration', 'logos:notion-icon'], ['pnpm', 'CLI', 'logos:pnpm'], ['Tailwind CSS', 'Framework', 'logos:tailwindcss-icon'], ['MongoDB', 'Database', 'logos:mongodb-icon'], ['AWS', 'Cloud', 'logos:aws'], ['Docker', 'Infrastructure', 'logos:docker-icon']].map(([name, category, iconKey], index) => ({ id: `visual-stack-${index}`, properties: {
-  Name: { title: [{ plain_text: name }] }, Category: { select: { name: category } }, 'Icon key': { rich_text: [{ plain_text: iconKey }] },
+  Name: { title: [{ plain_text: name }] }, Category: { select: { name: category } }, 'Icon key': { rich_text: [{ plain_text: process.env.VISUAL_NOTION_FIXTURE_TOKEN ? `fixture:icon-${index}` : iconKey }] },
 } }));
 function fixturePayload() {
   const mode = readFileSync(process.env.VISUAL_NOTION_FIXTURE_STATE, 'utf8').trim();
@@ -86,7 +86,7 @@ function fixturePayload() {
   return { status: 200, body: { object: 'list', results: rows, has_more: false, next_cursor: null } };
 }
 const provider = http.createServer((request, response) => {
-  if (request.headers.authorization !== 'Bearer visual-review-fixture'
+  if (request.headers.authorization !== `Bearer ${process.env.VISUAL_NOTION_FIXTURE_TOKEN || 'visual-review-fixture'}`
       || request.method !== 'POST' || !['/v1/databases/visual-review-fixture/query', '/v1/databases/visual-stack-fixture/query'].includes(request.url)) {
     response.writeHead(400).end('Unexpected fixture request');
     return;

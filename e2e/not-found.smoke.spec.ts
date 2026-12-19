@@ -67,7 +67,7 @@ for (const width of [1280, 390]) {
     await page.getByRole("button", { name: "Apri navigazione" }).click();
     await page.getByRole("link", { name: "Percorso", exact: true }).click();
     await expect(page).toHaveURL(/\/it\/about$/);
-    await expect(page.locator("#career-story")).toHaveAttribute("aria-label", "Percorso");
+    await expect(page.locator("#career-story")).toHaveAttribute("aria-label", "Esperienza");
     await expect(page.locator("html")).toHaveClass(/dark/);
   });
 }

@@ -124,7 +124,7 @@ before(async () => {
   environment = {
     ...process.env, NODE_ENV: 'production', PAYLOAD_DATA_DIR: dataDir,
     PAYLOAD_SECRET: randomBytes(32).toString('hex'), NEXT_TELEMETRY_DISABLED: '1',
-    NOTION_TOKEN: 'visual-review-fixture', NOTION_DATABASE_ID: 'visual-review-fixture', NOTION_STACK_DATABASE_ID: 'visual-stack-fixture', GITHUB_TOKEN: '', VERCEL: '', VERCEL_ENV: '', SITE_DEPLOYMENT: 'public',
+    NOTION_TOKEN: 'lifecycle-fixture-only', VISUAL_NOTION_FIXTURE_TOKEN: 'lifecycle-fixture-only', NOTION_DATABASE_ID: 'visual-review-fixture', NOTION_STACK_DATABASE_ID: 'visual-stack-fixture', GITHUB_TOKEN: '', VERCEL: '', VERCEL_ENV: '', SITE_DEPLOYMENT: 'public',
     NODE_OPTIONS: `--import=${path.resolve('tests/cms/notion-publication-fixture.mjs')}`,
     VISUAL_NOTION_FIXTURE_STATE: path.join(dataDir, 'notion-state'),
     VISUAL_ICON_FIXTURE_STATE: path.join(dataDir, 'icon-state'),
@@ -643,7 +643,8 @@ test('nested career branches share junctions and synchronize graph and Experienc
     await emptyStory.click();
     await expect(emptyStory).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('#career-story article header').getByText('E', { exact: true })).toBeVisible();
-    await expect(page.locator('#career-story img')).toHaveCount(0);
+    await expect(page.locator('#career-story img')).toHaveAttribute('src', new URL(hiddenPhoto.url, base).href);
+    assert.ok([401, 403, 404].includes((await fetch(new URL(hiddenPhoto.url, base))).status), 'Authenticated draft photo remains unavailable publicly');
     await expect(page.getByRole('link', { name: /Read story/i })).toHaveCount(0);
     await page.setViewportSize({ width: 320, height: 800 });
     await expect(graph.locator('[data-career-label]')).toHaveCount(0);

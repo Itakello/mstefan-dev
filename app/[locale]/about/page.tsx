@@ -59,7 +59,7 @@ export default async function AboutPage({ params, searchParams }: { params: Prom
     const items = withScreenshotPages(projects, locale, Boolean(snapshot));
     const notice = publication.message && projectPublicationView(locale, publication.message);
     return (
-      <div data-publication-digest={snapshot?.digest} data-publication-checked-at={snapshot?.checkedAt}>
+      <div className="journey-page" data-publication-digest={snapshot?.digest} data-publication-checked-at={snapshot?.checkedAt}>
         {notice && <p role={notice.role} data-project-publication-status={publication.status} className="mb-4 text-sm">{notice.message}</p>}
         <Journey content={content} career={career} locale={locale} now={Date.now()} items={items} stackCatalog={stackCatalog} />
       </div>

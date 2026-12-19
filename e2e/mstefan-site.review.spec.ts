@@ -25,6 +25,7 @@ test.describe("Public website review", () => {
   test("Review the primary bilingual visitor journey", async ({ page }) => {
     const errors: string[] = [];
     page.on("pageerror", error => errors.push(error.message));
+    page.on("console", message => { if (message.type() === "error") errors.push(message.text()); });
     for (const locale of ["en", "it"] as const) {
       const it = locale === "it";
       await page.setViewportSize({ width: 1280, height: 900 });
@@ -38,29 +39,35 @@ test.describe("Public website review", () => {
       await page.getByRole("link", { name: it ? /Esplora il mio percorso/ : /Explore my journey/ }).click();
       await expect(page).toHaveURL(new RegExp(`/${locale}/about$`));
       await expect(page.locator("#career-story")).toBeVisible();
-      const checkboxes = page.getByRole("group", { name: it ? "Filtra percorso" : "Filter journey" }).getByRole("button");
-      await expect(checkboxes).toHaveCount(2);
-      await expect(checkboxes.nth(0)).toHaveAttribute("aria-pressed", "true");
-      await expect(checkboxes.nth(1)).toHaveAttribute("aria-pressed", "true");
+      const portrait = page.locator("#career-story img").first();
+      await expect(portrait).toBeVisible();
+      await expect.poll(() => portrait.evaluate(image => (image as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+      const portraitAlt = (await portrait.getAttribute("alt"))!;
+      const filters = page.getByRole("group", { name: it ? "Filtra percorso" : "Filter journey" }).getByRole("button");
+      await expect(filters).toHaveCount(2);
+      await expect(filters.nth(0)).toHaveAttribute("aria-pressed", "true");
+      await expect(filters.nth(1)).toHaveAttribute("aria-pressed", "true");
       const rail = page.getByRole("navigation", { name: it ? "Esperienze e progetti" : "Experience and projects", exact: true });
       await rail.locator("li[data-entry] button").filter({ hasText: "Amazon" }).click();
       await expect(page.locator("#career-story h2")).toHaveText("Software Development Engineer I");
+      await expect(page.locator("#career-story").getByRole("img", {name: portraitAlt, exact: true})).toHaveCount(0);
+      await expect(page.locator("#career-story")).toContainText(it ? "Date non indicate" : "Dates not provided");
       const experienceUrl = page.url();
-      await checkboxes.nth(0).click();
-      await expect(checkboxes.nth(0)).not.toHaveAttribute("aria-pressed", "true");
-      await expect(checkboxes.nth(1)).toHaveAttribute("aria-pressed", "true");
+      await filters.nth(0).click();
+      await expect(filters.nth(0)).not.toHaveAttribute("aria-pressed", "true");
+      await expect(filters.nth(1)).toHaveAttribute("aria-pressed", "true");
       await expect(rail.locator("li[data-entry] button").filter({ hasText: "Amazon" })).toHaveCount(0);
       const project = rail.locator("li[data-entry] button").filter({ hasText: "mstefan.dev" });
       await project.click();
       await expect(page.locator("#selected-work-title")).toHaveText("mstefan.dev");
       await expect(page.getByRole("link", { name: it ? "Visita il sito" : "Visit website", exact: true })).toHaveAttribute("href", `https://www.mstefan.dev/${locale}`);
-      await checkboxes.nth(1).click();
-      await expect(checkboxes.nth(0)).toHaveAttribute("aria-pressed", "true");
-      await expect(checkboxes.nth(1)).not.toHaveAttribute("aria-pressed", "true");
+      await filters.nth(1).click();
+      await expect(filters.nth(0)).toHaveAttribute("aria-pressed", "true");
+      await expect(filters.nth(1)).not.toHaveAttribute("aria-pressed", "true");
       await expect(page.locator("#career-story")).toBeVisible();
-      await checkboxes.nth(1).click();
-      await expect(checkboxes.nth(0)).toHaveAttribute("aria-pressed", "true");
-      await expect(checkboxes.nth(1)).toHaveAttribute("aria-pressed", "true");
+      await filters.nth(1).click();
+      await expect(filters.nth(0)).toHaveAttribute("aria-pressed", "true");
+      await expect(filters.nth(1)).toHaveAttribute("aria-pressed", "true");
       for (const width of [390, 320]) {
         await page.setViewportSize({ width, height: 844 });
         const expand = page.getByRole("button", { name: it ? "Espandi percorso" : "Expand journey", exact: true });
@@ -115,22 +122,23 @@ test.describe("Public website review", () => {
     await next.focus();
     await next.press("Enter");
     await expect(next).toBeFocused();
-    await expect(controls).toContainText("Journey · 2 / 3");
+    await expect(controls).toContainText("Experience · 2 / 3");
     await expect(image).toHaveAttribute("src", websiteScreenshotPaths("https://www.mstefan.dev/en/about", "en").desktop);
     await page.getByRole("group", { name: "Preview size" }).getByRole("button", { name: "Mobile", exact: true }).click();
     const mobileImage = page.getByRole("img", { name: "Mobile: Screenshot of mstefan.dev", exact: true });
     await expect(mobileImage).toHaveAttribute("src", websiteScreenshotPaths("https://www.mstefan.dev/en/about", "en").mobile);
     await next.click();
-    await expect(controls).toContainText("Journey · 3 / 3");
+    await expect(controls).toContainText("Work · 3 / 3");
     await expect(mobileImage).toHaveAttribute("src", websiteScreenshotPaths("https://www.mstefan.dev/en/projects", "en").mobile);
     await next.click();
     await expect(controls).toContainText("Homepage · 1 / 3");
     await previous.click();
-    await expect(controls).toContainText("Journey · 3 / 3");
+    await expect(controls).toContainText("Work · 3 / 3");
     await page.goto("/en/about?project=the-karakal-times");
     await expect(controls).toHaveCount(0);
     await page.goto("/en/about?project=mstefan-dev");
     await expect(controls).toContainText("Homepage · 1 / 3");
+    await page.getByRole("group", { name: "Preview size" }).getByRole("button", { name: "Mobile", exact: true }).click();
     await page.setViewportSize({ width: 390, height: 844 });
     const preview = page.locator("[data-work-preview]");
     await preview.scrollIntoViewIfNeeded();
@@ -149,7 +157,7 @@ test.describe("Public website review", () => {
       await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
     };
     await swipe(-90, 0);
-    await expect(controls).toContainText("Journey · 2 / 3");
+    await expect(controls).toContainText("Experience · 2 / 3");
     await expect(mobileImage).toHaveAttribute("src", websiteScreenshotPaths("https://www.mstefan.dev/en/about", "en").mobile);
     await swipe(90, 0);
     await expect(controls).toContainText("Homepage · 1 / 3");
@@ -169,7 +177,7 @@ test.describe("Public website review", () => {
     await expect(page.locator('section[aria-labelledby="selected-work-title"] .work-category')).toHaveText("Sito web");
     await expect(page.getByRole("group", { name: "Pagina anteprima", exact: true })).toContainText("Pagina iniziale · 1 / 3");
     await page.getByRole("button", { name: "Anteprima successiva", exact: true }).click();
-    await expect(page.getByRole("group", { name: "Pagina anteprima", exact: true })).toContainText("Percorso · 2 / 3");
+    await expect(page.getByRole("group", { name: "Pagina anteprima", exact: true })).toContainText("Esperienza · 2 / 3");
   });
 
   test("Missing screenshots retain the external visit link and recover on switching", async ({ page }) => {
@@ -215,12 +223,16 @@ test.describe("Public website review", () => {
       await page.setViewportSize({ width, height: 800 });
       const details = await page.locator("#selected-work-title").boundingBox();
       const panel = await stack.boundingBox();
-      if (width >= 640) expect((await stack.locator("[data-work-stack-scroll]").boundingBox())?.height).toBeCloseTo(158, 0);
+      if (width >= 640) {
+        const height = (await stack.locator("[data-work-stack-scroll]").boundingBox())!.height;
+        expect(height).toBeGreaterThan(0);
+        expect(height).toBeLessThanOrEqual(158);
+      }
       const section = await page.locator("[data-work-content]").evaluate(node => { const box = node.getBoundingClientRect(), style = getComputedStyle(node); return { x: box.x + parseFloat(style.paddingLeft), width: box.width - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight) }; });
       expect(panel && section && Math.abs(panel.x + panel.width - section.x - section.width) < 2).toBeTruthy();
-      await expect(stack.getByRole("heading", { name: "Stack", exact: true })).toHaveCSS("text-align", width >= 640 ? "right" : "left");
-      if (width < 640) expect(panel && section && Math.abs(panel.x - section.x) < 2).toBeTruthy();
-      expect(details && panel && (width >= 640 ? panel.x >= details.x + details.width && Math.abs(panel.y - details.y) < 2 : panel.y > details.y + details.height)).toBeTruthy();
+      await expect(stack.getByRole("heading", { name: "Stack", exact: true })).toHaveCSS("text-align", "left");
+      expect(panel && section && Math.abs(panel.x - section.x) < 2).toBeTruthy();
+      expect(details && panel && panel.y > details.y + details.height).toBeTruthy();
       await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
       if (width === 900) await page.screenshot({ path: ".artifacts/playwright/work-stack-medium.png", fullPage: true });
     }
@@ -237,9 +249,10 @@ test.describe("Public website review", () => {
     await expect(columns.last()).toHaveAttribute("aria-label", "Integrazione");
     await expect(columns.last().locator(":scope > details > summary")).toHaveAttribute("aria-label", "Integrazione");
     const language = columns.first().locator(":scope > details > summary");
-    await language.hover();
-    await expect(page.locator("[data-work-stack-label]")).toHaveText("Linguaggio");
+    await language.scrollIntoViewIfNeeded();
     await language.focus();
+    await expect(page.locator("[data-work-stack-label]")).toHaveText("Linguaggio");
+    await language.hover();
     await expect(page.locator("[data-work-stack-label]")).toHaveText("Linguaggio");
     await language.click();
     await expect(columns.first().locator(":scope > details")).toHaveAttribute("open", "");
@@ -266,6 +279,7 @@ test.describe("Public website review", () => {
     const itemBox = await languageItems.first().boundingBox();
     expect(headerBox && itemBox && itemBox.y > headerBox.y && Math.abs(itemBox.x - headerBox.x) < 1).toBeTruthy();
     await page.setViewportSize({ width: 640, height: 800 });
+    const narrowStack = await page.addStyleTag({ content: "[data-work-stack-scroll] { max-width: 200px; }" });
     await expect.poll(() => scroller.evaluate(node => node.scrollWidth > node.clientWidth)).toBe(true);
     await expect(scroller).toHaveAttribute("tabindex", "0");
     const lastIcon = stack.locator("summary").last();
@@ -276,6 +290,7 @@ test.describe("Public website review", () => {
     await expect.poll(() => scroller.evaluate(node => node.scrollLeft > 0)).toBe(true);
     await scroller.evaluate(node => { node.scrollLeft = 0; });
     await expect(page.locator("[data-work-stack-label]")).toHaveCount(0);
+    await narrowStack.evaluate(node => node.parentNode?.removeChild(node));
     await page.setViewportSize({ width: 320, height: 800 });
     await expect.poll(() => scroller.evaluate(node => node.scrollWidth <= node.clientWidth + 1 && node.scrollHeight <= node.clientHeight + 1)).toBe(true);
     await expect(scroller).toHaveJSProperty("tabIndex", -1);

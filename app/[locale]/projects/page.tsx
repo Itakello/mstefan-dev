@@ -1,3 +1,5 @@
+import AboutPage from "../about/page";
+export { generateMetadata } from "../about/page";
 import { journeyProjects } from "@/lib/journeyProjects";
 import { permanentRedirect, notFound } from "next/navigation";
 import { isSupportedLocale } from "@/lib/i18n/routing";
@@ -20,5 +22,5 @@ export default async function ProjectsPage({ params, searchParams }: {
     if (selected?.slug && selected.slug !== requested) query.set("project", selected.slug);
   }
   if (query.size) permanentRedirect(`/${locale}/about?${query}`);
-  permanentRedirect(`/${locale}/about`);
+  return <AboutPage params={params} searchParams={Promise.resolve({})} />;
 }

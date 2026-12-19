@@ -189,6 +189,7 @@ async function findSnapshotCacheFile(digest: string) {
 
 before(async () => {
   await preserveCache();
+  await rm(fetchCache, { recursive: true, force: true });
   port = await unusedLoopbackPort();
   base = `http://127.0.0.1:${port}`;
   dataDir = await mkdtemp(path.join(tmpdir(), 'payload-publication-test-'));

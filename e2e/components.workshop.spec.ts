@@ -289,7 +289,7 @@ test("contact form can be filled by keyboard in forced colors", async ({ page })
   const email = page.getByLabel("La tua email");
   const message = page.getByLabel("Messaggio", { exact: true });
   const send = page.getByRole("button", { name: "Invia", exact: true });
-  for (const control of [email, message, send]) {
+  for (const control of [page.getByRole("link", { name: /Esplora il mio percorso/ }), email, message, send]) {
     await page.keyboard.press("Tab");
     await expect(control).toBeFocused();
     await expect(control).toHaveCSS("outline-style", "solid");

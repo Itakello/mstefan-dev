@@ -89,7 +89,7 @@ export function HomeContent({ content, locale, current, selectedWork }: Props) {
           >
             {content.contactAction}
           </button>
-          <Link href={localizedPath(locale, "/about")} className="py-2 text-sm font-medium no-underline">
+          <Link href={localizedPath(locale, "/about")} className={`${focus} py-2 text-sm font-medium no-underline`}>
             {content.projectsAction} <span aria-hidden>↗</span>
           </Link>
         </div>

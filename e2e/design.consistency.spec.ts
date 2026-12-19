@@ -1,4 +1,4 @@
-import { expect, test, type Locator, type Page, type TestInfo } from "@playwright/test";
+import { expect, test, type Locator, type Page, type TestInfo, type APIRequestContext } from "@playwright/test";
 import { readFile, writeFile } from "node:fs/promises";
 import { randomBytes } from "node:crypto";
 import { installOfflineReview } from "./offline-review";
@@ -53,6 +53,13 @@ async function openJourney(page: Page, locale = "en") {
   if (await expand.isVisible()) await expand.click();
 }
 
+async function authenticateCareerFixture(request: APIRequestContext) {
+  const credentials = { email: "visual-career@example.invalid", password: careerFixturePassword };
+  const login = await request.post("/api/users/login", { data: credentials });
+  if (login.ok()) return;
+  expect((await request.post("/api/users/first-register", { data: credentials })).status()).toBe(200);
+}
+
 const modes = [
   { name: "desktop", width: 1280, height: 900 },
   { name: "mobile", width: 390, height: 844 },
@@ -64,9 +71,7 @@ test.beforeEach(async ({ context, page }) => {
 });
 
 test("academic titles and universities fit on desktop and narrow phones", async ({ page, request }, testInfo) => {
-  const credentials = { email: "visual-career@example.invalid", password: careerFixturePassword };
-  expect((await request.post(careerFixtureRegistered ? "/api/users/login" : "/api/users/first-register", { data: credentials })).status()).toBe(200);
-  careerFixtureRegistered = true;
+  await authenticateCareerFixture(request);
   const entries = [
     { branchName: "education/trento-bachelor", company: "Università di Trento", en: "Bachelor’s in Computer Science", it: "Laurea in Informatica", startDate: "2019-09-01", endDate: "2022-09-01" },
     { branchName: "education/trento-master", company: "Università di Trento", en: "Master’s in AI", it: "Magistrale in IA", startDate: "2022-09-01", endDate: "2025-03-01" },
@@ -145,9 +150,7 @@ test("academic titles and universities fit on desktop and narrow phones", async 
 });
 
 test("career graph captures stay identical across wall dates while timers run", async ({ page, request }, testInfo) => {
-  const credentials = { email: "visual-career@example.invalid", password: careerFixturePassword };
-  expect((await request.post(careerFixtureRegistered ? "/api/users/login" : "/api/users/first-register", { data: credentials })).status()).toBe(200);
-  careerFixtureRegistered = true;
+  await authenticateCareerFixture(request);
   const original = await request.get("/api/globals/career?locale=en&draft=false");
   expect(original.status()).toBe(200);
   const { jobs } = await original.json();
@@ -224,6 +227,8 @@ for (const mode of modes) {
       await expect(page.getByRole("heading", { name: "Journey", exact: true })).toBeVisible();
       if (theme === "dark") await expect(page.locator("html")).toHaveClass(/\bdark\b/);
       else await expect(page.locator("html")).not.toHaveClass(/\bdark\b/);
+      await stablePage(page);
+      await expect(page.locator('[data-document-stage][aria-busy="true"]')).toHaveCount(0);
       const workGitHub = page.getByRole("link", { name: "Source code", exact: true }).locator('[data-brand-icon="github"]');
       await expectDrawnIcons(workGitHub);
       await expectIconLinkColors(page, workGitHub.locator("xpath=ancestor::div[1]").locator("a svg"), theme);
@@ -291,7 +296,8 @@ for (const mode of modes) {
       expect(radius).toBeLessThan(photo.width / 2);
       const header = page.getByRole("banner");
       await expect(header.getByText("Massimo Stefan", { exact: true })).toBeVisible();
-      await expect(header.locator("img")).toHaveCount(0);
+      await expect(header.locator("img[src='/icon-light.png'], img[src='/icon.png']")).toHaveCount(2);
+      await expect(page.locator(".home-layout > header").getByText("Massimo Stefan", { exact: true })).toHaveCount(0);
       const contact = page.getByRole("button", { name: "Let's talk", exact: true });
       await contact.click();
       const email = page.getByLabel("Your email");
@@ -322,19 +328,17 @@ for (const mode of modes) {
   }
 }
 
-const careerFixturePassword = randomBytes(24).toString("base64url");
+const careerFixturePassword = process.env.VISUAL_CAREER_PASSWORD ?? randomBytes(24).toString("base64url");
 const completedCareerJobs = [
   { branchName: "work/amazon", company: "Amazon", role: "Software Development Engineer I", startDate: "2022-01-01", endDate: "2024-01-01", ongoing: false, summary: "Completed work experience for visual review.", color: "#c77835" },
   { branchName: "research/test-lab", company: "Test Lab", role: "Researcher", startDate: "2023-04-01", endDate: "2023-12-01", ongoing: false, summary: "Nearby branch endpoint for visual review.", color: "#1267ab" },
   { branchName: "education/test-university", company: "Test University", role: "Qualification", startDate: "2014-01-01", endDate: "2023-01-01", ongoing: false, summary: "Completed education experience for visual review.", color: "#1267ab" },
 ];
-let careerFixtureRegistered = false;
+
 
 for (const theme of ["light", "dark"] as const) {
   test(`desktop ${theme}: completed experiences retain dates, selection and history`, async ({ page, request }, testInfo) => {
-    const credentials = { email: "visual-career@example.invalid", password: careerFixturePassword };
-    expect((await request.post(careerFixtureRegistered ? "/api/users/login" : "/api/users/first-register", { data: credentials })).status()).toBe(200);
-    careerFixtureRegistered = true;
+    await authenticateCareerFixture(request);
     const original = await request.get("/api/globals/career?locale=en&draft=false");
     expect(original.status()).toBe(200);
     const { jobs } = await original.json();
