@@ -1,4 +1,6 @@
 import importlib.util
+import io
+import tarfile
 import os
 from pathlib import Path
 import tempfile
@@ -101,6 +103,193 @@ class LifecycleTests(unittest.TestCase):
         self.assertEqual(self.pilot.reconcile(), "expired")
         self.effects.resolve.assert_not_called()
         self.effects.withdraw.assert_called_once()
+
+
+
+
+class PersistentTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.state = Path(self.temp.name)
+        (self.state / 'sockets').mkdir()
+        self.config = {'mode': 'opt-in', 'proxy_gid': 123, 'tool_image': 'sha256:' + 'a' * 64}
+        self.patchers = [patch.object(host, 'STATE', self.state), patch.object(host, 'command', return_value=b''),
+                         patch.object(host.os, 'chown'), patch.object(host.os, 'fchown'), patch.object(host.Pilot, 'reconcile', return_value='ready')]
+        for patcher in self.patchers:
+            patcher.start()
+            self.addCleanup(patcher.stop)
+
+    def pr(self, number, state='open', labels=True):
+        return {'number': number, 'state': state, 'base': {'ref': 'master', 'repo': {'full_name': host.REPO}},
+                'head': {'sha': 'a' * 40, 'ref': 'topic', 'repo': {'full_name': host.REPO}},
+                'labels': [{'name': 'preview'}] if labels else []}
+
+    def test_selects_oldest_and_records_before_mutation(self):
+        def reconcile():
+            self.assertEqual(host.read_json(self.state / 'active.json'), {'pr': 3})
+            return 'ready'
+        with patch.object(host, 'git_request', side_effect=[[self.pr(8), self.pr(3)], self.pr(3)]), \
+             patch.object(host.Pilot, 'reconcile', side_effect=reconcile):
+            self.assertEqual(host.persistent_reconcile(self.config, 'test'), 'ready')
+
+    def test_replay_retains_selection_without_listing(self):
+        host.atomic_json(self.state / 'active.json', {'pr': 8})
+        with patch.object(host, 'git_request', return_value=self.pr(8)) as github:
+            host.persistent_reconcile(self.config, 'test')
+        github.assert_called_once_with('/pulls/8', 'test')
+
+    def test_withdraw_failure_keeps_durable_selection(self):
+        host.atomic_json(self.state / 'active.json', {'pr': 8})
+        with patch.object(host, 'git_request', return_value=self.pr(8, labels=False)), \
+             patch.object(host.Pilot, 'withdraw', side_effect=RuntimeError('provider')):
+            with self.assertRaises(RuntimeError):
+                host.persistent_reconcile(self.config, 'test')
+        self.assertEqual(host.read_json(self.state / 'active.json'), {'pr': 8})
+
+    def test_close_withdraws_before_handoff(self):
+        host.atomic_json(self.state / 'active.json', {'pr': 8})
+        def withdraw(pilot):
+            self.assertTrue((self.state / 'active.json').exists())
+        with patch.object(host, 'git_request', side_effect=[self.pr(8, 'closed'), [self.pr(3)], self.pr(3)]), \
+             patch.object(host.Pilot, 'withdraw', autospec=True, side_effect=withdraw):
+            host.persistent_reconcile(self.config, 'test')
+        self.assertEqual(host.read_json(self.state / 'active.json'), {'pr': 3})
+
+    def test_ambiguous_or_truncated_inventory_never_selects(self):
+        for rows in ([self.pr(3), self.pr(3)], [self.pr(n) for n in range(1, 101)], [{'number': 1}]):
+            with self.subTest(rows=len(rows)), patch.object(host, 'git_request', return_value=rows):
+                with self.assertRaises(ValueError):
+                    host.persistent_reconcile(self.config, 'test')
+                self.assertFalse((self.state / 'active.json').exists())
+
+    def test_untracked_proof_or_container_fails_closed(self):
+        (self.state / 'pr-3.deployment.json').write_text('{}')
+        with patch.object(host, 'git_request') as github:
+            with self.assertRaises(ValueError):
+                host.persistent_reconcile(self.config, 'test')
+            github.assert_not_called()
+
+    def test_provider_failure_never_clears_selection_or_renews_route(self):
+        host.atomic_json(self.state / 'active.json', {'pr': 8})
+        with patch.object(host, 'git_request', side_effect=OSError('provider')), \
+             patch.object(host.Pilot, 'reconcile') as reconcile:
+            with self.assertRaises(OSError):
+                host.persistent_reconcile(self.config, 'test')
+            reconcile.assert_not_called()
+        self.assertEqual(host.read_json(self.state / 'active.json'), {'pr': 8})
+
+    def test_opt_in_and_pilot_config_remain_accepted(self):
+        config_file = self.state / 'activation.json'
+        for config in (self.config, dict(self.config, mode="disabled"), dict(pr=174, expires_at=int(time.time()) + 600,
+                                        tool_image=self.config['tool_image'], proxy_gid=123)):
+            config_file.write_text(host.json.dumps(config))
+            with patch.object(host, 'CONFIG', config_file), \
+                 patch.object(Path, 'lstat', return_value=Mock(st_mode=0o100600, st_uid=0)):
+                self.assertEqual(host.safe_config(), config)
+
+    def test_persistent_main_sets_socket_root_group_and_permissions(self):
+        root = self.state / 'sockets'
+        root.chmod(0o700)
+        (self.state / 'github-token').write_text('test')
+        with patch.object(host, 'safe_config', return_value=self.config), \
+             patch.object(host, 'verify_socket_storage'), \
+             patch.object(host, 'persistent_reconcile', return_value='idle'), \
+             patch.dict(os.environ, {'CREDENTIALS_DIRECTORY': str(self.state)}), \
+             patch.object(host.os, 'chown') as chown, patch('builtins.print'):
+            host.main()
+        chown.assert_any_call(root, 0, self.config['proxy_gid'])
+        self.assertEqual(root.stat().st_mode & 0o777, 0o750)
+
+    def test_interrupted_load_has_exact_recoverable_proof_for_withdrawal(self):
+        head = 'a' * 40
+        raw = host.json.dumps({'config': {'User': 'node', 'Labels': {
+            'org.opencontainers.image.revision': head}}}).encode()
+        def blob(data, media):
+            encoded = host.json.dumps(data).encode() if isinstance(data, dict) else data
+            digest = 'sha256:' + host.hashlib.sha256(encoded).hexdigest()
+            blobs['blobs/sha256/' + digest.removeprefix('sha256:')] = encoded
+            return {'mediaType': media, 'digest': digest, 'size': len(encoded)}
+        blobs = {}
+        config = blob(raw, 'application/vnd.oci.image.config.v1+json')
+        manifest = blob({'schemaVersion': 2, 'config': config, 'layers': []},
+                        'application/vnd.oci.image.manifest.v1+json')
+        root = blob({'schemaVersion': 2, 'manifests': [manifest]}, 'application/vnd.oci.image.index.v1+json')
+        root['annotations'] = {'io.containerd.image.name': 'docker.io/library/mstefan-dev-preview:' + head}
+        image = root['digest']
+        self.assertNotEqual(image, config['digest'])
+        blobs['index.json'] = host.json.dumps({'schemaVersion': 2, 'manifests': [root]}).encode()
+        blobs['config.json'] = raw
+        archive = io.BytesIO()
+        with tarfile.open(fileobj=archive, mode='w') as exported:
+            for name, data in blobs.items():
+                info = tarfile.TarInfo(name)
+                info.size = len(data)
+                exported.addfile(info, io.BytesIO(data))
+        archive.seek(0)
+        pilot = host.Pilot(dict(self.config, pr=8), 'test')
+        with tarfile.open(fileobj=archive) as exported:
+            host.prepare_load_proof(exported, {'Config': 'config.json'}, head,
+                                    'sha256:' + 'b' * 64, pilot.image_proof(head))
+        self.assertEqual(host.read_json(pilot.image_proof(head))['image'], image)
+        # Docker load succeeded, then the process died before returning to reconcile.
+        with patch.object(host, 'command', side_effect=[image.encode(), b'', b'']) as command:
+            pilot.drop_images()
+        command.assert_called_with('docker', 'image', 'rm', 'mstefan-dev-preview:' + head, timeout=90)
+        self.assertFalse(pilot.image_proof(head).exists())
+        # The normal Docker save form tags the manifest directly, not an index.
+        manifest['annotations'] = root['annotations']
+        blobs['index.json'] = host.json.dumps({'schemaVersion': 2, 'manifests': [manifest]}).encode()
+        def open_archive():
+            contents = io.BytesIO()
+            with tarfile.open(fileobj=contents, mode='w') as output:
+                for name, data in blobs.items():
+                    info = tarfile.TarInfo(name)
+                    info.size = len(data)
+                    output.addfile(info, io.BytesIO(data))
+            contents.seek(0)
+            return tarfile.open(fileobj=contents)
+        with open_archive() as exported:
+            self.assertEqual(host.archive_image_id(exported, {'Config': 'config.json'}, head)[0], manifest['digest'])
+        # Config-only legacy archives and ambiguous roots must fail before a proof/write.
+        for bad_index in ({'schemaVersion': 2, 'manifests': [manifest, manifest]}, None):
+            if bad_index is None:
+                blobs.pop('index.json')
+            else:
+                blobs['index.json'] = host.json.dumps(bad_index).encode()
+            with open_archive() as exported, self.assertRaises(ValueError):
+                host.archive_image_id(exported, {'Config': 'config.json'}, head)
+
+    def test_recovery_never_removes_an_image_with_changed_identity(self):
+        head = 'a' * 40
+        pilot = host.Pilot(dict(self.config, pr=8), 'test')
+        host.atomic_json(pilot.image_proof(head), {'image': 'sha256:' + 'b' * 64, 'digest': 'sha256:' + 'c' * 64})
+        with patch.object(host, 'command', return_value=('sha256:' + 'd' * 64).encode()) as command:
+            with self.assertRaises(ValueError):
+                pilot.drop_images()
+        self.assertEqual(command.call_count, 1)
+        self.assertTrue(pilot.image_proof(head).exists())
+
+    def test_disabled_withdraws_tracked_preview_without_selecting_or_reading_prs(self):
+        host.atomic_json(self.state / 'active.json', {'pr': 8})
+        with patch.object(host.Pilot, 'withdraw') as withdraw, patch.object(host, 'git_request') as github:
+            self.assertEqual(host.persistent_reconcile(dict(self.config, mode='disabled'), 'test'), 'idle')
+        withdraw.assert_called_once()
+        github.assert_not_called()
+        self.assertFalse((self.state / 'active.json').exists())
+        with patch.object(host, 'git_request') as github:
+            self.assertEqual(host.persistent_reconcile(dict(self.config, mode='disabled'), 'test'), 'idle')
+            github.assert_not_called()
+
+    def test_containerd_reserve_and_mount_are_required(self):
+        for mounted, free in ((False, 20 * 1024**3), (True, 18 * 1024**3 - 1)):
+            with patch.object(Path, 'is_mount', return_value=mounted), \
+                 patch.object(host.shutil, 'disk_usage', return_value=Mock(free=free)):
+                with self.assertRaises(ValueError):
+                    host.image_headroom()
+        with patch.object(Path, 'is_mount', return_value=True), \
+             patch.object(host.shutil, 'disk_usage', return_value=Mock(free=18 * 1024**3)):
+            host.image_headroom()
 
 
 if __name__ == "__main__":
