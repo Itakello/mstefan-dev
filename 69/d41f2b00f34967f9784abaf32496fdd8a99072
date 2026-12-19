@@ -1,0 +1,56 @@
+tests/cms/lifecycle.test.mts
+  s_c7625e3f587f92::t_c5f7947c61cba1 127
+  s_c7625e3f587f92::t_98a83b4edfe93a 646-647
+e2e/design.consistency.spec.ts
+  s_c7625e3f587f92::t_5fa47dad3182dc 230-231
+  s_c7625e3f587f92::t_374ac21a7d8f69 299-300
+  s_c7625e3f587f92::t_75753a4e07bff8 1,56-62,74,153,331,337,341
+tests/cms/publication.test.mts
+  s_c7625e3f587f92::t_98a83b4edfe93a 192
+specs/mstefan-site-review.md
+  s_c7625e3f587f92::t_f6ace610a69c08 19-23
+app/[locale]/projects/page.tsx
+  s_c7625e3f587f92::t_f6ace610a69c08 1-2,25
+e2e/mstefan-site.review.spec.ts
+  s_c7625e3f587f92::t_a85311c645095c 28,43-44,46-49,56-58,64-66,68-70
+  s_c7625e3f587f92::t_2176153723eb35 293
+  s_c7625e3f587f92::t_a0d447e0454b81 54
+  s_c7625e3f587f92::t_c158c681ab6428 125,131,136,141,160,180,226-230
+  s_c7625e3f587f92::t_ffc9dc5090aeb7 42,45,53
+  s_c7625e3f587f92::t_31b6fef2056705 233-235,252,255-256,282
+.storybook/main.ts
+  s_c7625e3f587f92::t_77456364e79594 9
+e2e/not-found.smoke.spec.ts
+  s_c7625e3f587f92::t_6c1298d9884f0b 70
+tests/cms/notion-publication-fixture.mjs
+  s_c7625e3f587f92::t_c5f7947c61cba1 69,89
+e2e/theme-icons.smoke.spec.ts
+  s_c7625e3f587f92::t_a85311c645095c 126-141
+  s_c7625e3f587f92::t_f6ace610a69c08 115-117,122
+scripts/visual-review/run-fixture.mjs
+  s_c7625e3f587f92::t_34fd573a0026f3 35
+app/[locale]/about/page.tsx
+  s_c7625e3f587f92::t_89ec3c3ea971de 62
+app/globals.css
+  s_c7625e3f587f92::t_3ddb85542d2548 386-396
+components/cms/HomeContent.tsx
+  s_c7625e3f587f92::t_7786e7d1a1c36d 92
+e2e/components.workshop.spec.ts
+  s_c7625e3f587f92::t_84c71d04e0ad04 292
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "69d41f2b00f34967f9784abaf32496fdd8a99072",
+  "prompts": {},
+  "sessions": {
+    "s_c7625e3f587f92": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28add-25f1-7241-9600-2c606518f0d1",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
