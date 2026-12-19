@@ -1,5 +1,5 @@
 [Unit]
-Description=Reconcile the opted-in mstefan.dev private preview pilot
+Description=Reconcile the opted-in mstefan.dev private previews
 After=docker.service network-online.target
 Requires=docker.service var-lib-mstefan_private_previews-sockets.mount
 After=var-lib-mstefan_private_previews-sockets.mount
