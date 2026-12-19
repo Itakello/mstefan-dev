@@ -54,10 +54,10 @@ function WorkMediaItem({ url, title, mobile, unavailable, direction, onSize }: {
   );
 }
 
-export function WorkExplorer({ locale, items, stackCatalog }: { locale: Locale; items: ShowcaseWebsite[]; stackCatalog: WebsiteStackState }) {
+export function WorkExplorer({ locale, items, stackCatalog, detail }: { detail?: ShowcaseWebsite; locale: Locale; items: ShowcaseWebsite[]; stackCatalog: WebsiteStackState }) {
   const copy = getCopy(locale);
   const [documentKind, setDocumentKind] = useState<"photos" | "paper" | "slides">("photos");
-  const [imageRatio, setImageRatio] = useState(8 / 5);
+  const [imageSize, setImageSize] = useState<{ url: string; ratio: number } | null>(null);
   const [pageIndex, setPageIndex] = useState(0);
   const [pageDirection, setPageDirection] = useState(1);
   const swipeStart = useRef<{ x: number; y: number } | null>(null);
@@ -101,7 +101,7 @@ export function WorkExplorer({ locale, items, stackCatalog }: { locale: Locale; 
     setMoreStackColumns(Boolean(element && element.scrollWidth > element.clientWidth + element.scrollLeft + 1));
   };
   const [requested, selectSlug] = useSelectionQuery("project");
-  const selected = items.find(item => item.slug === requested)
+  const selected = detail ?? items.find(item => item.slug === requested)
     ?? items.find(item => item.id === requested || item.name === requested) ?? items[0];
   useEffect(() => {
     setDocumentKind("photos");
@@ -133,12 +133,14 @@ export function WorkExplorer({ locale, items, stackCatalog }: { locale: Locale; 
   const screenshotUrl = selectedPage?.screenshots[mobile ? "mobile" : "desktop"];
   const conversation = screenshotUrl && conversationFor(screenshotUrl);
   const hasConversations = previewPages?.some(page => conversationFor(page.screenshots.desktop));
+  const mobileCapture = screenshotUrl && /-mobile\.png(?:\?|$)/.test(screenshotUrl);
+  const initialRatio = mobileCapture ? 1080 / 2400 : screenshotUrl === "/work-previews/plantalot-design.png" ? 388 / 840 : 8 / 5;
+  const imageRatio = imageSize && imageSize.url === screenshotUrl ? imageSize.ratio : initialRatio;
   const activeVideo = Boolean(screenshotUrl && isWorkVideo(screenshotUrl));
   const hasVideo = selected.previewImages?.some(item => isWorkVideo(item.url));
   const activeKind = documentKind === "photos" && screenshotUrl ? "photos" : documentKind === "slides" && selected.slidesUrl ? "slides" : selected.paperUrl ? "paper" : selected.slidesUrl ? "slides" : "photos";
   const visitUrl = websitePreviewUrl(selected, locale);
   const groups = groupStackEntries(resolveProjectStack(projectStackLabels(selected), stackCatalog.entries));
-  const hasStackColumn = groups.length > 0 || Boolean(stackCatalog.message);
   const metadata = [selected.year, groups.length ? undefined : selected.language].filter(Boolean);
   const linkClass = `inline-flex items-center gap-2 text-sm font-medium ${ICON_LINK_COLOR_CLASS}`;
   const selectProject = (id: string) => { selectSlug(items.find(item => item.id === id)?.slug ?? id); };
@@ -150,11 +152,12 @@ export function WorkExplorer({ locale, items, stackCatalog }: { locale: Locale; 
   };
   const mediaControls = [screenshotUrl, selected.paperUrl, selected.slidesUrl].filter(Boolean).length > 1 && <div role="group" aria-label={copy.work.research} className="flex w-fit gap-1 rounded-lg border border-[var(--surface-border)] p-1">
           {([{ kind: "photos", url: screenshotUrl, label: hasVideo || hasConversations ? "Media" : copy.work.photos, Icon: Images }, { kind: "paper", url: selected.paperUrl, label: copy.work.paper, Icon: BookOpen }, { kind: "slides", url: selected.slidesUrl, label: copy.work.slides, Icon: Presentation }] as const).filter(resource => resource.url).map(resource => (
-            <button key={resource.kind} type="button" aria-pressed={activeKind === resource.kind} onClick={() => setDocumentKind(resource.kind)} className={`inline-flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-[hsl(var(--accent))] ${activeKind === resource.kind ? "bg-[hsl(var(--accent))] text-white forced-colors:outline forced-colors:outline-2 forced-colors:outline-[Highlight] forced-colors:outline-offset-[-2px]" : "hover:bg-black/5 dark:hover:bg-white/5"}`}><resource.Icon size={16} aria-hidden /><span>{resource.label}</span></button>
+            <button key={resource.kind} type="button" aria-pressed={activeKind === resource.kind} onClick={() => setDocumentKind(resource.kind)} className={`inline-flex items-center gap-1 rounded-md px-2 py-2 text-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-[hsl(var(--accent))] ${activeKind === resource.kind ? "bg-[hsl(var(--accent))] text-white forced-colors:outline forced-colors:outline-2 forced-colors:outline-[Highlight] forced-colors:outline-offset-[-2px]" : "hover:bg-black/5 dark:hover:bg-white/5"}`}><resource.Icon size={16} aria-hidden /><span>{resource.label}</span></button>
           ))}
         </div>;
   return (
-    <div className="mt-8 grid min-w-0 gap-8 lg:grid-cols-[288px_minmax(0,1fr)] lg:gap-6">
+    <div className={detail ? "" : "mt-8 grid min-w-0 gap-8 lg:grid-cols-[288px_minmax(0,1fr)] lg:gap-6"}>
+      {!detail && <>
       <label className="block min-w-0 text-sm font-medium lg:hidden">
         {copy.work.selectorLabel}
         <select value={selected.id} onChange={event => selectProject(event.target.value)} className="mt-2 block w-full min-w-0 rounded-lg border border-[var(--surface-border)] bg-[var(--page-bg)] px-3 py-3 text-base text-[var(--page-text)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[hsl(var(--accent))]">
@@ -178,16 +181,62 @@ export function WorkExplorer({ locale, items, stackCatalog }: { locale: Locale; 
           </section>
         ))}
       </nav>
+      </>}
       <section aria-labelledby="selected-work-title" className="min-w-0 self-start overflow-hidden rounded-2xl border border-[var(--surface-border)] bg-[var(--surface-bg)]">
         <RepoToolbar path="work" reference={`${items.indexOf(selected) + 1} / ${items.length}`} />
-        <div className="p-5 sm:p-6" data-work-content>
-        <div className={`grid ${hasStackColumn ? "grid-cols-1 gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(112px,45%)] sm:gap-6" : "grid-cols-1"}`}>
+        <div className="p-4 sm:p-6" data-work-content>
+        <div className="grid grid-cols-1 gap-5">
           <div className="min-w-0">
             <h2 id="selected-work-title" className="text-2xl font-semibold tracking-tight [overflow-wrap:anywhere]">{selected.name}</h2>
             {(selected.type || metadata.length > 0) && <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-black/55 dark:text-white/55">
               {metadata.length > 0 && <span>{metadata.join(" · ")}</span>}
               {selected.type && <span className="work-category" data-category={selected.type}>{copy.work.types[selected.type]}</span>}
             </div>}
+            {(screenshotUrl || selected.paperUrl || selected.slidesUrl) && <section aria-label={selected.paperUrl || selected.slidesUrl ? copy.work.research : copy.work.media} className="my-4">
+            <MediaPreview key={selected.id} title={selected.name} locale={locale} controls={mediaControls}>{enlarge => <>
+            {activeKind === "photos" && screenshotUrl && <div>
+                <div data-work-preview data-preview-stage data-conversations={hasConversations || undefined} className={`media-frame mx-auto ${activeVideo ? "[&>[data-media-enlarge]]:bottom-auto [&>[data-media-enlarge]]:top-3" : ""}`} style={{ touchAction: activeVideo ? undefined : "pan-y pinch-zoom", width: conversation ? "100%" : `min(100%, calc(min(620px, 70svh) * ${imageRatio} + 24px))`, "--preview-ratio": imageRatio } as CSSProperties}
+                  onTouchStart={event => { swipeStart.current = !activeVideo && event.touches.length === 1 && window.matchMedia("(max-width: 639px)").matches ? { x: event.touches[0].clientX, y: event.touches[0].clientY } : null; }}
+                  onTouchCancel={() => { swipeStart.current = null; }}
+                  onTouchEnd={event => {
+                    const start = swipeStart.current;
+                    swipeStart.current = null;
+                    if (!start || !event.changedTouches.length) return;
+                    const dx = event.changedTouches[0].clientX - start.x;
+                    const dy = event.changedTouches[0].clientY - start.y;
+                    if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.5) changePreview(dx < 0 ? 1 : -1);
+                  }}>
+                  {conversation ? <ConversationPreview conversation={conversation} /> : <div className="relative overflow-hidden" style={{ aspectRatio: imageRatio }}>
+                  <AnimatePresence key={`${selected.id}-${mobile}`} initial={false} custom={pageDirection}>
+                    <WorkMediaItem key={screenshotUrl} url={screenshotUrl} title={selected.previewImages?.length ? `${selected.name}: ${selectedPage.label}` : `${mobile ? copy.work.mobile : copy.work.desktop}: ${copy.websites.previewTitle(selected.name)}`} mobile={mobile && !selected.previewImages?.length} unavailable={copy.websites.unavailable} direction={pageDirection} onSize={ratio => setImageSize({ url: screenshotUrl, ratio })} />
+                  </AnimatePresence>
+                  </div>}
+                  {enlarge}
+                  {previewPages && previewPages.length > 1 && <PreviewArrows previous={copy.work.previousPreview} next={copy.work.nextPreview} onPrevious={() => changePreview(-1)} onNext={() => changePreview(1)} />}
+                </div>
+                {previewPages && (previewPages.length > 1 || selected.previewImages?.length) && <div role="group" aria-label={copy.work.previewPage} className="media-caption">
+                  <span aria-live="polite" aria-atomic="true">{selectedPage.label} <span className="text-[var(--page-muted)]">· {pageIndex + 1} / {previewPages.length}</span></span>
+                </div>}
+                {hasConversations && <div className="mt-3 flex flex-wrap justify-center gap-1" role="group" aria-label={copy.work.previewPage}>
+                  {previewPages?.map((page, index) => <button key={page.screenshots.desktop} type="button"
+                    aria-pressed={pageIndex === index} onClick={() => setPageIndex(index)}
+                    className="rounded-md px-1 py-2 text-xs hover:bg-[var(--surface-hover)] aria-pressed:bg-[var(--surface-selected)] sm:px-2">
+                    {page.label.split(" · ")[0]}
+                  </button>)}
+                </div>}
+                {!selected.previewImages?.length && <div role="group" aria-label={copy.work.previewSize} className="mt-4 ml-auto flex w-fit gap-1 rounded-lg border border-black/10 p-1 dark:border-white/15">
+                  {([{ mobile: false, label: copy.work.desktop, Icon: Monitor }, { mobile: true, label: copy.work.mobile, Icon: Smartphone }]).map(mode => (
+                    <button key={mode.label} type="button" aria-pressed={mobile === mode.mobile} onClick={() => setMobile(mode.mobile)}
+                      className={`inline-flex items-center gap-1 rounded-md px-2 py-2 text-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-[hsl(var(--accent))] ${mobile === mode.mobile ? "bg-[hsl(var(--accent))] text-white" : "text-black/65 hover:bg-black/5 dark:text-white/65 dark:hover:bg-white/5"}`}>
+                      <mode.Icon size={16} aria-hidden="true" />{mode.label}
+                    </button>
+                  ))}
+                </div>}
+              </div>}
+            {activeKind !== "photos" && <DocumentPreview key={`${selected.id}-${activeKind}`} url={(activeKind === "slides" ? selected.slidesUrl : selected.paperUrl)!} title={selected.name} locale={locale} presentation={activeKind === "slides"} previewUrl={activeKind === "slides" ? selected.slidesPreviewUrl : undefined} enlarge={enlarge} />}
+
+            </>}</MediaPreview>
+            </section>}
             <p className="mt-3 max-w-2xl whitespace-pre-line text-sm leading-6 text-black/70 dark:text-white/70">{selected.description}</p>
             {selected.publication && <p className="mt-3 flex min-w-0 items-center gap-2 text-sm text-black/65 dark:text-white/65">
               <Trophy size={16} className="shrink-0 text-[hsl(var(--accent))]" aria-hidden />
@@ -198,10 +247,10 @@ export function WorkExplorer({ locale, items, stackCatalog }: { locale: Locale; 
               {selected.sourceUrl && <a className={linkClass} href={selected.sourceUrl} target="_blank" rel="noreferrer"><BrandIcon brand="github" />{copy.work.source}</a>}
             </div>
           </div>
-          {groups.length > 0 ? <aside aria-label={copy.projectCard.technologiesByCategory(selected.name)} className="relative w-full max-w-full self-start min-h-0 min-w-0 sm:w-fit sm:justify-self-end">
-            <div className="flex flex-col sm:pl-3">
-            <h3 className="text-left text-xs font-semibold uppercase tracking-wider text-black/50 dark:text-white/50 sm:text-right">Stack</h3>
-            <div ref={stackScroll} data-work-stack-scroll tabIndex={stackScrollable ? 0 : undefined} className="mt-3 overflow-visible overscroll-contain sm:h-[158px] sm:overflow-auto sm:pr-1" onScroll={updateStackOverflow}>
+          {groups.length > 0 ? <aside aria-label={copy.projectCard.technologiesByCategory(selected.name)} className="relative w-full max-w-full self-start min-h-0 min-w-0">
+            <div className="flex flex-col">
+            <h3 className="text-left text-xs font-semibold uppercase tracking-wider text-[var(--page-muted)]">Stack</h3>
+            <div ref={stackScroll} data-work-stack-scroll tabIndex={stackScrollable ? 0 : undefined} className="mt-3 overflow-visible overscroll-contain sm:max-h-[158px] sm:overflow-auto sm:pr-1" onScroll={updateStackOverflow}>
             <ul className="grid grid-cols-[repeat(auto-fill,28px)] items-start gap-2 sm:min-w-max sm:grid-flow-col sm:auto-cols-[28px] sm:grid-cols-none">
               {groups.map(group => <li key={group.category} aria-label={displayStackCategory(group.category, locale)}>
                 <details className="mb-3 border-b border-black/10 pb-2 dark:border-white/10" onToggle={event => {
@@ -237,51 +286,6 @@ export function WorkExplorer({ locale, items, stackCatalog }: { locale: Locale; 
           </aside> : stackCatalog.message && <p role="status" className="text-xs leading-5 text-black/55 dark:text-white/55">{copy.publication.stack[stackCatalog.message]}</p>}
         </div>
         <AcademicMaterials scope={projectMaterialsScope(selected.sourceUrl)} locale={locale} />
-        {(screenshotUrl || selected.paperUrl || selected.slidesUrl) && <section aria-label={selected.paperUrl || selected.slidesUrl ? copy.work.research : copy.work.media} className="mt-7">
-        <MediaPreview key={selected.id} title={selected.name} locale={locale} controls={mediaControls}>{enlarge => <>
-        {activeKind === "photos" && screenshotUrl && <div>
-            <div data-work-preview data-preview-stage data-conversations={hasConversations || undefined} className={`media-frame mx-auto ${activeVideo ? "[&>[data-media-enlarge]]:bottom-auto [&>[data-media-enlarge]]:top-3" : ""}`} style={{ touchAction: activeVideo ? undefined : "pan-y pinch-zoom", width: conversation ? "100%" : `min(100%, calc(min(620px, 70svh) * ${imageRatio} + 24px))`, "--preview-ratio": imageRatio } as CSSProperties}
-              onTouchStart={event => { swipeStart.current = !activeVideo && event.touches.length === 1 && window.matchMedia("(max-width: 639px)").matches ? { x: event.touches[0].clientX, y: event.touches[0].clientY } : null; }}
-              onTouchCancel={() => { swipeStart.current = null; }}
-              onTouchEnd={event => {
-                const start = swipeStart.current;
-                swipeStart.current = null;
-                if (!start || !event.changedTouches.length) return;
-                const dx = event.changedTouches[0].clientX - start.x;
-                const dy = event.changedTouches[0].clientY - start.y;
-                if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.5) changePreview(dx < 0 ? 1 : -1);
-              }}>
-              {conversation ? <ConversationPreview conversation={conversation} /> : <div className="relative overflow-hidden" style={{ aspectRatio: imageRatio }}>
-              <AnimatePresence key={`${selected.id}-${mobile}`} initial={false} custom={pageDirection}>
-                <WorkMediaItem key={screenshotUrl} url={screenshotUrl} title={selected.previewImages?.length ? `${selected.name}: ${selectedPage.label}` : `${mobile ? copy.work.mobile : copy.work.desktop}: ${copy.websites.previewTitle(selected.name)}`} mobile={mobile && !selected.previewImages?.length} unavailable={copy.websites.unavailable} direction={pageDirection} onSize={setImageRatio} />
-              </AnimatePresence>
-              </div>}
-              {enlarge}
-              {previewPages && previewPages.length > 1 && <PreviewArrows previous={copy.work.previousPreview} next={copy.work.nextPreview} onPrevious={() => changePreview(-1)} onNext={() => changePreview(1)} />}
-            </div>
-            {previewPages && (previewPages.length > 1 || selected.previewImages?.length) && <div role="group" aria-label={copy.work.previewPage} className="media-caption">
-              <span aria-live="polite" aria-atomic="true">{selectedPage.label} <span className="text-[var(--page-muted)]">· {pageIndex + 1} / {previewPages.length}</span></span>
-            </div>}
-            {hasConversations && <div className="mt-3 flex flex-wrap justify-center gap-1" role="group" aria-label={copy.work.previewPage}>
-              {previewPages?.map((page, index) => <button key={page.screenshots.desktop} type="button"
-                aria-pressed={pageIndex === index} onClick={() => setPageIndex(index)}
-                className="rounded-md px-1 py-2 text-xs hover:bg-[var(--surface-hover)] aria-pressed:bg-[var(--surface-selected)] sm:px-2">
-                {page.label.split(" · ")[0]}
-              </button>)}
-            </div>}
-            {!selected.previewImages?.length && <div role="group" aria-label={copy.work.previewSize} className="mt-4 ml-auto flex w-fit gap-1 rounded-lg border border-black/10 p-1 dark:border-white/15">
-              {([{ mobile: false, label: copy.work.desktop, Icon: Monitor }, { mobile: true, label: copy.work.mobile, Icon: Smartphone }]).map(mode => (
-                <button key={mode.label} type="button" aria-pressed={mobile === mode.mobile} onClick={() => setMobile(mode.mobile)}
-                  className={`inline-flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-[hsl(var(--accent))] ${mobile === mode.mobile ? "bg-[hsl(var(--accent))] text-white" : "text-black/65 hover:bg-black/5 dark:text-white/65 dark:hover:bg-white/5"}`}>
-                  <mode.Icon size={16} aria-hidden="true" />{mode.label}
-                </button>
-              ))}
-            </div>}
-          </div>}
-        {activeKind !== "photos" && <DocumentPreview key={`${selected.id}-${activeKind}`} url={(activeKind === "slides" ? selected.slidesUrl : selected.paperUrl)!} title={selected.name} locale={locale} presentation={activeKind === "slides"} previewUrl={activeKind === "slides" ? selected.slidesPreviewUrl : undefined} enlarge={enlarge} />}
-
-        </>}</MediaPreview>
-        </section>}
         {selected.url && !selected.preview && <p className="mt-6 text-sm text-black/60 dark:text-white/60">{copy.websites.linkOnly}</p>}
         </div>
       </section>

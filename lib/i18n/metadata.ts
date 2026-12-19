@@ -4,7 +4,7 @@ import { getCopy, publicPagePaths, type PublicPage } from "./copy";
 import type { Locale } from "./config";
 import { localizedPath } from "./routing";
 
-const siteUrl = "https://mstefan.dev";
+const siteUrl = "https://www.mstefan.dev";
 
 export function getLocalizedMetadata(locale: Locale, page: PublicPage): Metadata {
   const content = getCopy(locale).metadata[page];

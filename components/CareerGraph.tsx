@@ -27,7 +27,7 @@ type Accessible = { label: (index: number | null) => string; description: string
  * One drawing of the graph. Hovering or tapping a branch, or the band beside an entry, acts like that entry's row.
  * Only the desktop drawing is a keyboard and screen reader control; the rows carry selection on phones.
  */
-function Graph({ layout, jobs, activeKey, highlighted, className, name, onSelect, onHover, accessible }: { layout: Layout; jobs: Job[]; activeKey: string; highlighted: (key: string) => boolean; className: string; name: "desktop" | "phone"; onSelect: (key: string, fromKeyboard?: boolean) => void; onHover: (key: string | null) => void; accessible?: Accessible }) {
+export function Graph({ layout, rowBands = true, jobs, activeKey, highlighted, className, name, onSelect, onHover, accessible }: { rowBands?: boolean; layout: Layout; jobs: Job[]; activeKey: string; highlighted: (key: string) => boolean; className: string; name: "desktop" | "phone"; onSelect: (key: string, fromKeyboard?: boolean) => void; onHover: (key: string | null) => void; accessible?: Accessible }) {
   const gapID = useId();
   const paintOrder = [...layout.entries].sort((a, b) => b.lane - a.lane);
   const rowHeight = name === "desktop" ? ROW.desktop : ROW.mobile;
@@ -54,11 +54,11 @@ function Graph({ layout, jobs, activeKey, highlighted, className, name, onSelect
   return (
     <svg data-career-graph={name} className={`${styles.graph} ${className}`} viewBox={`0 0 ${layout.width} ${layout.height}`} width={layout.width} height={layout.height}
       onMouseLeave={() => onHover(null)} {...accessible ? { role: "group", "aria-label": accessible.description } : { "aria-hidden": true }}>
-      <g className={styles.rowBands}>
+      {rowBands && <g className={styles.rowBands}>
         <rect x="0" y="0" width={layout.width} height={TOP} onMouseEnter={() => onHover(MAIN_KEY)} onClick={() => onSelect(MAIN_KEY)} />
         {layout.order.map((index) => <rect key={layout.entries[index].key} x="0" y={layout.rowY[index] - rowHeight / 2} width={layout.width} height={rowHeight}
           onMouseEnter={() => onHover(layout.entries[index].key)} onClick={() => onSelect(layout.entries[index].key)} />)}
-      </g>
+      </g>}
       <defs>
         {layout.entries.map((entry) => <mask key={entry.key} id={`${gapID}-${entry.index}`} maskUnits="userSpaceOnUse" x="0" y="0" width={layout.width} height={layout.height}>
           <rect width={layout.width} height={layout.height} fill="white" />
@@ -90,7 +90,7 @@ function Graph({ layout, jobs, activeKey, highlighted, className, name, onSelect
   );
 }
 
-function CalendarYears({ layout, label, locale, now }: { layout: Layout; label: string; locale: Locale; now: number }) {
+export function CalendarYears({ layout, label, locale, now }: { layout: Layout; label: string; locale: Locale; now: number }) {
   const { yearMarkers, todayY, calendarTop } = layout;
   if (todayY === null) return null;
   const today = locale === "it" ? "Oggi" : "Today";

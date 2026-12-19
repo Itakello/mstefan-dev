@@ -34,16 +34,16 @@ fixtureRows[0].properties.URL = { url: 'https://github.com/Itakello/mstefan-dev'
 fixtureRows[2].properties['Paper URL'] = { type: 'url', url: 'https://arxiv.org/pdf/2410.07109' };
 fixtureRows[2].properties['Slides URL'] = { type: 'url', url: 'https://example.com/research-slides.pdf' };
 fixtureRows[2].properties.Publication = { rich_text: [{ plain_text: 'Co-author · I Want to Break Free! (TMLR, 2025)' }] };
-const lectureRow = { id: 'visual-lecture', properties: {
+const plantalotRow = { id: 'visual-plantalot', properties: {
   ...fixtureRows[0].properties,
-  Name: { title: [{ plain_text: 'Lecture Summarizer' }] },
+  Name: { title: [{ plain_text: 'Plantalot' }] },
   Type: { type: 'select', select: { name: 'Tool' } },
   Year: { number: 2023 },
-  URL: { url: 'https://github.com/Itakello/Lecture_summarizer' },
+  URL: { url: 'https://github.com/Itakello/Plantalot' },
   'Website URL': { type: 'url', url: null },
-  Summary: { rich_text: [{ plain_text: 'From recordings to structured notes.' }] },
-  'Summary IT': { rich_text: [{ plain_text: 'Dalle registrazioni agli appunti strutturati.' }] },
-  'Preview images': previewImages({ url: '/work-previews/lecture-workflow.svg', label: 'Lecture workflow', labelIT: 'Flusso della lezione' }),
+  Summary: { rich_text: [{ plain_text: 'Plan your garden.' }] },
+  'Summary IT': { rich_text: [{ plain_text: 'Organizza il tuo orto.' }] },
+  'Preview images': previewImages({ url: '/work-previews/plantalot-design.png', label: 'Garden design', labelIT: 'Progetto dell’orto' }),
 } };
 const mediaRow = { ...fixtureRows[2], id: 'visual-physiq', properties: { ...fixtureRows[2].properties,
   Name: { title: [{ plain_text: 'PhysIQ' }] },
@@ -58,21 +58,22 @@ const mediaRow = { ...fixtureRows[2], id: 'visual-physiq', properties: { ...fixt
   'Slides preview URL': { type: 'url', url: 'https://www.mstefan.dev/presentations/physiq/index.html' },
 } };
 const featuredMediaRow = { ...mediaRow, properties: { ...mediaRow.properties,
-  URL: { url: 'https://github.com/Itakello/PhysIQ' },
+  Name: { title: [{ plain_text: 'Job Application Toolkit' }] },
+  URL: { url: 'https://github.com/Itakello/ai_agents' },
   'Preview images': previewImages(
     { url: '/work-previews/physiq-simulation.mp4', label: 'Simulation', labelIT: 'Simulazione' },
     { url: '/work-previews/physiq-puzzles.png', label: 'Puzzles', labelIT: 'Puzzle' },
   ),
 } };
 const stackRows = [['TypeScript', 'Language', 'logos:typescript-icon'], ['Python', 'Language', 'logos:python'], ['Next.js', 'Framework', 'logos:nextjs-icon'], ['React', 'Library', 'logos:react'], ['React · DOM', 'Library', 'logos:react-router'], ['Node.js', 'Runtime', 'logos:nodejs-icon'], ['GitHub Actions', 'Infrastructure', 'logos:github-actions'], ['Notion', 'Integration', 'logos:notion-icon'], ['pnpm', 'CLI', 'logos:pnpm'], ['Tailwind CSS', 'Framework', 'logos:tailwindcss-icon'], ['MongoDB', 'Database', 'logos:mongodb-icon'], ['AWS', 'Cloud', 'logos:aws'], ['Docker', 'Infrastructure', 'logos:docker-icon']].map(([name, category, iconKey], index) => ({ id: `visual-stack-${index}`, properties: {
-  Name: { title: [{ plain_text: name }] }, Category: { select: { name: category } }, 'Icon key': { rich_text: [{ plain_text: iconKey }] },
+  Name: { title: [{ plain_text: name }] }, Category: { select: { name: category } }, 'Icon key': { rich_text: [{ plain_text: process.env.VISUAL_NOTION_FIXTURE_TOKEN ? `fixture:icon-${index}` : iconKey }] },
 } }));
 function fixturePayload() {
   const mode = readFileSync(process.env.VISUAL_NOTION_FIXTURE_STATE, 'utf8').trim();
   if (mode === 'error') return { status: 503, body: { object: 'error', code: 'service_unavailable', message: 'Synthetic publication outage' } };
   if (!['multiple', 'one', 'empty', 'dense', 'publication', 'changedsummary', 'changedicon', 'recovered', 'pages', 'media', 'featured-media'].includes(mode)) throw new Error('Unexpected publication fixture state');
   const denseRow = { ...fixtureRows[0], properties: { ...fixtureRows[0].properties, Tags: { multi_select: stackRows.map(row => ({ name: row.properties.Name.title[0].plain_text })) } } };
-  const publicationRows = [...fixtureRows, lectureRow].map(row => row === lectureRow ? { ...row, properties: { ...row.properties,
+  const publicationRows = [...fixtureRows, plantalotRow].map(row => row === plantalotRow ? { ...row, properties: { ...row.properties,
     Name: mode === 'changedsummary' ? { title: [{ plain_text: 'Renamed portfolio' }] } : row.properties.Name,
     ...(mode === 'changedsummary' || mode === 'recovered' ? {
       Summary: { rich_text: [{ plain_text: mode === 'changedsummary' ? 'Changed publication fixture.' : 'Recovered publication fixture.' }] },
@@ -85,7 +86,7 @@ function fixturePayload() {
   return { status: 200, body: { object: 'list', results: rows, has_more: false, next_cursor: null } };
 }
 const provider = http.createServer((request, response) => {
-  if (request.headers.authorization !== 'Bearer visual-review-fixture'
+  if (request.headers.authorization !== `Bearer ${process.env.VISUAL_NOTION_FIXTURE_TOKEN || 'visual-review-fixture'}`
       || request.method !== 'POST' || !['/v1/databases/visual-review-fixture/query', '/v1/databases/visual-stack-fixture/query'].includes(request.url)) {
     response.writeHead(400).end('Unexpected fixture request');
     return;

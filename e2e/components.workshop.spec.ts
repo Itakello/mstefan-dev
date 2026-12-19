@@ -195,6 +195,7 @@ for (const theme of ["light", "dark"] as const) {
             Math.abs(node.getBoundingClientRect().width - window.innerWidth))).toBeLessThan(2);
         }
         const expandedName = `work-media-${mode.toLowerCase()}-expanded-${size}-${theme}.png`;
+        if (size === "mobile") await page.mouse.move(0, 0);
         await expect.soft(page).toHaveScreenshot(expandedName, { animations: "disabled", maxDiffPixels: 40 });
         if (mode === "Slides") await page.frameLocator("[data-powerpoint-preview] iframe").locator("#stage").click();
         await page.keyboard.press("Escape");
@@ -285,11 +286,11 @@ test("PDF redraw keeps its loading message in the scrolled viewport", async ({ p
 test("contact form can be filled by keyboard in forced colors", async ({ page }) => {
   await page.emulateMedia({ forcedColors: "active" });
   await story(page, "workshop-homecontent--contact", "light");
-  await page.getByRole("button", { name: "Contattami" }).focus();
+  await page.getByRole("button", { name: "Parliamone" }).focus();
   const email = page.getByLabel("La tua email");
   const message = page.getByLabel("Messaggio", { exact: true });
   const send = page.getByRole("button", { name: "Invia", exact: true });
-  for (const control of [email, message, send]) {
+  for (const control of [page.getByRole("link", { name: /Esplora il mio percorso/ }), email, message, send]) {
     await page.keyboard.press("Tab");
     await expect(control).toBeFocused();
     await expect(control).toHaveCSS("outline-style", "solid");

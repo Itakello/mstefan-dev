@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
-import { mkdir, mkdtemp, readFile, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { randomBytes } from 'node:crypto';
@@ -119,11 +119,15 @@ before(async () => {
   await once(probe, 'listening');
   await new Promise<void>((resolve) => probe.close(() => resolve()));
   dataDir = await mkdtemp(path.join(tmpdir(), 'payload-http-test-'));
+  await writeFile(path.join(dataDir, 'notion-state'), 'multiple');
+  await writeFile(path.join(dataDir, 'icon-state'), JSON.stringify({ mode: 'ok', requests: 0 }));
   environment = {
     ...process.env, NODE_ENV: 'production', PAYLOAD_DATA_DIR: dataDir,
     PAYLOAD_SECRET: randomBytes(32).toString('hex'), NEXT_TELEMETRY_DISABLED: '1',
-    NOTION_TOKEN: '', NOTION_DATABASE_ID: '', NOTION_STACK_DATABASE_ID: '', GITHUB_TOKEN: '', VERCEL: '', VERCEL_ENV: '', SITE_DEPLOYMENT: 'public',
-    NODE_OPTIONS: `--import=${path.resolve('tests/cms/offline-fetch.mjs')}`,
+    NOTION_TOKEN: 'lifecycle-fixture-only', VISUAL_NOTION_FIXTURE_TOKEN: 'lifecycle-fixture-only', NOTION_DATABASE_ID: 'visual-review-fixture', NOTION_STACK_DATABASE_ID: 'visual-stack-fixture', GITHUB_TOKEN: '', VERCEL: '', VERCEL_ENV: '', SITE_DEPLOYMENT: 'public',
+    NODE_OPTIONS: `--import=${path.resolve('tests/cms/notion-publication-fixture.mjs')}`,
+    VISUAL_NOTION_FIXTURE_STATE: path.join(dataDir, 'notion-state'),
+    VISUAL_ICON_FIXTURE_STATE: path.join(dataDir, 'icon-state'),
   };
   const migration = spawnSync(process.execPath, ['node_modules/payload/bin.js', 'migrate'], { env: environment, encoding: 'utf8' });
   assert.equal(migration.status, 0, migration.stderr);
@@ -327,7 +331,7 @@ test('career admin live preview keeps About text intact and locale drafts privat
       { branchName: 'work/amazon', company: 'Amazon', role: 'Software Development Engineer I', summary: 'Amazon fixture details', color: '#c77835' },
     ] }, '&publishSpecificLocale=en');
     await page.setViewportSize({ width: 320, height: 800 });
-    await page.goto(`${base}/en/about`);
+    await page.goto(`${base}/en/about?preview=1&previewSource=career`);
     const graph = page.getByRole('region', { name: 'Career', exact: true });
     await expect(graph.locator('button[data-career-job]')).toHaveCount(2);
     await expect(graph.locator('button[data-career-main-row]')).toHaveAttribute('aria-pressed', 'true');
@@ -484,7 +488,8 @@ test('nested career branches share junctions and synchronize graph and Experienc
   const browser = await chromium.launch({ headless: true });
   try {
     const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
-    await page.goto(`${base}/en/about#career`);
+    await page.context().addCookies([{ name: cookie.split('=')[0], value: cookie.slice(cookie.indexOf('=') + 1), url: base }]);
+    await page.goto(`${base}/en/about?preview=1&previewSource=career#career`);
     const graph = page.getByRole('region', { name: 'Career', exact: true });
     const project = graph.locator('[data-career-branch][aria-label^="work/company/project:"]');
     const firstTitle = graph.locator('button[data-career-job]').first();
@@ -499,7 +504,7 @@ test('nested career branches share junctions and synchronize graph and Experienc
     });
     await expect(page.locator('#career-story')).toHaveAttribute('aria-label', 'Experience');
     await expect(page.locator('#career-story h2')).toHaveText('Software engineer');
-    await expect(page.locator('#career-story img')).toHaveAttribute('src', /\/profile-photo\.jpg$/);
+    await expect(page.locator('#career-story img')).toHaveAttribute('src', /\/profile-photo\.webp$/);
     await expect(page.getByRole('link', { name: /Read story/i })).toHaveCount(0);
     await expect(graph.locator('[data-career-label]')).toHaveCount(0);
     await projectTitle.hover();
@@ -585,7 +590,7 @@ test('nested career branches share junctions and synchronize graph and Experienc
     const mainRow = graph.locator('[data-career-main-row]');
     const mainline = graph.locator('svg[role="group"] [data-career-main-branch]');
     await mainRow.click();
-    await expect(page.locator('#career-story img')).toHaveAttribute('src', /\/profile-photo\.jpg$/);
+    await expect(page.locator('#career-story img')).toHaveAttribute('src', /\/profile-photo\.webp$/);
     await expect(page.locator('#career-story [data-pdf-document]')).toHaveCount(0);
     await expect(page.getByRole('link', { name: /Read story/i })).toHaveCount(0);
     assert.ok(await page.locator('#career-story article').evaluate((article) => {
@@ -638,7 +643,8 @@ test('nested career branches share junctions and synchronize graph and Experienc
     await emptyStory.click();
     await expect(emptyStory).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('#career-story article header').getByText('E', { exact: true })).toBeVisible();
-    await expect(page.locator('#career-story img')).toHaveCount(0);
+    await expect(page.locator('#career-story img')).toHaveAttribute('src', new URL(hiddenPhoto.url, base).href);
+    assert.ok([401, 403, 404].includes((await fetch(new URL(hiddenPhoto.url, base))).status), 'Authenticated draft photo remains unavailable publicly');
     await expect(page.getByRole('link', { name: /Read story/i })).toHaveCount(0);
     await page.setViewportSize({ width: 320, height: 800 });
     await expect(graph.locator('[data-career-label]')).toHaveCount(0);
@@ -655,7 +661,7 @@ test('nested career branches share junctions and synchronize graph and Experienc
     await page.route(`**${photo.url}`, route => route.abort());
     await page.route(`**${pdfFile.url}`, route => route.abort());
     await update('career', 'it', { jobs: localizedJobs, laneSpacing: 24, _status: 'published' }, '&publishSpecificLocale=it');
-    await page.goto(`${base}/it/about`);
+    await page.goto(`${base}/it/about?preview=1&previewSource=career`);
     const italianGraph = page.locator('#career');
     await italianGraph.locator('button[data-career-job="work/company/project"]').click();
     await expect(page.locator('#career-story figure').getByRole('status')).toHaveText('Foto non disponibile.');
@@ -692,7 +698,7 @@ test('nested career branches share junctions and synchronize graph and Experienc
     await stablePage(page);
     await page.screenshot({ path: '.artifacts/playwright/experience-media-italian-recovered.png', fullPage: true });
     for (const locale of ['en', 'it']) {
-      await page.goto(`${base}/${locale}/about#career`);
+      await page.goto(`${base}/${locale}/about?preview=1&previewSource=career#career`);
       await page.locator('button[data-career-job="work/next"]').click();
       await expect(page.locator('#career-story img')).toHaveAttribute('src', new URL(documentPhoto.url, base).href);
       await expect(page.locator('#career-story img')).toHaveAttribute('alt', locale === 'en' ? 'Document-only experience photo' : 'Foto esperienza con documento');
@@ -785,6 +791,7 @@ test('degree results follow stories while other attachments retain previews', { 
   const browser = await chromium.launch({ headless: true });
   try {
     const page = await browser.newPage();
+    await page.context().addCookies([{ name: cookie.split('=')[0], value: cookie.slice(cookie.indexOf('=') + 1), url: base }]);
     await fixVisualDate(page);
     for (const host of ['api.iconify.design', 'api.simplesvg.com', 'api.unisvg.com']) {
       await page.route(`https://${host}/**`, async route => {
@@ -803,7 +810,7 @@ test('degree results follow stories while other attachments retain previews', { 
       try {
         await update('career', locale, { jobs: jobs.map(({ documents, ...job }) => job), assets: jobs.map(({ branchName, documents }) => ({ branchName, documents, photo: branchName === 'education/trento-bachelor' ? degreePhoto.id : null })), _status: 'published' }, `&publishSpecificLocale=${locale}`);
         assert.equal((await fetch(new URL(degreePhoto.url, base))).status, 200);
-        await page.goto(`${base}/${locale}/about`);
+        await page.goto(`${base}/${locale}/about?preview=1&previewSource=career`);
         for (const [degree, attachment, role] of [['master', file, 'Artificial Intelligence'], ['bachelor', bachelorFile, 'Computer Science']] as const) {
           const degreeRow = page.locator(`button[data-career-job="education/trento-${degree}"]`);
           await degreeRow.click();
@@ -886,4 +893,44 @@ test('degree results follow stories while other attachments retain previews', { 
       }
     }
   } finally { await browser.close(); }
+});
+
+test('public Journey selects undated experiences and keeps at least one filter active on phones', { timeout: 60_000 }, async () => {
+  const saved = await (await request('/api/globals/career?locale=en&draft=false', undefined, true)).json();
+  const browser = await chromium.launch({ headless: true });
+  try {
+    await update('career', 'en', { _status: 'published', jobs: [
+      { branchName: 'work/journey-undated', company: 'Journey fixture company', role: 'Undated Journey role', summary: 'Public undated Journey details' },
+    ] }, '&publishSpecificLocale=en');
+    const page = await browser.newPage({ viewport: { width: 320, height: 800 } });
+    await page.goto(`${base}/en/about`);
+    await expect(page.getByRole('heading', { name: 'Journey', exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Expand journey', exact: true }).click();
+    const experience = page.getByRole('button', { name: 'Experience', exact: true });
+    const work = page.getByRole('button', { name: 'Work', exact: true });
+    await expect(experience).toHaveAttribute('aria-pressed', 'true');
+    await expect(work).toHaveAttribute('aria-pressed', 'true');
+    await work.click();
+    await expect(experience).toHaveAttribute('aria-pressed', 'true');
+    const row = page.locator('main nav li[data-entry] button').filter({ hasText: 'Undated Journey role' });
+    await expect(row).toBeVisible();
+    await row.click();
+    await expect(page.getByText('Public undated Journey details', { exact: true })).toBeVisible();
+    await expect(page.locator('#career-story').getByText('Dates not provided', { exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Expand journey', exact: true }).click();
+    await experience.click();
+    await expect(work).toHaveAttribute('aria-pressed', 'true');
+    await expect(experience).toHaveAttribute('aria-pressed', 'false');
+    await work.click();
+    await expect(experience).toHaveAttribute('aria-pressed', 'true');
+    await expect(work).toHaveAttribute('aria-pressed', 'false');
+    await expect(row).toBeVisible();
+    await work.click();
+    await expect(experience).toHaveAttribute('aria-pressed', 'true');
+    await expect(work).toHaveAttribute('aria-pressed', 'true');
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'Journey overflows at 320px');
+  } finally {
+    await browser.close();
+    await update('career', 'en', { jobs: saved.jobs, assets: saved.assets, _status: 'published' }, '&publishSpecificLocale=en');
+  }
 });

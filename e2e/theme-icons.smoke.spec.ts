@@ -67,8 +67,8 @@ for (const locale of ["en", "it"]) {
       await expect(page).toHaveURL(new RegExp(`/${locale}$`));
       await expect(favicon).toHaveAttribute("href", "/icon.png");
       if (width < 640) await open.click();
-      await page.locator("header").getByRole("link", { name: locale === "it" ? "Lavori" : "Work", exact: true }).click();
-      await expect(page).toHaveURL(new RegExp(`/${locale}/projects$`));
+      await page.locator("header").getByRole("link", { name: locale === "it" ? "Percorso" : "Journey", exact: true }).click();
+      await expect(page).toHaveURL(new RegExp(`/${locale}/about$`));
       await expect(icon).toHaveAttribute("src", "/icon.png");
       await expect(favicon).toHaveAttribute("href", "/icon.png");
       await page.reload();
@@ -84,7 +84,7 @@ for (const locale of ["en", "it"]) {
       await expect(page.getByRole("menuitemradio", { name: /Italiano/ })).toBeFocused();
       await page.getByRole("menuitemradio", { name: locale === "it" ? /English/ : /Italiano/ }).press("Enter");
       const nextLocale = locale === "it" ? "en" : "it";
-      await expect(page).toHaveURL(new RegExp(`/${nextLocale}/projects$`));
+      await expect(page).toHaveURL(new RegExp(`/${nextLocale}/about$`));
       await expect(favicon).toHaveAttribute("href", "/icon-light.png");
       await expect(page.getByRole("menuitemradio", { name: /English/ })).toBeHidden();
     });
@@ -112,7 +112,9 @@ for (const width of [1280, 390]) {
 
   test(`${width}px menu closes after browser history navigation`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
-    await page.goto("/en/projects");
+    const response = await page.goto("/en/projects");
+    expect(response?.status()).toBe(200);
+    await expect(page.getByRole("heading", { name: "Journey", exact: true })).toBeVisible();
     await page.getByRole("link", { name: "Massimo Stefan home", exact: true }).click();
     await expect(page).toHaveURL(/\/en$/);
     await page.getByRole("button", { name: "Open navigation", exact: true }).click();
@@ -121,3 +123,19 @@ for (const width of [1280, 390]) {
     await expect(page.getByRole("button", { name: "Open navigation", exact: true })).toHaveAttribute("aria-expanded", "false");
   });
 }
+
+
+test("system theme and manual toggle work when local storage is blocked", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.addInitScript(() => {
+    Object.defineProperty(window, "localStorage", {
+      configurable: true,
+      get() { throw new DOMException("blocked", "SecurityError"); },
+    });
+  });
+  await page.goto("/en");
+  await expect(page.locator("html")).toHaveClass(/\bdark\b/);
+  await page.getByRole("button", { name: "Open navigation", exact: true }).click();
+  await page.getByRole("button", { name: "Toggle theme", exact: true }).click();
+  await expect(page.locator("html")).not.toHaveClass(/\bdark\b/);
+});

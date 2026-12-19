@@ -6,6 +6,11 @@ import config from "@payload-config";
 import type { Locale } from "@/lib/i18n/config";
 import { withCareerMedia, type CareerContent } from "./career-media";
 
+export function careerNow() {
+  const fixed = process.env.VISUAL_CAREER_TIME;
+  return fixed ? Date.parse(fixed) : Date.now();
+}
+
 export async function getCareerContent(locale: Locale, preview: boolean): Promise<CareerContent> {
   const payload = await getPayload({ config });
   const user = preview ? (await payload.auth({ headers: await headers() })).user : null;

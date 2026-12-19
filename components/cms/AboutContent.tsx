@@ -21,7 +21,7 @@ import type { PageContent } from "@/lib/cms/types";
 import styles from "./AboutContent.module.css";
 
 /** `now` comes from the server render so the graph, periods and hydration agree on one date. */
-type Props = { className?: string; content: PageContent<"about">; career: CareerContent; locale: Locale; now: number };
+type Props = { detail?: string | null; className?: string; content: PageContent<"about">; career: CareerContent; locale: Locale; now: number };
 
 function CareerPhoto({ src, alt, width, height, locale }: { src: string; alt: string; width: number; height: number; locale: Locale }) {
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
@@ -35,11 +35,12 @@ function CareerPhoto({ src, alt, width, height, locale }: { src: string; alt: st
   </figure>;
 }
 
-export function AboutContent({ className, content, career, locale, now }: Props) {
+export function AboutContent({ detail, className, content, career, locale, now }: Props) {
   const copy = getCopy(locale);
   const jobs = career.jobs ?? [];
   const slugs = selectionSlugs(jobs.map(job => (job.branchName ?? "").replace(/^[^/]+\//, "")));
-  const [requested, selectSlug] = useSelectionQuery("experience");
+  const [slug, selectSlug] = useSelectionQuery("experience");
+  const requested = detail === undefined ? slug : detail;
   const index = requested ? slugs.indexOf(requested) : -1;
   const selected = jobs[index] ?? null;
   const selectedKey = selected ? careerEntryKey(selected, index) : MAIN_KEY;
@@ -63,7 +64,7 @@ export function AboutContent({ className, content, career, locale, now }: Props)
   const profilePhoto = content.photo && typeof content.photo === "object" ? content.photo : null;
   const experiencePhoto = selected?.photo && typeof selected.photo === "object" ? selected.photo : null;
   const photo = selected ? experiencePhoto : profilePhoto;
-  const photoURL = selected ? photo?.url : photo?.url || "/profile-photo.jpg";
+  const photoURL = selected ? photo?.url : photo?.url || "/profile-photo.webp";
   const imageAlt = selected ? experiencePhoto?.alt || `${selected.company} · ${selected.role}` : content.imageAlt;
   const picture = photoURL && <CareerPhoto key={photoURL} src={photoURL} alt={imageAlt} width={photo?.width || 1530} height={photo?.height || 2054} locale={locale} />;
   const paragraphs = selected?.summary?.split(/\r?\n\s*\r?\n/) ?? [];
@@ -72,12 +73,12 @@ export function AboutContent({ className, content, career, locale, now }: Props)
     : -1;
   return (
     <div className={className}>
-      <header className={styles.pageHeader}>
+      {detail === undefined && <header className={styles.pageHeader}>
         <h1>{copy.nav.about}</h1>
         <p>{copy.career.intro}</p>
-      </header>
-      <div className={styles.layout}>
-        <CareerGraph career={career} locale={locale} now={now} selectedKey={selectedKey} onSelect={select} />
+      </header>}
+      <div className={detail === undefined ? styles.layout : undefined}>
+        {detail === undefined && <CareerGraph career={career} locale={locale} now={now} selectedKey={selectedKey} onSelect={select} />}
         <section ref={panel} id="career-story" className={styles.panel} aria-label={selected?.company || copy.nav.about}>
           <RepoToolbar path="career" reference={selected?.branchName ?? "master"} />
           <div ref={panelBody} className={styles.panelBody} role="group" tabIndex={0} aria-label={locale === "it" ? "Dettagli dell’esperienza" : "Experience details"}>
