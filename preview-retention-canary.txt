@@ -1,0 +1,1 @@
+Disposable preview retention canary. This branch exists only to build, close and verify cleanup of one isolated PR preview. Never merge this branch.
