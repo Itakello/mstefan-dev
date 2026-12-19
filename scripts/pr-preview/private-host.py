@@ -445,6 +445,13 @@ class Pilot:
                     command("docker", "stop", "-t", "5", child["Id"])
                 else:
                     command("docker", "rm", child["Id"])
+                # Docker may return from stop before an auto-remove container is gone.
+                deadline = time.monotonic() + 15
+                while command("docker", "ps", "-aq", "--no-trunc", "--filter",
+                              f"id={child['Id']}", timeout=5).strip():
+                    if time.monotonic() >= deadline:
+                        raise ValueError("Preview container removal timed out")
+                    time.sleep(0.25)
                 shutil.rmtree(self.directory / head, ignore_errors=True)
 
     def drop_orphan_sockets(self):
