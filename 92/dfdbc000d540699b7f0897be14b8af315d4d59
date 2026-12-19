@@ -1,0 +1,57 @@
+app/[locale]/projects/page.tsx
+  s_c7625e3f587f92::t_b2dca7b90947f2 1,15-20
+  s_c7625e3f587f92::t_a85f70b5fa1097 21
+components/JourneyTree.tsx
+  s_c7625e3f587f92::t_55fe41aaf92e28 7,64,86-87,131,155-166,168,171,213
+components/Footer.tsx
+  s_c7625e3f587f92::t_b2dca7b90947f2 16
+app/[locale]/about/page.tsx
+  s_c7625e3f587f92::t_b2dca7b90947f2 1,60-66
+e2e/components.workshop.spec.ts
+  s_c7625e3f587f92::t_b2dca7b90947f2 288
+tests/cms/lifecycle.test.mts
+  s_c7625e3f587f92::t_d071622b910a8c 4,122-123,127-130
+  s_c7625e3f587f92::t_ab062836ad62c2 507,593,793,812,896-929
+  s_c7625e3f587f92::t_0cc4b943b826d0 334,491-492,663,700
+  s_c7625e3f587f92::t_343ecc6ae91de5 930-935
+tests/cms/publication.test.mts
+  s_c7625e3f587f92::t_35a511c8bae0d2 238
+  s_c7625e3f587f92::t_1ce6508b879698 237
+tests/cms/notion-publication-fixture.mjs
+  s_c7625e3f587f92::t_b2dca7b90947f2 37,39,42,44-46,61-62,76
+components/cms/HomeContent.tsx
+  s_c7625e3f587f92::t_680ee36131261e 79
+lib/career-timeline.ts
+  s_c7625e3f587f92::t_55fe41aaf92e28 24,77,121
+e2e/design.consistency.spec.ts
+  s_c7625e3f587f92::t_ee212ff760b348 47-55,93-95,103,109,123,164,196-197,209,219,223-224,232-235,256,284-287,295,334,336,341,349-350,355,357-358,362,371,373-377,379,382-384
+  s_c7625e3f587f92::t_b25feef5506c9c 236-237,241,243,251,275-278
+  s_c7625e3f587f92::t_8bbe93f84834ec 207
+  s_c7625e3f587f92::t_cf1ac1e156852a 288-294
+app/globals.css
+  s_c7625e3f587f92::t_680ee36131261e 394-395,397,401
+e2e/work-media.consistency.spec.ts
+  s_c7625e3f587f92::t_b2dca7b90947f2 14,34,41-42,51,153
+e2e/mstefan-site.review.spec.ts
+  s_c7625e3f587f92::t_bfbcca2ff91b98 26-69,71-76,78-82,84-85,87,90-92,102-103,118,124,129-130,132,152,167-168,172,178-179,195,211-212
+e2e/not-found.smoke.spec.ts
+  s_c7625e3f587f92::t_51c4bee4ce42dc 46,68,70
+e2e/theme-icons.smoke.spec.ts
+  s_c7625e3f587f92::t_f6c57b60dfb2ca 70-71,87,120
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "92dfdbc000d540699b7f0897be14b8af315d4d59",
+  "prompts": {},
+  "sessions": {
+    "s_c7625e3f587f92": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28add-25f1-7241-9600-2c606518f0d1",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
