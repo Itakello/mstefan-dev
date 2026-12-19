@@ -268,9 +268,12 @@ for (const mode of modes) {
         await expect(link).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
       }
       await expectIconLinkColors(page, footer.locator("svg"), theme);
-      await writeFile(process.env.VISUAL_NOTION_FIXTURE_STATE!, "publication");
+      await writeFile(process.env.VISUAL_NOTION_FIXTURE_STATE!, "home");
       await page.goto("/en");
-      await expect(page.locator("main [data-featured-work]").first()).toHaveAttribute("href", "/en/projects?project=llm-interaction-simulator");
+      const featured = page.locator("main [data-featured-work]");
+      await expect(featured).toHaveCount(2);
+      await expect(featured.last()).toHaveAttribute("href", "/en/projects?project=lecture-summarizer");
+      await expect(featured.first()).toHaveAttribute("href", "/en/projects?project=llm-interaction-simulator");
       await stablePage(page);
       expect(await footerHeight()).toBe(sharedFooterHeight);
       await compareScreenshot(page, `home-${mode.name}-${theme}.png`, testInfo, {
