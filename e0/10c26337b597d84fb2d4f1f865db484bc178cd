@@ -1,0 +1,53 @@
+components/ConversationPreview.module.css
+  s_8faddaad9e2227::t_53db0350560907 45-46
+  s_8faddaad9e2227::t_05cd811768cde3 1-44,47
+components/ConversationPreview.tsx
+  s_8faddaad9e2227::t_05cd811768cde3 1-29,31-32
+  s_8faddaad9e2227::t_53db0350560907 30
+lib/conversations.ts
+  s_8faddaad9e2227::t_05cd811768cde3 1-15
+public/work-previews/llm-escape.json
+  s_8faddaad9e2227::t_05cd811768cde3 1-18
+tests/notion-projects.test.ts
+  s_8faddaad9e2227::t_09669500edf7a5 398,401,417
+app/globals.css
+  s_8faddaad9e2227::t_09669500edf7a5 205-212
+public/work-previews/llm-hostility.json
+  s_8faddaad9e2227::t_05cd811768cde3 1-18
+lib/notion.ts
+  s_8faddaad9e2227::t_09669500edf7a5 1,144
+components/WorkExplorer.tsx
+  s_8faddaad9e2227::t_59dec59aa9ceaf 268
+  s_8faddaad9e2227::t_09669500edf7a5 3-4,134-135,152,243,254,258,265-267,269-270
+  s_8faddaad9e2227::t_99a75309fa60a0 271
+public/work-previews/llm-persuasion.json
+  s_8faddaad9e2227::t_05cd811768cde3 1-30
+e2e/work-media.consistency.spec.ts
+  s_f0275afb65a871::t_16bd204acc9be3 13-30
+tests/cms/notion-publication-fixture.mjs
+  s_f0275afb65a871::t_c94c521ba215e7 23,25,27-32,83
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e010c26337b597d84fb2d4f1f865db484bc178cd",
+  "prompts": {},
+  "sessions": {
+    "s_8faddaad9e2227": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24e81-c550-7cb1-83f6-0473d1e0ebd7",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    },
+    "s_f0275afb65a871": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a25a3f-b944-7053-8735-5ddb9e8fbf51",
+        "model": "unknown"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
