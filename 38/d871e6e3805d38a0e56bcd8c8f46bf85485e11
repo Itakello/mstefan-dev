@@ -1,0 +1,19 @@
+scripts/visual-review/run-fixture.mjs
+  s_c7625e3f587f92::t_1ff30cd01db9dc 4,137-151
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "38d871e6e3805d38a0e56bcd8c8f46bf85485e11",
+  "prompts": {},
+  "sessions": {
+    "s_c7625e3f587f92": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28add-25f1-7241-9600-2c606518f0d1",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
