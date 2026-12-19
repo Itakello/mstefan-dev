@@ -1,0 +1,23 @@
+e2e/design.consistency.spec.ts
+  s_b3540e5534a4fa::t_d7edbf44843dae 271
+tests/cms/notion-publication-fixture.mjs
+  s_b3540e5534a4fa::t_bbedc789353630 68,70,78
+tests/cms/publication.test.mts
+  s_b3540e5534a4fa::t_06830e10d4bc87 237-239
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "9bdb07f19e1246bccf0169da5e88792f1b9da34e",
+  "prompts": {},
+  "sessions": {
+    "s_b3540e5534a4fa": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28b4b-e456-7491-8c4e-845c4184af70",
+        "model": "unknown"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
