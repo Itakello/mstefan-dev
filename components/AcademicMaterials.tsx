@@ -1,4 +1,13 @@
 import type { Locale } from "@/lib/i18n/config";
+import { repositoryUrlKey } from "@/lib/projectPublication";
+
+export function projectMaterialsScope(sourceUrl?: string) {
+  if (!sourceUrl) return;
+  switch (repositoryUrlKey(sourceUrl)) {
+    case "https://github.com/mobs-fbk/llm_interaction_simulator": return "llm-simulator";
+    case "https://github.com/itakello/physiq": return "physiq";
+  }
+}
 
 type Resource = [name: string, title: string, formats: string[]];
 

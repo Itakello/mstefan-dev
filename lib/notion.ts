@@ -1,3 +1,4 @@
+import { conversationFor } from "@/lib/conversations";
 import { presentationPreviewUrl } from "@/lib/powerPointPreview";
 import { PROJECT_TYPES, type ProjectType } from "@/lib/projectPublication";
 import { isWorkVideo, websitePreviewTargets } from "@/lib/websiteShowcase";
@@ -140,7 +141,7 @@ export function parseNotionProjectPage(page: any): NotionProject | null {
         if (!Array.isArray(images) || images.length > 10 || images.some(image => {
           if (!image || typeof image.url !== "string" || typeof image.label !== "string" || !image.label.trim()
             || typeof image.labelIT !== "string" || !image.labelIT.trim()) return true;
-          if (isWorkVideo(image.url) || /^\/work-previews\/[a-z0-9-]+\.(png|svg|webp)$/.test(image.url)) return false;
+          if (conversationFor(image.url) || isWorkVideo(image.url) || /^\/work-previews\/[a-z0-9-]+\.(png|svg|webp)$/.test(image.url)) return false;
           const url = new URL(image.url);
           return url.protocol !== "https:" || Boolean(url.username || url.password || url.port)
             || !["raw.githubusercontent.com", "previews.mstefan.dev"].includes(url.hostname);
