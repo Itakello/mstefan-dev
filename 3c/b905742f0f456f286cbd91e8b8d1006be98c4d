@@ -1,0 +1,72 @@
+tests/localized-public-site.test.ts
+  s_c7625e3f587f92::t_6a9971f84d8921 6-8,42-59
+  s_c7625e3f587f92::t_e7c5c2862cc128 96
+tests/projects-freshness.test.ts
+  s_c7625e3f587f92::t_6a9971f84d8921 4,11,14-18
+  s_c7625e3f587f92::t_083dbda9ab42fb 13
+components/WorkExplorer.tsx
+  s_c7625e3f587f92::t_083dbda9ab42fb 190,209
+  s_c7625e3f587f92::t_855106680068b1 136-137
+  s_c7625e3f587f92::t_5a5ec72fa22267 138
+  s_c7625e3f587f92::t_4a1518b3bf8913 60,211,252
+lib/websiteShowcase.ts
+  s_c7625e3f587f92::t_083dbda9ab42fb 4,52-54
+proxy.ts
+  s_c7625e3f587f92::t_3b2c542d3c327b 7
+lib/i18n/metadata.ts
+  s_c7625e3f587f92::t_afb583c4d92625 7
+app/[locale]/about/share-image/route.tsx
+  s_c7625e3f587f92::t_afb583c4d92625 1-12,14-24,26-32
+  s_c7625e3f587f92::t_855106680068b1 25
+  s_c7625e3f587f92::t_c4af1a6e5b8e23 13
+components/FeaturedWork.tsx
+  s_c7625e3f587f92::t_083dbda9ab42fb 24
+components/JourneyTree.tsx
+  s_c7625e3f587f92::t_083dbda9ab42fb 9,18-27,68,76,138,217
+app/[locale]/layout.tsx
+  s_c7625e3f587f92::t_afb583c4d92625 18
+components/cms/AboutContent.tsx
+  s_c7625e3f587f92::t_3b2c542d3c327b 67
+app/[locale]/projects/page.tsx
+  s_c7625e3f587f92::t_5a5ec72fa22267 14-15
+  s_c7625e3f587f92::t_afb583c4d92625 1,4-7,10-13
+next-sitemap.config.mjs
+  s_c7625e3f587f92::t_afb583c4d92625 1,4
+public/sitemap-0.xml
+  s_c7625e3f587f92::t_e7c5c2862cc128 3-8
+public/sitemap.xml
+  s_c7625e3f587f92::t_e7c5c2862cc128 3
+components/Header.tsx
+  s_c7625e3f587f92::t_4b65d292384c71 77-78,108
+app/globals.css
+  s_c7625e3f587f92::t_4b65d292384c71 412-414
+public/robots.txt
+  s_c7625e3f587f92::t_e7c5c2862cc128 6,9
+app/[locale]/about/page.tsx
+  s_c7625e3f587f92::t_083dbda9ab42fb 13-14
+  s_c7625e3f587f92::t_c4af1a6e5b8e23 23,53-56,58
+  s_c7625e3f587f92::t_afb583c4d92625 1,15-18,21-22,24-39
+lib/journeyProjects.ts
+  s_c7625e3f587f92::t_afb583c4d92625 1-9,12
+  s_c7625e3f587f92::t_c4af1a6e5b8e23 10-11
+lib/i18n/copy.ts
+  s_c7625e3f587f92::t_083dbda9ab42fb 89-90,139,180-181,230
+lib/workItems.ts
+  s_c7625e3f587f92::t_083dbda9ab42fb 12
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "3cb905742f0f456f286cbd91e8b8d1006be98c4d",
+  "prompts": {},
+  "sessions": {
+    "s_c7625e3f587f92": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28add-25f1-7241-9600-2c606518f0d1",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
