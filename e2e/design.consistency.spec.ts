@@ -268,7 +268,7 @@ for (const mode of modes) {
         await expect(link).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
       }
       await expectIconLinkColors(page, footer.locator("svg"), theme);
-      await writeFile(process.env.VISUAL_NOTION_FIXTURE_STATE!, "home");
+      await writeFile(process.env.VISUAL_NOTION_FIXTURE_STATE!, "publication");
       await page.goto("/en");
       const featured = page.locator("main [data-featured-work]");
       await expect(featured).toHaveCount(2);
