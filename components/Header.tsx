@@ -11,7 +11,7 @@ import type { Locale } from "@/lib/i18n/config";
 import { localizedPath } from "@/lib/i18n/routing";
 import clsx from "clsx";
 
-const pages: PublicPage[] = ["home", "projects", "about"];
+const pages: PublicPage[] = ["home", "about"];
 
 export function Header({ locale }: { locale: Locale }) {
   const pathname = usePathname();
@@ -47,7 +47,7 @@ export function Header({ locale }: { locale: Locale }) {
       localStorage.setItem("theme", nextDark ? "dark" : "light");
     } catch {}
   }
-  const links = pages.map((page) => ({ href: localizedPath(locale, publicPagePaths[page]), label: copy.nav[page] }));
+  const links = pages.map((page) => ({ href: localizedPath(locale, publicPagePaths[page]), label: page === "about" ? (locale === "it" ? "Percorso" : "Journey") : copy.nav[page] }));
 
   return (
     <header ref={headerRef} onBlur={(event) => {

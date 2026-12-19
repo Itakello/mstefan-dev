@@ -1,0 +1,76 @@
+"use client";
+
+import { GitBranch, GitCommitHorizontal } from "lucide-react";
+import { useSearchParams } from "next/navigation";
+import { useLayoutEffect, useState, type ComponentProps } from "react";
+import { JourneyNav } from "./JourneyNav";
+import { AboutContent } from "./cms/AboutContent";
+import { WorkExplorer } from "./WorkExplorer";
+
+type Props = ComponentProps<typeof AboutContent> & ComponentProps<typeof WorkExplorer>;
+
+export function Journey({career, content, locale, now, items, stackCatalog}: Props) {
+  const query = useSearchParams();
+  const [expanded, setExpanded] = useState(false);
+  const filter = query.get("show");
+  const options = [
+    { key: "experience", icon: GitBranch, other: "work", label: locale === "it" ? "Esperienze" : "Experience" },
+    { key: "work", icon: GitCommitHorizontal, other: "experience", label: locale === "it" ? "Lavori" : "Work" },
+  ] as const;
+  function changeFilter(value: string) {
+    setExpanded(true);
+    const url = new URL(window.location.href);
+    if (value === "all") url.searchParams.delete("show");
+    else url.searchParams.set("show", value);
+    if (value === "experience") url.searchParams.delete("project");
+    if (value === "work") {
+      url.searchParams.delete("experience");
+      if (!url.searchParams.has("project") && items.length) url.searchParams.set("project", items[0].slug ?? items[0].id);
+    }
+    window.history.pushState(null, "", url);
+  }
+  const project = items.find(item => (item.slug ?? item.id) === query.get("project"));
+  const selection = project?.id ?? query.get("experience");
+  useLayoutEffect(() => {
+    const detail = document.getElementById("journey-detail");
+    if (!detail) return;
+    detail.scrollTop = 0;
+    if (detail.getBoundingClientRect().top < 0) detail.scrollIntoView({block: "start"});
+  }, [selection]);
+  useLayoutEffect(() => {
+    if (!expanded || !window.matchMedia("(max-width: 959px)").matches) return;
+    const panel = document.getElementById("journey-detail")?.parentElement;
+    if (panel && panel.getBoundingClientRect().top < 0) panel.scrollIntoView({block: "start"});
+  }, [expanded]);
+  return (
+    <>
+      <div className="mb-6 flex flex-wrap items-center gap-x-4 gap-y-3">
+        <h1 className="text-2xl font-semibold">{locale === "it" ? "Percorso" : "Journey"}</h1>
+        <div role="group" data-expanded={expanded} aria-label={locale === "it" ? "Filtra percorso" : "Filter journey"} className="journey-filters flex flex-wrap gap-x-3">
+          {options.map(({ key, other, label, icon: Icon }) => (
+            <button
+              key={key}
+              type="button"
+              aria-pressed={filter !== other}
+              onClick={() => changeFilter(filter === other ? "all" : other)}
+              className="group flex min-h-11 items-center gap-1.5 px-1 text-sm text-[color:var(--page-muted)] hover:text-inherit aria-pressed:font-medium aria-pressed:text-inherit"
+            >
+              <Icon aria-hidden="true" size={17} className="group-aria-pressed:text-[hsl(var(--accent))]" />
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="journey-layout" data-expanded={expanded}>
+        <JourneyNav expanded={expanded} setExpanded={setExpanded} jobs={career.jobs ?? []} projects={items} locale={locale} now={now} />
+        <div id="journey-detail" className="min-w-0 scroll-mt-4">
+          <div key={selection} className="journey-selection">
+            {project
+              ? <WorkExplorer locale={locale} items={items} stackCatalog={stackCatalog} detail={project} />
+              : <AboutContent locale={locale} career={career} content={content} now={now} detail={query.get("experience")} />}
+          </div>
+        </div>
+      </div>
+    </>
+  );
+}

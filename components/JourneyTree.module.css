@@ -1,0 +1,79 @@
+.tree { position: relative; min-width: 0; }
+.body { display: grid; position: relative; grid-template-columns: 36px var(--graph-width) minmax(0,1fr); }
+.body [data-career-years] { width: 36px; }
+.graph { position: absolute; left: 36px; width: var(--graph-width); top: 0; }
+.svg { display: block; }
+.muted, .dot:disabled { opacity: .35; }
+.muted *, .dot:disabled { cursor: default; }
+.dot { position: absolute; width: 20px; height: 20px; transform: translate(-50%,-50%); display: grid; place-items: center; }
+.dot::before { content: ""; background: currentColor; border-radius: 50%; width: 8px; height: 8px; box-shadow: 0 0 0 2px var(--page-bg); }
+.dot:enabled:hover::before, .dot[data-active=true]::before { outline: 1px solid currentColor; outline-offset: 2px; }
+.rows { position: relative; grid-column: 3; margin: 0; padding: 0 0 6px; list-style: none; min-width: 0; }
+
+.row { padding: 7px 8px; display: flex; align-items: flex-start; flex-direction: column; width: 100%; border-radius: 8px; text-align: left; line-height: 1.3; font-size: 13px; }
+.row strong { font-size: 14px; font-weight: 550; overflow-wrap: anywhere; }
+.row span:not(:first-child), .row time { color: var(--page-muted); }
+.row time { font: 11px/1.5 ui-monospace,monospace; }
+.row:hover strong,.row[data-hover=true] strong { text-decoration: underline; text-underline-offset: 3px; }
+.row[aria-pressed=true] { background: var(--surface-selected); }
+
+.toggle { display: none; }
+.recent .body { overflow: hidden; mask-image: linear-gradient(#000 calc(100% - 28px), transparent); }
+.explore { margin-top: 14px; font-size: 12px; padding: 8px; color: hsl(var(--accent)); }
+@property --lane-scale {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 1;
+}
+@media (max-width: 959px) {
+  .tree:not(.recent) { grid-area: 1 / 1 / 2 / -1; z-index: 1; }
+  .tree:not(.recent) .body { overflow: hidden; }
+  .tree:not(.recent) .rows { padding-right: 36px; }
+  .tree:not(.recent) .row { min-height: 48px; }
+  .tree:not(.recent) .graph { transform-origin: top left; transform: scaleX(var(--lane-scale)); }
+  .tree:not(.recent) .graph circle, .tree:not(.recent) .dot::before {
+    transform-box: fill-box;
+    transform-origin: center;
+    transform: scaleX(calc(1 / var(--lane-scale)));
+  }
+  .tree:not(.recent) .graph path { vector-effect: non-scaling-stroke; }
+  .tree:not(.expanded):not(.recent) { align-self: stretch; contain: size; pointer-events: none; }
+  .tree:not(.expanded):not(.recent) .graph { --lane-scale: .5; left: 2px; }
+  .tree:not(.expanded):not(.recent) .body {
+    position: absolute; inset: 0; min-height: 0 !important;
+    mask-image: linear-gradient(#000 calc(100% - 32px), transparent);
+  }
+  .tree:not(.expanded):not(.recent) :is(.rows, [data-career-years]) { visibility: hidden; opacity: 0; }
+  .tree:not(.expanded):not(.recent) .body * { pointer-events: none; }
+  .toggle { display: flex; position: absolute; z-index: 3; inset: 0 auto auto -4px; width: 44px; height: 100%; justify-content: center; pointer-events: auto; }
+  .toggle:focus-visible { outline: 2px solid hsl(var(--accent)); outline-offset: -2px; }
+  .explore { display: none; }
+  .expanded { max-height: max(320px, calc(100svh - 230px)); overflow-y: auto; }
+  @media (prefers-reduced-motion: no-preference) {
+    .tree:not(.recent) .graph { transition: left 340ms ease, --lane-scale 340ms ease; }
+    .tree:not(.recent) :is(.rows, [data-career-years]) { transition: opacity 180ms ease 140ms, visibility 0s 140ms; }
+    .tree:not(.expanded):not(.recent) :is(.rows, [data-career-years]) { transition-delay: 0s, 180ms; }
+  }
+  .recent .toggle { display: none; }
+  .recent .explore { display: block; }
+  .recent .rows, .expanded .rows { visibility: visible; }
+  .expanded .toggle { position: sticky; left: auto; top: 4px; margin-left: auto; margin-bottom: -44px; width: 44px; height: 44px; align-items: center; border-radius: 12px; background: var(--surface-bg); }
+
+
+
+  .expanded .toggle svg { background: transparent; }
+  .expanded .explore { display: block; }
+}
+@media (forced-colors: active) {
+  .graph path, .graph rect { stroke: CanvasText; }
+  .graph circle { fill: CanvasText; }
+  .row[aria-pressed="true"] { outline: 1px solid Highlight; }
+}
+
+.node { cursor: pointer; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .graph > div, .dot { transition: opacity 200ms ease; }
+  .rows li:not(:global(.invisible)) { animation: showLabel 160ms ease-out 170ms backwards; }
+  @keyframes showLabel { from { opacity: 0; } }
+}

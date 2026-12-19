@@ -74,7 +74,7 @@ function monthStart(timestamp: number) {
 }
 
 /** Calendar positions use equal-width months; only crowded cards move away from their markers. */
-export function layoutCareerRows(jobs: TimelineJob[], now: number, { rowHeight, top, maxWidth, spacing = 24 }: { rowHeight: number; top: number; maxWidth: number; spacing?: number }) {
+export function layoutCareerRows(jobs: TimelineJob[], now: number, { rowHeight, top, maxWidth, spacing = 24, position }: { position?: (time: number) => number; rowHeight: number; top: number; maxWidth: number; spacing?: number }) {
   if (!Number.isFinite(now)) throw new Error('A valid current date is required.');
   spacing = Number.isFinite(spacing) ? Math.max(18, Math.min(64, spacing)) : 24;
   const spans = jobs.map((job) => {
@@ -103,8 +103,8 @@ export function layoutCareerRows(jobs: TimelineJob[], now: number, { rowHeight, 
     return (latestYear - year) * yearHeight + (12 - month - (time - start) / (next - start)) * yearHeight / 12;
   };
   const origin = calendarTop - calendarOffset(latest);
-  const atYearStart = (year: number) => origin + (latestYear - year + 1) * yearHeight;
-  const atDate = (time: number) => origin + calendarOffset(time);
+  const atYearStart = (year: number) => position ? position(Date.UTC(year, 0)) : origin + (latestYear - year + 1) * yearHeight;
+  const atDate = (time: number) => position ? position(time) : origin + calendarOffset(time);
   const todayY = dated.length ? atDate(today) : null;
   const yearMarkers: { year: number; y: number }[] = [];
   if (dated.length) {
