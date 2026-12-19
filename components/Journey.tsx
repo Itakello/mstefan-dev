@@ -3,6 +3,7 @@
 import { GitBranch, GitCommitHorizontal } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useLayoutEffect, useState, type ComponentProps } from "react";
+import { getCopy } from "@/lib/i18n/copy";
 import { JourneyNav } from "./JourneyNav";
 import { AboutContent } from "./cms/AboutContent";
 import { WorkExplorer } from "./WorkExplorer";
@@ -30,6 +31,10 @@ export function Journey({career, content, locale, now, items, stackCatalog}: Pro
     window.history.pushState(null, "", url);
   }
   const project = items.find(item => (item.slug ?? item.id) === query.get("project"));
+  const title = project?.name ?? getCopy(locale).metadata.about.title;
+  useLayoutEffect(() => {
+    document.title = `${title} · Massimo Stefan`;
+  }, [title]);
   const selection = project?.id ?? query.get("experience");
   useLayoutEffect(() => {
     const detail = document.getElementById("journey-detail");
