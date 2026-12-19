@@ -1,7 +1,7 @@
 import { execFileSync, spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { once } from 'node:events';
-import { appendFile, cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { appendFile, cp, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -134,7 +134,21 @@ try {
     }
   } else {
     await run(['node_modules/@playwright/test/cli.js', 'test', ...(smokeOnly ? ['--project=smoke'] : ['--project=review', '--project=consistency']), ...(updateSnapshots ? ['--update-snapshots'] : [])], 300_000);
-    if (!smokeOnly) await cp('.artifacts/playwright/master-download', '.artifacts/playwright/test-results/degree-results', { recursive: true });
+    if (!smokeOnly) {
+      const source = '.artifacts/playwright/master-download';
+      const target = '.artifacts/playwright/test-results/degree-results';
+      await mkdir(target, { recursive: true });
+      // Keep both themes at native resolution within the reviewer's 132-image limit.
+      for (const file of await readdir(source)) {
+        if (file.endsWith('-hover.png')) await cp(path.join(source, file), path.join(target, file));
+        else if (file.endsWith('-light.png')) {
+          const prefix = file.slice(0, -'-light.png'.length);
+          execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-i', path.join(source, file),
+            '-i', path.join(source, prefix + '-dark.png'), '-filter_complex', 'hstack',
+            '-frames:v', '1', '-threads', '1', path.join(target, prefix + '-light-dark.png')]);
+        }
+      }
+    }
   }
   if (nativeFavicon) await run(['--import', 'tsx', 'scripts/visual-review/native-favicon.mjs'], 90_000);
 } finally {
