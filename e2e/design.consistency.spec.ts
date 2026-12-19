@@ -40,7 +40,7 @@ async function expectTransparentBadges(page: Page) {
 }
 
 async function compareScreenshot(target: Page | Locator, name: string, testInfo: TestInfo, options: NonNullable<Parameters<Page["screenshot"]>[0]>, maxDiffPixels: number) {
-  await target.screenshot({ ...options, mask: [], path: testInfo.outputPath(name) });
+  await target.screenshot({ ...options, path: testInfo.outputPath(name) });
   await expect.soft(target).toHaveScreenshot(name, { ...options, maxDiffPixels });
 }
 
@@ -253,19 +253,18 @@ for (const mode of modes) {
       const sharedFooterHeight = await footerHeight();
       await compareScreenshot(page, `work-${mode.name}-${theme}.png`, testInfo, {
         fullPage: true, animations: "disabled",
-        mask: [page.getByRole("img", { name: "Desktop: Screenshot of The Karakal Times", exact: true }), page.locator("footer p")],
       }, 100);
       await page.goto("/en/about");
       await expect(page.getByRole("heading", { level: 2, name: "Software engineer" })).toBeVisible();
       await stablePage(page);
       await expect(journey(page).locator("svg[data-career-graph]")).toBeVisible();
       await compareScreenshot(page, `about-${mode.name}-${theme}.png`, testInfo, {
-        fullPage: true, animations: "disabled", mask: [page.locator("footer p")],
+        fullPage: true, animations: "disabled",
       }, 100);
       expect(await footerHeight()).toBe(sharedFooterHeight);
       await footer.scrollIntoViewIfNeeded();
       await compareScreenshot(footer, `footer-${mode.name}-${theme}.png`, testInfo, {
-        animations: "disabled", mask: [footer.locator("p")],
+        animations: "disabled",
       }, 20);
       for (const brand of ["github", "linkedin", "x"]) {
         const icon = footer.locator(`[data-brand-icon="${brand}"]`);
@@ -284,8 +283,15 @@ for (const mode of modes) {
       await stablePage(page);
       expect(await footerHeight()).toBe(sharedFooterHeight);
       await compareScreenshot(page, `home-${mode.name}-${theme}.png`, testInfo, {
-        fullPage: true, animations: "disabled", mask: [page.locator("footer p")],
+        fullPage: true, animations: "disabled",
       }, 100);
+      if (mode.name === "mobile") {
+        const textOnlyCard = featured.last();
+        await expect(textOnlyCard.locator("img")).toHaveCount(0);
+        const cardWidth = (await textOnlyCard.boundingBox())!.width;
+        const copyWidth = (await textOnlyCard.locator(":scope > span").last().boundingBox())!.width;
+        expect(copyWidth, "A project without artwork keeps its text at the full card width").toBeGreaterThan(cardWidth * .8);
+      }
       const portrait = page.locator(".home-portrait img");
       await expect(portrait).toBeVisible();
       const photo = (await portrait.boundingBox())!;

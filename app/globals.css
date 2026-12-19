@@ -412,9 +412,9 @@ a {
   .home-layout h1 { font-size: clamp(21px,6.4vw,30px); line-height: 1.12; text-wrap: initial; }
   .home-layout header > div:has(button[aria-controls]) { gap: 14px; margin-top: 18px; font-size: 14px; }
   .home-layout header a { font-size: 13px; }
-  .home-layout [data-featured-work] { display: grid; grid-template-columns: 33% minmax(0,1fr); align-items: center; }
-  .home-layout [data-featured-work] > span:first-child { margin: 8px; aspect-ratio: 1; }
-  .home-layout [data-featured-work] > span:last-child { padding: 12px 10px 12px 4px; }
+  .home-layout [data-featured-work]:has(> span + span) { display: grid; grid-template-columns: 33% minmax(0,1fr); align-items: center; }
+  .home-layout [data-featured-work]:has(> span + span) > span:first-child { margin: 8px; aspect-ratio: 1; }
+  .home-layout [data-featured-work]:has(> span + span) > span:last-child { padding: 12px 10px 12px 4px; }
 }
 
 :root { --nav-accent: hsl(270 89% 42%); }

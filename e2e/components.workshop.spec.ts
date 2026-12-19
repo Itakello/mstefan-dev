@@ -195,6 +195,7 @@ for (const theme of ["light", "dark"] as const) {
             Math.abs(node.getBoundingClientRect().width - window.innerWidth))).toBeLessThan(2);
         }
         const expandedName = `work-media-${mode.toLowerCase()}-expanded-${size}-${theme}.png`;
+        if (size === "mobile") await page.mouse.move(0, 0);
         await expect.soft(page).toHaveScreenshot(expandedName, { animations: "disabled", maxDiffPixels: 40 });
         if (mode === "Slides") await page.frameLocator("[data-powerpoint-preview] iframe").locator("#stage").click();
         await page.keyboard.press("Escape");
