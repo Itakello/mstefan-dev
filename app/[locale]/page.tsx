@@ -39,7 +39,7 @@ export default async function Home({ params, searchParams }: { params: Promise<{
   const preview = query.preview === "1";
   const careerPreview = preview && query.previewSource === "career";
   if (careerPreview) redirect(`/${locale}/about?preview=1&previewSource=career`);
-  const { getCareerContent } = await import("@/lib/cms/career");
+  const { getCareerContent, careerNow } = await import("@/lib/cms/career");
   const loadProjects = async () => {
     const snapshot = publicationEnvironment() === "production" ? await getNotionPublicationSnapshot() : null;
     return { snapshot, ...await loadPublicProjects(locale, snapshot ? { fetchProjects: async () => snapshot.projects } : undefined) };
@@ -58,7 +58,7 @@ export default async function Home({ params, searchParams }: { params: Promise<{
     <Content
       content={content}
       locale={locale}
-      current={<JourneyNav home projects={Array.from(new Set(byUrl.values()))} jobs={career.jobs ?? []} locale={locale} now={Date.now()} />}
+      current={<JourneyNav home projects={Array.from(new Set(byUrl.values()))} jobs={career.jobs ?? []} locale={locale} now={careerNow()} />}
       selectedWork={featured.length > 0 ? (
         <FeaturedWork items={featured} locale={locale} />
       ) : publicationView ? (

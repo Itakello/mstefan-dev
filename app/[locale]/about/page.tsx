@@ -47,7 +47,7 @@ export default async function AboutPage({ params, searchParams }: { params: Prom
   const query = await searchParams;
   const preview = query.preview === "1";
   const careerPreview = preview && query.previewSource === "career";
-  const { getCareerContent } = await import("@/lib/cms/career");
+  const { getCareerContent, careerNow } = await import("@/lib/cms/career");
   const [content, career] = await Promise.all([getPageContent("about", locale, preview && !careerPreview), getCareerContent(locale, careerPreview)]);
 
   if (!preview) {
@@ -61,10 +61,10 @@ export default async function AboutPage({ params, searchParams }: { params: Prom
     return (
       <div className="journey-page" data-publication-digest={snapshot?.digest} data-publication-checked-at={snapshot?.checkedAt}>
         {notice && <p role={notice.role} data-project-publication-status={publication.status} className="mb-4 text-sm">{notice.message}</p>}
-        <Journey content={content} career={career} locale={locale} now={Date.now()} items={items} stackCatalog={stackCatalog} />
+        <Journey content={content} career={career} locale={locale} now={careerNow()} items={items} stackCatalog={stackCatalog} />
       </div>
     );
   }
   const Content = careerPreview ? AboutCareerLivePreview : preview ? AboutLivePreview : AboutContent;
-  return <Content className={styles.page} content={content} career={career} locale={locale} now={Date.now()} />;
+  return <Content className={styles.page} content={content} career={career} locale={locale} now={careerNow()} />;
 }
