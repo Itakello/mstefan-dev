@@ -303,6 +303,8 @@ for (const mode of modes) {
       const photo = (await portrait.boundingBox())!;
       expect(photo.height).toBeGreaterThan(photo.width);
       const portraitFrame = portrait.locator("..");
+      await expect(page.locator(".home-layout > header")).not.toContainText(/software engineer/i);
+      expect((await portraitFrame.boundingBox())!.width).toBeGreaterThan(mode.name === "mobile" ? 100 : 160);
       const radius = await portraitFrame.evaluate(node => parseFloat(getComputedStyle(node).borderTopLeftRadius));
       expect(radius).toBeGreaterThan(0);
       expect(radius).toBeLessThan(photo.width / 2);
