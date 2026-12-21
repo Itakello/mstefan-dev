@@ -1,0 +1,70 @@
+components/JourneyTree.tsx
+  s_9053399764e832::t_ff2ce22ebe1374 222
+  s_9053399764e832::t_a073cc9c97cb24 9
+  s_9053399764e832::t_3264b3fa36fd60 53-57,74,94,172-176,179,183-184,202,220
+tests/notion-projects.test.ts
+  s_9053399764e832::t_7bcadc323602d1 451-467
+components/JourneyRelationLink.tsx
+  s_9053399764e832::t_e7c9bec476d017 1-22
+lib/publicProjects.ts
+  s_9053399764e832::t_5b41030d6f1541 45-46
+lib/journeyResearch.ts
+  s_9053399764e832::t_9db8234bd12ed2 45-49,53
+  s_9053399764e832::t_c21214c70f3be2 1-19,56-60,62
+  s_9053399764e832::t_3264b3fa36fd60 61
+  s_9053399764e832::t_5038d9f4e556ba 23
+  s_9053399764e832::t_d6c0580e0be525 20-22,24-37,40-44,50-52,54-55
+  s_9053399764e832::t_dc75ac4525e84b 38-39
+components/JourneyNav.tsx
+  s_9053399764e832::t_680fac7d00bcf8 11,22-23
+components/WorkExplorer.tsx
+  s_9053399764e832::t_e7c9bec476d017 9,63,262-266
+  s_9053399764e832::t_9f785070b32a16 21,308-309
+  s_9053399764e832::t_76c2d9beb6b10b 6-8,12,22-23,65-66,152-157,202,204-209,259,305-307,310-319
+lib/notion.ts
+  s_9053399764e832::t_5b41030d6f1541 24-26,157-158
+lib/projectPublication.ts
+  s_9053399764e832::t_5b41030d6f1541 14-15
+components/Journey.tsx
+  s_9053399764e832::t_3264b3fa36fd60 24,40,43-44
+  s_9053399764e832::t_a073cc9c97cb24 7-8,25-31,33-34,88-89
+  s_9053399764e832::t_e7c9bec476d017 9,32
+tests/journey-research.test.ts
+  s_9053399764e832::t_9db8234bd12ed2 31,34,38-39
+  s_9053399764e832::t_ff2ce22ebe1374 1-2,4-5,7-24,50
+  s_9053399764e832::t_dc75ac4525e84b 6,49
+  s_9053399764e832::t_5038d9f4e556ba 3,25-30,32-33,35-37,40-48
+lib/websiteShowcase.ts
+  s_9053399764e832::t_5b41030d6f1541 7,53
+tests/experience-media.test.ts
+  s_9053399764e832::t_add434615b01f8 1-19
+components/cms/AboutContent.tsx
+  s_9053399764e832::t_e7c9bec476d017 9-10,13,22,28,31,55,107-119
+  s_9053399764e832::t_e32149b31f54e6 3,5,7-8,120-121,123
+components/AcademicMaterials.tsx
+  s_9053399764e832::t_aba6b9070515e4 12,14,20,33-38,44-48,51-52,69
+  s_9053399764e832::t_a31bfb52e0f24d 53-55,57-59,61,63-68
+  s_9053399764e832::t_f18bb4d6f6e681 56,60,62
+tests/academic-materials.test.ts
+  s_9053399764e832::t_957de3a459fe6b 11-12,16,18,20-24
+components/cms/CareerPhoto.tsx
+  s_9053399764e832::t_226b3119f960df 1-19
+lib/experienceMedia.ts
+  s_9053399764e832::t_69e6325c04200c 1-8
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "3938fd39bcb3771c6fc325d8d600e99f9b160b02",
+  "prompts": {},
+  "sessions": {
+    "s_9053399764e832": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28f74-69ad-73d0-9f9f-332d11703b53",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
