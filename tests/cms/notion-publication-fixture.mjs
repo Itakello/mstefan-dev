@@ -57,6 +57,17 @@ const mediaRow = { ...fixtureRows[2], id: 'visual-physiq', properties: { ...fixt
   'Slides URL': { type: 'url', url: 'https://example.com/physiq.pptx' },
   'Slides preview URL': { type: 'url', url: 'https://www.mstefan.dev/presentations/physiq/index.html' },
 } };
+const journeyRows = [
+  { ...mediaRow, properties: { ...mediaRow.properties, URL: { url: 'https://github.com/Itakello/PhysIQ' }, Year: { number: 2025 } } },
+  fixtureRows[2],
+  ...[
+    ['Pruning & ToM', 'https://github.com/Itakello/prune_on_tom', 2025],
+    ['Lecture Summarizer', 'https://github.com/Itakello/Lecture_summarizer', 2023],
+  ].map(([name, url, year], index) => ({ id: `journey-project-${index}`, properties: {
+    ...fixtureRows[2].properties, Name: { title: [{ plain_text: name }] }, URL: { url }, Year: { number: year },
+    'Paper URL': { type: 'url', url: null }, 'Slides URL': { type: 'url', url: null }, Publication: { rich_text: [] },
+  } })),
+];
 const featuredMediaRow = { ...mediaRow, properties: { ...mediaRow.properties,
   Name: { title: [{ plain_text: 'Job Application Toolkit' }] },
   URL: { url: 'https://github.com/Itakello/ai_agents' },
@@ -71,7 +82,7 @@ const stackRows = [['TypeScript', 'Language', 'logos:typescript-icon'], ['Python
 function fixturePayload() {
   const mode = readFileSync(process.env.VISUAL_NOTION_FIXTURE_STATE, 'utf8').trim();
   if (mode === 'error') return { status: 503, body: { object: 'error', code: 'service_unavailable', message: 'Synthetic publication outage' } };
-  if (!['multiple', 'one', 'empty', 'dense', 'publication', 'changedsummary', 'changedicon', 'recovered', 'pages', 'media', 'featured-media'].includes(mode)) throw new Error('Unexpected publication fixture state');
+  if (!['multiple', 'one', 'empty', 'dense', 'publication', 'changedsummary', 'changedicon', 'recovered', 'pages', 'media', 'featured-media', 'journey'].includes(mode)) throw new Error('Unexpected publication fixture state');
   const denseRow = { ...fixtureRows[0], properties: { ...fixtureRows[0].properties, Tags: { multi_select: stackRows.map(row => ({ name: row.properties.Name.title[0].plain_text })) } } };
   const publicationRows = [...fixtureRows, plantalotRow].map(row => row === plantalotRow ? { ...row, properties: { ...row.properties,
     Name: mode === 'changedsummary' ? { title: [{ plain_text: 'Renamed portfolio' }] } : row.properties.Name,
@@ -81,7 +92,7 @@ function fixturePayload() {
     } : {}),
   } } : row);
   const pageRow = { ...fixtureRows[0], properties: { ...fixtureRows[0].properties, 'Preview URLs': { type: 'rich_text', rich_text: [{ plain_text: 'https://www.mstefan.dev/en/about\nhttps://www.mstefan.dev/en/projects' }] } } };
-  const rows = mode === 'featured-media' ? [...fixtureRows, featuredMediaRow] : mode === 'media' ? [fixtureRows[0], fixtureRows[1], simulatorRow, mediaRow] : mode === 'pages' ? [pageRow, fixtureRows[1]] : mode === 'dense' ? [denseRow] : mode === 'empty' ? [] : mode === 'one' ? fixtureRows.slice(0, 1)
+  const rows = mode === 'journey' ? journeyRows : mode === 'featured-media' ? [...fixtureRows, featuredMediaRow] : mode === 'media' ? [fixtureRows[0], fixtureRows[1], simulatorRow, mediaRow] : mode === 'pages' ? [pageRow, fixtureRows[1]] : mode === 'dense' ? [denseRow] : mode === 'empty' ? [] : mode === 'one' ? fixtureRows.slice(0, 1)
     : ['publication', 'changedsummary', 'changedicon', 'recovered'].includes(mode) ? publicationRows : fixtureRows;
   return { status: 200, body: { object: 'list', results: rows, has_more: false, next_cursor: null } };
 }
