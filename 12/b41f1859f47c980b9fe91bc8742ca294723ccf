@@ -1,0 +1,22 @@
+e2e/journey.review.spec.ts
+  s_9053399764e832::t_378fd155db1910 5-6
+  s_9053399764e832::t_a097f795ca6d77 90-92
+workshop/AboutContent.stories.tsx
+  s_9053399764e832::t_a097f795ca6d77 21-31
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "12b41f1859f47c980b9fe91bc8742ca294723ccf",
+  "prompts": {},
+  "sessions": {
+    "s_9053399764e832": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28f74-69ad-73d0-9f9f-332d11703b53",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
