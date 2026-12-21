@@ -1,0 +1,29 @@
+components/CareerGraph.tsx
+  s_9053399764e832::t_261f6c50f64147 30,42-43,48
+  s_9053399764e832::t_de1da44eac3c6c 38-39,49,51-53,62,64
+components/JourneyTree.tsx
+  s_9053399764e832::t_de1da44eac3c6c 184,198
+e2e/journey.review.spec.ts
+  s_9053399764e832::t_f0c7b13524036e 83-87,89-90,97-98,100-101
+  s_9053399764e832::t_f2e55636d39e83 133
+  s_9053399764e832::t_6d9d5fc1c1daed 88,91-96,99
+components/JourneyTree.module.css
+  s_9053399764e832::t_de1da44eac3c6c 6
+  s_9053399764e832::t_6d9d5fc1c1daed 7-8
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "afdf0ce687e1e013d6039cc174d33cdf9a02d303",
+  "prompts": {},
+  "sessions": {
+    "s_9053399764e832": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28f74-69ad-73d0-9f9f-332d11703b53",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
