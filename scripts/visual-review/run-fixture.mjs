@@ -139,7 +139,7 @@ try {
       const source = '.artifacts/playwright/master-download';
       const target = '.artifacts/playwright/test-results/degree-results';
       await mkdir(target, { recursive: true });
-      // Keep both themes at native resolution within the reviewer's 132-image limit.
+      // Keep both themes at native resolution within the reviewer's 136-image limit.
       for (const file of await readdir(source)) {
         if (file.endsWith('-hover.png')) await cp(path.join(source, file), path.join(target, file));
         else if (file.endsWith('-light.png')) {
