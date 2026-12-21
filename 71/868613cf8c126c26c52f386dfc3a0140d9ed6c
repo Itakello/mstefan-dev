@@ -1,0 +1,19 @@
+e2e/components.workshop.spec.ts
+  s_675cd701a94c3b::t_c03eae0d21ef28 163
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "71868613cf8c126c26c52f386dfc3a0140d9ed6c",
+  "prompts": {},
+  "sessions": {
+    "s_675cd701a94c3b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a298ef-60c9-7600-b66e-0cee379df968",
+        "model": "unknown"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
