@@ -2,6 +2,8 @@ import { expect, test, type APIRequestContext, type Page } from "@playwright/tes
 import { writeFile } from "node:fs/promises";
 import { installOfflineReview } from "./offline-review";
 
+test.use({ video: "off" });
+
 async function authenticate(request: APIRequestContext) {
   const password = process.env.VISUAL_CAREER_PASSWORD;
   if (!password) throw new Error("An isolated career fixture password is required");
@@ -85,7 +87,9 @@ for (const locale of ["en", "it"] as const) {
         await page.goto(`/${locale}/projects?project=PhysIQ`);
         await expect(page).toHaveURL(new RegExp(`/about\\?project=physiq$`));
         await expect(page.getByRole("heading", { name: "PhysIQ", exact: true })).toBeVisible();
-        await page.screenshot({ path: testInfo.outputPath(`unified-research-${locale}-${width}.png`), fullPage: true });
+        if ((locale === "en" && width === 1280) || (locale === "it" && width === 390)) {
+          await page.screenshot({ path: testInfo.outputPath(`unified-research-${locale}-${width}.png`), fullPage: true });
+        }
         await page.goto(`/${locale}/about?show=work&project=pruning-tom`);
         await page.locator('[data-journey-kind="experience"]').click();
         await expect(page).toHaveURL(new RegExp(`/about\\?experience=trento-master$`));

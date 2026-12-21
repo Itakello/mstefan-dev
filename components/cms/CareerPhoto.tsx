@@ -16,4 +16,3 @@ export function CareerPhoto({ src, alt, width, height, locale }: { src: string; 
       : locale === "it" ? "Foto non disponibile." : "Photo unavailable."}</span>}
   </figure>;
 }
-
