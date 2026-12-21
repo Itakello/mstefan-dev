@@ -1,0 +1,28 @@
+tests/cms/notion-publication-fixture.mjs
+  s_5a705f7aee0258::t_d218533ff400bf 71-81,96,106
+e2e/components.workshop.spec.ts
+  s_5a705f7aee0258::t_d218533ff400bf 165
+e2e/offline-review.ts
+  s_5a705f7aee0258::t_d218533ff400bf 39-40
+components/HighlightingComparison.tsx
+  s_5a705f7aee0258::t_d218533ff400bf 16
+e2e/work-media.consistency.spec.ts
+  s_5a705f7aee0258::t_95c29e775d17e0 52-55
+  s_5a705f7aee0258::t_8479232831373c 2-3,48-51,56-87
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "346a76c5eeb0796dc7e4ad4555732477edadba53",
+  "prompts": {},
+  "sessions": {
+    "s_5a705f7aee0258": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29a9e-3184-7ce3-8842-1bd36264e6bf",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
