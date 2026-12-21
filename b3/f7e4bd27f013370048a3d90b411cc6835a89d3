@@ -1,0 +1,45 @@
+components/MediaToolbar.tsx
+  s_dd8770f4c4b57d::t_8e1f6c8846747d 1-2,4,6-9
+  s_dd8770f4c4b57d::t_c326c15b667dd1 3,5
+components/PowerPointPreview.tsx
+  s_dd8770f4c4b57d::t_8e1f6c8846747d 3,26-27,39,41
+  s_dd8770f4c4b57d::t_1ea49b43dded45 40
+components/MediaPreview.tsx
+  s_dd8770f4c4b57d::t_8e1f6c8846747d 23,34-35,37-38
+  s_dd8770f4c4b57d::t_5abaf397dc5d61 36
+components/PreviewArrows.tsx
+  s_dd8770f4c4b57d::t_8e1f6c8846747d 2,4,6,10
+  s_dd8770f4c4b57d::t_8779ae0ef12cae 9,11
+components/DocumentPreview.tsx
+  s_dd8770f4c4b57d::t_8e1f6c8846747d 8,30,123-125,141-142,148-149,151,153
+  s_dd8770f4c4b57d::t_5e329b200bfb47 143,145,152
+components/cms/AboutContent.tsx
+  s_dd8770f4c4b57d::t_8e1f6c8846747d 6,97
+components/WorkExplorer.tsx
+  s_dd8770f4c4b57d::t_8e1f6c8846747d 14,161,212-213,230,239-243,251
+  s_dd8770f4c4b57d::t_d8715d4b4dbb3f 231-237
+app/globals.css
+  s_dd8770f4c4b57d::t_6847f47868494a 238-279,281-283,285-296,299,324,327-328,330-331,340,342-343,345-346,349
+e2e/components.workshop.spec.ts
+  s_dd8770f4c4b57d::t_39d52e3a0311f7 2,185,194
+e2e/visual-ready.ts
+  s_dd8770f4c4b57d::t_5ae9aa4d0b3451 28-43
+e2e/work-media.consistency.spec.ts
+  s_dd8770f4c4b57d::t_2f240fdb58d5d7 4,96,138
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b3f7e4bd27f013370048a3d90b411cc6835a89d3",
+  "prompts": {},
+  "sessions": {
+    "s_dd8770f4c4b57d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a298f1-46f3-7641-b186-d23dae73a037",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
