@@ -1,4 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
+import { execFileSync } from "node:child_process";
+import { mkdir } from "node:fs/promises";
 import { fixVisualDate } from "./visual-ready";
 
 async function story(page: Page, id: string, theme: string) {
@@ -162,9 +164,14 @@ for (const theme of ["light", "dark"] as const) {
       await expect(comparison.locator("figure")).toHaveCount(6);
       const rows = await comparison.locator("figure").evaluateAll(nodes => new Set(nodes.map(node => node.getBoundingClientRect().top)).size);
       expect(rows).toBe(size === "mobile" ? 3 : 2);
-      await media.screenshot({ path: `.artifacts/playwright/comparison/${size}-${theme}.png` });
+      const directory = `.artifacts/playwright/rec-workshop-states/${size}-${theme}`;
+      await mkdir(directory, { recursive: true });
+      const inline = `${directory}/inline.png`, expanded = `${directory}/expanded.png`;
+      await page.screenshot({ path: inline, fullPage: true, animations: "disabled" });
       await media.locator("[data-media-enlarge]").click();
       await expect(page.locator("dialog:modal figure")).toHaveCount(6);
+      await page.screenshot({ path: expanded, animations: "disabled" });
+      execFileSync("ffmpeg", ["-loglevel", "error", "-y", "-i", inline, "-i", expanded, "-filter_complex", "vstack", "-frames:v", "1", "-threads", "1", testInfo.outputPath(`rec-comparison-workshop-${size}-${theme}.png`)]);
       await page.keyboard.press("Escape");
 
       await story(page, "workshop-workexplorer--research-media", theme);
