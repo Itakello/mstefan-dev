@@ -217,7 +217,7 @@ export function JourneyTree({ locale, jobs, projects, home, selected, onSelect, 
             onMouseEnter={()=>setHover(r.key)} onMouseLeave={()=>setHover("")} onClick={()=>choose(r.key)}>
             {r.job ? <>
               <BranchTag name={r.job.branchName} color={r.job.color} showIcon={false}/>
-              <strong>{r.project?.name ?? r.job.role}</strong>{r.project && <span>{r.job.role}</span>}<span>{r.job.company}</span>
+              <strong>{r.job.role}</strong>{r.project && <span>{r.project.name}</span>}<span>{r.job.company}</span>
               <time>{formatCareerPeriod(r.job,locale,now)}</time>
             </> : r.project && <>
               <strong>{r.project.name}</strong>

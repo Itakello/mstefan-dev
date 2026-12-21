@@ -1,15 +1,45 @@
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
-import { writeFile } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { execFileSync } from "node:child_process";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { installOfflineReview } from "./offline-review";
 
 test.use({ video: "off" });
 
-async function authenticate(request: APIRequestContext) {
+async function publishResearchCareer(request: APIRequestContext, locale: string) {
   const password = process.env.VISUAL_CAREER_PASSWORD;
   if (!password) throw new Error("An isolated career fixture password is required");
-  const data = { email: "visual-career@example.invalid", password };
-  if ((await request.post("/api/users/login", { data })).ok()) return;
-  expect((await request.post("/api/users/first-register", { data })).status()).toBe(200);
+  const credentials = { email: "visual-career@example.invalid", password };
+  if (!(await request.post("/api/users/login", { data: credentials })).ok()) {
+    expect((await request.post("/api/users/first-register", { data: credentials })).status()).toBe(200);
+  }
+  const path = `/api/globals/career?locale=${locale}`;
+  const original = await request.get(`${path}&draft=false`);
+  expect(original.status()).toBe(200);
+  const { jobs, assets } = await original.json();
+  const publish = async (data: { jobs: unknown; assets: unknown }) => {
+    expect((await request.post(`${path}&publishSpecificLocale=${locale}`, { data: { ...data, _status: "published" } })).status()).toBe(200);
+  };
+  const researchJobs = [
+    { branchName: "education/trento-master", role: "Master’s in AI", company: "Università di Trento", startDate: "2022-09-01", endDate: "2025-03-01", summary: "Degree fixture", color: "#1267ab" },
+    { branchName: "research/amsterdam", parentBranchName: "education/trento-master", role: "Thesis research", company: "University of Amsterdam", startDate: "2024-09-01", endDate: "2024-12-01", summary: "Research fixture", color: "#f4a55d" },
+    { branchName: "research/mobs-fbk", parentBranchName: "education/trento-master", role: "Research internship", company: "Fondazione Bruno Kessler", startDate: "2024-05-01", endDate: "2024-07-01", summary: "Internship fixture", color: "#c77835" },
+  ];
+  const photo = await request.post(`/api/media?locale=${locale}`, { multipart: {
+    file: { name: `research-portrait-${locale}.jpg`, mimeType: "image/jpeg", buffer: await readFile("public/profile-photo.jpg") },
+    _payload: JSON.stringify({ alt: "Research experience portrait" }),
+  } });
+  expect(photo.status()).toBe(201);
+  const document = await request.post("/api/documents", { multipart: {
+    file: { name: `research-attachment-${locale}.pdf`, mimeType: "application/pdf", buffer: await readFile("tests/fixtures/research.pdf") },
+    _payload: "{}",
+  } });
+  expect(document.status()).toBe(201);
+  const researchAssets = [{ branchName: "research/amsterdam", photo: (await photo.json()).doc.id,
+    documents: [{ title: "Research experience attachment", file: (await document.json()).doc.id }] }];
+  await publish({ jobs: researchJobs, assets: researchAssets });
+  return () => publish({ jobs, assets });
 }
 
 async function expandJourney(page: Page, locale: string) {
@@ -23,30 +53,23 @@ for (const locale of ["en", "it"] as const) {
       await page.setViewportSize({ width, height: 900 });
       await installOfflineReview(context);
       await writeFile(process.env.VISUAL_NOTION_FIXTURE_STATE!, "journey");
-      await authenticate(request);
-      await page.emulateMedia({ reducedMotion: "reduce" });
-      const original = await request.get(`/api/globals/career?locale=${locale}&draft=false`);
-      expect(original.status()).toBe(200);
-      const { jobs } = await original.json();
-      const publish = (value: unknown) => request.post(`/api/globals/career?locale=${locale}&publishSpecificLocale=${locale}`, { data: { jobs: value, _status: "published" } });
-      const seeds = [
-        { branchName: "education/trento-master", role: "Master’s in AI", company: "Università di Trento", startDate: "2022-09-01", endDate: "2025-03-01", summary: "Degree fixture", color: "#1267ab" },
-        { branchName: "research/amsterdam", parentBranchName: "education/trento-master", role: "Thesis research", company: "University of Amsterdam", startDate: "2024-09-01", endDate: "2024-12-01", summary: "Research fixture", color: "#f4a55d" },
-        { branchName: "research/mobs-fbk", parentBranchName: "education/trento-master", role: "Research internship", company: "Fondazione Bruno Kessler", startDate: "2024-05-01", endDate: "2024-07-01", summary: "Internship fixture", color: "#c77835" },
-      ];
+      const theme = width === 390 ? "dark" : "light";
+      await page.addInitScript(value => localStorage.setItem("theme", value), theme);
+      await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
+      const restoreCareer = await publishResearchCareer(request, locale);
       try {
-        expect((await publish(seeds)).status()).toBe(200);
         const nav = page.getByRole("navigation", { name: locale === "it" ? "Esperienze e progetti" : "Experience and projects", exact: true });
-        for (const [slug, legacy, title, company] of [
-          ["physiq", "amsterdam", "PhysIQ", "University of Amsterdam"],
-          ["llm-interaction-simulator", "mobs-fbk", "LLM Interaction Simulator", "Fondazione Bruno Kessler"],
+        for (const [slug, legacy, title, company, role] of [
+          ["physiq", "amsterdam", "PhysIQ", "University of Amsterdam", "Thesis research"],
+          ["llm-interaction-simulator", "mobs-fbk", "LLM Interaction Simulator", "Fondazione Bruno Kessler", "Research internship"],
         ]) {
           await page.goto(`/${locale}/about?experience=${legacy}`);
           await expect(page.getByRole("heading", { name: title, exact: true })).toBeVisible();
           await expect(page.locator("[data-work-content]")).toContainText(company);
           await expandJourney(page, locale);
-          const row = nav.locator("li[data-entry] button", { has: page.locator("strong", { hasText: new RegExp(`^${title}$`) }) });
+          const row = nav.locator("li[data-entry] button", { has: page.locator("strong", { hasText: new RegExp(`^${role}$`) }) });
           await expect(row).toHaveCount(1);
+          await expect(row).toContainText(title);
           await expect(row).toHaveAttribute("aria-pressed", "true");
           await expect(row).toContainText(`research/${legacy}`);
           await expect(nav.locator("li[data-entry] button", { hasText: `research/${legacy}` })).toHaveCount(1);
@@ -87,15 +110,50 @@ for (const locale of ["en", "it"] as const) {
         await page.goto(`/${locale}/projects?project=PhysIQ`);
         await expect(page).toHaveURL(new RegExp(`/about\\?project=physiq$`));
         await expect(page.getByRole("heading", { name: "PhysIQ", exact: true })).toBeVisible();
-        if ((locale === "en" && width === 1280) || (locale === "it" && width === 390)) {
-          await page.screenshot({ path: testInfo.outputPath(`unified-research-${locale}-${width}.png`), fullPage: true });
+        const portrait = page.getByRole("img", { name: "Research experience portrait" });
+        await expect(portrait).toBeVisible();
+        await expect.poll(() => portrait.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
+        const attachment = page.getByText("Research experience attachment", { exact: true });
+        await attachment.scrollIntoViewIfNeeded();
+        await expect(attachment).toBeVisible();
+        await expect(page.locator("[data-document-text]")).toContainText("Research");
+        const backlink = page.locator('[data-journey-kind="experience"]');
+        await expect(backlink.locator("svg")).toHaveCSS("color", await backlink.evaluate(link => getComputedStyle(link).color));
+        if (locale === "en" && width === 1280) {
+          const directory = await mkdtemp(join(tmpdir(), "research-review-"));
+          try {
+            await backlink.hover();
+            await expect(backlink.locator("svg")).toHaveCSS("color", await backlink.evaluate(link => getComputedStyle(link).color));
+            const light = join(directory, "light-hover.png");
+            const forced = join(directory, "forced-colors-focus.png");
+            await page.screenshot({ path: light, animations: "disabled" });
+            await page.emulateMedia({ forcedColors: "active" });
+            await page.mouse.move(0, 0);
+            await page.keyboard.press("Tab");
+            await backlink.focus();
+            await expect(backlink).toHaveCSS("outline-width", "2px");
+            await expect(backlink.locator("svg")).toHaveCSS("color", await backlink.evaluate(link => getComputedStyle(link).color));
+            await page.screenshot({ path: forced, animations: "disabled" });
+            // Preserve both native-resolution states within the existing evidence count limit.
+            execFileSync("ffmpeg", ["-loglevel", "error", "-y", "-i", light, "-i", forced, "-filter_complex", "hstack", "-frames:v", "1", "-threads", "1", testInfo.outputPath("unified-research-en-desktop-light-hover-forced-colors-focus.png")]);
+          } finally {
+            await page.emulateMedia({ forcedColors: "none" });
+            await rm(directory, { recursive: true, force: true });
+          }
+        }
+        if (locale === "it" && width === 390) {
+          await page.keyboard.press("Tab");
+          await backlink.focus();
+          await expect(backlink).toHaveCSS("outline-width", "2px");
+          await expect(backlink.locator("svg")).toHaveCSS("color", await backlink.evaluate(link => getComputedStyle(link).color));
+          await page.screenshot({ path: testInfo.outputPath("unified-research-it-mobile-dark-focus-with-experience-media.png"), fullPage: true, animations: "disabled" });
         }
         await page.goto(`/${locale}/about?show=work&project=pruning-tom`);
         await page.locator('[data-journey-kind="experience"]').click();
         await expect(page).toHaveURL(new RegExp(`/about\\?experience=trento-master$`));
         await expect(page.locator("#career-story h2")).toHaveText("Master’s in AI");
       } finally {
-        expect((await publish(jobs)).status()).toBe(200);
+        await restoreCareer();
         await writeFile(process.env.VISUAL_NOTION_FIXTURE_STATE!, "multiple");
       }
     });
