@@ -181,6 +181,7 @@ export function JourneyTree({ locale, jobs, projects, home, selected, onSelect, 
   const years = layout.yearMarkers.filter((m,i,all) => !i || m.y - all[i-1].y > 17);
   const graph = <Graph name="desktop" layout={{...layout,height}} jobs={jobs} activeKey={active}
     highlighted={key => key === active || hover === graphKey(key) || (home && key === MAIN_KEY)}
+    canSelect={key => filter !== "work" || graphKey(key).startsWith("project:")}
     onHover={key => setHover(key ? graphKey(key) : "")}
     onSelect={key => choose("job:" + key)} rowBands={false} className={styles.svg} />;
   return <nav aria-label={it ? "Esperienze e progetti" : "Experience and projects"}
@@ -194,8 +195,7 @@ export function JourneyTree({ locale, jobs, projects, home, selected, onSelect, 
     <div className={styles.body} style={{minHeight: height}}>
       <CalendarYears layout={{...layout,yearMarkers:years}} label={it ? "Anni" : "Years"} locale={locale} now={now}/>
       <div className={styles.graph}>
-        <div className={filter === "work" ? styles.muted : undefined}
-          onClickCapture={filter === "work" ? event => event.stopPropagation() : undefined}>
+        <div className={filter === "work" ? styles.muted : undefined}>
           {graph}
         </div>
         {rows.map(r => {

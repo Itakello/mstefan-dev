@@ -80,6 +80,25 @@ for (const locale of ["en", "it"] as const) {
             await expect(row).toHaveAttribute("aria-pressed", "true");
             await row.click();
             await expect(page.getByRole("heading", { name: title, exact: true })).toBeVisible();
+            if (filter === "work") {
+              const branch = nav.locator('[data-career-branch][data-highlighted="true"]');
+              const branchKey = await branch.getAttribute("data-career-branch");
+              await page.goto(`/${locale}/about?show=work&project=pruning-tom`);
+              await expect(page.getByRole("heading", { name: "Pruning & ToM", exact: true })).toBeVisible();
+              await expandJourney(page, locale);
+              const main = nav.locator("[data-career-main-branch]");
+              await expect(main).toHaveAttribute("data-career-selectable", "false");
+              const today = main.locator("[data-career-today-mark]");
+              await today.scrollIntoViewIfNeeded();
+              await expect(today).toHaveCSS("pointer-events", "none");
+              const bounds = (await today.boundingBox())!;
+              await page.mouse.click(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
+              await expect(page).toHaveURL(new RegExp(`/about\\?show=work&project=pruning-tom$`));
+              const researchBranch = nav.locator(`[data-career-branch="${branchKey}"]`);
+              await expect(researchBranch).toHaveAttribute("data-career-selectable", "true");
+              await researchBranch.locator("[data-career-head]").click({ timeout: 5000 });
+              await expect(page.getByRole("heading", { name: title, exact: true })).toBeVisible();
+            }
           }
           await expandJourney(page, locale);
           const filters = page.getByRole("group", { name: locale === "it" ? "Filtra percorso" : "Filter journey" });
@@ -111,6 +130,7 @@ for (const locale of ["en", "it"] as const) {
         await page.goto(`/${locale}/projects?project=PhysIQ`);
         await expect(page).toHaveURL(new RegExp(`/about\\?project=physiq$`));
         await expect(page.getByRole("heading", { name: "PhysIQ", exact: true })).toBeVisible();
+        if (locale === "en" && width === 1280) await page.goto(`/${locale}/about?show=work&project=physiq`);
         const portrait = page.getByRole("img", { name: "Research experience portrait" });
         await expect(portrait).toBeVisible();
         await expect.poll(() => portrait.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
