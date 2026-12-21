@@ -8,13 +8,20 @@ import { AcademicMaterials, projectMaterialsScope } from "../components/Academic
 
 test("each academic file is linked once under its owner in both languages", () => {
   for (const locale of ["it", "en"] as const) {
+    const links: string[] = [];
+    const files: string[] = [];
     for (const folder of readdirSync("public/academic")) {
       const scope = folder.startsWith("trento-") ? "education/" + folder : folder;
       const html = renderToStaticMarkup(createElement(AcademicMaterials, { scope, locale }));
-      const links = Array.from(html.matchAll(/href="([^"]+)"/g), match => match[1]);
+      links.push(...Array.from(html.matchAll(/href="([^"]+)"/g), match => match[1]));
       const directory = "/academic/" + folder + "/";
-      assert.deepEqual(links.sort(), readdirSync("public" + directory).map(name => directory + name).sort());
+      files.push(...readdirSync("public" + directory).map(name => directory + name));
     }
+    assert.deepEqual(links.sort(), files.sort());
+    const master = renderToStaticMarkup(createElement(AcademicMaterials, { scope: "education/trento-master", locale }));
+    const simulator = renderToStaticMarkup(createElement(AcademicMaterials, { scope: "llm-simulator", locale }));
+    assert.ok(!master.includes("prison-experiment.pdf"));
+    assert.ok(simulator.includes("prison-experiment.pdf"));
   }
 });
 

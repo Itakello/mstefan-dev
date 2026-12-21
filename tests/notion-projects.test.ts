@@ -448,3 +448,20 @@ test("self-hosted slide previews share one Notion reference across languages and
   }
   assert.equal(parseNotionProjectPage(page({ properties: { ...properties, "Slides URL": { type: "url", url: null } } })), null);
 });
+
+test("publication and localized article links come from validated Notion properties", () => {
+  const properties = page().properties;
+  const links = {
+    "Publication URL": { type: "url", url: "https://openreview.net/forum?id=example" },
+    "Article URL": { type: "url", url: "https://example.com/en/article" },
+    "Article URL IT": { type: "url", url: "https://example.com/it/article" },
+  };
+  const parsed = parseNotionProjectPage(page({ properties: { ...properties, ...links } }));
+  assert.ok(parsed);
+  assert.equal(selectPublicProjectLocale(parsed, "en").articleUrl, links["Article URL"].url);
+  assert.equal(selectPublicProjectLocale(parsed, "it").articleUrl, links["Article URL IT"].url);
+  assert.equal(selectPublicProjectLocale(parsed, "it").publicationUrl, links["Publication URL"].url);
+  for (const key of Object.keys(links)) {
+    assert.equal(parseNotionProjectPage(page({ properties: { ...properties, [key]: { type: "url", url: "javascript:alert(1)" } } })), null);
+  }
+});

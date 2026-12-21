@@ -21,6 +21,9 @@ export type NotionProject = {
   websiteUrl?: string;
   previewUrls?: string[];
   previewImages?: { url: string; label: string; labelIT: string }[];
+  publicationUrl?: string;
+  articleUrl?: string;
+  articleUrlIT?: string;
   paperUrl?: string;
   slidesUrl?: string;
   slidesPreviewUrl?: string;
@@ -151,8 +154,8 @@ export function parseNotionProjectPage(page: any): NotionProject | null {
       } catch { return null; }
     }
   }
-  const resources: { paperUrl?: string; slidesUrl?: string; slidesPreviewUrl?: string } = {};
-  for (const [property, key] of [["Paper URL", "paperUrl"], ["Slides URL", "slidesUrl"]] as const) {
+  const resources: { paperUrl?: string; slidesUrl?: string; slidesPreviewUrl?: string; publicationUrl?: string; articleUrl?: string; articleUrlIT?: string } = {};
+  for (const [property, key] of [["Paper URL", "paperUrl"], ["Slides URL", "slidesUrl"], ["Publication URL", "publicationUrl"], ["Article URL", "articleUrl"], ["Article URL IT", "articleUrlIT"]] as const) {
     const value = properties[property];
     if (!value || value.url === null) continue;
     if ((value.type && value.type !== "url") || typeof value.url !== "string") return null;

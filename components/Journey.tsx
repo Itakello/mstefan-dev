@@ -4,6 +4,9 @@ import { GitBranch, GitCommitHorizontal } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useLayoutEffect, useState, type ComponentProps } from "react";
 import { getCopy } from "@/lib/i18n/copy";
+import { experienceProjects, journeySelection, projectOriginExperience } from "@/lib/journeyResearch";
+import { selectionSlugs } from "@/lib/selectionSlugs";
+import { careerBranchColor } from "@/lib/career-timeline";
 import { JourneyNav } from "./JourneyNav";
 import { AboutContent } from "./cms/AboutContent";
 import { WorkExplorer } from "./WorkExplorer";
@@ -18,19 +21,30 @@ export function Journey({career, content, locale, now, items, stackCatalog}: Pro
     { key: "experience", icon: GitBranch, other: "work", label: locale === "it" ? "Esperienze" : "Experience" },
     { key: "work", icon: GitCommitHorizontal, other: "experience", label: locale === "it" ? "Lavori" : "Work" },
   ] as const;
+  const { project, experience } = journeySelection(items, career.jobs ?? [], query.get("project"), query.get("experience"));
+  const jobs = career.jobs ?? [];
+  const origin = project && projectOriginExperience(project, jobs);
+  const originSlugs = selectionSlugs(jobs.map(job => (job.branchName ?? "").replace(/^[^/]+\//, "")));
+  const relatedExperience = origin ? {
+    href: `/${locale}/about?experience=${originSlugs[jobs.indexOf(origin)]}`,
+    title: origin.role,
+    company: origin.company,
+    color: careerBranchColor(origin.branchName, origin.color),
+  } : undefined;
+  const relatedProjects = experienceProjects(experience, jobs, items);
   function changeFilter(value: string) {
     setExpanded(true);
     const url = new URL(window.location.href);
     if (value === "all") url.searchParams.delete("show");
     else url.searchParams.set("show", value);
-    if (value === "experience") url.searchParams.delete("project");
+    if (value === "experience" && !experience) url.searchParams.delete("project");
     if (value === "work") {
       url.searchParams.delete("experience");
-      if (!url.searchParams.has("project") && items.length) url.searchParams.set("project", items[0].slug ?? items[0].id);
+      if (project) url.searchParams.set("project", project.slug ?? project.id);
+      else if (!url.searchParams.has("project") && items.length) url.searchParams.set("project", items[0].slug ?? items[0].id);
     }
     window.history.pushState(null, "", url);
   }
-  const project = items.find(item => (item.slug ?? item.id) === query.get("project"));
   const title = project?.name ?? getCopy(locale).metadata.about.title;
   useLayoutEffect(() => {
     document.title = `${title} · Massimo Stefan`;
@@ -71,8 +85,8 @@ export function Journey({career, content, locale, now, items, stackCatalog}: Pro
         <div id="journey-detail" className="min-w-0 scroll-mt-4">
           <div key={selection} className="journey-selection">
             {project
-              ? <WorkExplorer locale={locale} items={items} stackCatalog={stackCatalog} detail={project} />
-              : <AboutContent locale={locale} career={career} content={content} now={now} detail={query.get("experience")} />}
+              ? <WorkExplorer locale={locale} items={items} stackCatalog={stackCatalog} detail={project} experience={experience} relatedExperience={relatedExperience} now={now} />
+              : <AboutContent locale={locale} career={career} content={content} now={now} detail={query.get("experience")} relatedProjects={relatedProjects} />}
           </div>
         </div>
       </div>

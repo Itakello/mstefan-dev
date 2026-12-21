@@ -6,7 +6,7 @@ import { BranchTag } from "./Branch";
 import { Graph, CalendarYears, careerEntryKey, MAIN_KEY, DEFAULT_MAINLINE_COLOR } from "./CareerGraph";
 import { careerSpan, layoutCareerRows, careerBranchColor, formatCareerPeriod } from "@/lib/career-timeline";
 import type { CareerContent } from "@/lib/cms/career-media";
-import { repositoryUrlKey } from "@/lib/projectPublication";
+import { projectBranch, researchBranch, researchExperience } from "@/lib/journeyResearch";
 import { getCopy } from "@/lib/i18n/copy";
 import type { Locale } from "@/lib/i18n/config";
 import type { ShowcaseWebsite } from "@/lib/websiteShowcase";
@@ -15,16 +15,6 @@ import styles from "./JourneyTree.module.css";
 type Job = NonNullable<CareerContent["jobs"]>[number];
 type Props = { expanded: boolean; setExpanded: (value: boolean) => void; filter: string | null; locale: Locale; jobs: Job[]; projects: ShowcaseWebsite[]; home: boolean; selected: string; onSelect: (key: string) => void; now?: number };
 const DAY = 86400000;
-const projectBranches: Record<string, string> = {
-  "https://github.com/itakello/prune_on_tom": "education/trento-master",
-  "https://github.com/itakello/physiq": "research/amsterdam",
-  "https://github.com/itakello/plantalot": "education/trento-bachelor",
-  "https://github.com/davideberga/nevegapp": "education/segato",
-  "https://github.com/mobs-fbk/llm_interaction_simulator": "research/mobs-fbk",
-};
-function projectBranch(item: ShowcaseWebsite) {
-  return projectBranches[repositoryUrlKey(item.sourceUrl ?? "")];
-}
 export function journeyProjectKey(project: ShowcaseWebsite) { return `project:${project.slug ?? project.id}`; }
 export function journeyJobKey(job: Job, index: number) { return `job:${careerEntryKey(job, index)}`; }
 export const JOURNEY_PERSONAL_KEY = `job:${MAIN_KEY}`;
@@ -60,18 +50,14 @@ export function JourneyTree({ locale, jobs, projects, home, selected, onSelect, 
   const it = locale === "it";
   const categories = getCopy(locale).work.types;
   const cutoff = home ? now - 365 * DAY : -Infinity;
-  const entries = jobs.map((job, index) => ({
-    key: journeyJobKey(job, index), job, project: null, time: careerSpan(job, now).end ?? NaN,
-  }));
-  const work = projects.map(project => {
+  const entries = jobs.map((job, index) => {
+    const project = job.branchName ? projects.find(item => researchBranch(item) === job.branchName) : undefined;
+    return { key: project ? journeyProjectKey(project) : journeyJobKey(job, index), job, project, branch: job, time: careerSpan(job, now).end ?? NaN };
+  });
+  const work = projects.filter(project => !researchExperience(project, jobs)).map(project => {
     const year = Number(project.year);
     const branch = jobs.find(job => job.branchName === projectBranch(project) &&
       Date.parse(job.startDate ?? "") < Date.UTC(year + 1, 0) && (job.ongoing || Date.parse(job.endDate ?? "") >= Date.UTC(year, 0)));
-    if (branch?.branchName?.startsWith("research/") && branch.endDate) {
-      const start = Math.max(Date.UTC(year, 0), Date.parse(branch.startDate ?? ""));
-      const end = Math.min(Date.UTC(year + 1, 0), Date.parse(branch.endDate), now);
-      return { key: journeyProjectKey(project), project, job: null, branch, time: (start + end) / 2 };
-    }
     if (!branch) {
       const peers = projects.filter(item => item.year === project.year && !projectBranch(item));
       const end = Math.min(now, Date.UTC(year + 1, 0));
@@ -85,7 +71,7 @@ export function JourneyTree({ locale, jobs, projects, home, selected, onSelect, 
   const rows = [...entries, ...work]
     .filter(r => !home || r.time >= cutoff)
     .sort((a,b) => (b.time || -Infinity) - (a.time || -Infinity));
-  const visible = (row: typeof rows[number]) => row.job ? filter !== "work" : filter !== "experience";
+  const visible = (row: typeof rows[number]) => Boolean(row.job && row.project) || (row.job ? filter !== "work" : filter !== "experience");
   const signature = rows.map(r => r.key).join(",");
   useLayoutEffect(() => {
     const element = list.current!;
@@ -105,7 +91,7 @@ export function JourneyTree({ locale, jobs, projects, home, selected, onSelect, 
   // Blend the date scales so paths, junctions, labels and years move together.
   const scales = mix.flatMap((weight, mode) => {
     if (!weight) return [];
-    const included = (row: typeof rows[number]) => row.job ? mode !== 2 : mode !== 1;
+    const included = (row: typeof rows[number]) => Boolean(row.job && row.project) || (row.job ? mode !== 2 : mode !== 1);
     const density = new Map<number, number>();
     for (const {time} of [...entries, ...work].filter(included)) {
       const year = new Date(time).getUTCFullYear();
@@ -183,15 +169,19 @@ export function JourneyTree({ locale, jobs, projects, home, selected, onSelect, 
       tree.scrollTop += offset - tree.clientHeight * 0.38;
     }
   }, [home, selected, metrics, expanded, filter, height]);
-  const active = selected.slice(4);
+  const selectedJob = rows.find(row => row.key === selected)?.job;
+  const active = selectedJob ? careerEntryKey(selectedJob, jobs.indexOf(selectedJob)) : selected.slice(4);
+  function graphKey(key: string) {
+    return entries.find(row => journeyJobKey(row.job, jobs.indexOf(row.job)) === "job:" + key)?.key ?? "job:" + key;
+  }
   function choose(key: string) {
     setExpanded(false);
-    onSelect(key);
+    onSelect(key.startsWith("job:") ? graphKey(key.slice(4)) : key);
   }
   const years = layout.yearMarkers.filter((m,i,all) => !i || m.y - all[i-1].y > 17);
   const graph = <Graph name="desktop" layout={{...layout,height}} jobs={jobs} activeKey={active}
-    highlighted={key => key === active || hover === "job:" + key || (home && key === MAIN_KEY)}
-    onHover={key => setHover(filter !== "work" && key ? "job:" + key : "")}
+    highlighted={key => key === active || hover === graphKey(key) || (home && key === MAIN_KEY)}
+    onHover={key => setHover(key ? graphKey(key) : "")}
     onSelect={key => choose("job:" + key)} rowBands={false} className={styles.svg} />;
   return <nav aria-label={it ? "Esperienze e progetti" : "Experience and projects"}
     className={`${styles.tree} ${home ? styles.recent : ""} ${expanded ? styles.expanded : ""}`}
@@ -209,7 +199,7 @@ export function JourneyTree({ locale, jobs, projects, home, selected, onSelect, 
           {graph}
         </div>
         {rows.map(r => {
-          if (!r.project) return null;
+          if (!r.project || r.job) return null;
           const branchIndex = r.branch ? jobs.indexOf(r.branch) : -1;
           const x = layout.entries[branchIndex]?.x ?? layout.mainX;
           const color = careerBranchColor(r.branch?.branchName, r.branch?.color) ?? DEFAULT_MAINLINE_COLOR;
@@ -227,9 +217,9 @@ export function JourneyTree({ locale, jobs, projects, home, selected, onSelect, 
             onMouseEnter={()=>setHover(r.key)} onMouseLeave={()=>setHover("")} onClick={()=>choose(r.key)}>
             {r.job ? <>
               <BranchTag name={r.job.branchName} color={r.job.color} showIcon={false}/>
-              <strong>{r.job.role}</strong><span>{r.job.company}</span>
+              <strong>{r.project?.name ?? r.job.role}</strong>{r.project && <span>{r.job.role}</span>}<span>{r.job.company}</span>
               <time>{formatCareerPeriod(r.job,locale,now)}</time>
-            </> : <>
+            </> : r.project && <>
               <strong>{r.project.name}</strong>
               <span className="text-xs">
                 <time>{r.project.year}</time>
