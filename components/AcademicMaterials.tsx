@@ -9,21 +9,20 @@ export function projectMaterialsScope(sourceUrl?: string) {
   }
 }
 
-type Resource = [name: string, title: string, formats: string[]];
+type Resource = [name: string, title: string, formats: string[], folder?: string];
 
-export function AcademicMaterials({ scope, locale }: { scope?: string | null; locale: Locale }) {
+export function AcademicMaterials({ scope, locale, heading = true }: { scope?: string | null; locale: Locale; heading?: boolean }) {
   const it = locale === "it";
   const slides = ["pdf", "pptx"];
   const notes = [...slides, "docx"];
   const materials: Record<string, Resource[]> = {
     "education/trento-bachelor": [
-      ["bachelor-thesis", it ? "Tesi · Valutazione di un algoritmo di label clearing" : "Thesis · Evaluating a label clearing AI algorithm", ["pdf"]],
+      ["bachelor-thesis", "Explanation-based Interactive Debugging of Deep Neural Networks · A User Study", ["pdf"]],
       ["bachelor", it ? "Discussione della tesi" : "Thesis defense", slides],
     ],
     "education/trento-master": [
       ["co-voyager-report", "Co-Voyager · Report", ["pdf"]],
       ["co-voyager", "Co-Voyager · Cooperative agents in Minecraft", slides],
-      ["prison-experiment", "LLM Prison Experiment", ["pdf"]],
       ["georgian", it ? "Indagine linguistica sul georgiano" : "Georgian language survey", ["pdf"]],
       ["modality", "Representing Modality", notes],
       ["watch-and-help", "Watch-and-Help", slides],
@@ -31,31 +30,43 @@ export function AcademicMaterials({ scope, locale }: { scope?: string | null; lo
       ["negation", "Representing Negation", notes],
       ["words-to-numbers", "Words to Numbers", notes],
       ["padova", "Padova · AI e modelli generativi", ["pdf"]],
-      ["social-scoring", "AI and Social Scoring", slides],
+      ["social-scoring", "AI and Social Scoring · Report", ["pdf"]],
+      ["social-scoring", it ? "AI and Social Scoring · Presentazione" : "AI and Social Scoring · Presentation", ["pptx"]],
     ],
-    "llm-simulator": [["llm-simulator", "LLM Interaction Simulator", slides]],
+    "llm-simulator": [
+      ["llm-simulator", it ? "Presentazione del simulatore" : "Simulator presentation", slides],
+      ["prison-experiment", it ? "LLM Prison Experiment · Report preliminare" : "LLM Prison Experiment · Preliminary report", ["pdf"], "trento-master"],
+    ],
     physiq: [["physiq", it ? "Discussione della tesi" : "Thesis defense", slides]],
   };
   if (!scope || !Object.hasOwn(materials, scope)) return null;
   const folder = scope.replace(/^education\//, "");
+  const groups = scope === "education/trento-master" ? [
+    { title: it ? "Agenti e interazione" : "Agents and interaction", names: ["co-voyager-report", "co-voyager", "watch-and-help"] },
+    { title: it ? "Linguaggio e rappresentazione" : "Language and representation", names: ["georgian", "modality", "concept-representation", "negation", "words-to-numbers"] },
+    { title: it ? "IA e società" : "AI and society", names: ["padova", "social-scoring"] },
+  ] : [{ title: "", names: materials[scope].map(([name]) => name) }];
   return (
     <section className="mt-4 w-full text-sm" data-academic={folder}>
-      <h3 className="font-semibold">{it ? "Materiali" : "Materials"}</h3>
-      <ul className="mt-2 divide-y divide-[var(--surface-border)]">
-        {materials[scope].map(([name, title, formats]) => (
-          <li key={name} className="flex flex-wrap items-center justify-between gap-x-4 py-2">
-            <span>{title}</span>
-            <span className="flex gap-3">
-              {formats.map(format => (
-                <a key={format} href={`/academic/${folder}/${name}.${format}`} aria-label={`${title} (${format.toUpperCase()})`}
-                  target="_blank" rel="noopener noreferrer" className="py-2 font-mono text-xs">
-                  {format.toUpperCase()}
-                </a>
-              ))}
-            </span>
-          </li>
-        ))}
-      </ul>
+      {heading && <h3 className="font-semibold">{it ? "Risorse" : "Resources"}</h3>}
+      {groups.map(group => <div key={group.title}>
+        {group.title && <h4 className="mt-4 font-medium text-[var(--page-muted)]">{group.title}</h4>}
+        <ul className="mt-2 divide-y divide-[var(--surface-border)]">
+          {materials[scope].filter(([name]) => group.names.includes(name)).map(([name, title, formats, resourceFolder]) => (
+            <li key={`${name}-${formats.join("-")}`} className="flex flex-wrap items-center justify-between gap-x-4 py-2">
+              <span>{title}</span>
+              <span className="flex gap-3">
+                {formats.map(format => (
+                  <a key={format} href={`/academic/${resourceFolder ?? folder}/${name}.${format}`} aria-label={`${title} (${format === "docx" ? (it ? "Note · DOCX" : "Notes · DOCX") : format.toUpperCase()})`}
+                    target="_blank" rel="noopener noreferrer" className="py-2 font-mono text-xs">
+                    {format === "docx" ? (it ? "Note · DOCX" : "Notes · DOCX") : format.toUpperCase()}
+                  </a>
+                ))}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </div>)}
     </section>
   );
 }

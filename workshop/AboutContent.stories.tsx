@@ -18,6 +18,17 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const MastersResults: Story = {
+  args: {
+    career: { ...career, jobs: [...career.jobs!, {
+      branchName: "research/amsterdam", parentBranchName: "education/trento-master",
+      company: "Sample Research Group", role: "Thesis research", color: "#f4a55d",
+      startDate: "2023-09-01", endDate: "2023-12-01",
+    }] },
+    relatedProjects: [
+      { id: "research-sample", slug: "research-sample", name: "Physical reasoning benchmark", description: "Research sample.", type: "Research", sourceUrl: "https://github.com/Itakello/PhysIQ", preview: false },
+      { id: "tool-sample", slug: "tool-sample", name: "Language model analysis", description: "Project sample.", type: "Tool", sourceUrl: "https://github.com/Itakello/prune_on_tom", preview: false },
+    ],
+  },
   play: ({ canvasElement }) => canvasElement.querySelector<HTMLButtonElement>("button[data-career-job]")!.click(),
 };
 export const BachelorsResultsWithoutSummary: Story = {

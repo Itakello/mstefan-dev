@@ -3,18 +3,21 @@
 import { conversationFor } from "@/lib/conversations";
 import { ConversationPreview } from "./ConversationPreview";
 import { AcademicMaterials, projectMaterialsScope } from "@/components/AcademicMaterials";
+import { JourneyRelationLink } from "./JourneyRelationLink";
 
 import { useSelectionQuery } from "./useSelectionQuery";
-import { BookOpen, Images, Presentation, ChevronDown, ChevronLeft, ChevronRight, ExternalLink, Monitor, Smartphone, Trophy } from "lucide-react";
+import { BookOpen, Images, Presentation, ChevronDown, ChevronLeft, ChevronRight, ExternalLink, Monitor, Smartphone, Trophy, Building2, MapPin, CalendarDays } from "lucide-react";
 import { AnimatePresence, motion, useIsPresent, useReducedMotion } from "motion/react";
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { DocumentPreview } from "@/components/DocumentPreview";
 import { MediaPreview } from "@/components/MediaPreview";
 import { PreviewArrows } from "@/components/PreviewArrows";
 import { StackBadge } from "@/components/StackBadge";
 import { BrandIcon } from "@/components/BrandIcon";
-import { RepoToolbar } from "@/components/Branch";
+import { BranchTag, RepoToolbar } from "@/components/Branch";
+import { formatCareerPeriod } from "@/lib/career-timeline";
+import type { CareerContent } from "@/lib/cms/career-media";
 import { ICON_LINK_COLOR_CLASS } from "@/lib/iconStyles";
 import { StackCategoryIcon } from "@/components/StackCategoryIcon";
 import { displayStackCategory, groupStackEntries, projectStackLabels, resolveProjectStack } from "@/lib/stack";
@@ -54,7 +57,7 @@ function WorkMediaItem({ url, title, mobile, unavailable, direction, onSize }: {
   );
 }
 
-export function WorkExplorer({ locale, items, stackCatalog, detail }: { detail?: ShowcaseWebsite; locale: Locale; items: ShowcaseWebsite[]; stackCatalog: WebsiteStackState }) {
+export function WorkExplorer({ locale, items, stackCatalog, detail, experience, experiencePhoto, experienceDocuments, relatedExperience, now = Date.now() }: { experiencePhoto?: ReactNode; experienceDocuments?: ReactNode; relatedExperience?: { href: string; title: string; company?: string; color?: string }; experience?: NonNullable<CareerContent["jobs"]>[number]; now?: number; detail?: ShowcaseWebsite; locale: Locale; items: ShowcaseWebsite[]; stackCatalog: WebsiteStackState }) {
   const copy = getCopy(locale);
   const [documentKind, setDocumentKind] = useState<"photos" | "paper" | "slides">("photos");
   const [imageSize, setImageSize] = useState<{ url: string; ratio: number } | null>(null);
@@ -141,8 +144,12 @@ export function WorkExplorer({ locale, items, stackCatalog, detail }: { detail?:
   const activeKind = documentKind === "photos" && screenshotUrl ? "photos" : documentKind === "slides" && selected.slidesUrl ? "slides" : selected.paperUrl ? "paper" : selected.slidesUrl ? "slides" : "photos";
   const visitUrl = websitePreviewUrl(selected, locale);
   const groups = groupStackEntries(resolveProjectStack(projectStackLabels(selected), stackCatalog.entries));
-  const metadata = [selected.year, groups.length ? undefined : selected.language].filter(Boolean);
-  const linkClass = `inline-flex items-center gap-2 text-sm font-medium ${ICON_LINK_COLOR_CLASS}`;
+  const metadata = [experience ? undefined : selected.year, groups.length ? undefined : selected.language].filter(Boolean);
+  const linkClass = `inline-flex items-center gap-2 py-2 text-sm font-medium ${ICON_LINK_COLOR_CLASS}`;
+  const materialsScope = projectMaterialsScope(selected.sourceUrl);
+  const hasResources = Boolean(visitUrl || selected.sourceUrl || selected.paperUrl || selected.publication || selected.publicationUrl || selected.articleUrl || selected.slidesUrl || materialsScope);
+  const paperProvider = selected.paperUrl && new URL(selected.paperUrl, "https://www.mstefan.dev").hostname === "arxiv.org" ? "arXiv" : undefined;
+  const articleProvider = selected.articleUrl ? new URL(selected.articleUrl).hostname === "magazine.fbk.eu" ? "FBK Magazine" : new URL(selected.articleUrl).hostname : undefined;
   const selectProject = (id: string) => { selectSlug(items.find(item => item.id === id)?.slug ?? id); };
   const changePreview = (direction: number) => {
     const count = previewPages?.length ?? 0;
@@ -187,7 +194,14 @@ export function WorkExplorer({ locale, items, stackCatalog, detail }: { detail?:
         <div className="p-4 sm:p-6" data-work-content>
         <div className="grid grid-cols-1 gap-5">
           <div className="min-w-0">
+            {experience && <BranchTag as="p" name={experience.branchName} color={experience.color} className="mb-2" />}
             <h2 id="selected-work-title" className="text-2xl font-semibold tracking-tight [overflow-wrap:anywhere]">{selected.name}</h2>
+            {experience && <div className="mt-2 flex flex-wrap gap-x-4 gap-y-2 text-sm text-[var(--page-muted)]">
+              <span className="inline-flex items-center gap-1.5"><Building2 size={16} aria-hidden />{experience.company}</span>
+              {experience.place && <span className="inline-flex items-center gap-1.5"><MapPin size={16} aria-hidden />{experience.place}</span>}
+              <span className="inline-flex items-center gap-1.5"><CalendarDays size={16} aria-hidden />{formatCareerPeriod(experience, locale, now)}</span>
+              <span>{experience.role}</span>
+            </div>}
             {(selected.type || metadata.length > 0) && <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-black/55 dark:text-white/55">
               {metadata.length > 0 && <span>{metadata.join(" · ")}</span>}
               {selected.type && <span className="work-category" data-category={selected.type}>{copy.work.types[selected.type]}</span>}
@@ -237,16 +251,14 @@ export function WorkExplorer({ locale, items, stackCatalog, detail }: { detail?:
 
             </>}</MediaPreview>
             </section>}
+            {experiencePhoto}
             <p className="mt-3 max-w-2xl whitespace-pre-line text-sm leading-6 text-black/70 dark:text-white/70">{selected.description}</p>
-            {selected.publication && <p className="mt-3 flex min-w-0 items-center gap-2 text-sm text-black/65 dark:text-white/65">
-              <Trophy size={16} className="shrink-0 text-[hsl(var(--accent))]" aria-hidden />
-              {selected.paperUrl ? <a className="truncate underline underline-offset-4" href={selected.paperUrl} target="_blank" rel="noreferrer" title={selected.publication}>{selected.publication}</a> : <span className="truncate" title={selected.publication}>{selected.publication}</span>}
-            </p>}
-            <div className="mt-4 flex flex-wrap gap-5">
-              {visitUrl && <a className={linkClass} href={visitUrl} target="_blank" rel="noreferrer"><ExternalLink size={16} aria-hidden="true" />{copy.work.visit}</a>}
-              {selected.sourceUrl && <a className={linkClass} href={selected.sourceUrl} target="_blank" rel="noreferrer"><BrandIcon brand="github" />{copy.work.source}</a>}
-            </div>
           </div>
+          {relatedExperience && <section className="min-w-0 text-sm" aria-label={locale === "it" ? "Esperienza collegata" : "Related experience"}>
+            <h3 className="mb-1 font-semibold">{locale === "it" ? "Esperienza collegata" : "Related experience"}</h3>
+            <JourneyRelationLink href={relatedExperience.href} kind="experience" title={relatedExperience.title}
+              context={relatedExperience.company} color={relatedExperience.color} />
+          </section>}
           {groups.length > 0 ? <aside aria-label={copy.projectCard.technologiesByCategory(selected.name)} className="relative w-full max-w-full self-start min-h-0 min-w-0">
             <div className="flex flex-col">
             <h3 className="text-left text-xs font-semibold uppercase tracking-wider text-[var(--page-muted)]">Stack</h3>
@@ -285,7 +297,21 @@ export function WorkExplorer({ locale, items, stackCatalog, detail }: { detail?:
             </div>
           </aside> : stackCatalog.message && <p role="status" className="text-xs leading-5 text-black/55 dark:text-white/55">{copy.publication.stack[stackCatalog.message]}</p>}
         </div>
-        <AcademicMaterials scope={projectMaterialsScope(selected.sourceUrl)} locale={locale} />
+        {hasResources && <section className="mt-6 text-sm" aria-label={locale === "it" ? "Risorse" : "Resources"}>
+          <h3 className="font-semibold">{locale === "it" ? "Risorse" : "Resources"}</h3>
+          <ul className="mt-2 divide-y divide-[var(--surface-border)]">
+            {(selected.publication || selected.publicationUrl) && <li className="py-2">
+              {selected.publicationUrl ? <a className={linkClass} href={selected.publicationUrl} target="_blank" rel="noreferrer"><Trophy size={16} aria-hidden />{selected.publication || (locale === "it" ? "Pubblicazione" : "Publication")}</a> : <span className={linkClass}><Trophy size={16} aria-hidden />{selected.publication}</span>}
+            </li>}
+            {selected.paperUrl && <li><a className={linkClass} href={selected.paperUrl} target="_blank" rel="noreferrer"><BookOpen size={16} aria-hidden />{materialsScope === "physiq" ? (locale === "it" ? "Tesi magistrale" : "Master’s thesis") : (paperProvider ? `Paper · ${paperProvider}` : (locale === "it" ? "Leggi il paper" : "Read the paper"))} <span className="font-mono text-xs">PDF</span></a></li>}
+            {selected.slidesUrl && !materialsScope && <li><a className={linkClass} href={selected.slidesUrl} target="_blank" rel="noreferrer"><Presentation size={16} aria-hidden />{copy.work.slides}</a></li>}
+            {selected.articleUrl && <li><a className={linkClass} href={selected.articleUrl} target="_blank" rel="noreferrer"><ExternalLink size={16} aria-hidden />{locale === "it" ? "Articolo sulla ricerca" : "Article about the research"} · {articleProvider}</a></li>}
+            {visitUrl && <li><a className={linkClass} href={visitUrl} target="_blank" rel="noreferrer"><ExternalLink size={16} aria-hidden />{copy.work.visit}</a></li>}
+            {selected.sourceUrl && <li><a className={linkClass} href={selected.sourceUrl} target="_blank" rel="noreferrer"><BrandIcon brand="github" />{copy.work.source}</a></li>}
+          </ul>
+          <AcademicMaterials scope={materialsScope} locale={locale} heading={false} />
+        </section>}
+        {experienceDocuments}
         {selected.url && !selected.preview && <p className="mt-6 text-sm text-black/60 dark:text-white/60">{copy.websites.linkOnly}</p>}
         </div>
       </section>

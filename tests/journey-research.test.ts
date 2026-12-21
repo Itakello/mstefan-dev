@@ -1,0 +1,50 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { experienceProjects, journeySelection, projectBranch, projectExperience, projectOriginExperience, researchBranch, researchExperience, type JourneyExperience } from "../lib/journeyResearch";
+import type { ShowcaseWebsite } from "../lib/websiteShowcase";
+
+const experience = { branchName: "research/amsterdam", parentBranchName: "education/trento-master", company: "University of Amsterdam", role: "Thesis research", startDate: "2024-09-01", endDate: "2024-12-31" } as JourneyExperience;
+const project: ShowcaseWebsite = { id: "physiq", slug: "physiq", name: "Renamed research", description: "Published story", preview: false, sourceUrl: "https://github.com/Itakello/PhysIQ", year: "2025" };
+
+test("research selection resolves the same story through project and legacy experience links", () => {
+  assert.deepEqual(journeySelection([project], [experience], "physiq", null), { project, experience });
+  assert.deepEqual(journeySelection([project], [experience], null, "amsterdam"), { project, experience });
+  assert.equal(researchExperience(project, [experience]), experience);
+});
+
+test("publication outages retain the experience and absent experiences retain projects", () => {
+  assert.deepEqual(journeySelection([], [experience], null, "amsterdam"), { experience, project: undefined });
+  assert.deepEqual(journeySelection([project], [], "physiq", null), { project, experience: undefined });
+});
+
+test("only the two research repositories combine with experiences", () => {
+  assert.equal(researchBranch({ ...project, sourceUrl: "https://github.com/mobs-fbk/llm_interaction_simulator" }), "research/mobs-fbk");
+  assert.equal(researchBranch({ ...project, sourceUrl: "https://github.com/Itakello/Plantalot" }), undefined);
+  assert.equal(researchExperience({ ...project, sourceUrl: "https://github.com/example/PhysIQ" }, [experience]), undefined);
+  assert.equal(journeySelection([project], [experience], null, "unknown").project, undefined);
+});
+
+test("degree stories list their projects and research while each project links back to its origin", () => {
+  const master = { ...experience, branchName: "education/trento-master", role: "Master’s in AI" };
+  const bachelor = { ...experience, branchName: "education/trento-bachelor" };
+  const school = { ...experience, branchName: "education/segato" };
+  const fbk = { ...experience, branchName: "research/mobs-fbk", startDate: "2024-05-01", endDate: "2024-07-05" };
+  const jobs = [master, bachelor, school, experience, fbk];
+  const pruning = { ...project, id: "pruning", sourceUrl: "https://github.com/Itakello/prune_on_tom" };
+  const lecture = { ...project, id: "lecture", year: "2023", sourceUrl: "https://github.com/Itakello/Lecture_summarizer" };
+  const simulator = { ...project, id: "simulator", sourceUrl: "https://github.com/mobs-fbk/llm_interaction_simulator" };
+  const plantalot = { ...project, id: "plantalot", sourceUrl: "https://github.com/Itakello/Plantalot" };
+  const nevegapp = { ...project, id: "nevegapp", sourceUrl: "https://github.com/DavideBerga/Nevegapp" };
+  const projects = [simulator, lecture, project, pruning, plantalot, nevegapp];
+  assert.deepEqual(experienceProjects(master, jobs, projects), [pruning, project, simulator, lecture]);
+  assert.deepEqual(experienceProjects(bachelor, jobs, projects), [plantalot]);
+  assert.deepEqual(experienceProjects(school, jobs, projects), [nevegapp]);
+  assert.deepEqual(experienceProjects(experience, jobs, projects), []);
+  assert.equal(projectOriginExperience(project, jobs), master);
+  assert.equal(projectOriginExperience(simulator, jobs), master);
+  assert.equal(projectOriginExperience(plantalot, jobs), bachelor);
+  assert.equal(projectExperience(pruning, jobs), master);
+  assert.equal(projectBranch(nevegapp), "education/segato");
+  assert.equal(projectOriginExperience(project, [experience]), undefined);
+  assert.equal(projectOriginExperience(project, [master, { ...experience, parentBranchName: null }]), undefined);
+});

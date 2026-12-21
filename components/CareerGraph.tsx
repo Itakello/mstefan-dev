@@ -27,7 +27,7 @@ type Accessible = { label: (index: number | null) => string; description: string
  * One drawing of the graph. Hovering or tapping a branch, or the band beside an entry, acts like that entry's row.
  * Only the desktop drawing is a keyboard and screen reader control; the rows carry selection on phones.
  */
-export function Graph({ layout, rowBands = true, jobs, activeKey, highlighted, className, name, onSelect, onHover, accessible }: { rowBands?: boolean; layout: Layout; jobs: Job[]; activeKey: string; highlighted: (key: string) => boolean; className: string; name: "desktop" | "phone"; onSelect: (key: string, fromKeyboard?: boolean) => void; onHover: (key: string | null) => void; accessible?: Accessible }) {
+export function Graph({ layout, rowBands = true, jobs, activeKey, highlighted, className, name, onSelect, onHover, accessible, canSelect = () => true }: { rowBands?: boolean; layout: Layout; jobs: Job[]; activeKey: string; highlighted: (key: string) => boolean; className: string; name: "desktop" | "phone"; onSelect: (key: string, fromKeyboard?: boolean) => void; onHover: (key: string | null) => void; accessible?: Accessible; canSelect?: (key: string) => boolean }) {
   const gapID = useId();
   const paintOrder = [...layout.entries].sort((a, b) => b.lane - a.lane);
   const rowHeight = name === "desktop" ? ROW.desktop : ROW.mobile;
@@ -35,18 +35,22 @@ export function Graph({ layout, rowBands = true, jobs, activeKey, highlighted, c
   // Hit areas never reach a neighbouring lane, however tightly the lanes are fitted.
   const hitWidth = Math.min(14, layout.spacing);
   const hitRadius = Math.min(10, Math.max(4.5, layout.spacing / 2));
+  const select = (key: string, fromKeyboard?: boolean) => { if (canSelect(key)) onSelect(key, fromKeyboard); };
+  const hover = (key: string) => onHover(canSelect(key) ? key : null);
   // Several branches can share one junction dot; repeated clicks cycle through them.
   const selectJunction = (x: number, y: number) => {
-    const sharing = layout.entries.filter((entry) => (entry.forkX === x && entry.forkY === y) || (head(entry) === x && entry.headY === y));
+    const sharing = layout.entries.filter((entry) => canSelect(entry.key) && ((entry.forkX === x && entry.forkY === y) || (head(entry) === x && entry.headY === y)));
+    if (!sharing.length) return;
     const current = sharing.findIndex((entry) => entry.key === activeKey);
     onSelect(sharing[(current + 1) % sharing.length].key);
   };
   const control = (key: string, index: number | null) => ({
-    onClick: () => onSelect(key), onMouseEnter: () => onHover(key),
+    "data-career-selectable": canSelect(key),
+    onClick: () => select(key), onMouseEnter: () => hover(key),
     ...accessible && {
-      role: "button", tabIndex: 0, "aria-label": accessible.label(index), "aria-pressed": activeKey === key,
-      onKeyDown: (event: ReactKeyboardEvent<SVGGElement>) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); onSelect(key, true); } },
-      onFocus: (event: FocusEvent<SVGGElement>) => { if (event.currentTarget.matches(":focus-visible")) onHover(key); }, onBlur: () => onHover(null),
+      role: "button", tabIndex: canSelect(key) ? 0 : -1, "aria-disabled": !canSelect(key) || undefined, "aria-label": accessible.label(index), "aria-pressed": activeKey === key,
+      onKeyDown: (event: ReactKeyboardEvent<SVGGElement>) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); select(key, true); } },
+      onFocus: (event: FocusEvent<SVGGElement>) => { if (event.currentTarget.matches(":focus-visible")) hover(key); }, onBlur: () => onHover(null),
     },
   });
   const mainHeadY = layout.todayY ?? TOP / 2;
@@ -55,9 +59,9 @@ export function Graph({ layout, rowBands = true, jobs, activeKey, highlighted, c
     <svg data-career-graph={name} className={`${styles.graph} ${className}`} viewBox={`0 0 ${layout.width} ${layout.height}`} width={layout.width} height={layout.height}
       onMouseLeave={() => onHover(null)} {...accessible ? { role: "group", "aria-label": accessible.description } : { "aria-hidden": true }}>
       {rowBands && <g className={styles.rowBands}>
-        <rect x="0" y="0" width={layout.width} height={TOP} onMouseEnter={() => onHover(MAIN_KEY)} onClick={() => onSelect(MAIN_KEY)} />
+        <rect x="0" y="0" width={layout.width} height={TOP} onMouseEnter={() => hover(MAIN_KEY)} onClick={() => select(MAIN_KEY)} />
         {layout.order.map((index) => <rect key={layout.entries[index].key} x="0" y={layout.rowY[index] - rowHeight / 2} width={layout.width} height={rowHeight}
-          onMouseEnter={() => onHover(layout.entries[index].key)} onClick={() => onSelect(layout.entries[index].key)} />)}
+          onMouseEnter={() => hover(layout.entries[index].key)} onClick={() => select(layout.entries[index].key)} />)}
       </g>}
       <defs>
         {layout.entries.map((entry) => <mask key={entry.key} id={`${gapID}-${entry.index}`} maskUnits="userSpaceOnUse" x="0" y="0" width={layout.width} height={layout.height}>

@@ -8,6 +8,7 @@ import { selectionSlugs } from "@/lib/selectionSlugs";
 import type { CareerContent } from "@/lib/cms/career-media";
 import type { Locale } from "@/lib/i18n/config";
 import type { ShowcaseWebsite } from "@/lib/websiteShowcase";
+import { journeySelection } from "@/lib/journeyResearch";
 import { localizedPath } from "@/lib/i18n/routing";
 
 type Props = { expanded?: boolean; setExpanded?: (value: boolean) => void; jobs: NonNullable<CareerContent["jobs"]>; projects: ShowcaseWebsite[]; locale: Locale; home?: boolean; now: number };
@@ -18,8 +19,8 @@ export function JourneyNav({expanded, setExpanded, jobs, projects, locale, home 
   const query = useSearchParams();
   const slugs = selectionSlugs(jobs.map(job => (job.branchName ?? "").replace(/^[^/]+\//, "")));
   const index = slugs.indexOf(query.get("experience") ?? "");
-  const project = query.get("project");
-  const selected = project ? "project:" + project : "job:" + (index < 0 ? MAIN_KEY : careerEntryKey(jobs[index], index));
+  const { project } = journeySelection(projects, jobs, query.get("project"), query.get("experience"));
+  const selected = project ? "project:" + (project.slug ?? project.id) : "job:" + (index < 0 ? MAIN_KEY : careerEntryKey(jobs[index], index));
 
   function select(key: string) {
     const params = new URLSearchParams();

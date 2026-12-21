@@ -42,6 +42,8 @@ export function selectPublicProjectLocale(project: NotionProject, locale: Locale
     ...(project.websiteUrl ? { websiteUrl: project.websiteUrl } : {}),
     ...(project.previewUrls ? { previewUrls: project.previewUrls } : {}),
     ...(project.previewImages ? { previewImages: project.previewImages.map(image => ({ url: image.url, label: locale === "it" ? image.labelIT : image.label })) } : {}),
+    ...(project.publicationUrl ? { publicationUrl: project.publicationUrl } : {}),
+    ...((locale === "it" ? project.articleUrlIT || project.articleUrl : project.articleUrl) ? { articleUrl: locale === "it" ? project.articleUrlIT || project.articleUrl : project.articleUrl } : {}),
     ...(project.paperUrl ? { paperUrl: project.paperUrl } : {}),
     ...(project.slidesUrl ? { slidesUrl: project.slidesUrl } : {}),
     ...(project.slidesPreviewUrl ? { slidesPreviewUrl: project.slidesPreviewUrl } : {}),

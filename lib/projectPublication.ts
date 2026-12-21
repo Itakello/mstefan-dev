@@ -11,6 +11,8 @@ export type Project = {
   websiteUrl?: string;
   previewUrls?: string[];
   previewImages?: { url: string; label: string }[];
+  publicationUrl?: string;
+  articleUrl?: string;
   paperUrl?: string;
   slidesUrl?: string;
   slidesPreviewUrl?: string;
