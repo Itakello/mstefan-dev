@@ -5,6 +5,7 @@ import type { PDFDocumentProxy } from "pdfjs-dist";
 import type { Locale } from "@/lib/i18n/config";
 import { documentMediaUrl } from "@/lib/documentMedia";
 import { presentationPreviewUrl } from "@/lib/powerPointPreview";
+import { MediaToolbar } from "./MediaToolbar";
 import { PreviewArrows } from "./PreviewArrows";
 import { PowerPointPreview } from "./PowerPointPreview";
 
@@ -26,7 +27,7 @@ export function DocumentDownload({ url, locale, filename, presentation = false }
   const format = presentation && !powerpoint && !pathname.endsWith(".pdf")
     ? (italian ? "documento" : "document") : (powerpoint ? "PowerPoint" : "PDF");
   const label = `${italian ? "Scarica" : "Download"} ${format}`;
-  return <a href={source} download={filename || true} target="_blank" rel="noopener noreferrer" aria-label={label} title={label} data-media-download className="media-preview-control absolute bottom-3 right-[60px] z-20 transition-opacity"><Download size={18} aria-hidden /></a>;
+  return <a href={source} download={filename || true} target="_blank" rel="noopener noreferrer" aria-label={label} title={label} data-media-download className="media-preview-control"><Download size={18} aria-hidden /></a>;
 }
 
 function PdfDocumentPreview({ url, title, locale, filename, presentation = false, enlarge }: DocumentPreviewProps) {
@@ -119,9 +120,9 @@ function PdfDocumentPreview({ url, title, locale, filename, presentation = false
     void draw();
     return () => { disposed = true; render?.cancel(); textLayer?.cancel(); };
   }, [document, page, width, zoom, presentation, viewportHeight]);
-  const control = "media-preview-control disabled:cursor-default";
-  return <section data-pdf-preview aria-label={`${title}: ${italian ? "Lettore documenti" : "Document reader"}`} className={`mx-auto ${presentation ? "" : "max-w-[640px]"}`}>
-    <div data-preview-stage className="media-frame" style={{ width: presentation ? undefined : `min(100%, calc(min(616px, 70svh - 24px) * ${pageRatio} + 24px))`, marginInline: "auto", "--document-ratio": pageRatio, touchAction: zoom > 1 ? "pan-x pan-y pinch-zoom" : "pan-y pinch-zoom" } as CSSProperties}
+  const control = "media-preview-control";
+  return <section data-pdf-preview aria-label={`${title}: ${italian ? "Lettore documenti" : "Document reader"}`} data-media-viewer className="mx-auto" style={{ width: presentation ? "100%" : `min(100%, 640px, calc(min(616px, 70svh - 24px) * ${pageRatio} + 24px))`, "--document-ratio": pageRatio } as CSSProperties}>
+    <div data-preview-stage className="media-frame" style={{ touchAction: zoom > 1 ? "pan-x pan-y pinch-zoom" : "pan-y pinch-zoom" } as CSSProperties}
       onTouchStart={event => { swipeStart.current = zoom === 1 && event.touches.length === 1 ? { x: event.touches[0].clientX, y: event.touches[0].clientY } : null; }}
       onTouchCancel={() => { swipeStart.current = null; }}
       onTouchEnd={event => {
@@ -137,17 +138,19 @@ function PdfDocumentPreview({ url, title, locale, filename, presentation = false
       <div ref={pageHost} className={`relative mx-auto ${status === "error" ? "hidden" : status === "loading" ? "invisible" : ""}`}><canvas ref={canvas} role="img" aria-label={`${title} · ${italian ? "pagina" : "page"} ${page}`} className="bg-white shadow-sm" /><div ref={text} data-document-text /></div>
     </div>
     {status === "loading" && <p role="status" className="absolute inset-0 z-10 flex items-center justify-center text-sm text-[var(--page-muted)]">{italian ? "Caricamento documento…" : "Loading document…"}</p>}
-    {!presentation && <div data-media-zoom role="group" aria-label={italian ? "Zoom documento" : "Document zoom"} className="absolute top-3 left-3 z-20 flex items-center gap-1 text-xs transition-opacity">
+    </div>
+    <div className="media-details">
+    <MediaToolbar settings={!presentation && <div data-media-zoom role="group" aria-label={italian ? "Zoom documento" : "Document zoom"} className="flex items-center gap-1 text-xs">
           <button type="button" className={control} disabled={status === "loading" || !document || zoom <= 1} aria-label={italian ? "Riduci" : "Zoom out"} onClick={() => setZoom(value => Math.max(1, value - 0.25))}><Minus size={16} /></button>
-          <span className="media-preview-control" aria-live="polite">{Math.round(zoom * 100)}%</span>
+          <span className="media-count inline-block min-w-10 text-center" aria-live="polite">{Math.round(zoom * 100)}%</span>
           <button type="button" className={control} disabled={status === "loading" || !document || zoom >= 2} aria-label={italian ? "Ingrandisci" : "Zoom in"} onClick={() => setZoom(value => Math.min(2, value + 0.25))}><Plus size={16} /></button>
     </div>}
-    <DocumentDownload url={url} title={title} locale={locale} filename={filename} presentation={presentation} />
-    {enlarge}
-    <PreviewArrows previous={italian ? "Pagina precedente" : "Previous page"} next={italian ? "Pagina successiva" : "Next page"}
+    actions={<><DocumentDownload url={url} title={title} locale={locale} filename={filename} presentation={presentation} />{enlarge}</>}
+    navigation={<PreviewArrows previous={italian ? "Pagina precedente" : "Previous page"} next={italian ? "Pagina successiva" : "Next page"}
       previousDisabled={status === "loading" || !document || page === 1} nextDisabled={status === "loading" || !document || page === document.numPages}
-      onPrevious={() => setPage(current => Math.max(1, current - 1))} onNext={() => setPage(current => Math.min(document?.numPages ?? 1, current + 1))} />
+      onPrevious={() => setPage(current => Math.max(1, current - 1))} onNext={() => setPage(current => Math.min(document?.numPages ?? 1, current + 1))}>
+      <span className="media-caption media-count" aria-live="polite">{page} / {document?.numPages ?? "…"}</span>
+    </PreviewArrows>} />
     </div>
-    <div className="media-caption" aria-live="polite">{title} <span className="text-[var(--page-muted)]">· {page} / {document?.numPages ?? "…"}</span></div>
   </section>;
 }
