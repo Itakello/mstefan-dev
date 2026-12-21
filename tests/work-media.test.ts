@@ -14,3 +14,15 @@ test("Work labels image-only previews neutrally in both languages and keeps rese
     for (const resources of [{ paperUrl: "https://example.com/paper.pdf" }, { slidesUrl: "https://example.com/slides.pdf" }]) assert.match(render(resources), new RegExp(`<section aria-label="${research}"`));
   }
 });
+
+test("The REC strip keeps all six panels in order with localized captions", () => {
+  const url = "https://raw.githubusercontent.com/Itakello/REC/develop/samples/highlighting_modalities_sample.jpg";
+  const item = { id: "rec", name: "REC", description: "Visual grounding", preview: false, previewImages: [{ url, label: "CLIP" }] };
+  for (const locale of ["en", "it"] as const) {
+    const html = renderToStaticMarkup(createElement(WorkExplorer, { locale, items: [item], stackCatalog: { status: "ready", entries: [], message: null } }));
+    const captions = Array.from(html.matchAll(/<figcaption[^>]*>([^<]+)<\/figcaption>/g), match => match[1]);
+    assert.deepEqual(captions, locale === "it"
+      ? ["Originale", "Sfocatura", "Ellisse", "Ritaglio", "Oscuramento", "Rettangolo"]
+      : ["Original", "Blur", "Ellipse", "Crop", "Blackout", "Rectangle"]);
+  }
+});
