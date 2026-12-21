@@ -3,15 +3,12 @@
 import { conversationFor } from "@/lib/conversations";
 import { ConversationPreview } from "./ConversationPreview";
 import { AcademicMaterials, projectMaterialsScope } from "@/components/AcademicMaterials";
-import { CareerPhoto } from "./cms/CareerPhoto";
-import { PdfPreview } from "./PdfPreview";
-import { experienceDocuments } from "@/lib/experienceMedia";
 import { JourneyRelationLink } from "./JourneyRelationLink";
 
 import { useSelectionQuery } from "./useSelectionQuery";
 import { BookOpen, Images, Presentation, ChevronDown, ChevronLeft, ChevronRight, ExternalLink, Monitor, Smartphone, Trophy, Building2, MapPin, CalendarDays } from "lucide-react";
 import { AnimatePresence, motion, useIsPresent, useReducedMotion } from "motion/react";
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { DocumentPreview } from "@/components/DocumentPreview";
 import { MediaPreview } from "@/components/MediaPreview";
@@ -60,10 +57,8 @@ function WorkMediaItem({ url, title, mobile, unavailable, direction, onSize }: {
   );
 }
 
-export function WorkExplorer({ locale, items, stackCatalog, detail, experience, relatedExperience, now = Date.now() }: { relatedExperience?: { href: string; title: string; company?: string; color?: string }; experience?: NonNullable<CareerContent["jobs"]>[number]; now?: number; detail?: ShowcaseWebsite; locale: Locale; items: ShowcaseWebsite[]; stackCatalog: WebsiteStackState }) {
+export function WorkExplorer({ locale, items, stackCatalog, detail, experience, experiencePhoto, experienceDocuments, relatedExperience, now = Date.now() }: { experiencePhoto?: ReactNode; experienceDocuments?: ReactNode; relatedExperience?: { href: string; title: string; company?: string; color?: string }; experience?: NonNullable<CareerContent["jobs"]>[number]; now?: number; detail?: ShowcaseWebsite; locale: Locale; items: ShowcaseWebsite[]; stackCatalog: WebsiteStackState }) {
   const copy = getCopy(locale);
-  const experiencePhoto = experience?.photo && typeof experience.photo === "object" ? experience.photo : null;
-  const documents = experienceDocuments(experience);
   const [documentKind, setDocumentKind] = useState<"photos" | "paper" | "slides">("photos");
   const [imageSize, setImageSize] = useState<{ url: string; ratio: number } | null>(null);
   const [pageIndex, setPageIndex] = useState(0);
@@ -256,7 +251,7 @@ export function WorkExplorer({ locale, items, stackCatalog, detail, experience, 
 
             </>}</MediaPreview>
             </section>}
-            {experiencePhoto?.url && <CareerPhoto key={experiencePhoto.url} src={experiencePhoto.url} alt={experiencePhoto.alt || `${experience!.company} · ${experience!.role}`} width={experiencePhoto.width || 1530} height={experiencePhoto.height || 2054} locale={locale} />}
+            {experiencePhoto}
             <p className="mt-3 max-w-2xl whitespace-pre-line text-sm leading-6 text-black/70 dark:text-white/70">{selected.description}</p>
           </div>
           {relatedExperience && <section className="min-w-0 text-sm" aria-label={locale === "it" ? "Esperienza collegata" : "Related experience"}>
@@ -316,7 +311,7 @@ export function WorkExplorer({ locale, items, stackCatalog, detail, experience, 
           </ul>
           <AcademicMaterials scope={materialsScope} locale={locale} heading={false} />
         </section>}
-        {documents.map(document => <div key={document.id || document.file.id} className="mt-6 min-w-0"><PdfPreview title={document.title || document.file.filename || "PDF"} url={document.file.url} filename={document.file.filename} locale={locale} /></div>)}
+        {experienceDocuments}
         {selected.url && !selected.preview && <p className="mt-6 text-sm text-black/60 dark:text-white/60">{copy.websites.linkOnly}</p>}
         </div>
       </section>

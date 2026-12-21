@@ -10,6 +10,9 @@ import { careerBranchColor } from "@/lib/career-timeline";
 import { JourneyNav } from "./JourneyNav";
 import { AboutContent } from "./cms/AboutContent";
 import { WorkExplorer } from "./WorkExplorer";
+import { CareerPhoto } from "./cms/CareerPhoto";
+import { PdfPreview } from "./PdfPreview";
+import { experienceDocuments } from "@/lib/experienceMedia";
 
 type Props = ComponentProps<typeof AboutContent> & ComponentProps<typeof WorkExplorer>;
 
@@ -32,6 +35,12 @@ export function Journey({career, content, locale, now, items, stackCatalog}: Pro
     color: careerBranchColor(origin.branchName, origin.color),
   } : undefined;
   const relatedProjects = experienceProjects(experience, jobs, items);
+  const photo = experience?.photo && typeof experience.photo === "object" ? experience.photo : null;
+  const experiencePhoto = photo?.url && <CareerPhoto key={photo.url} src={photo.url}
+    alt={photo.alt || `${experience!.company} · ${experience!.role}`} width={photo.width || 1530} height={photo.height || 2054} locale={locale} />;
+  const documents = experienceDocuments(experience).map(document => <div key={document.id || document.file.id} className="mt-6 min-w-0">
+    <PdfPreview title={document.title || document.file.filename || "PDF"} url={document.file.url} filename={document.file.filename} locale={locale} />
+  </div>);
   function changeFilter(value: string) {
     setExpanded(true);
     const url = new URL(window.location.href);
@@ -85,7 +94,7 @@ export function Journey({career, content, locale, now, items, stackCatalog}: Pro
         <div id="journey-detail" className="min-w-0 scroll-mt-4">
           <div key={selection} className="journey-selection">
             {project
-              ? <WorkExplorer locale={locale} items={items} stackCatalog={stackCatalog} detail={project} experience={experience} relatedExperience={relatedExperience} now={now} />
+              ? <WorkExplorer locale={locale} items={items} stackCatalog={stackCatalog} detail={project} experience={experience} experiencePhoto={experiencePhoto} experienceDocuments={documents} relatedExperience={relatedExperience} now={now} />
               : <AboutContent locale={locale} career={career} content={content} now={now} detail={query.get("experience")} relatedProjects={relatedProjects} />}
           </div>
         </div>

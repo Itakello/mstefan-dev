@@ -237,7 +237,7 @@ for (const mode of modes) {
       await expect(page.locator('[data-document-stage][aria-busy="true"]')).toHaveCount(0);
       const workGitHub = page.getByRole("link", { name: "Source code", exact: true }).locator('[data-brand-icon="github"]');
       await expectDrawnIcons(workGitHub);
-      await expectIconLinkColors(page, workGitHub.locator("xpath=ancestor::div[1]").locator("a svg"), theme);
+      await expectIconLinkColors(page, page.getByRole("region", { name: "Resources", exact: true }).locator("a svg"), theme);
       const githubShape = await workGitHub.innerHTML();
       await expect(page.locator('footer [data-brand-icon="github"]')).toHaveJSProperty("innerHTML", githubShape);
       await openJourney(page);
