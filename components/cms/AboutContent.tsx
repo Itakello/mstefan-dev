@@ -3,6 +3,7 @@
 import { AcademicMaterials, projectMaterialsScope } from "@/components/AcademicMaterials";
 
 import { experienceDocuments } from "@/lib/experienceMedia";
+import { MediaToolbar } from "@/components/MediaToolbar";
 import { MediaPreview } from "@/components/MediaPreview";
 import { CareerPhoto } from "./CareerPhoto";
 import type { ShowcaseWebsite } from "@/lib/websiteShowcase";
@@ -93,7 +94,7 @@ export function AboutContent({ detail, relatedProjects, className, content, care
                   {report >= 0 ? <>
                     <p className={styles.summary}>{paragraphs.slice(0, report + 1).join("\n\n")}</p>
                     <MediaPreview title={imageAlt} locale={locale}>
-                      {enlarge => <div data-preview-stage className={styles.chart}>{picture}{enlarge}</div>}
+                      {enlarge => <div data-media-viewer><div data-preview-stage className={styles.chart}>{picture}</div><div className="media-details"><MediaToolbar actions={enlarge} /></div></div>}
                     </MediaPreview>
                     {report + 1 < paragraphs.length && <p className={styles.summary}>{paragraphs.slice(report + 1).join("\n\n")}</p>}
                   </> : <>
