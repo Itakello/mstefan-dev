@@ -160,7 +160,7 @@ for (const theme of ["light", "dark"] as const) {
       const media = page.locator("[data-media-preview]");
       const comparison = media.getByRole("img", { name: /same red bus/ });
       await expect(comparison.locator("figure")).toHaveCount(6);
-      const rows = await comparison.locator("figure").evaluateAll(nodes => new Set(nodes.map(node => node.offsetTop)).size);
+      const rows = await comparison.locator("figure").evaluateAll(nodes => new Set(nodes.map(node => node.getBoundingClientRect().top)).size);
       expect(rows).toBe(size === "mobile" ? 3 : 2);
       await media.screenshot({ path: testInfo.outputPath(`comparison-${size}-${theme}.png`) });
       await media.locator("[data-media-enlarge]").click();
