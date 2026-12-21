@@ -19,6 +19,7 @@ export function researchExperience(project: ShowcaseWebsite, jobs: JourneyExperi
 
 export function projectBranch(project: ShowcaseWebsite) {
   switch (repositoryUrlKey(project.sourceUrl ?? "")) {
+    case "https://github.com/itakello/rec":
     case "https://github.com/itakello/prune_on_tom": return "education/trento-master";
     case "https://github.com/itakello/lecture_summarizer": return "education/trento-master";
     case "https://github.com/itakello/plantalot": return "education/trento-bachelor";

@@ -156,8 +156,18 @@ for (const theme of ["light", "dark"] as const) {
         await expect.poll(() => scroller.evaluate(node => node.scrollHeight <= node.clientHeight)).toBe(true);
       }
 
-      await story(page, "workshop-workexplorer--research-media", theme);
+      await story(page, "workshop-workexplorer--research-media&args=items:comparison", theme);
       const media = page.locator("[data-media-preview]");
+      const comparison = media.getByRole("img", { name: /same red bus/ });
+      await expect(comparison.locator("figure")).toHaveCount(6);
+      const rows = await comparison.locator("figure").evaluateAll(nodes => new Set(nodes.map(node => node.offsetTop)).size);
+      expect(rows).toBe(size === "mobile" ? 3 : 2);
+      await media.screenshot({ path: testInfo.outputPath(`comparison-${size}-${theme}.png`) });
+      await media.locator("[data-media-enlarge]").click();
+      await expect(page.locator("dialog:modal figure")).toHaveCount(6);
+      await page.keyboard.press("Escape");
+
+      await story(page, "workshop-workexplorer--research-media", theme);
       for (const mode of ["Photos", "Paper", "Slides"]) {
         const control = page.getByRole("button", { name: mode, exact: true });
         await control.click();

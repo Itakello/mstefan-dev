@@ -136,7 +136,7 @@ export function WorkExplorer({ locale, items, stackCatalog, detail, experience, 
   const selectedPage = previewPages?.[pageIndex] || previewPages?.[0];
   const screenshotUrl = selectedPage?.screenshots[mobile ? "mobile" : "desktop"];
   const conversation = screenshotUrl && conversationFor(screenshotUrl);
-  const comparison = screenshotUrl?.endsWith("/samples/highlighting_modalities_sample.jpg");
+  const comparison = selected.previewImages && screenshotUrl?.endsWith("/samples/highlighting_modalities_sample.jpg");
   const hasConversations = previewPages?.some(page => conversationFor(page.screenshots.desktop));
   const mobileCapture = screenshotUrl && /-mobile\.png(?:\?|$)/.test(screenshotUrl);
   const initialRatio = mobileCapture ? 1080 / 2400 : screenshotUrl === "/work-previews/plantalot-design.png" ? 388 / 840 : 8 / 5;
@@ -211,7 +211,7 @@ export function WorkExplorer({ locale, items, stackCatalog, detail, experience, 
             {(screenshotUrl || selected.paperUrl || selected.slidesUrl) && <section aria-label={selected.paperUrl || selected.slidesUrl ? copy.work.research : copy.work.media} className="my-4">
             <MediaPreview key={selected.id} title={selected.name} locale={locale} controls={mediaControls}>{enlarge => <>
             {activeKind === "photos" && screenshotUrl && <div>
-                <div data-work-preview data-preview-stage data-conversations={hasConversations || undefined} className={`media-frame mx-auto ${activeVideo ? "[&>[data-media-enlarge]]:bottom-auto [&>[data-media-enlarge]]:top-3" : ""}`} style={{ touchAction: activeVideo ? undefined : "pan-y pinch-zoom", width: conversation || comparison ? "100%" : `min(100%, calc(min(620px, 70svh) * ${imageRatio} + 24px))`, "--preview-ratio": imageRatio } as CSSProperties}
+                <div data-work-preview data-preview-stage data-conversations={hasConversations || undefined} data-comparison={comparison || undefined} className={`media-frame mx-auto ${activeVideo ? "[&>[data-media-enlarge]]:bottom-auto [&>[data-media-enlarge]]:top-3" : ""}`} style={{ touchAction: activeVideo ? undefined : "pan-y pinch-zoom", width: conversation || comparison ? "100%" : `min(100%, calc(min(620px, 70svh) * ${imageRatio} + 24px))`, "--preview-ratio": imageRatio } as CSSProperties}
                   onTouchStart={event => { swipeStart.current = !activeVideo && event.touches.length === 1 && window.matchMedia("(max-width: 639px)").matches ? { x: event.touches[0].clientX, y: event.touches[0].clientY } : null; }}
                   onTouchCancel={() => { swipeStart.current = null; }}
                   onTouchEnd={event => {
