@@ -102,6 +102,7 @@ for (const locale of ["en", "it"] as const) {
           const pruning = relations.getByRole("link", { name: /^Pruning & ToM/ });
           await expect(pruning).toHaveAttribute("data-journey-kind", "project");
           await expect(pruning.locator("svg.lucide-git-commit-horizontal")).toHaveCount(1);
+          expect(await research.evaluate(link => getComputedStyle(link).borderInlineStartColor)).not.toEqual(await pruning.evaluate(link => getComputedStyle(link).borderInlineStartColor));
           await expect(relations.getByRole("link", { name: /^Lecture Summarizer/ })).toHaveCount(1);
           await research.click();
           await expect(page).toHaveURL(new RegExp(`/about\\?project=${slug}$`));
@@ -118,15 +119,15 @@ for (const locale of ["en", "it"] as const) {
         await expect(attachment).toBeVisible();
         await expect(page.locator("[data-document-text]")).toContainText("Research");
         const backlink = page.locator('[data-journey-kind="experience"]');
-        const expectInheritedIconColor = () => expect.poll(() => backlink.evaluate(link =>
-          getComputedStyle(link.querySelector("svg")!).color === getComputedStyle(link).color)).toBe(true);
-        await expectInheritedIconColor();
+        const expectInheritedLinkColor = () => expect.poll(() => backlink.evaluate(link =>
+          Array.from(link.querySelectorAll("svg, span")).every(child => getComputedStyle(child).color === getComputedStyle(link).color))).toBe(true);
+        await expectInheritedLinkColor();
         if (locale === "en" && width === 1280) {
           const directory = await mkdtemp(join(tmpdir(), "research-review-"));
           try {
             await backlink.hover();
             await expect(backlink).toHaveCSS("color", "rgb(0, 0, 0)");
-            await expectInheritedIconColor();
+            await expectInheritedLinkColor();
             const light = join(directory, "light-hover.png");
             const forced = join(directory, "forced-colors-focus.png");
             await page.screenshot({ path: light, animations: "disabled" });
@@ -135,7 +136,7 @@ for (const locale of ["en", "it"] as const) {
             await page.keyboard.press("Tab");
             await backlink.focus();
             await expect(backlink).toHaveCSS("outline-width", "2px");
-            await expectInheritedIconColor();
+            await expectInheritedLinkColor();
             await page.screenshot({ path: forced, animations: "disabled" });
             // Preserve both native-resolution states within the existing evidence count limit.
             execFileSync("ffmpeg", ["-loglevel", "error", "-y", "-i", light, "-i", forced, "-filter_complex", "hstack", "-frames:v", "1", "-threads", "1", testInfo.outputPath("unified-research-en-desktop-light-hover-forced-colors-focus.png")]);
@@ -149,7 +150,7 @@ for (const locale of ["en", "it"] as const) {
           await backlink.focus();
           await expect(backlink).toHaveCSS("outline-width", "2px");
           await expect(backlink).toHaveCSS("color", "rgb(255, 255, 255)");
-          await expectInheritedIconColor();
+          await expectInheritedLinkColor();
           await page.screenshot({ path: testInfo.outputPath("unified-research-it-mobile-dark-focus-with-experience-media.png"), fullPage: true, animations: "disabled" });
         }
         await page.goto(`/${locale}/about?show=work&project=pruning-tom`);
