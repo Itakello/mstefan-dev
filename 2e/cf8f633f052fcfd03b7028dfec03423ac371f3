@@ -1,0 +1,23 @@
+components/Journey.tsx
+  s_9053399764e832::t_aa3cd5462693c6 13-15,38-43,97
+components/WorkExplorer.tsx
+  s_9053399764e832::t_aa3cd5462693c6 11,60,254,314
+e2e/design.consistency.spec.ts
+  s_9053399764e832::t_2d2e451e3b7736 240
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "2ecf8f633f052fcfd03b7028dfec03423ac371f3",
+  "prompts": {},
+  "sessions": {
+    "s_9053399764e832": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28f74-69ad-73d0-9f9f-332d11703b53",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
