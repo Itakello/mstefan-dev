@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
-import { writeFile } from "node:fs/promises";
+import { mkdir, writeFile } from "node:fs/promises";
+import { execFileSync } from "node:child_process";
 import { installOfflineReview } from "./offline-review";
 
 test.beforeEach(async ({ context }) => {
@@ -44,6 +45,46 @@ for (const size of ["desktop", "mobile"] as const) {
       await expect.poll(() => video.evaluate(node => (node as HTMLVideoElement).videoWidth)).toBeGreaterThan(0);
     });
     for (const theme of ["light", "dark"] as const) {
+      test(`${theme}: integrated REC comparison`, async ({ page }, testInfo) => {
+        await writeFile(process.env.VISUAL_NOTION_FIXTURE_STATE!, "rec-comparison");
+        await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
+        await page.addInitScript(value => localStorage.setItem("theme", value), theme);
+        const locale = (size === "desktop") === (theme === "light") ? "en" : "it";
+        const imageLoaded = page.waitForResponse(response => response.url().endsWith("/samples/highlighting_modalities_sample.jpg") && response.ok());
+        await page.goto(`/${locale}/about?project=rec`);
+        await imageLoaded;
+        await expect(page.getByRole("heading", { name: "REC", exact: true })).toBeVisible();
+        const media = page.locator("[data-media-preview]");
+        const figures = media.locator("[data-comparison] figure");
+        const enlarge = media.locator("[data-media-enlarge]");
+        await expect(figures).toHaveCount(6);
+        await expect(figures.first().locator("figcaption")).toHaveText(locale === "it" ? "Originale" : "Original");
+        await expect.poll(() => figures.evaluateAll(nodes => new Set(nodes.map(node => node.getBoundingClientRect().top)).size)).toBe(size === "mobile" ? 3 : 2);
+        await page.evaluate(() => document.fonts.ready);
+        await enlarge.focus();
+        await enlarge.scrollIntoViewIfNeeded();
+        await expect(enlarge).toBeVisible();
+        await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+        const directory = `.artifacts/playwright/rec-page-states/${size}-${theme}`;
+        await mkdir(directory, { recursive: true });
+        const inline = `${directory}/inline.png`, expanded = `${directory}/expanded.png`;
+        await page.screenshot({ path: inline, fullPage: true, animations: "disabled" });
+        await enlarge.press("Enter");
+        await expect(page.locator("dialog:modal")).toBeVisible();
+        await expect(figures).toHaveCount(6);
+        await page.screenshot({ path: expanded, animations: "disabled" });
+        await page.keyboard.press("Escape");
+        await expect(enlarge).toBeFocused();
+        const inputs = [inline, expanded];
+        if (theme === "light") {
+          await page.emulateMedia({ forcedColors: "active", reducedMotion: "reduce" });
+          await expect(enlarge).toHaveCSS("outline-width", "2px");
+          const forced = `${directory}/forced-colors-focus.png`;
+          await page.screenshot({ path: forced, fullPage: true, animations: "disabled" });
+          inputs.push(forced);
+        }
+        execFileSync("ffmpeg", ["-loglevel", "error", "-y", ...inputs.flatMap(input => ["-i", input]), "-filter_complex", `vstack=inputs=${inputs.length}`, "-frames:v", "1", "-threads", "1", testInfo.outputPath(`rec-comparison-${size}-${theme}.png`)]);
+      });
       test(`${theme}: integrated Work media inline and expanded`, async ({ page }, testInfo) => {
         test.setTimeout(120_000);
         await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });

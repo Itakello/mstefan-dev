@@ -162,7 +162,7 @@ for (const theme of ["light", "dark"] as const) {
       await expect(comparison.locator("figure")).toHaveCount(6);
       const rows = await comparison.locator("figure").evaluateAll(nodes => new Set(nodes.map(node => node.getBoundingClientRect().top)).size);
       expect(rows).toBe(size === "mobile" ? 3 : 2);
-      await media.screenshot({ path: `.artifacts/playwright/test-results/rec-comparison/rec-comparison-${size}-${theme}.png` });
+      await media.screenshot({ path: `.artifacts/playwright/comparison/${size}-${theme}.png` });
       await media.locator("[data-media-enlarge]").click();
       await expect(page.locator("dialog:modal figure")).toHaveCount(6);
       await page.keyboard.press("Escape");

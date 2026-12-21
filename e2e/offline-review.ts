@@ -36,6 +36,8 @@ export async function installOfflineReview(context: BrowserContext) {
     const url = new URL(route.request().url());
     if ((url.hostname === "example.com" && url.pathname.endsWith(".pdf")) || url.href === "https://arxiv.org/pdf/2410.07109") {
       await route.fulfill({ body: await readFile("tests/fixtures/research.pdf"), contentType: "application/pdf", headers: { "access-control-allow-origin": "*" } });
+    } else if (url.href === "https://raw.githubusercontent.com/Itakello/REC/develop/samples/highlighting_modalities_sample.jpg") {
+      await route.fulfill({ path: "tests/fixtures/samples/highlighting_modalities_sample.jpg", contentType: "image/jpeg" });
     } else if (["www.mstefan.dev", "mstefan.dev"].includes(url.hostname)) {
       const response = await route.fetch({ url: `${base}${url.pathname}${url.search}`, maxRedirects: 0 });
       await route.fulfill({ response });
