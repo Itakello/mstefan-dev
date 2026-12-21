@@ -1,0 +1,23 @@
+tests/work-media.test.ts
+  s_8faddaad9e2227::t_8b34b78fdd6de8 17-28
+components/HighlightingComparison.tsx
+  s_8faddaad9e2227::t_ba324b98588ea3 1-20
+components/WorkExplorer.tsx
+  s_8faddaad9e2227::t_ba324b98588ea3 4,139,214,225
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "6e4f58380b62b7ee92f4436972e6f17018cd8146",
+  "prompts": {},
+  "sessions": {
+    "s_8faddaad9e2227": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24e81-c550-7cb1-83f6-0473d1e0ebd7",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
