@@ -4,7 +4,7 @@ import { NextResponse } from "next/server";
 import { buildLocaleRedirectURL, getExplicitLocale, isPublicPathname, resolveLocale } from "@/lib/i18n/routing";
 
 const localeCookie = "site-locale";
-const publicFiles = new Set(["/robots.txt", "/sitemap.xml", "/sitemap-0.xml", "/icon.png", "/icon-light.png", "/profile-photo.jpg", "/profile-avatar.jpg"]);
+const publicFiles = new Set(["/robots.txt", "/sitemap.xml", "/sitemap-0.xml", "/icon.png", "/icon-light.png", "/profile-photo.jpg", "/profile-photo.webp", "/profile-avatar.jpg", "/portrait-2.webp"]);
 
 function persistLocale(response: NextResponse, locale: string) {
   response.cookies.set(localeCookie, locale, {
@@ -29,8 +29,9 @@ export function proxy(request: NextRequest) {
     catch { return new NextResponse(null, { status: 404 }); }
     const api = pathname === "/api" || pathname.startsWith("/api/");
     const publishedFile = (pathname.startsWith("/api/media/file/") || pathname.startsWith("/api/documents/file/")) && ["GET", "HEAD"].includes(request.method);
+    const contact = pathname === "/api/contact" && request.method === "POST";
     const webhook = ["/api/webhooks/github", "/api/webhooks/notion"].includes(pathname) && request.method === "POST";
-    if (pathname === "/admin" || pathname.startsWith("/admin/") || request.nextUrl.searchParams.has("preview") || (api && !publishedFile && !webhook)) {
+    if (pathname === "/admin" || pathname.startsWith("/admin/") || request.nextUrl.searchParams.has("preview") || (api && !publishedFile && !webhook && !contact)) {
       return new NextResponse(null, { status: 404, headers: { "Cache-Control": "no-store" } });
     }
     if (publishedFile) {

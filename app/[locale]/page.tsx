@@ -1,5 +1,5 @@
 import { HomeContent, HomeLivePreview } from "@/components/cms/HomeContent";
-import { CurrentWork } from "@/components/CurrentWork";
+import { JourneyNav } from "@/components/JourneyNav";
 import { FeaturedWork } from "@/components/FeaturedWork";
 import { notFound, redirect } from "next/navigation";
 
@@ -17,10 +17,10 @@ import { workItemsFromProjects } from "@/lib/websiteShowcase";
 // Keyed by repository or website origin so a renamed project keeps its Home card.
 const featureKey = (url: string) => isGitHubRepositoryUrl(url) ? repositoryUrlKey(url) : new URL(url).origin;
 const FEATURED_PROJECTS = [
-  "https://github.com/Itakello/PhysIQ",
   "https://github.com/Itakello/ai_agents",
-  "https://github.com/mobs-fbk/llm_interaction_simulator",
   "https://www.thekarakaltimes.com",
+  "https://github.com/Itakello/Plantalot",
+  "https://github.com/mobs-fbk/llm_interaction_simulator",
 ].map(featureKey);
 
 export const revalidate = 86_400;
@@ -39,7 +39,7 @@ export default async function Home({ params, searchParams }: { params: Promise<{
   const preview = query.preview === "1";
   const careerPreview = preview && query.previewSource === "career";
   if (careerPreview) redirect(`/${locale}/about?preview=1&previewSource=career`);
-  const { getCareerContent } = await import("@/lib/cms/career");
+  const { getCareerContent, careerNow } = await import("@/lib/cms/career");
   const loadProjects = async () => {
     const snapshot = publicationEnvironment() === "production" ? await getNotionPublicationSnapshot() : null;
     return { snapshot, ...await loadPublicProjects(locale, snapshot ? { fetchProjects: async () => snapshot.projects } : undefined) };
@@ -58,7 +58,7 @@ export default async function Home({ params, searchParams }: { params: Promise<{
     <Content
       content={content}
       locale={locale}
-      current={<CurrentWork jobs={career.jobs ?? []} locale={locale} now={Date.now()} />}
+      current={<JourneyNav home projects={Array.from(new Set(byUrl.values()))} jobs={career.jobs ?? []} locale={locale} now={careerNow()} />}
       selectedWork={featured.length > 0 ? (
         <FeaturedWork items={featured} locale={locale} />
       ) : publicationView ? (

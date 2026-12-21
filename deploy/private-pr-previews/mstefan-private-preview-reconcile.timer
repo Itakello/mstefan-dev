@@ -1,5 +1,5 @@
 [Unit]
-Description=Check the bounded mstefan.dev private preview pilot
+Description=Check the bounded mstefan.dev private previews
 
 [Timer]
 OnBootSec=2min

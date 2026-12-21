@@ -30,11 +30,15 @@ class DockerFake:
         self.process_rows = {}
         self.held_roots = {}
         self.process_metadata = {}
+        self.api = [{'Id': 'f' * 64, 'Name': '/' + p.OPENSHIP_API_NAME,
+                     'Image': attestation()['installed_api_revision'], 'State': {'Status': 'running'}}]
 
     def get(self, path):
         self.calls.append(path)
         if path == '/volumes/' + c.VOLUME:
             return {'Name': c.VOLUME, 'Mountpoint': MOUNTPOINT}
+        if path == p.OPENSHIP_API_PATH:
+            return self.api.pop(0) if len(self.api) > 1 else self.api[0]
         if path == p.LIST_PATH:
             self.lists += 1
             if self.race and self.lists == 2:
@@ -81,7 +85,8 @@ class ProbeTests(unittest.TestCase):
         docker = DockerFake()
         self.assertEqual(p.probe(docker), writer_fixture())
         self.assertEqual(docker.lists, 2)
-        self.assertTrue(all(path == p.LIST_PATH or path == '/volumes/' + c.VOLUME or path == '/containers/' + A + '/json' for path in docker.calls))
+        self.assertEqual(docker.calls.count(p.OPENSHIP_API_PATH), 2)
+        self.assertEqual(set(docker.calls), {p.LIST_PATH, '/volumes/' + c.VOLUME, '/containers/' + A + '/json', p.OPENSHIP_API_PATH})
         self.assertNotIn('DO_NOT_EMIT', json.dumps(p.probe(docker)))
 
     def test_read_only_mount_does_not_claim_a_writer(self):
@@ -332,6 +337,14 @@ class ProbeTests(unittest.TestCase):
         with patch.object(p.sys, 'argv', ['probe']), patch.object(p.os, 'geteuid', return_value=0), patch.object(p, 'read_activation', side_effect=OSError('private error')), patch.object(p.sys, 'stdout', output):
             self.assertEqual(p.main(), 1)
         self.assertEqual(json.loads(output.getvalue()), {'ok': False})
+
+    def test_probe_rejects_openship_api_change_during_observation(self):
+        for changes in (dict(Id=B), dict(Image='sha256:' + B),
+                        dict(State={'Status': 'restarting'}), dict(Name='/other')):
+            docker = DockerFake()
+            docker.api.append(dict(docker.api[0], **changes))
+            with self.subTest(changes=changes), self.assertRaises(c.Blocked):
+                p.probe(docker)
 
     def test_docker_get_rejects_nonfixed_endpoint(self):
         for path in ('/containers/x/json', '/containers/prune', '/volumes/other', '/version'):

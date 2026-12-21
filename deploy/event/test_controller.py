@@ -10,7 +10,7 @@ import controller as c
 
 def attestation():
     return {'project_id': c.PROJECT, 'repository': c.REPO, 'expires_at': 100,
-            'installed_api_revision': 'verified-installed-revision', 'host_mount_namespace': 'mnt:[4026531840]',
+            'installed_api_revision': 'sha256:' + '3' * 64, 'host_mount_namespace': 'mnt:[4026531840]',
             'declared_mounts': c.DECLARED_MOUNTS.copy(), 'docker_volume': c.VOLUME, 'container_prefix': c.CONTAINER_PREFIX,
             **{proof: True for proof in ('native_stop_first_verified', 'retained_image_verified', 'isolated_restore_verified', 'installed_api_verified')}}
 
@@ -22,7 +22,8 @@ def project_fixture():
 
 
 def writer_fixture(deployment_id='dep_new'):
-    return {'ok': True, 'volume': c.VOLUME, 'containerd_free_bytes': c.MIN_CONTAINERD_FREE, 'count': 1, 'users': [{'id': '1' * 64, 'name': c.CONTAINER_PREFIX + deployment_id,
+    return {'ok': True, 'volume': c.VOLUME, 'containerd_free_bytes': c.MIN_CONTAINERD_FREE,
+            'openship_api_image': attestation()['installed_api_revision'], 'count': 1, 'users': [{'id': '1' * 64, 'name': c.CONTAINER_PREFIX + deployment_id,
             'status': 'running', 'destination': '/data', 'rw': True, 'mount_type': 'volume'}]}
 
 OLD, NEW = 'a' * 40, 'b' * 40
@@ -95,6 +96,18 @@ class FlowTests(unittest.TestCase):
 
     def run_flow(self):
         c.run(self.client, self.state, self.path, NEW, 5, {}, clock=lambda: 10, sleep=lambda _: None)
+
+    def test_image_change_after_preparation_blocks_before_submission(self):
+        proof = attestation()
+        c.tick(self.client, self.state, self.path, NEW, 5, proof, 10)
+        self.assertEqual(self.state['phase'], 'prepared')
+        verifier = c.Client({'OPENSHIP_TOKEN': ''})
+        verifier.probe = lambda: dict(writer_fixture(ID), openship_api_image='sha256:' + '4' * 64)
+        self.client.volume_writer = verifier.volume_writer
+        with self.assertRaisesRegex(c.Blocked, 'OpenShip API image changed'):
+            c.tick(self.client, self.state, self.path, NEW, 5, proof, 10)
+        self.assertEqual(self.client.posts, 0)
+        self.assertEqual(self.state['phase'], 'prepared')
 
     def test_success_and_replay_submit_once(self):
         self.run_flow()
@@ -622,6 +635,18 @@ class Contracts(unittest.TestCase):
             variants.append(variant)
         for result in variants:
             with self.subTest(result=result):
+                self.client.probe = lambda: result
+                with self.assertRaises(c.Blocked):
+                    self.client.volume_writer('dep_new', attestation())
+
+    def test_volume_probe_rejects_missing_malformed_or_changed_openship_image(self):
+        for image in (None, 'latest', 'sha256:' + '4' * 64):
+            with self.subTest(image=image):
+                result = writer_fixture()
+                if image is None:
+                    del result['openship_api_image']
+                else:
+                    result['openship_api_image'] = image
                 self.client.probe = lambda: result
                 with self.assertRaises(c.Blocked):
                     self.client.volume_writer('dep_new', attestation())

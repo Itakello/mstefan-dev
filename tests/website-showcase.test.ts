@@ -178,3 +178,8 @@ test("Karakal capture pages follow its English-prefix and Italian-root routes", 
     assert.equal(websitePreviewUrl(website, "it"), `https://www.thekarakaltimes.com${unprefixed || "/"}`);
   }
 });
+
+test("project links use lowercase slugs and distinguish normalized duplicates", () => {
+  const items = workItemsFromProjects(["PhysIQ", "Caffè & AI", "Caffe AI", "Caffe AI 2"].map(title => ({ ...project, title })));
+  assert.deepEqual(items.map(item => item.slug), ["physiq", "caffe-ai", "caffe-ai-2", "caffe-ai-2-2"]);
+});

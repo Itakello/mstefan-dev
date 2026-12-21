@@ -3,7 +3,7 @@ import { readFileSync, existsSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import test from 'node:test';
 import { classifyVisualReview } from '../scripts/visual-review/classify.mjs';
-import { REQUIRED, main, PAID_STEP, SETTLED_STEP, paidAttempts, reviewBudget, checkBudget, baseRequiresWorkshop, nativeGitDiff, projectVisualDiff, ASSET_MANIFEST, verifyDiff, verifyRevision, verifyEvidence, reviewResult, trialEvidence, requestBody, modelReview, alreadyAttempted, actualUsage, publishUsage } from '../scripts/visual-review/ai-review.mjs';
+import { retryRateLimit, REQUIRED, main, PAID_STEP, SETTLED_STEP, paidAttempts, reviewBudget, checkBudget, baseRequiresWorkshop, nativeGitDiff, projectVisualDiff, ASSET_MANIFEST, verifyDiff, verifyRevision, verifyEvidence, reviewResult, trialEvidence, requestBody, modelReview, alreadyAttempted, actualUsage, publishUsage } from '../scripts/visual-review/ai-review.mjs';
 const repository = 'owner/repo';
 const pr = {state:'open',number:1,head:{sha:'head'},base:{sha:'base',repo:{full_name:repository}}};
 const run = {id:7,head_sha:'head',repository:{full_name:repository},name:'Visual review',path:'.github/workflows/visual-review.yml',event:'pull_request',status:'completed',conclusion:'success',pull_requests:[{number:1,head:{sha:'head'},base:{sha:'base'}}]};
@@ -1214,4 +1214,79 @@ test('only exact completed legacy identities retain their verified bounds withou
   checkBudget(history,2000000);
   checkBudget({...history,count:20},2000000);
   assert.throws(()=>checkBudget({...history,microUsd:8000001},2000000),/dollar cap/);
+});
+
+test('429 waits once within the original deadline and checks the revision before retrying', async () => {
+  for (const [code, after, attempts] of [[429,'2',2],[429,'120',1],[429,'invalid',1],[500,'1',1],[401,'1',1]]) {
+    const events = [];
+    const options = {signal: AbortSignal.timeout(10000)};
+    const provider = retryRateLimit(async (_, sent) => {
+      assert.equal(sent,options);
+      events.push('call');
+      return new Response('',{status:code,headers:{'retry-after':after}});
+    }, async () => events.push('check'), async ms => events.push(ms));
+    assert.equal((await provider('endpoint',options)).status,code);
+    assert.deepEqual(events,attempts === 2 ? ['call',2000,'check','call'] : ['call']);
+  }
+});
+test('stale revisions and ambiguous failures cannot replay a request', async () => {
+  for (const stale of [true,false]) {
+    let calls = 0;
+    const provider = retryRateLimit(async () => {
+      calls++;
+      if (!stale) throw new Error('network failure');
+      return new Response('',{status:429});
+    }, async () => {throw new Error('stale')}, async () => {});
+    await assert.rejects(provider('endpoint',{signal:AbortSignal.timeout(10000)}),stale ? /stale/ : /network failure/);
+    assert.equal(calls,1);
+  }
+});
+
+test('only a verified automatic run can fall back after a provider outage', async t => {
+  const {mkdtempSync,writeFileSync,rmSync} = await import('node:fs');
+  const {join} = await import('node:path');
+  const {tmpdir} = await import('node:os');
+  const dir = mkdtempSync(join(tmpdir(),'visual-outage-'));
+  t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  const event = join(dir,'event.json');
+  writeFileSync(event,JSON.stringify({workflow_run:{id:7}}));
+  writeFileSync(join(dir,'ai-visual-request.json'),JSON.stringify({sha:'head',base:'base',sourceRun:7,reservedMicroUsd:180050,names:REQUIRED,body:requestBody('',[])}));
+  const env={GITHUB_REPOSITORY:repository,GITHUB_EVENT_PATH:event,GITHUB_EVENT_NAME:'workflow_run',GITHUB_RUN_ATTEMPT:'1',GITHUB_RUN_ID:'5',RUNNER_TEMP:dir,OPENAI_API_KEY:'fixture',ENABLED:'true'};
+  for (const scenario of ['429','503','401','stale','failed producer','manual','timeout']) {
+    const writes=[], waits=[];
+    if (scenario==='timeout') {
+      const timeout = AbortSignal.timeout;
+      t.mock.method(AbortSignal,'timeout', ms => ms===300000 ? AbortSignal.abort(new DOMException('expired','TimeoutError')) : timeout(ms));
+    }
+    let calls=0;
+    const fetcher=async(url,options)=>{
+      if(url.endsWith('/input_tokens')) return Response.json({object:'response.input_tokens',input_tokens:10});
+      if(url.endsWith('/responses')) {
+        calls++;
+        options.signal.throwIfAborted();
+        return new Response('',{status:scenario==='503'?503:scenario==='401'?401:429});
+      }
+      if(options.method==='POST') {writes.push(JSON.parse(options.body));return Response.json({});}
+      if(url.endsWith('/actions/runs/7')) return Response.json(scenario==='failed producer'?{...run,conclusion:'failure'}:run);
+      if(url.endsWith('/pulls/1')) return Response.json({...pr,changed_files:1,labels:[],state:scenario==='stale'&&waits.includes(60000)?'closed':'open'});
+      if(url.includes('/statuses?')) return Response.json([]);
+      if(url.includes('/files?')) return Response.json([{filename:'components/Footer.tsx'}]);
+      if(url.includes('/workflows/codex-ui-exploration.yml/runs?')) return Response.json({total_count:0,workflow_runs:[]});
+      if(url.includes('/workflows/ai-visual-review.yml/runs?')) return Response.json({total_count:1,workflow_runs:[{id:5,status:'in_progress',updated_at:new Date().toISOString()}]});
+      if(url.includes('/jobs?')) return Response.json({total_count:1,jobs:[{run_attempt:1,steps:[{name:PAID_STEP+' (180050 microUSD)',status:'in_progress',started_at:new Date().toISOString()}]}]});
+      throw Error('Unexpected endpoint');
+    };
+    const result=main({env:scenario==='manual'?{...env,GITHUB_EVENT_NAME:'workflow_dispatch'}:env,fetcher,request:true,wait:async ms=>waits.push(ms)});
+    if (['429','503','timeout'].includes(scenario)) {
+      await result;
+      assert.equal(calls,scenario==='429'?2:1);
+      assert.deepEqual(waits,scenario==='429'?[15000,60000]:scenario==='timeout'?[]:[60000]);
+      assert.equal(writes.at(-1).state,'success');
+      assert.match(writes.at(-1).description,/AI unavailable/);
+    } else {
+      await assert.rejects(result);
+      assert.equal(writes.some(item=>item.state==='success'),false);
+      if (scenario==='failed producer') assert.equal(calls,0);
+    }
+  }
 });

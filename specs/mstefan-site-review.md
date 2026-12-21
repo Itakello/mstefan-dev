@@ -16,11 +16,11 @@
 
 ### Steps and expected outcomes
 
-1. Open `/en`. The English introduction and Selected work heading are visible. Toolkit categories wrap without sideways scrolling, and phone summaries use their own full-width row.
-2. Follow Work to `/en/projects`. A compact desktop project list selects details and links above a single preview without its own scrollbar. Below 1024px, a labeled native picker replaces the list and keeps selection and preview resets in sync. Desktop/Mobile buttons with matching icons select passive homepage images captured at 1280px and 390px. Neither image loads an embedded website. Karakal also displays screenshot previews; website-only and repository-only selections expose only their available links. `/en/websites` redirects to Work.
-3. Follow the Experience navigation link. The URL ends in `/en/about`. At desktop widths of at least 1100px, the profile is left of the career graph with their top edges aligned; on mobile, the profile precedes a full-width chronological experience list without an internal scrollbar; the graph is hidden and list buttons remain keyboard-accessible. The profile heading and portrait are visible. Selecting the fixture experience without a summary or document keeps the profile and offers no Read story link; returning to the main branch preserves the profile and portrait.
-4. Toggle the theme. The document enters dark mode.
-5. Switch the language to Italian. The same page becomes `/it/about`; the main branch heading, Italian profile, and Lavori navigation link are visible.
+1. Open each localized home. Check that the header identifies the author once, the rectangular portrait accompanies the role, and the contact form opens beside the link to Journey.
+2. Open Journey and select a branch and a project. Each choice updates the detail panel and URL. Verify that the two filters allow both categories or either category alone, including the switch when the last active filter is pressed.
+3. On phones, open the timeline from the side rail. Confirm that the filters appear only while expanded, selecting an entry closes it, and Escape returns focus to the rail. Verify that titles, dates and the selected detail fit at 320 and 390 pixels.
+4. The bare localized Projects route serves Journey with HTTP 200 for existing visitors and deployment probes. Follow a legacy link with a project selection. Check the selected project after redirection, then exercise browser history, language switching and both themes.
+5. On desktop, scroll the timeline and the selected detail independently. On short displays verify page scrolling and access to the footer.
 
 ### Gallery boundaries
 

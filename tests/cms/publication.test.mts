@@ -189,6 +189,7 @@ async function findSnapshotCacheFile(digest: string) {
 
 before(async () => {
   await preserveCache();
+  await rm(fetchCache, { recursive: true, force: true });
   port = await unusedLoopbackPort();
   base = `http://127.0.0.1:${port}`;
   dataDir = await mkdtemp(path.join(tmpdir(), 'payload-publication-test-'));
@@ -234,7 +235,9 @@ test('production Notion changes, withdrawals, hard failures, and stale-cache rec
   let projects = await publicHtml('/en/projects');
   assert.equal(home.response.status, 200);
   assert.equal(projects.response.status, 200);
-  assert.ok(home.html.includes('Client website fixture.'));
+  assert.ok(home.html.includes('Plan your garden.'));
+  assert.ok(home.html.includes('The Karakal Times'));
+  assert.ok(projects.html.includes('The Karakal Times'));
   assert.ok(projects.html.includes('Personal website fixture.'));
   snapshotCacheFile = (await findSnapshotCacheFile((await readObservation()).digest)).filename;
 

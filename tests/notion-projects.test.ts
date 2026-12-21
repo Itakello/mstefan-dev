@@ -395,9 +395,10 @@ test("project types use the four authored values and remain optional", () => {
   }
 });
 
-test("captioned image and video previews pass from Notion to the selected locale and gallery", async () => {
+test("captioned image, conversation and video previews pass from Notion to the selected locale and gallery", async () => {
   const images = [{ url: "/work-previews/puzzle.mp4", label: "Simulation", labelIT: "Simulazione" },
     { url: "/work-previews/puzzle.png", label: "Puzzle", labelIT: "Puzzle fisico" },
+    { url: "/work-previews/llm-escape.json", label: "Escape", labelIT: "Evasione" },
     { url: "https://raw.githubusercontent.com/Itakello/PhysIQ/master/plot.png", label: "Results", labelIT: "Risultati" }];
   const parsed = parseNotionProjectPage(page({ properties: { ...page().properties,
     "Preview images": { type: "rich_text", rich_text: [{ plain_text: JSON.stringify(images) }] },
@@ -413,7 +414,7 @@ test("captioned image and video previews pass from Notion to the selected locale
 test("malformed or untrusted preview images reject the entire publication", () => {
   const image = { url: "/work-previews/puzzle.png", label: "Puzzle", labelIT: "Puzzle" };
   for (const value of ["not JSON", {}, [null], [{ ...image, labelIT: " " }],
-    [{ ...image, url: "/work-previews/../secret.png" }], [{ ...image, url: "/work-previews/../secret.mp4" }], [{ ...image, url: "//evil.example/image.png" }],
+    [{ ...image, url: "/work-previews/unknown.json" }], [{ ...image, url: "/work-previews/../secret.png" }], [{ ...image, url: "/work-previews/../secret.mp4" }], [{ ...image, url: "//evil.example/image.png" }],
     [{ ...image, url: "https://raw.githubusercontent.com.evil.test/image.png" }],
     [{ ...image, url: "https://user:password@raw.githubusercontent.com/owner/repo/image.png" }],
     [{ ...image, url: "http://raw.githubusercontent.com/owner/repo/image.png" }],

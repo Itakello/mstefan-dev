@@ -36,7 +36,7 @@
   .panel { display: flex; flex-direction: column; }
   .panel > :first-child { flex: none; }
   .page > .layout > .panel, .layout > section + .panel { height: var(--career-pane-height); }
-  .panelBody { overflow-y: auto; overscroll-behavior-y: contain; scrollbar-gutter: stable both-edges; }
+  .layout .panelBody { overflow-y: auto; overscroll-behavior-y: contain; scrollbar-gutter: stable both-edges; }
 }
 
 @media (max-width: 1099px) {
@@ -48,3 +48,7 @@
   .story { padding: 1.25rem; }
   .document { padding: 0 1.25rem 1.25rem; }
 }
+
+.chart { position: relative; overflow-x: auto; }
+.chart .photo { width: 100%; margin: 0; }
+:global(dialog:modal) .chart .photo { min-width: 970px; }
