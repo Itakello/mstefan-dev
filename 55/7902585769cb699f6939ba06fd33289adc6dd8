@@ -1,0 +1,24 @@
+scripts/visual-review/run-fixture.mjs
+  s_5f21867121f093::t_1abc972ee85967 138
+workshop/AboutContent.stories.tsx
+  s_5f21867121f093::t_53e10b816eec9b 31
+  s_5f21867121f093::t_97107e9844be40 30
+components/WorkExplorer.tsx
+  s_5f21867121f093::t_d849c943156bdd 93,96
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "557902585769cb699f6939ba06fd33289adc6dd8",
+  "prompts": {},
+  "sessions": {
+    "s_5f21867121f093": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29e72-c78c-7133-b03d-c5b5cf028229",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
