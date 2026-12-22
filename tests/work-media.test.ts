@@ -15,6 +15,25 @@ test("Work labels image-only previews neutrally in both languages and keeps rese
   }
 });
 
+test("The REC strip keeps all six panels in order with localized captions", () => {
+  const url = "https://raw.githubusercontent.com/Itakello/REC/e27712394540e48d2dd52c2ea51d29e089112f21/samples/highlighting_modalities_sample.jpg";
+  const item = { id: "rec", name: "REC", description: "Visual grounding", preview: false, previewImages: [{ url, label: "CLIP" }] };
+  for (const locale of ["en", "it"] as const) {
+    const html = renderToStaticMarkup(createElement(WorkExplorer, { locale, items: [item], stackCatalog: { status: "ready", entries: [], message: null } }));
+    const captions = Array.from(html.matchAll(/<figcaption[^>]*>([^<]+)<\/figcaption>/g), match => match[1]);
+    assert.deepEqual(captions, locale === "it"
+      ? ["Originale", "Sfocatura", "Ellisse", "Ritaglio", "Oscuramento", "Rettangolo"]
+      : ["Original", "Blur", "Ellipse", "Crop", "Blackout", "Rectangle"]);
+  }
+});
+
+test("An unrelated image with the same filename uses the ordinary photo preview", () => {
+  const url = "https://raw.githubusercontent.com/example/other-project/main/samples/highlighting_modalities_sample.jpg";
+  const html = renderToStaticMarkup(createElement(WorkExplorer, { locale: "en", items: [{ id: "other", name: "Other", description: "Test media", preview: false, previewImages: [{ url, label: "Other image" }] }], stackCatalog: { status: "ready", entries: [], message: null } }));
+  assert.doesNotMatch(html, /<figcaption/);
+  assert.match(html, /<img[^>]*src="https:\/\/raw\.githubusercontent\.com\/example\/other-project\/main\/samples\/highlighting_modalities_sample\.jpg"/);
+});
+
 test("gallery labels reserve the middle dot for the counter in both languages", () => {
   for (const [locale, title] of [["en", "Simulation"], ["it", "Simulazione"]] as const) {
     const label = title + " · Extra · Detail";

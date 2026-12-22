@@ -44,6 +44,7 @@ test("degree stories list their projects and research while each project links b
   assert.equal(projectOriginExperience(simulator, jobs), master);
   assert.equal(projectOriginExperience(plantalot, jobs), bachelor);
   assert.equal(projectExperience(pruning, jobs), master);
+  assert.equal(projectExperience({ ...project, sourceUrl: "https://github.com/Itakello/REC" }, jobs), master);
   assert.equal(projectBranch(nevegapp), "education/segato");
   assert.equal(projectOriginExperience(project, [experience]), undefined);
   assert.equal(projectOriginExperience(project, [master, { ...experience, parentBranchName: null }]), undefined);
