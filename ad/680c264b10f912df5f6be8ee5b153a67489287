@@ -1,0 +1,19 @@
+app/globals.css
+  s_dd8770f4c4b57d::t_fbd37ce706a4e1 250
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "ad680c264b10f912df5f6be8ee5b153a67489287",
+  "prompts": {},
+  "sessions": {
+    "s_dd8770f4c4b57d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a298f1-46f3-7641-b186-d23dae73a037",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
