@@ -1,0 +1,55 @@
+components/WorkExplorer.tsx
+  s_5a705f7aee0258::t_18f1f25cdc58bb 6,15,164-167,248,326-327
+components/cms/CareerPhoto.tsx
+  s_5a705f7aee0258::t_84edc21c38da5c 6-7,10,19
+tests/image-download.test.ts
+  s_5a705f7aee0258::t_5141ea3fe7b9c7 1-66
+app/api/image-download/route.ts
+  s_5f21867121f093::t_bf061b227904d4 1-4
+components/ImageDownload.tsx
+  s_5f21867121f093::t_a126539fdae9e0 1-36
+components/cms/AboutContent.tsx
+  s_5f21867121f093::t_e0528ccde6fd07 6,12,41-42,66,100,111-117,120,130-134
+lib/imageDownload.ts
+  s_5f21867121f093::t_e8119589722baf 1-14
+lib/imageDownloadRoute.ts
+  s_5f21867121f093::t_70818eecf1e9da 1-57
+lib/journeyResearch.ts
+  s_b13b517eb0634f::t_174a87cd374d2c 21,23,66-71
+proxy.ts
+  s_5f21867121f093::t_27789cb067bc9f 32,35,38
+tests/work-media.test.ts
+  s_5f21867121f093::t_82b17e47026420 52-71
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "ec3da6f93c8add649430859729871b261ad6e697",
+  "prompts": {},
+  "sessions": {
+    "s_5a705f7aee0258": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29a9e-3184-7ce3-8842-1bd36264e6bf",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    },
+    "s_5f21867121f093": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29e72-c78c-7133-b03d-c5b5cf028229",
+        "model": "unknown"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    },
+    "s_b13b517eb0634f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29b63-db05-7fa2-8829-58f1580e59b3",
+        "model": "unknown"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
