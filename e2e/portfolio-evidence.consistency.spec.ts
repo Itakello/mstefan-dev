@@ -46,11 +46,26 @@ for (const size of ["desktop", "mobile"] as const) {
           const images = [`${directory}/detail.png`];
           await page.screenshot({ path: images[0], fullPage: true, animations: "disabled" });
           const next = media.getByRole("button", { name: "Next preview", exact: true });
-          for (let index = 1; index < (slug === "explainable-ai" ? 3 : 4); index++) {
-            await next.click();
+          for (let index = 0; index < (slug === "explainable-ai" ? 3 : 4); index++) {
+            if (index > 0) await next.click();
             await expect.poll(() => media.locator("img").first().evaluate(image => (image as HTMLImageElement).complete && (image as HTMLImageElement).naturalWidth > 0)).toBe(true);
+            if (size === "desktop") {
+              await media.locator("[data-media-enlarge]").click();
+              await expect(page.locator("dialog:modal")).toBeVisible();
+              await expect(media.locator("img").first()).toBeInViewport({ ratio: 1 });
+            }
             const capture = `${directory}/image-${index}.png`;
-            await page.screenshot({ path: capture, fullPage: true, animations: "disabled" });
+            await page.screenshot({ path: capture, fullPage: size === "mobile", animations: "disabled" });
+            images.push(capture);
+            if (size === "desktop") await page.keyboard.press("Escape");
+          }
+          if (size === "desktop") {
+            const resources = page.getByRole("region", { name: "Resources", exact: true });
+            await resources.scrollIntoViewIfNeeded();
+            await expect(relation).toBeInViewport({ ratio: 1 });
+            for (const link of await resources.getByRole("link").all()) await expect(link).toBeInViewport({ ratio: 1 });
+            const capture = `${directory}/resources.png`;
+            await page.screenshot({ path: capture, animations: "disabled" });
             images.push(capture);
           }
           execFileSync("ffmpeg", ["-loglevel", "error", "-y", ...images.flatMap(image => ["-i", image]), "-filter_complex", `vstack=inputs=${images.length}`, "-frames:v", "1", "-threads", "1", testInfo.outputPath(`${slug}-${size}-${theme}.png`)]);
