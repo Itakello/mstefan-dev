@@ -1,0 +1,30 @@
+tests/cms/notion-publication-fixture.mjs
+  s_9053399764e832::t_af328ee3f9e092 123-124
+  s_9053399764e832::t_9a4083aa307963 96
+  s_9053399764e832::t_cd2b85d7453988 106
+e2e/portfolio-evidence.consistency.spec.ts
+  s_9053399764e832::t_9a4083aa307963 1,4-11,13-15,19,74-101
+  s_9053399764e832::t_156ebdf66ccb57 32-56,58-71
+  s_9053399764e832::t_3fd3374d597f48 3,57
+  s_9053399764e832::t_b0cce236ede449 2,12,16-18,20-31,72-73
+tests/fixtures/academic-projects.json
+  s_9053399764e832::t_9a4083aa307963 1-259
+tests/fixtures/visual-icons/simple-icons.json
+  s_9053399764e832::t_af328ee3f9e092 17-20
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "03379e4d7a9d668ece79458664cf58188e2fb805",
+  "prompts": {},
+  "sessions": {
+    "s_9053399764e832": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28f74-69ad-73d0-9f9f-332d11703b53",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
