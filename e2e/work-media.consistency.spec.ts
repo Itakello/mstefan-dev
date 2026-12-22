@@ -211,12 +211,18 @@ test("forced colors: integrated document controls and expanded close", async ({ 
   expect(await zoom.evaluate(node => node.matches(":focus-visible"))).toBe(true);
   await expect(zoom).toHaveCSS("outline-style", "solid");
   await expect(zoom).toHaveCSS("outline-width", "2px");
+  const canvas = media.locator("canvas");
+  const initialWidth = await canvas.evaluate(node => node.getBoundingClientRect().width);
   await zoom.press("Enter");
   await expect(media.getByRole("group", { name: "Document zoom" })).toContainText("125%");
+  await expect.poll(() => canvas.evaluate(node => node.getBoundingClientRect().width)).toBeGreaterThan(initialWidth + 1);
+  await expect(media.locator("[data-document-text]")).toContainText("Research");
+  await expect(media.locator("[data-document-stage]")).toHaveAttribute("aria-busy", "false");
   await expect(media.getByRole("status")).toHaveCount(0);
   for (const name of ["Zoom out", "Enlarge preview"]) await expect(media.getByRole("button", { name })).toBeVisible();
   await expect(media.getByRole("link", { name: "Download PDF" })).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath("work-integrated-paper-focus-forced-colors.png"), fullPage: true, animations: "disabled" });
+  const inlineWidth = await canvas.evaluate(node => node.getBoundingClientRect().width);
   const enlarge = media.getByRole("button", { name: "Enlarge preview" });
   await enlarge.focus();
   await enlarge.press("Enter");
@@ -226,6 +232,9 @@ test("forced colors: integrated document controls and expanded close", async ({ 
   expect(await close.evaluate(node => node.matches(":focus-visible"))).toBe(true);
   await expect(close).toHaveCSS("outline-style", "solid");
   await expect(close).toHaveCSS("outline-width", "2px");
+  await expect.poll(() => canvas.evaluate(node => node.getBoundingClientRect().width)).toBeGreaterThan(inlineWidth + 1);
+  await expect(media.locator("[data-document-text]")).toContainText("Research");
+  await expect(media.locator("[data-document-stage]")).toHaveAttribute("aria-busy", "false");
   await expect(media.getByRole("status")).toHaveCount(0);
   await page.screenshot({ path: testInfo.outputPath("work-integrated-paper-expanded-forced-colors.png"), animations: "disabled" });
   await close.press("Enter");
