@@ -49,6 +49,12 @@ const faviconPaths = new Set([
   "public/icon.svg", "public/icon.png", "public/icon-light.png",
 ]);
 
+export const WORKSHOP_DELEGATION_POLICY = 'Indexed Workshop pixel comparisons may be delegated to the required Chromatic check.';
+
+export function delegateWorkshopComparisons(baseDesign, chromaticEnabled) {
+  return chromaticEnabled && baseDesign.includes(WORKSHOP_DELEGATION_POLICY);
+}
+
 export function isUiImpactingPath(path) {
   return exactPaths.has(path) || pathPrefixes.some((prefix) => path.startsWith(prefix));
 }
@@ -91,10 +97,14 @@ function runCli() {
   const result = classifyVisualReview(readFileSync(filesPath, "utf8").split("\n"), {
     force: process.argv.includes("--force"),
   });
+  const baseDesignPath = argumentValue("--base-design");
+  const delegateWorkshop = baseDesignPath && delegateWorkshopComparisons(
+    readFileSync(baseDesignPath, "utf8"), process.argv.includes("--chromatic-enabled"),
+  );
   const outputPath = process.env.GITHUB_OUTPUT;
   const summaryPath = process.env.GITHUB_STEP_SUMMARY;
 
-  if (outputPath) appendFileSync(outputPath, `run=${result.run}\nreason=${result.reason}\nnative_favicon=${result.nativeFavicon}\n`);
+  if (outputPath) appendFileSync(outputPath, `run=${result.run}\nreason=${result.reason}\nnative_favicon=${result.nativeFavicon}\ndelegate_workshop=${Boolean(delegateWorkshop)}\n`);
   if (summaryPath) {
     appendFileSync(summaryPath, [
       "## Visual review classification",

@@ -7,6 +7,8 @@ export type VisualReviewClassification = {
 };
 
 export function isUiImpactingPath(path: string): boolean;
+export const WORKSHOP_DELEGATION_POLICY: string;
+export function delegateWorkshopComparisons(baseDesign: string, chromaticEnabled: boolean): boolean;
 
 export function classifyVisualReview(
   paths: string[],
