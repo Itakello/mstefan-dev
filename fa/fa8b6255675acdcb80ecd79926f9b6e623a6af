@@ -1,0 +1,30 @@
+tests/website-stack.test.ts
+  s_5f21867121f093::t_88bc7bbbfd056c 277,310,324-325,327-330,332-335
+  s_5f21867121f093::t_69d776a0693e32 326,331
+  s_5f21867121f093::t_20cfa4d0031d63 336
+tests/cms/portfolio-import.test.mts
+  s_5f21867121f093::t_69d776a0693e32 1-34
+lib/websiteStack.ts
+  s_5f21867121f093::t_69d776a0693e32 172-173
+  s_5f21867121f093::t_88bc7bbbfd056c 6,128-137,141,167-171,174-185,191,208
+scripts/import-portfolio.mjs
+  s_5f21867121f093::t_71f5c76b565a88 14,20,25-26,44
+tests/cms/offline-fetch.mjs
+  s_5f21867121f093::t_88bc7bbbfd056c 26-29
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "fafa8b6255675acdcb80ecd79926f9b6e623a6af",
+  "prompts": {},
+  "sessions": {
+    "s_5f21867121f093": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29e72-c78c-7133-b03d-c5b5cf028229",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
