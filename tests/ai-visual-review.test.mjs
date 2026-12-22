@@ -76,6 +76,8 @@ test('trial evidence retains validated clean and rejected verdicts and refuses u
 });
 test('malformed, truncated, refused and partial review cannot approve', () => {
   assert.deepEqual(reviewResult(output(clean),REQUIRED),clean);
+  assert.throws(() => reviewResult(output({...clean,complete:false,suggestions:['Supply an expanded photo capture']}),REQUIRED),/Review incomplete; see missing evidence in run summary/);
+  assert.throws(() => reviewResult(output({...clean,coverage:REQUIRED.slice(1)}),REQUIRED),/Incomplete image coverage/);
   for (const response of [{status:'incomplete'},output({...clean,coverage:REQUIRED.slice(1)}),output({...clean,complete:false}),output({...clean,findings:[{rule:'rule'}]})]) assert.throws(() => reviewResult(response,REQUIRED));
   assert.throws(() => reviewResult({status:'completed',output:[{type:'message',content:[{type:'refusal'}]}]},REQUIRED));
 });
