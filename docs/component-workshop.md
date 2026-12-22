@@ -10,7 +10,7 @@ The stories import the production brand links, Stack badges, Work explorer, Expe
 - `pnpm test:workshop` builds it, serves it on an ephemeral loopback test port, checks every story at desktop/mobile in both themes, and exercises focus, disclosure, selection, scrolling and link targets. External requests fail the check.
 - `node scripts/visual-review/run-fixture.mjs` verifies the closest real page journeys and page screenshots.
 
-The page fixture also runs axe WCAG A/AA checks in the existing desktop, mobile, light, dark and bilingual journeys. Full accessibility reports are attached to the Playwright results. New or changed violations fail the check; the exact existing dark-theme Full journey contrast finding is recorded in `e2e/accessibility.ts` and must be removed from that expectation when repaired.
+The page fixture also runs axe WCAG A/AA checks in the existing desktop, mobile, light, dark and bilingual journeys. Full accessibility reports are attached to the Playwright results. Any reported violation fails the check.
 
 CI runs both checks and uploads current component captures alongside page evidence. Once the approved base contract delegates indexed comparisons and Chromatic is enabled, CI uses Chromatic for those pixel comparisons and Playwright for supplemental comparisons and every current capture. Local `pnpm test:workshop` still compares the full matrix. New or intentionally changed references require rendered review against `DESIGN.md` before running `node scripts/visual-review/run-workshop.mjs --update-snapshots` in the matching OS/browser environment. Career's test clock is fixed because its timeline geometry includes the current date. Adding a story automatically adds it to the screenshot matrix.
 
