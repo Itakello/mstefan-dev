@@ -292,6 +292,7 @@ for (const mode of modes) {
       await expect(featured.first()).toHaveAttribute("href", "/en/about?project=the-karakal-times");
       await stablePage(page);
       expect(await footerHeight()).toBe(sharedFooterHeight);
+      await expect(page.getByRole("button", { name: "Full journey ↗", exact: true })).toHaveCSS("color", theme === "dark" ? "rgb(199, 146, 252)" : "rgb(143, 43, 243)");
       await expectAccessible(page, testInfo, `home-${mode.name}-${theme}`);
       await compareScreenshot(page, `home-${mode.name}-${theme}.png`, testInfo, {
         fullPage: true, animations: "disabled",
