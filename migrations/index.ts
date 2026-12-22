@@ -7,6 +7,8 @@ import * as migration_20260929_220029_career_documents from './20260929_220029_c
 import * as migration_20261007_211914_password_reset_throttle from './20261007_211914_password_reset_throttle';
 import * as migration_20261011_132233_shared_career_media from './20261011_132233_shared_career_media';
 import * as migration_20261012_224409_experience_metadata from './20261012_224409_experience_metadata';
+import * as migration_20261222_160515_portfolio from './20261222_160515_portfolio';
+import * as migration_20261222_161014_project_experience from './20261222_161014_project_experience';
 
 export const migrations = [
   {
@@ -53,5 +55,15 @@ export const migrations = [
     up: migration_20261012_224409_experience_metadata.up,
     down: migration_20261012_224409_experience_metadata.down,
     name: '20261012_224409_experience_metadata',
+  },
+  {
+    up: migration_20261222_160515_portfolio.up,
+    down: migration_20261222_160515_portfolio.down,
+    name: '20261222_160515_portfolio',
+  },
+  {
+    up: migration_20261222_161014_project_experience.up,
+    down: migration_20261222_161014_project_experience.down,
+    name: '20261222_161014_project_experience'
   },
 ];
