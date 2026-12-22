@@ -1,0 +1,19 @@
+workshop/Header.stories.tsx
+  s_74a5403c2e413f::t_d3ffd07b08e659 26-27
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "17a04e7ad9ca33a9575797ab437a1acd27ac33f6",
+  "prompts": {},
+  "sessions": {
+    "s_74a5403c2e413f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29ea6-fad6-7872-b345-218c80735f20",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
