@@ -11,17 +11,19 @@ export async function importPortfolio(payload, plan, mediaDir) {
     if (current && (current.sourceId ?? null) !== (data.sourceId ?? null)) {
       throw new Error(`Refusing to overwrite an unrelated ${collection} record for ${data.slug}`);
     }
-    const options = { collection, data, locale, draft: true, overrideAccess: true, context: { skipPortfolioRevalidation: true } };
+    const options = { collection, data, locale, draft: data._status === 'draft', overrideAccess: true, context: { skipPortfolioRevalidation: true } };
     return current ? payload.update({ ...options, id: current.id }) : payload.create(options);
   }
   for (const technology of plan.technologies) {
     if (!technology.iconKey) throw new Error(`Missing artwork for ${technology.name}`);
     const doc = await upsert('technologies', { ...technology, _status: 'published' }, 'en');
+    if (doc._status !== 'published') throw new Error(`Technology was not published: ${technology.name}`);
     ids.set(technology.name, doc.id);
   }
   for (const project of plan.projects) {
     const { images, technologies, copy, publish, ...data } = project;
-    for (const image of images) {
+    const gallery = structuredClone(images);
+    for (const image of gallery) {
       if (!/^\/work-previews\/[a-z0-9-]+\.png$/.test(image.url)) continue;
       if (await access(path.join('public', image.url)).then(() => true, () => false)) continue;
       const filename = path.basename(image.url);
@@ -39,7 +41,7 @@ export async function importPortfolio(payload, plan, mediaDir) {
     let doc;
     for (const locale of ['en', 'it']) doc = await upsert('projects', {
       ...data, ...copy[locale], _status: 'draft',
-      previewImages: images.map((image, index) => ({ ...(doc?.previewImages?.[index]?.id ? { id: doc.previewImages[index].id } : {}), url: image.url, label: locale === 'it' ? image.labelIT : image.label })),
+      previewImages: gallery.map((image, index) => ({ ...(doc?.previewImages?.[index]?.id ? { id: doc.previewImages[index].id } : {}), url: image.url, label: locale === 'it' ? image.labelIT : image.label })),
       technologies: technologies.map(row => ({ ...row, technology: ids.get(row.technology) })),
     }, locale);
     if (publish) for (const locale of ['en', 'it']) await payload.update({ collection: 'projects', id: doc.id, data: { _status: 'published' }, locale, overrideAccess: true, context: { skipPortfolioRevalidation: true } });

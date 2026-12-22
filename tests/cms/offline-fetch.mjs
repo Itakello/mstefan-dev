@@ -23,6 +23,10 @@ globalThis.fetch = async (input, init) => {
     if (state.mode === 'error' || state.mode === 'rate-limited') {
       return new Response('Icon provider temporarily unavailable', { status: state.mode === 'rate-limited' ? 429 : 503, headers: { 'retry-after': '0' } });
     }
+    if (url.pathname.endsWith('.json')) {
+      const names = url.searchParams.get('icons').split(',');
+      return Response.json({ prefix: url.pathname.slice(1, -5), icons: Object.fromEntries(names.map(name => [name, { body: '<path fill="currentColor"/>' }])) });
+    }
     return new Response('<svg viewBox="0 0 24 24"><path fill="currentColor" d="M2 2h20v20H2z" /></svg>', {
       headers: { 'content-type': 'image/svg+xml' },
     });
