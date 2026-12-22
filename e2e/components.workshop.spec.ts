@@ -1,4 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
+import { execFileSync } from "node:child_process";
+import { mkdir } from "node:fs/promises";
+import { REC_COMPARISON_URL } from "../components/HighlightingComparison";
 import { expectMediaLayout, fixVisualDate } from "./visual-ready";
 
 async function story(page: Page, id: string, theme: string) {
@@ -32,6 +35,7 @@ for (const theme of ["light", "dark"] as const) {
       await context.route("**/*", async route => {
         const url = new URL(route.request().url());
         if (url.origin === base) return route.continue();
+        if (url.href === REC_COMPARISON_URL) return route.fulfill({ path: "tests/fixtures/samples/highlighting_modalities_sample.jpg", contentType: "image/jpeg" });
         external.push(url.href);
         return route.abort();
       });
@@ -156,10 +160,27 @@ for (const theme of ["light", "dark"] as const) {
         await expect.poll(() => scroller.evaluate(node => node.scrollHeight <= node.clientHeight)).toBe(true);
       }
 
-      await story(page, "workshop-workexplorer--research-media", theme);
+      await story(page, "workshop-workexplorer--research-media&args=items:comparison", theme);
       const media = page.locator("[data-media-preview]");
+      const comparison = media.getByRole("img", { name: /same red bus/ });
+      await expect(comparison.locator("figure")).toHaveCount(6);
+      const rows = await comparison.locator("figure").evaluateAll(nodes => new Set(nodes.map(node => node.getBoundingClientRect().top)).size);
+      expect(rows).toBe(size === "mobile" ? 3 : 2);
+      await expectMediaLayout(media, size);
+      const directory = `.artifacts/playwright/rec-workshop-states/${size}-${theme}`;
+      await mkdir(directory, { recursive: true });
+      const inline = `${directory}/inline.png`, expanded = `${directory}/expanded.png`;
+      await page.screenshot({ path: inline, fullPage: true, animations: "disabled" });
+      await media.locator("[data-media-enlarge]").click();
+      await expect(page.locator("dialog:modal figure")).toHaveCount(6);
+      await expectMediaLayout(media);
+      await page.screenshot({ path: expanded, animations: "disabled" });
+      execFileSync("ffmpeg", ["-loglevel", "error", "-y", "-i", inline, "-i", expanded, "-filter_complex", "vstack", "-frames:v", "1", "-threads", "1", testInfo.outputPath(`rec-comparison-workshop-${size}-${theme}.png`)]);
+      await page.keyboard.press("Escape");
+
+      await story(page, "workshop-workexplorer--research-media", theme);
       for (const mode of ["Photos", "Paper", "Slides"]) {
-        const control = page.getByRole("button", { name: mode, exact: true });
+        const control = page.getByRole("button", { name: mode === "Photos" ? "Media" : mode, exact: true });
         await control.click();
         await expect(control).toHaveAttribute("aria-pressed", "true");
         if (mode === "Photos") await expect(media.getByRole("img")).toBeVisible();

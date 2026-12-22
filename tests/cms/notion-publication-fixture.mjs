@@ -68,6 +68,17 @@ const journeyRows = [
     'Paper URL': { type: 'url', url: null }, 'Slides URL': { type: 'url', url: null }, Publication: { rich_text: [] },
   } })),
 ];
+const recRow = { ...fixtureRows[2], id: 'visual-rec', properties: { ...fixtureRows[2].properties,
+  Name: { title: [{ plain_text: 'REC' }] },
+  URL: { url: 'https://github.com/Itakello/REC' },
+  Summary: { rich_text: [{ plain_text: 'Visual grounding comparison fixture.' }] },
+  'Summary IT': { rich_text: [{ plain_text: 'Confronto di visual grounding per la verifica locale.' }] },
+  'Paper URL': { type: 'url', url: null }, 'Slides URL': { type: 'url', url: null }, Publication: { rich_text: [] },
+  'Preview images': previewImages(
+    { url: 'https://raw.githubusercontent.com/Itakello/REC/e27712394540e48d2dd52c2ea51d29e089112f21/samples/highlighting_modalities_sample.jpg', label: 'Highlighting comparison', labelIT: 'Confronto delle evidenziazioni' },
+    { url: '/work-previews/physiq-puzzles.png', label: 'Puzzles', labelIT: 'Puzzle' },
+  ),
+} };
 const featuredMediaRow = { ...mediaRow, properties: { ...mediaRow.properties,
   Name: { title: [{ plain_text: 'Job Application Toolkit' }] },
   URL: { url: 'https://github.com/Itakello/ai_agents' },
@@ -82,7 +93,7 @@ const stackRows = [['TypeScript', 'Language', 'logos:typescript-icon'], ['Python
 function fixturePayload() {
   const mode = readFileSync(process.env.VISUAL_NOTION_FIXTURE_STATE, 'utf8').trim();
   if (mode === 'error') return { status: 503, body: { object: 'error', code: 'service_unavailable', message: 'Synthetic publication outage' } };
-  if (!['multiple', 'one', 'empty', 'dense', 'publication', 'changedsummary', 'changedicon', 'recovered', 'pages', 'media', 'featured-media', 'journey'].includes(mode)) throw new Error('Unexpected publication fixture state');
+  if (!['multiple', 'one', 'empty', 'dense', 'publication', 'changedsummary', 'changedicon', 'recovered', 'pages', 'media', 'featured-media', 'journey', 'rec-comparison'].includes(mode)) throw new Error('Unexpected publication fixture state');
   const denseRow = { ...fixtureRows[0], properties: { ...fixtureRows[0].properties, Tags: { multi_select: stackRows.map(row => ({ name: row.properties.Name.title[0].plain_text })) } } };
   const publicationRows = [...fixtureRows, plantalotRow].map(row => row === plantalotRow ? { ...row, properties: { ...row.properties,
     Name: mode === 'changedsummary' ? { title: [{ plain_text: 'Renamed portfolio' }] } : row.properties.Name,
@@ -92,7 +103,7 @@ function fixturePayload() {
     } : {}),
   } } : row);
   const pageRow = { ...fixtureRows[0], properties: { ...fixtureRows[0].properties, 'Preview URLs': { type: 'rich_text', rich_text: [{ plain_text: 'https://www.mstefan.dev/en/about\nhttps://www.mstefan.dev/en/projects' }] } } };
-  const rows = mode === 'journey' ? journeyRows : mode === 'featured-media' ? [...fixtureRows, featuredMediaRow] : mode === 'media' ? [fixtureRows[0], fixtureRows[1], simulatorRow, mediaRow] : mode === 'pages' ? [pageRow, fixtureRows[1]] : mode === 'dense' ? [denseRow] : mode === 'empty' ? [] : mode === 'one' ? fixtureRows.slice(0, 1)
+  const rows = mode === 'rec-comparison' ? [...fixtureRows, recRow] : mode === 'journey' ? journeyRows : mode === 'featured-media' ? [...fixtureRows, featuredMediaRow] : mode === 'media' ? [fixtureRows[0], fixtureRows[1], simulatorRow, mediaRow] : mode === 'pages' ? [pageRow, fixtureRows[1]] : mode === 'dense' ? [denseRow] : mode === 'empty' ? [] : mode === 'one' ? fixtureRows.slice(0, 1)
     : ['publication', 'changedsummary', 'changedicon', 'recovered'].includes(mode) ? publicationRows : fixtureRows;
   return { status: 200, body: { object: 'list', results: rows, has_more: false, next_cursor: null } };
 }
