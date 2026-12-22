@@ -1,5 +1,5 @@
 import type { Access, CollectionConfig, Field, TextField } from 'payload';
-import { invalidatePortfolioPublication } from '../lib/payloadPublicationHooks';
+import { safelyObservePublication } from '../lib/publicationObservation';
 import { PROJECT_TYPES } from '../lib/projectPublication';
 import { conversationFor } from '../lib/conversations';
 import { presentationPreviewUrl } from '../lib/powerPointPreview';
@@ -11,7 +11,7 @@ export const TECHNOLOGY_CATEGORIES = STACK_CATEGORY_ORDER;
 export const TECHNOLOGY_DOMAINS = ['AI', 'Computer Vision', 'Frontend', 'Backend', 'Automation', 'DevOps', 'Mobile', 'Data Science'] as const;
 const access = { read: authenticated, create: authenticated, update: authenticated, delete: authenticated, readVersions: authenticated };
 const invalidate = async ({ context }: { context: Record<string, unknown> }) => {
-  if (!context.skipPortfolioRevalidation) await invalidatePortfolioPublication();
+  if (!context.skipPortfolioRevalidation) await safelyObservePublication({ kind: 'event' });
 };
 const identity: Field[] = [
   { name: 'slug', type: 'text', required: true, unique: true, index: true },

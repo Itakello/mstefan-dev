@@ -1,9 +1,8 @@
 import { createHash } from "node:crypto";
-import { unstable_cache } from "next/cache";
+import { cache } from "react";
 
 import type { PortfolioProject } from "@/lib/portfolioProject";
 import { fetchProjectsFromPayload, fetchStackFromPayload } from "@/lib/payloadPortfolio";
-import { PUBLICATION_CACHE_TAG, PUBLICATION_REVALIDATE_SECONDS } from "@/lib/publicationCache";
 import { assertProjectStackCoverage, type StackEntry } from "@/lib/stack";
 import { approvedWebsiteUrls, firstWorkImage } from "@/lib/websiteShowcase";
 import { validateStackIcons } from "@/lib/websiteStack";
@@ -22,7 +21,6 @@ type SnapshotOptions = {
 };
 
 type RefreshOptions = SnapshotOptions & {
-  loadSnapshot?: () => Promise<PayloadPublicationSnapshot>;
   validateIcons?: (entries: readonly StackEntry[]) => Promise<void>;
 };
 
@@ -51,7 +49,7 @@ export async function refreshPayloadPublicationSnapshot(options: RefreshOptions 
   const startedAt = Date.now();
   const generation = publicationGeneration();
   try {
-    const snapshot = await (options.loadSnapshot ?? (() => loadPayloadPublicationSnapshot(options)))();
+    const snapshot = await loadPayloadPublicationSnapshot(options);
     await (options.validateIcons ?? validateStackIcons)(snapshot.stack);
     if (generation !== publicationGeneration()) throw new Error("Payload changed during publication refresh");
     await safelyObservePublication({ kind: "success", startedAt: snapshot.checkedAt, digest: snapshot.digest,
@@ -64,23 +62,4 @@ export async function refreshPayloadPublicationSnapshot(options: RefreshOptions 
   }
 }
 
-const loadCachedSnapshot = unstable_cache(
-  async () => {
-    const startedAt = Date.now();
-    try {
-      return await loadPayloadPublicationSnapshot();
-    } catch (error) {
-      await safelyObservePublication({ kind: "failure", startedAt });
-      throw error;
-    }
-  },
-  ["payload-publication-snapshot-v1", createHash("sha256").update(JSON.stringify([
-    process.env.PAYLOAD_DATA_DIR,
-  ])).digest("hex")],
-  { revalidate: PUBLICATION_REVALIDATE_SECONDS, tags: [PUBLICATION_CACHE_TAG] },
-);
-
-export function getPayloadPublicationSnapshot() {
-  // Next bypasses nested unstable_cache reads; validate after the source cache returns.
-  return refreshPayloadPublicationSnapshot({ loadSnapshot: loadCachedSnapshot });
-}
+export const getPayloadPublicationSnapshot = cache(() => refreshPayloadPublicationSnapshot());

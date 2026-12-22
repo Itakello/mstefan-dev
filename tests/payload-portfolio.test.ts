@@ -32,10 +32,11 @@ test("stored slug and experience branch survive title edits", () => {
 });
 test("preview isolates an incomplete unrelated draft and renders the selected draft", () => {
   const unrelated = {...project, title: "Unrelated", slug: "unrelated", summary: null, technologies: [{technology: 999}], _status: "draft"};
-  const selected = {...project, slug: "selected", summary: {en: "A work in progress"}, _status: "draft", technologies: [{technology: {name: "New library", category: "Libraries", iconKey: "logos:python", _status: "draft"}}]};
+  const selected = {...project, slug: "selected", previewImages: [{url: "/work-previews/physiq-puzzles.png", label: {en: "Puzzle"}}], summary: {en: "A work in progress"}, _status: "draft", technologies: [{technology: {name: "New library", category: "Libraries", iconKey: "logos:python", _status: "draft"}}]};
   const preview = portfolioPreviewFromRows([unrelated, selected], [], "selected");
   assert.equal(preview.projects.length, 1);
   assert.equal(preview.projects[0].copy.it.summary, "");
+  assert.equal(preview.projects[0].previewImages?.[0].label, "Puzzle");
   assert.deepEqual(preview.projects[0].tags, ["New library"]);
   assert.throws(() => projectFromPayload(selected), /bilingual/);
 });

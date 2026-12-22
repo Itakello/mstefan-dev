@@ -83,7 +83,7 @@ test("requires an image or an approved website screenshot for each published pro
   await load({ previewImages: undefined, websiteUrl: "https://www.mstefan.dev/" });
 });
 
-test("rejects a source snapshot superseded by a signed event during refresh", async () => {
+test("rejects a source snapshot superseded by a Payload change during refresh", async () => {
   const directory = await mkdtemp(join(tmpdir(), "publication-race-"));
   const previous = process.env.PAYLOAD_DATA_DIR;
   process.env.PAYLOAD_DATA_DIR = directory;
