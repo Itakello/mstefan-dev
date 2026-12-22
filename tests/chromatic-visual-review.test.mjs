@@ -78,13 +78,26 @@ test('non-UI PR gets current-revision success without requesting a build', ()=>f
 
 test('Chromatic result checks the live head/base again before publishing', ()=>fixture(async({env,directory})=>{
   writeFileSync(join(directory,'chromatic-revision.json'),JSON.stringify({number:12,head,base}));
-  Object.assign(env,{CHROMATIC_EXPECTED_STORIES:'15',CHROMATIC_OUTCOME:'success',CHROMATIC_CODE:'0',CHROMATIC_SPEC_COUNT:'15',CHROMATIC_TEST_COUNT:'60',CHROMATIC_CAPTURE_COUNT:'60',CHROMATIC_ERROR_COUNT:'0',CHROMATIC_IGNORED_COUNT:'0',CHROMATIC_PENDING_COUNT:'0'});
+  Object.assign(env,{CHROMATIC_EXPECTED_STORIES:'15',CHROMATIC_OUTCOME:'success',CHROMATIC_CODE:'0',CHROMATIC_SPEC_COUNT:'15',CHROMATIC_TEST_COUNT:'60',CHROMATIC_CAPTURE_COUNT:'60',CHROMATIC_ERROR_COUNT:'0',CHROMATIC_IGNORED_COUNT:'0',CHROMATIC_PENDING_COUNT:'0',CHROMATIC_BUILD_DIR:directory});
   const {fetcher,writes}=githubFixture();
-  await main({env,fetcher,args:['--settle']});
+  const execute=(command,args)=>assert.deepEqual([command,args[0]],['python3','scripts/visual-review/verify-chromatic-report.py']);
+  await main({env,fetcher,args:['--settle'],execute});
   assert.equal(writes[0].state,'success');
   const stale=githubFixture({'/pulls/12':{...pr,head:{...pr.head,sha:'c'.repeat(40)}}});
   await assert.rejects(main({env,fetcher:stale.fetcher,args:['--settle']}),/changed during publication/);
   assert.equal(stale.writes.length,0);
+}));
+
+test('provider report requires every exact story-mode identity and rejects unpassed or substituted modes',()=>fixture(({directory})=>{
+  const index=join(directory,'index.json'), report=join(directory,'report.xml');
+  writeFileSync(index,JSON.stringify({entries:{sample:{type:'story',title:'Workshop/Sample',name:'Test State'}}}));
+  const modes=['Desktop dark','Desktop light','Mobile dark','Mobile light'];
+  const writeReport=(names,extra='')=>writeFileSync(report,`<testsuites><testsuite>${names.map(name=>`<testcase classname="Workshop.Sample" name="Test State ${name}">${extra}</testcase>`).join('')}</testsuite></testsuites>`);
+  const verify=()=>spawnSync('python3',['scripts/visual-review/verify-chromatic-report.py',index,report]);
+  writeReport(modes);assert.equal(verify().status,0);
+  writeReport([...modes.slice(0,3),'Mobile dark']);assert.notEqual(verify().status,0);
+  writeReport(modes,'<skipped/>');assert.notEqual(verify().status,0);
+  writeReport(modes,'<failure/>');assert.notEqual(verify().status,0);
 }));
 
 test('archive extraction rejects traversal, symbolic links and foreign entries', ()=>fixture(({directory})=>{

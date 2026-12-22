@@ -32,6 +32,10 @@ for (const theme of ["light", "dark"] as const) {
       page.on("pageerror", error => errors.push(error.message));
       const external: string[] = [];
       const base = new URL(process.env.PLAYWRIGHT_BASE_URL!).origin;
+      const failedResources: string[] = [];
+      page.on("response", response => {
+        if (response.status() >= 400 && new URL(response.url()).origin === base) failedResources.push(`${response.status()} ${new URL(response.url()).pathname}`);
+      });
       await context.route("**/*", async route => {
         const url = new URL(route.request().url());
         if (url.origin === base) return route.continue();
@@ -249,6 +253,7 @@ for (const theme of ["light", "dark"] as const) {
       }
       expect(errors).toEqual([]);
       expect(external).toEqual([]);
+      expect(failedResources).toEqual([]);
     });
   }
 }

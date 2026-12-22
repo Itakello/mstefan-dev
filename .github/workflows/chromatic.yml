@@ -70,6 +70,7 @@ jobs:
           exitOnceUploaded: false
           ignoreLastBuildOnBranch: true
           forceRebuild: ${{ github.run_attempt > 1 || github.event_name == 'workflow_dispatch' }}
+          junitReport: ${{ runner.temp }}/chromatic-results.xml
           skipUpdateCheck: true
         env:
           CHROMATIC_SHA: ${{ steps.source.outputs.head }}
@@ -91,4 +92,5 @@ jobs:
           CHROMATIC_IGNORED_COUNT: ${{ steps.chromatic.outputs.ignoredCount }}
           CHROMATIC_PENDING_COUNT: ${{ steps.chromatic.outputs.pendingCount }}
           CHROMATIC_BUILD_URL: ${{ steps.chromatic.outputs.buildUrl }}
+          CHROMATIC_BUILD_DIR: ${{ steps.source.outputs.build_dir }}
         run: node scripts/visual-review/chromatic.mjs --settle

@@ -73,6 +73,7 @@ export async function main({env = process.env, fetcher = fetch, execute = execFi
     }
     try {
       verifyMatrix({outcome:env.CHROMATIC_OUTCOME,code:env.CHROMATIC_CODE,specCount:env.CHROMATIC_SPEC_COUNT,testCount:env.CHROMATIC_TEST_COUNT,captureCount:env.CHROMATIC_CAPTURE_COUNT,errorCount:env.CHROMATIC_ERROR_COUNT,ignoredCount:env.CHROMATIC_IGNORED_COUNT,pendingCount:env.CHROMATIC_PENDING_COUNT},Number(env.CHROMATIC_EXPECTED_STORIES));
+      execute('python3',['scripts/visual-review/verify-chromatic-report.py',join(env.CHROMATIC_BUILD_DIR,'index.json'),join(env.RUNNER_TEMP,'chromatic-results.xml')]);
     } catch (error) {
       if (pr) await status(pr,'failure','visual changes or incomplete matrix; review Chromatic and rerun',env.CHROMATIC_BUILD_URL || undefined);
       throw error;

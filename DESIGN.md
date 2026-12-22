@@ -42,3 +42,5 @@ Fix proven violations before completion. Review intentional visual changes and t
 ## Component workshop
 
 `workshop/*.stories.tsx` imports the owning production components; samples and pinned artwork stay test-scoped. Add meaningful component states here before page integration and inspect both themes, responsive layouts, focus and interactions. Run `pnpm test:workshop` alongside the production-fixture page checks. See `docs/component-workshop.md` for commands and reference review. AI review must inspect new and changed component matrices together with related page evidence; a workshop pass alone does not prove page integration.
+
+Chromatic compares each indexed Workshop story in desktop/mobile and light/dark modes. Its result must account for each named mode and block new or changed snapshots until reviewed. Preserve the Playwright page and interaction checks alongside this component comparison.
