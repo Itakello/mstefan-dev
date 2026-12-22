@@ -1,7 +1,7 @@
 "use client";
 
 import { conversationFor } from "@/lib/conversations";
-import { HighlightingComparison } from "./HighlightingComparison";
+import { HighlightingComparison, REC_COMPARISON_URL } from "./HighlightingComparison";
 import { ConversationPreview } from "./ConversationPreview";
 import { AcademicMaterials, projectMaterialsScope } from "@/components/AcademicMaterials";
 import { JourneyRelationLink } from "./JourneyRelationLink";
@@ -137,7 +137,7 @@ export function WorkExplorer({ locale, items, stackCatalog, detail, experience, 
   const selectedPage = previewPages?.[pageIndex] || previewPages?.[0];
   const screenshotUrl = selectedPage?.screenshots[mobile ? "mobile" : "desktop"];
   const conversation = screenshotUrl && conversationFor(screenshotUrl);
-  const comparison = selected.previewImages && screenshotUrl?.endsWith("/samples/highlighting_modalities_sample.jpg");
+  const comparison = selected.previewImages && screenshotUrl === REC_COMPARISON_URL;
   const hasConversations = previewPages?.some(page => conversationFor(page.screenshots.desktop));
   const mobileCapture = screenshotUrl && /-mobile\.png(?:\?|$)/.test(screenshotUrl);
   const initialRatio = mobileCapture ? 1080 / 2400 : screenshotUrl === "/work-previews/plantalot-design.png" ? 388 / 840 : 8 / 5;

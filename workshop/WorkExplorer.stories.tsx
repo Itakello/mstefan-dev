@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { REC_COMPARISON_URL } from "@/components/HighlightingComparison";
 import { WorkExplorer } from "@/components/WorkExplorer";
 import { missingStack, readyStack, sampleMediaWork, sampleWork } from "./fixtures";
 import { PROJECT_TYPES } from "@/lib/projectPublication";
@@ -18,7 +19,7 @@ export const ResearchMedia: Story = {
     items: { mapping: { comparison: [{
       ...sampleMediaWork[0],
       previewImages: [
-        { url: "/api/documents/file/samples/highlighting_modalities_sample.jpg", label: "Five ways to show CLIP the same bus" },
+        { url: REC_COMPARISON_URL, label: "Five ways to show CLIP the same bus" },
         ...sampleMediaWork[0].previewImages!,
       ],
     }] } },

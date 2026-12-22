@@ -1,6 +1,8 @@
 import { useState } from "react";
 import type { Locale } from "@/lib/i18n/config";
 
+export const REC_COMPARISON_URL = "https://raw.githubusercontent.com/Itakello/REC/e27712394540e48d2dd52c2ea51d29e089112f21/samples/highlighting_modalities_sample.jpg";
+
 export function HighlightingComparison({ url, locale, unavailable }: { url: string; locale: Locale; unavailable: string }) {
   const [failed, setFailed] = useState(false);
   const labels = locale === "it"

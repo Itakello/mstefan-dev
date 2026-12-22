@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { execFileSync } from "node:child_process";
 import { mkdir } from "node:fs/promises";
+import { REC_COMPARISON_URL } from "../components/HighlightingComparison";
 import { expectMediaLayout, fixVisualDate } from "./visual-ready";
 
 async function story(page: Page, id: string, theme: string) {
@@ -34,6 +35,7 @@ for (const theme of ["light", "dark"] as const) {
       await context.route("**/*", async route => {
         const url = new URL(route.request().url());
         if (url.origin === base) return route.continue();
+        if (url.href === REC_COMPARISON_URL) return route.fulfill({ path: "tests/fixtures/samples/highlighting_modalities_sample.jpg", contentType: "image/jpeg" });
         external.push(url.href);
         return route.abort();
       });

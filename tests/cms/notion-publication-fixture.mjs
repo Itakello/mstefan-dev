@@ -75,7 +75,7 @@ const recRow = { ...fixtureRows[2], id: 'visual-rec', properties: { ...fixtureRo
   'Summary IT': { rich_text: [{ plain_text: 'Confronto di visual grounding per la verifica locale.' }] },
   'Paper URL': { type: 'url', url: null }, 'Slides URL': { type: 'url', url: null }, Publication: { rich_text: [] },
   'Preview images': previewImages(
-    { url: 'https://raw.githubusercontent.com/Itakello/REC/develop/samples/highlighting_modalities_sample.jpg', label: 'Highlighting comparison', labelIT: 'Confronto delle evidenziazioni' },
+    { url: 'https://raw.githubusercontent.com/Itakello/REC/e27712394540e48d2dd52c2ea51d29e089112f21/samples/highlighting_modalities_sample.jpg', label: 'Highlighting comparison', labelIT: 'Confronto delle evidenziazioni' },
     { url: '/work-previews/physiq-puzzles.png', label: 'Puzzles', labelIT: 'Puzzle' },
   ),
 } };
