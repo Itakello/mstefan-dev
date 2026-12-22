@@ -1,0 +1,96 @@
+name: Chromatic visual regression
+
+on:
+  workflow_run:
+    workflows: [Visual review]
+    types: [completed]
+  push:
+    branches: [master]
+  workflow_dispatch:
+    inputs:
+      source_run_id:
+        description: Completed Visual review run ID, or empty to publish the current master baseline
+        required: false
+        type: string
+
+concurrency:
+  group: chromatic-${{ github.event.workflow_run.head_repository.full_name || github.repository }}-${{ github.event.workflow_run.head_branch || github.ref_name }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  actions: read
+  pull-requests: read
+  statuses: write
+
+jobs:
+  publish:
+    if: vars.MSTEFAN_CHROMATIC_ENABLED == 'true' && (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success') && (github.event_name != 'workflow_dispatch' || github.ref_name == github.event.repository.default_branch)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: chromatic
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event_name == 'push' && github.sha || github.event.repository.default_branch }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 24
+      - name: Validate source and prepare inert Workshop
+        id: source
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/visual-review/chromatic.mjs
+      - uses: pnpm/action-setup@v6
+        if: steps.source.outputs.baseline == 'true'
+      - name: Build trusted master Workshop
+        if: steps.source.outputs.baseline == 'true'
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm build:workshop
+      - name: Count expected story matrix
+        if: steps.source.outputs.ready == 'true'
+        id: matrix
+        env:
+          CHROMATIC_BUILD_DIR: ${{ steps.source.outputs.build_dir }}
+        run: node scripts/visual-review/chromatic.mjs --count
+      - name: Publish prebuilt Workshop and run full visual matrix
+        if: steps.source.outputs.ready == 'true'
+        id: chromatic
+        continue-on-error: true
+        uses: chromaui/action@a59ea675cac0b22ee3e594b77a098cf6dbabec1a # v19.0.3
+        with:
+          projectToken: ${{ secrets.CHROMATIC_PROJECT_TOKEN }}
+          storybookBuildDir: ${{ steps.source.outputs.build_dir }}
+          onlyChanged: false
+          autoAcceptChanges: false
+          exitZeroOnChanges: false
+          exitOnceUploaded: false
+          ignoreLastBuildOnBranch: true
+          forceRebuild: ${{ github.run_attempt > 1 || github.event_name == 'workflow_dispatch' }}
+          junitReport: ${{ runner.temp }}/chromatic-results.xml
+          skipUpdateCheck: true
+        env:
+          CHROMATIC_SHA: ${{ steps.source.outputs.head }}
+          CHROMATIC_BRANCH: ${{ steps.source.outputs.branch }}
+          CHROMATIC_SLUG: ${{ steps.source.outputs.slug }}
+          CHROMATIC_STORYBOOK_VERSION: ${{ steps.matrix.outputs.storybook_version }}
+          
+      - name: Verify the result and publish current PR status
+        if: always() && steps.source.outputs.ready == 'true'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          CHROMATIC_EXPECTED_STORIES: ${{ steps.matrix.outputs.count }}
+          CHROMATIC_OUTCOME: ${{ steps.chromatic.outcome }}
+          CHROMATIC_CODE: ${{ steps.chromatic.outputs.code }}
+          CHROMATIC_SPEC_COUNT: ${{ steps.chromatic.outputs.specCount }}
+          CHROMATIC_TEST_COUNT: ${{ steps.chromatic.outputs.testCount }}
+          CHROMATIC_CAPTURE_COUNT: ${{ steps.chromatic.outputs.actualCaptureCount }}
+          CHROMATIC_ERROR_COUNT: ${{ steps.chromatic.outputs.errorCount }}
+          CHROMATIC_IGNORED_COUNT: ${{ steps.chromatic.outputs.ignoredCount }}
+          CHROMATIC_PENDING_COUNT: ${{ steps.chromatic.outputs.pendingCount }}
+          CHROMATIC_BUILD_URL: ${{ steps.chromatic.outputs.buildUrl }}
+          CHROMATIC_BUILD_DIR: ${{ steps.source.outputs.build_dir }}
+        run: node scripts/visual-review/chromatic.mjs --settle

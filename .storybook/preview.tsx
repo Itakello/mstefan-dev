@@ -21,7 +21,18 @@ const preview: Preview = {
     theme: { description: "Site theme", toolbar: { icon: "circlehollow", items: ["light", "dark"] } },
   },
   initialGlobals: { theme: "light" },
-  parameters: { layout: "fullscreen", nextjs: { appDirectory: true } },
+  parameters: {
+    layout: "fullscreen",
+    nextjs: { appDirectory: true },
+    chromatic: {
+      modes: {
+        "Desktop light": { viewport: { width: 1280, height: 900 }, theme: "light" },
+        "Desktop dark": { viewport: { width: 1280, height: 900 }, theme: "dark" },
+        "Mobile light": { viewport: { width: 390, height: 844 }, theme: "light" },
+        "Mobile dark": { viewport: { width: 390, height: 844 }, theme: "dark" },
+      },
+    },
+  },
   decorators: [(Story, context) => <Surface theme={context.globals.theme}><Story /></Surface>],
 };
 export default preview;
