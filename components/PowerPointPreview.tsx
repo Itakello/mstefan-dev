@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { MediaToolbar } from "./MediaToolbar";
 import { PreviewArrows } from "./PreviewArrows";
 import { presentationPreviewUrl, presentationProgress } from "@/lib/powerPointPreview";
 import type { Locale } from "@/lib/i18n/config";
@@ -22,8 +23,8 @@ export function PowerPointPreview({ url, title, locale, previewUrl, enlarge, dow
     return () => window.removeEventListener("message", update);
   }, [viewer]);
   const italian = locale === "it";
-  return <section data-powerpoint-preview aria-label={`${title}: PowerPoint`}>
-    {viewer ? <div data-preview-stage className="media-frame"><iframe ref={frame} src={viewer} onLoad={event => {
+  return <section data-media-viewer data-powerpoint-preview aria-label={`${title}: PowerPoint`}>
+    {viewer ? <><div data-preview-stage className="media-frame"><iframe ref={frame} src={viewer} onLoad={event => {
       const element = event.currentTarget;
       element.contentDocument?.addEventListener("keydown", event => {
         if (event.key !== "Escape") return;
@@ -34,11 +35,10 @@ export function PowerPointPreview({ url, title, locale, previewUrl, enlarge, dow
       }, true);
       element.contentWindow?.postMessage({ type: "mstefan:presentation-progress-request" }, window.location.origin);
     }} title={`${title}: PowerPoint`} allow="autoplay; fullscreen" allowFullScreen loading="lazy" className="block aspect-video w-full border-0" />
-      {download}
-      {enlarge}
-      <PreviewArrows previous={italian ? "Passaggio precedente" : "Previous step"} next={italian ? "Passaggio successivo" : "Next step"} onPrevious={() => advance("ArrowLeft")} onNext={() => advance("ArrowRight")} />
       </div>
+      <div className="media-details"><MediaToolbar actions={<>{download}{enlarge}</>} navigation={<PreviewArrows previous={italian ? "Passaggio precedente" : "Previous step"} next={italian ? "Passaggio successivo" : "Next step"} onPrevious={() => advance("ArrowLeft")} onNext={() => advance("ArrowRight")}>
+        <span className="media-caption media-count" aria-live="polite">{progress ? `${progress.current} / ${progress.total}` : "…"}</span>
+      </PreviewArrows>} /></div></>
       : <><p role="status" className="p-4 text-sm">{italian ? "Anteprima non disponibile. Scarica il PowerPoint per aprirlo." : "Preview unavailable. Download the PowerPoint to open it."}</p><div data-media-fallback className="flex justify-center">{download}</div></>}
-    <div className="media-caption" aria-live="polite">{title}{progress && <span className="text-[var(--page-muted)]"> · {progress.current} / {progress.total}</span>}</div>
   </section>;
 }

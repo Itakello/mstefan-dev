@@ -25,3 +25,19 @@ export async function stablePage(page: Page) {
   await expectDrawnIcons(page.locator("footer a svg"));
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
 }
+
+export async function expectMediaLayout(media: Locator, selector?: "desktop" | "mobile") {
+  await expect.poll(() => media.evaluate((dialog, size) => {
+    const stage = dialog.querySelector("[data-preview-stage]")?.getBoundingClientRect();
+    const types = dialog.querySelector("[data-media-controls]")?.getBoundingClientRect();
+    if (!stage || !stage.width || !stage.height) return false;
+    if (size === "desktop" && (!types || types.left < stage.right || Math.abs(types.top + types.height / 2 - stage.top - stage.height / 2) > 2)) return false;
+    if (size === "mobile" && (!types || types.bottom > stage.top || Math.abs(types.left + types.width / 2 - stage.left - stage.width / 2) > 2)) return false;
+    if (!size && types) return false;
+    const controls = Array.from(dialog.querySelectorAll("[data-preview-arrow], [data-media-download], [data-media-zoom], [data-media-size], [data-media-enlarge]:not([hidden])"));
+    return controls.every(control => {
+      const bounds = control.getBoundingClientRect();
+      return bounds.width > 0 && bounds.height > 0 && bounds.top >= stage.bottom && bounds.left >= stage.left - 1 && bounds.right <= stage.right + 1;
+    });
+  }, selector)).toBe(true);
+}

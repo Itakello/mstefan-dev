@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { fixVisualDate } from "./visual-ready";
+import { expectMediaLayout, fixVisualDate } from "./visual-ready";
 
 async function story(page: Page, id: string, theme: string) {
   await page.goto(`/iframe.html?id=${id}&viewMode=story&globals=theme:${theme}`);
@@ -182,6 +182,7 @@ for (const theme of ["light", "dark"] as const) {
           await expect(page.frameLocator("[data-powerpoint-preview] iframe").locator("#waitingIndicator")).toBeHidden();
           await expect(media.getByRole("link", { name: "Download PowerPoint" })).toHaveAttribute("href", "https://example.com/workshop-slides.pptx");
         }
+        await expectMediaLayout(media, size);
         if (mode !== "Photos") {
           const name = `work-media-${mode.toLowerCase()}-${size}-${theme}.png`;
           await expect.soft(page.locator("main")).toHaveScreenshot(name, { animations: "disabled", maxDiffPixels: 40 });
@@ -190,6 +191,7 @@ for (const theme of ["light", "dark"] as const) {
         await expect.poll(() => media.evaluate(node => node.matches(":modal"))).toBe(true);
         await expect(media.getByRole("button", { name: "Close preview" })).toBeFocused();
         if (mode === "Paper") await expect(media.getByRole("status")).toHaveCount(0);
+        await expectMediaLayout(media);
         if (mode === "Slides") {
           await expect.poll(() => page.frameLocator("[data-powerpoint-preview] iframe").locator("#stage").evaluate(node =>
             Math.abs(node.getBoundingClientRect().width - window.innerWidth))).toBeLessThan(2);
