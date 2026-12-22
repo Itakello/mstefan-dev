@@ -1,0 +1,32 @@
+DESIGN.md
+  s_5a705f7aee0258::t_fce8eb46f00e1d 45-46
+scripts/visual-review/chromatic.mjs
+  s_5a705f7aee0258::t_240e51dd05325f 76
+e2e/components.workshop.spec.ts
+  s_5a705f7aee0258::t_26433831f256ab 35-38,256
+scripts/visual-review/verify-chromatic-report.py
+  s_5a705f7aee0258::t_ef73b8765517d1 1-23
+.github/workflows/chromatic.yml
+  s_5a705f7aee0258::t_240e51dd05325f 73,95
+tests/chromatic-visual-review.test.mjs
+  s_5a705f7aee0258::t_240e51dd05325f 81,83-84,91-100
+  s_5a705f7aee0258::t_9c8700fe50a998 101-102
+.storybook/main.ts
+  s_5a705f7aee0258::t_26433831f256ab 10
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "50bfb66e23986f2c1587835630fac2297c6381aa",
+  "prompts": {},
+  "sessions": {
+    "s_5a705f7aee0258": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29a9e-3184-7ce3-8842-1bd36264e6bf",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
