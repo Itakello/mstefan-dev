@@ -32,4 +32,4 @@
 
 ### Failure conditions
 
-Any missing assertion, unexpected route, browser error, unavailable production fixture, absent video, or evidence-packaging failure fails the review. The test must not be skipped, marked `fixme`, or healed by weakening an expectation.
+Any missing assertion, unexpected route, browser error, unavailable production fixture or evidence-packaging failure fails the review. The test must not be skipped, marked `fixme`, or healed by weakening an expectation.

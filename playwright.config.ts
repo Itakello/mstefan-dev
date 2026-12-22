@@ -32,7 +32,7 @@ export default defineConfig({
     launchOptions: executablePath ? { executablePath } : undefined,
     screenshot: "only-on-failure",
     trace: "retain-on-failure",
-    video: { mode: "on", size: { width: 1280, height: 720 } },
+    video: { mode: "retain-on-failure", size: { width: 1280, height: 720 } },
     viewport: { width: 1280, height: 720 },
   },
   projects: [

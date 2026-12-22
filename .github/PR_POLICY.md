@@ -20,7 +20,7 @@ Do not use emoji in the title or section headings. Do not replace the narrative 
 
 When a real owning task exists, add a final `## Task` section containing its link. Keep the task section last.
 
-Visual-review recordings and other video evidence belong on the owning Linear issue, not in the pull request body. Required visual and runtime verification still applies.
+Use Capture for reviewer-facing visual demos. After approval, attach the current-revision demo to a PR comment or the owning Linear issue. Required visual and runtime verification still applies.
 
 ## Automated review
 
