@@ -1,0 +1,101 @@
+import { expect, test } from "@playwright/test";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { execFileSync } from "node:child_process";
+import { installOfflineReview } from "./offline-review";
+
+let previousFixtureState: string;
+test.beforeEach(async () => { previousFixtureState = await readFile(process.env.VISUAL_NOTION_FIXTURE_STATE!, "utf8"); });
+test.afterEach(async () => { await writeFile(process.env.VISUAL_NOTION_FIXTURE_STATE!, previousFixtureState); });
+
+for (const size of ["desktop", "mobile"] as const) {
+  for (const theme of ["light", "dark"] as const) {
+    test(`${size} ${theme}: academic projects and expanded portraits`, async ({ page, context, request }, testInfo) => {
+      test.setTimeout(120_000);
+      await installOfflineReview(context);
+      await writeFile(process.env.VISUAL_NOTION_FIXTURE_STATE!, "academic-projects");
+      const credentials = { email: "visual-career@example.invalid", password: process.env.VISUAL_CAREER_PASSWORD! };
+      if (!(await request.post("/api/users/login", { data: credentials })).ok()) {
+        expect((await request.post("/api/users/first-register", { data: credentials })).status()).toBe(200);
+      }
+      const original = await (await request.get("/api/globals/career?locale=en&draft=false")).json();
+      const photo = await request.post("/api/media?locale=en", { multipart: {
+        file: { name: `academic-portrait-${size}-${theme}.jpg`, mimeType: "image/jpeg", buffer: await readFile("tests/fixtures/bachelor-portrait.jpeg") },
+        _payload: JSON.stringify({ alt: "Academic experience portrait" }),
+      } });
+      expect(photo.status()).toBe(201);
+      const publish = (jobs: unknown, assets: unknown) => request.post("/api/globals/career?locale=en&publishSpecificLocale=en", { data: { jobs, assets, _status: "published" } });
+      expect((await publish([
+        { branchName: "education/trento-bachelor", company: "Università di Trento", role: "Bachelor’s in Computer Science", startDate: "2019-09-01", endDate: "2022-09-01", summary: "Bachelor’s degree and thesis research." },
+        { branchName: "education/trento-master", company: "Università di Trento", role: "Master’s in AI", startDate: "2022-09-01", endDate: "2025-03-01", summary: "Master’s degree and Grounded Language Processing course." },
+      ], [{ branchName: "education/trento-bachelor", photo: (await photo.json()).doc.id }])).status()).toBe(200);
+      try {
+        await page.setViewportSize(size === "desktop" ? { width: 1280, height: 900 } : { width: 390, height: 844 });
+        await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
+        await page.addInitScript(value => localStorage.setItem("theme", value), theme);
+        for (const [slug, title] of [["explainable-ai", "Explainable AI"], ["co-voyager", "Co-Voyager"]]) {
+          await page.goto(`/en/about?project=${slug}`);
+          await expect(page.getByRole("heading", { name: title, exact: true })).toBeVisible();
+          const relation = page.locator('#journey-detail a[data-journey-kind="experience"]');
+          await expect(relation).toHaveAttribute("href", `/en/about?experience=trento-${slug === "explainable-ai" ? "bachelor" : "master"}`);
+          await expect(page.getByRole("heading", { name: "Resources", exact: true })).toBeVisible();
+          const media = page.locator("[data-media-preview]");
+          await expect.poll(() => media.locator("img").first().evaluate(image => (image as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+          await page.evaluate(() => document.fonts.ready);
+          const directory = `.artifacts/playwright/academic-project-states/${slug}-${size}-${theme}`;
+          await mkdir(directory, { recursive: true });
+          const images = [`${directory}/detail.png`];
+          await page.screenshot({ path: images[0], fullPage: true, animations: "disabled" });
+          const next = media.getByRole("button", { name: "Next preview", exact: true });
+          for (let index = 1; index < (slug === "explainable-ai" ? 3 : 4); index++) {
+            await next.click();
+            await expect.poll(() => media.locator("img").first().evaluate(image => (image as HTMLImageElement).complete && (image as HTMLImageElement).naturalWidth > 0)).toBe(true);
+            const capture = `${directory}/image-${index}.png`;
+            await page.screenshot({ path: capture, fullPage: true, animations: "disabled" });
+            images.push(capture);
+          }
+          execFileSync("ffmpeg", ["-loglevel", "error", "-y", ...images.flatMap(image => ["-i", image]), "-filter_complex", `vstack=inputs=${images.length}`, "-frames:v", "1", "-threads", "1", testInfo.outputPath(`${slug}-${size}-${theme}.png`)]);
+        }
+        // A short desktop viewport exercises the portrait modal's height constraint.
+        if (size === "desktop") await page.setViewportSize({ width: 1280, height: 600 });
+        for (const [name, query] of [["profile", ""], ["role", "?experience=trento-bachelor"]]) {
+          await page.goto(`/en/about${query}`);
+          await expect(page.locator("#career-story .repo-toolbar-ref")).toHaveText(name === "role" ? "education/trento-bachelor" : "master");
+          const portrait = page.locator("[data-standalone-photo]").first();
+          await expect.poll(() => portrait.locator("img").evaluate(image => (image as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+          await portrait.locator("[data-media-enlarge]").click();
+          await expect(page.locator("dialog:modal")).toBeVisible();
+          await page.evaluate(() => document.fonts.ready);
+          await page.screenshot({ path: testInfo.outputPath(`portrait-${name}-expanded-${size}-${theme}.png`), animations: "disabled" });
+          await page.keyboard.press("Escape");
+          await expect(portrait.locator("[data-media-enlarge]")).toBeFocused();
+        }
+      } finally {
+        expect((await publish(original.jobs, original.assets)).status()).toBe(200);
+      }
+    });
+  }
+}
+
+test("image download focus, busy and failure feedback", async ({ page, context }, testInfo) => {
+  await installOfflineReview(context);
+  await writeFile(process.env.VISUAL_NOTION_FIXTURE_STATE!, "academic-projects");
+  await page.goto("/en/about?project=explainable-ai");
+  const button = page.locator("[data-media-download]");
+  await expect.poll(() => page.locator("[data-media-preview] img").first().evaluate(image => (image as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+  await page.emulateMedia({ forcedColors: "active", reducedMotion: "reduce" });
+  await button.focus();
+  await button.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: testInfo.outputPath("image-download-forced-colors-focus.png"), fullPage: true, animations: "disabled" });
+  await page.emulateMedia({ forcedColors: "none" });
+  const url = await button.getAttribute("data-download-url");
+  let release!: () => void;
+  const waiting = new Promise<void>(resolve => { release = resolve; });
+  await page.route(`**${url}`, async route => { await waiting; await route.fulfill({ status: 503, body: "Synthetic download failure" }); });
+  await button.click();
+  await expect(button).toHaveAttribute("aria-busy", "true");
+  await page.screenshot({ path: testInfo.outputPath("image-download-busy.png"), fullPage: true, animations: "disabled" });
+  release();
+  await expect(page.getByRole("status").filter({ hasText: "Download failed." })).toBeVisible();
+  await expect(button).toBeEnabled();
+  await page.screenshot({ path: testInfo.outputPath("image-download-failed.png"), fullPage: true, animations: "disabled" });
+});
