@@ -1,0 +1,49 @@
+e2e/components.workshop.spec.ts
+  s_5f21867121f093::t_a8d12b3e169ad0 92-94
+e2e/design.consistency.spec.ts
+  s_5f21867121f093::t_a8d12b3e169ad0 2,262,270,295,326
+docs/component-workshop.md
+  s_5f21867121f093::t_a8d12b3e169ad0 13-15,21
+  s_5f21867121f093::t_79774a9b9e736b 22
+e2e/journey.review.spec.ts
+  s_5f21867121f093::t_a8d12b3e169ad0 2,61-71,87
+package.json
+  s_5f21867121f093::t_a8d12b3e169ad0 22,48,52,60
+.github/workflows/visual-review.yml
+  s_5f21867121f093::t_a8d12b3e169ad0 23,36,41-44,46,93-98
+scripts/visual-review/classify.mjs
+  s_5f21867121f093::t_a8d12b3e169ad0 52-57,100-103,107
+scripts/visual-review/run-workshop.mjs
+  s_5f21867121f093::t_a8d12b3e169ad0 8-13,21,38-42
+tests/accessibility.test.ts
+  s_5f21867121f093::t_a8d12b3e169ad0 1-33
+e2e/accessibility.ts
+  s_5f21867121f093::t_a8d12b3e169ad0 1-31
+scripts/visual-review/classify.d.mts
+  s_5f21867121f093::t_a8d12b3e169ad0 10-11
+.github/dependabot.yml
+  s_5f21867121f093::t_a8d12b3e169ad0 7-11,17-37
+tests/visual-review.test.ts
+  s_5f21867121f093::t_a8d12b3e169ad0 5-6,39-45
+  s_5f21867121f093::t_92e7871a78f946 46-47
+DESIGN.md
+  s_5f21867121f093::t_a8d12b3e169ad0 47-48
+pnpm-lock.yaml
+  s_5f21867121f093::t_ad4a7642fae11a 78-80,91,114-116,149-153,2118-2121,4158-4162,6000-6001
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "6f1461cb71761ba90bc5ef42146ba1430417c64d",
+  "prompts": {},
+  "sessions": {
+    "s_5f21867121f093": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29e72-c78c-7133-b03d-c5b5cf028229",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
