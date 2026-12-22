@@ -289,6 +289,13 @@ a {
   }
   .media-toolbar:has(.media-toolbar-settings) .media-toolbar-settings { justify-self: center; }
 }
+@container (max-width: 640px) {
+  .media-toolbar:has([data-media-size]) {
+    grid-template-columns: minmax(0, 1fr) max-content;
+    grid-template-areas: "navigation actions" "settings settings";
+  }
+  .media-toolbar:has([data-media-size]) .media-toolbar-settings { justify-self: center; }
+}
 @container (max-width: 260px) {
   .media-toolbar { grid-template-columns: minmax(0, 1fr); grid-template-areas: "navigation" "actions"; }
   .media-toolbar:has(.media-toolbar-settings) { grid-template-columns: minmax(0, 1fr); grid-template-areas: "navigation" "actions" "settings"; }
