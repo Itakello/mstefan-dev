@@ -134,6 +134,12 @@ export function WorkExplorer({ locale, items, stackCatalog, detail, experience, 
     ? selected.previewImages.map(image => ({ label: image.label, screenshots: { desktop: image.url, mobile: image.url } }))
     : selected.screenshotPages;
   const selectedPage = previewPages?.[pageIndex] || previewPages?.[0];
+  const caption = selectedPage && previewPages && (
+    <span className="media-caption gallery-caption" aria-live="polite" aria-atomic="true">
+      <span className="gallery-label" title={selectedPage.label}>{selectedPage.label}</span>{" "}
+      <span className="shrink-0 whitespace-nowrap text-[var(--page-muted)]">· {pageIndex + 1} / {previewPages.length}</span>
+    </span>
+  );
   const screenshotUrl = selectedPage?.screenshots[mobile ? "mobile" : "desktop"];
   const conversation = screenshotUrl && conversationFor(screenshotUrl);
   const hasConversations = previewPages?.some(page => conversationFor(page.screenshots.desktop));
@@ -238,8 +244,8 @@ export function WorkExplorer({ locale, items, stackCatalog, detail, experience, 
                 </div>}
                   navigation={previewPages && (previewPages.length > 1 || selected.previewImages?.length) && <div role="group" aria-label={copy.work.previewPage} className="flex min-w-0 items-center">
                   {previewPages.length > 1 ? <PreviewArrows previous={copy.work.previousPreview} next={copy.work.nextPreview} onPrevious={() => changePreview(-1)} onNext={() => changePreview(1)}>
-                    <span className="media-caption" aria-live="polite" aria-atomic="true">{selectedPage.label} <span className="text-[var(--page-muted)]">· {pageIndex + 1} / {previewPages.length}</span></span>
-                  </PreviewArrows> : <span className="media-caption">{selectedPage.label} <span className="text-[var(--page-muted)]">· {pageIndex + 1} / {previewPages.length}</span></span>}
+                    {caption}
+                  </PreviewArrows> : caption}
                 </div>} />
                 {hasConversations && <div className="mt-3 flex flex-wrap justify-center gap-1" role="group" aria-label={copy.work.previewPage}>
                   {previewPages?.map((page, index) => <button key={page.screenshots.desktop} type="button"

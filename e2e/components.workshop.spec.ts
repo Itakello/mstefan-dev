@@ -298,3 +298,24 @@ test("contact form can be filled by keyboard in forced colors", async ({ page })
     await expect(control).toHaveCSS("outline-style", "solid");
   }
 });
+
+test("long gallery captions leave the whole counter visible", async ({ page }) => {
+  await story(page, "workshop-workexplorer--research-media", "dark");
+  const caption = page.locator(".gallery-caption");
+  await caption.locator(".gallery-label").evaluate(node => {
+    node.textContent = "One résumé, three applications · Microsoft, Amazon and Audible ".repeat(3);
+  });
+  for (const width of [1280, 390, 320]) {
+    await page.setViewportSize({ width, height: 844 });
+    const dimensions = await caption.evaluate(node => {
+      const [label, counter] = node.children;
+      const line = parseFloat(getComputedStyle(label).lineHeight);
+      return {
+        labelLines: Math.round(label.clientHeight / line),
+        counterLines: Math.round(counter.clientHeight / line),
+        fits: node.scrollWidth <= node.clientWidth,
+      };
+    });
+    expect(dimensions).toEqual({ labelLines: width === 1280 ? 1 : 2, counterLines: 1, fits: true });
+  }
+});
