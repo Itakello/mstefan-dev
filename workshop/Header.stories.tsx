@@ -23,7 +23,7 @@ export const Navigation: Story = {
     await within(canvasElement).findByRole("banner");
     await Promise.all([...canvasElement.querySelectorAll("img")].map((image) => image.decode()));
     await userEvent.click(await within(canvasElement).findByRole("button", { name: "Open navigation" }));
-    await expect(within(canvasElement).getByRole("button", { name: "Italiano", exact: true })).toBeVisible();
-    await expect(within(canvasElement).queryByRole("button", { name: "English", exact: true })).not.toBeInTheDocument();
+    await expect(within(canvasElement).getByRole("button", { name: "Italiano" })).toBeVisible();
+    await expect(within(canvasElement).queryByRole("button", { name: "English" })).not.toBeInTheDocument();
   },
 };
