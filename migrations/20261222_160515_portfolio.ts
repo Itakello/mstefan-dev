@@ -289,26 +289,10 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
 }
 
 export async function down({ db, payload, req }: MigrateDownArgs): Promise<void> {
-  await db.run(sql`DROP TABLE \`projects_preview_urls\`;`)
-  await db.run(sql`DROP TABLE \`projects_preview_images\`;`)
-  await db.run(sql`DROP TABLE \`projects_preview_images_locales\`;`)
-  await db.run(sql`DROP TABLE \`projects_technologies\`;`)
-  await db.run(sql`DROP TABLE \`projects\`;`)
-  await db.run(sql`DROP TABLE \`projects_locales\`;`)
-  await db.run(sql`DROP TABLE \`_projects_v_version_preview_urls\`;`)
-  await db.run(sql`DROP TABLE \`_projects_v_version_preview_images\`;`)
-  await db.run(sql`DROP TABLE \`_projects_v_version_preview_images_locales\`;`)
-  await db.run(sql`DROP TABLE \`_projects_v_version_technologies\`;`)
-  await db.run(sql`DROP TABLE \`_projects_v\`;`)
-  await db.run(sql`DROP TABLE \`_projects_v_locales\`;`)
-  await db.run(sql`DROP TABLE \`technologies_aliases\`;`)
-  await db.run(sql`DROP TABLE \`technologies_domains\`;`)
-  await db.run(sql`DROP TABLE \`technologies\`;`)
-  await db.run(sql`DROP TABLE \`_technologies_v_version_aliases\`;`)
-  await db.run(sql`DROP TABLE \`_technologies_v_version_domains\`;`)
-  await db.run(sql`DROP TABLE \`_technologies_v\`;`)
-  await db.run(sql`DROP TABLE \`repository_suggestions\`;`)
-  await db.run(sql`PRAGMA foreign_keys=OFF;`)
+  await db.run(sql`DELETE FROM payload_locked_documents WHERE id IN (
+    SELECT parent_id FROM payload_locked_documents_rels
+    WHERE projects_id IS NOT NULL OR technologies_id IS NOT NULL OR repository_suggestions_id IS NOT NULL
+  );`)
   await db.run(sql`CREATE TABLE \`__new_payload_locked_documents_rels\` (
     \`id\` integer PRIMARY KEY NOT NULL,
     \`order\` integer,
@@ -326,11 +310,29 @@ export async function down({ db, payload, req }: MigrateDownArgs): Promise<void>
   await db.run(sql`INSERT INTO \`__new_payload_locked_documents_rels\`("id", "order", "parent_id", "path", "users_id", "media_id", "documents_id") SELECT "id", "order", "parent_id", "path", "users_id", "media_id", "documents_id" FROM \`payload_locked_documents_rels\`;`)
   await db.run(sql`DROP TABLE \`payload_locked_documents_rels\`;`)
   await db.run(sql`ALTER TABLE \`__new_payload_locked_documents_rels\` RENAME TO \`payload_locked_documents_rels\`;`)
-  await db.run(sql`PRAGMA foreign_keys=ON;`)
   await db.run(sql`CREATE INDEX \`payload_locked_documents_rels_order_idx\` ON \`payload_locked_documents_rels\` (\`order\`);`)
   await db.run(sql`CREATE INDEX \`payload_locked_documents_rels_parent_idx\` ON \`payload_locked_documents_rels\` (\`parent_id\`);`)
   await db.run(sql`CREATE INDEX \`payload_locked_documents_rels_path_idx\` ON \`payload_locked_documents_rels\` (\`path\`);`)
   await db.run(sql`CREATE INDEX \`payload_locked_documents_rels_users_id_idx\` ON \`payload_locked_documents_rels\` (\`users_id\`);`)
   await db.run(sql`CREATE INDEX \`payload_locked_documents_rels_media_id_idx\` ON \`payload_locked_documents_rels\` (\`media_id\`);`)
   await db.run(sql`CREATE INDEX \`payload_locked_documents_rels_documents_id_idx\` ON \`payload_locked_documents_rels\` (\`documents_id\`);`)
+  await db.run(sql`DROP TABLE \`_projects_v_version_preview_images_locales\`;`)
+  await db.run(sql`DROP TABLE \`_projects_v_version_preview_images\`;`)
+  await db.run(sql`DROP TABLE \`_projects_v_version_preview_urls\`;`)
+  await db.run(sql`DROP TABLE \`_projects_v_version_technologies\`;`)
+  await db.run(sql`DROP TABLE \`_projects_v_locales\`;`)
+  await db.run(sql`DROP TABLE \`_projects_v\`;`)
+  await db.run(sql`DROP TABLE \`projects_preview_images_locales\`;`)
+  await db.run(sql`DROP TABLE \`projects_preview_images\`;`)
+  await db.run(sql`DROP TABLE \`projects_preview_urls\`;`)
+  await db.run(sql`DROP TABLE \`projects_technologies\`;`)
+  await db.run(sql`DROP TABLE \`projects_locales\`;`)
+  await db.run(sql`DROP TABLE \`projects\`;`)
+  await db.run(sql`DROP TABLE \`_technologies_v_version_aliases\`;`)
+  await db.run(sql`DROP TABLE \`_technologies_v_version_domains\`;`)
+  await db.run(sql`DROP TABLE \`_technologies_v\`;`)
+  await db.run(sql`DROP TABLE \`technologies_aliases\`;`)
+  await db.run(sql`DROP TABLE \`technologies_domains\`;`)
+  await db.run(sql`DROP TABLE \`technologies\`;`)
+  await db.run(sql`DROP TABLE \`repository_suggestions\`;`)
 }
