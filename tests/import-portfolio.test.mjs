@@ -10,7 +10,7 @@ const source = {
     technologies: [{ name: 'Python', slug: 'python', category: 'Languages & Markup', iconKey: 'simple-icons:python' }],
     projects: {
       row1: { slug: 'sample', technologies: [{technology: 'Python', importance: 'primary'}] },
-      row2: { slug: 'draft', technologies: [] },
+      row2: { slug: 'draft', timelineDate: '2024-07-08', technologies: [] },
       row3: null,
     },
   },
@@ -18,6 +18,7 @@ const source = {
 
 test('imports reviewed links and localized copy while preserving drafts and exclusions', () => {
   const { projects } = planPortfolioImport(source);
+  assert.deepEqual(projects.map(p => p.timelineDate), [undefined, '2024-07-08']);
   assert.deepEqual(projects.map(p => p.publish), [true, false]);
   assert.equal(projects[0].copy.en.summary, 'One\n\nTwo');
   assert.equal(projects[0].copy.it.summary, 'Uno');

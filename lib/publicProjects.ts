@@ -38,6 +38,7 @@ export function selectPublicProjectLocale(project: PortfolioProject, locale: Loc
     title: project.title,
     slug: project.slug,
     experienceBranch: project.experienceBranch,
+    ...(project.timelineDate ? { timelineDate: project.timelineDate } : {}),
     ...(project.type ? { type: project.type } : {}),
     summary: localizedCopy.summary,
     ...(localizedCopy.shortSummary ? { shortSummary: localizedCopy.shortSummary } : {}),

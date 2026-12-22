@@ -81,6 +81,15 @@ export const Projects: CollectionConfig = {
     { name: 'title', type: 'text', required: true }, ...identity,
     { name: 'type', type: 'select', options: [...PROJECT_TYPES] },
     { name: 'year', type: 'text' },
+    {
+      name: 'timelineDate', type: 'text', admin: { placeholder: 'YYYY-MM-DD' },
+      validate: (value: string | null | undefined) => {
+        if (!value) return true;
+        const day = new Date(value);
+        return (/^\d{4}-\d{2}-\d{2}$/.test(value) && Number.isFinite(day.getTime()) && day.toISOString().slice(0, 10) === value)
+          || 'Enter a calendar date in YYYY-MM-DD format.';
+      },
+    },
     { name: 'experienceBranch', type: 'text', admin: { description: 'Career branch name associated with this project.' } },
     { name: 'summary', type: 'textarea', localized: true, required: true },
     { name: 'shortSummary', type: 'textarea', localized: true },

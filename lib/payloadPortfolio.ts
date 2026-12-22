@@ -8,7 +8,7 @@ type Localized = string | { en?: string; it?: string } | null;
 export type PortfolioTechnology = { name: string; category: string; iconKey: string; proficiency?: string | null; _status?: string };
 export type PayloadProjectRow = {
   title: string; slug?: string; experienceBranch?: string | null; _status?: string; type?: PortfolioProject["type"]; summary: Localized; shortSummary?: Localized; publication?: Localized;
-  year?: string | number | null; url?: string | null; websiteUrl?: string | null; publicationUrl?: string | null;
+  timelineDate?: string | null; year?: string | number | null; url?: string | null; websiteUrl?: string | null; publicationUrl?: string | null;
   articleUrl?: Localized; paperUrl?: string | null; slidesUrl?: string | null; slidesPreviewUrl?: string | null;
   previewUrls?: { url: string }[] | null; previewImages?: { url: string; label?: Localized }[] | null;
   technologies?: { technology: number | PortfolioTechnology; importance?: string }[] | null;
@@ -41,6 +41,7 @@ export function projectFromPayload(project: PayloadProjectRow, {preview = false}
   }
   return {
     title: project.title, slug: project.slug, experienceBranch: project.experienceBranch || undefined, type: project.type, copy, status: "Added", tags: technologies,
+    ...(project.timelineDate ? { timelineDate: project.timelineDate } : {}),
     ...(project.year ? { year: String(project.year) } : {}),
     ...Object.fromEntries((["url", "websiteUrl", "publicationUrl", "paperUrl", "slidesUrl", "slidesPreviewUrl"] as const).flatMap(key => project[key] ? [[key, project[key]]] : [])),
     articleUrl: localized(project.articleUrl, "en") || undefined, articleUrlIT: localized(project.articleUrl, "it") || undefined,

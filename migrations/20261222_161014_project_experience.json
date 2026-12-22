@@ -344,6 +344,13 @@
           "notNull": false,
           "autoincrement": false
         },
+        "timeline_date": {
+          "name": "timeline_date",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
         "url": {
           "name": "url",
           "type": "text",
@@ -900,6 +907,13 @@
         },
         "version_experience_branch": {
           "name": "version_experience_branch",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "version_timeline_date": {
+          "name": "version_timeline_date",
           "type": "text",
           "primaryKey": false,
           "notNull": false,

@@ -25,6 +25,7 @@ export type PortfolioProject = {
   slidesPreviewUrl?: string;
   tags?: string[];
   year?: string;
+  timelineDate?: string;
   language?: string;
   status: "Added";
 };

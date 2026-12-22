@@ -8,7 +8,9 @@ const project: PayloadProjectRow = {title: "Research", summary: {en: "English", 
   {technology: {name: "TypeScript", category: "Languages & Markup", iconKey: "logos:typescript-icon", _status: "published"}},
 ]};
 test("Payload preserves bilingual content and all project languages", () => {
-  const parsed = projectFromPayload(project);
+  const parsed = projectFromPayload({ ...project, timelineDate: "2024-07-04" });
+  assert.equal(parsed.timelineDate, "2024-07-04");
+  assert.equal(projectFromPayload({ ...project, year: "2024" }).timelineDate, undefined);
   assert.equal(parsed.copy.it.summary, "Italiano");
   assert.deepEqual(projectStackLabels(parsed), ["Python", "TypeScript"]);
 });

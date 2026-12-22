@@ -9,6 +9,7 @@ export type Project = {
   shortSummary?: string;
   summary: string;
   year?: string;
+  timelineDate?: string;
   url?: string;
   websiteUrl?: string;
   previewUrls?: string[];

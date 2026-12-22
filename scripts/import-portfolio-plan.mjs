@@ -16,7 +16,7 @@ export function planPortfolioImport(source) {
   }
   const rows = source.projects.filter(row => mapping[row.url] !== null);
   const projects = rows.map(row => {
-    const { slug, experienceBranch, technologies } = mapping[row.url];
+    const { slug, experienceBranch, timelineDate, technologies } = mapping[row.url];
     if (!slug || !['Added', 'To Add'].includes(row.Status)) throw new Error('Invalid project status or slug');
     for (const link of technologies) if (!known.has(link.technology)) throw new Error('Missing technology');
     const en = { summary: text(row.Summary), shortSummary: text(row['Short summary']), publication: text(row.Publication), articleUrl: row['Article URL'] || null };
@@ -25,6 +25,7 @@ export function planPortfolioImport(source) {
     const images = list(row['Preview images']);
     return {
       sourceId: row.url, title: row.Name, slug, experienceBranch, type: row.Type || null,
+      ...(timelineDate ? { timelineDate } : {}),
       year: row.Year == null ? null : String(row.Year), url: row['userDefined:URL'] || null,
       websiteUrl: row['Website URL'] || null, publicationUrl: row['Publication URL'] || null,
       paperUrl: row['Paper URL'] || null, slidesUrl: row['Slides URL'] || null, slidesPreviewUrl: row['Slides preview URL'] || null,
