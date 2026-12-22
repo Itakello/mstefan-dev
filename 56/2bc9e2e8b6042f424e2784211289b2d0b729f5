@@ -1,0 +1,62 @@
+docs/component-workshop.md
+  s_5a705f7aee0258::t_0e6b35c84e73c7 15,17-21
+.github/workflows/visual-review.yml
+  s_5a705f7aee0258::t_6e9d2e2a23b2d8 106-116
+scripts/visual-review/ai-review.mjs
+  s_5a705f7aee0258::t_4520ba547388fa 86-98
+  s_5a705f7aee0258::t_326fd97b801749 75-83,85,99-104,209,213,515,556,558-561,566
+  s_5a705f7aee0258::t_529e71ccabd14d 84
+docs/automation/ai-visual-review.md
+  s_5a705f7aee0258::t_807755d04dd3ed 3
+  s_5a705f7aee0258::t_9a6d17dcda6b0a 4-6
+DESIGN.md
+  s_5a705f7aee0258::t_b0f449605c9a10 44
+  s_5a705f7aee0258::t_6e9d2e2a23b2d8 38
+workshop/AboutContent.stories.tsx
+  s_5a705f7aee0258::t_b17e7675eec3c0 5,17,46-49
+  s_5a705f7aee0258::t_5f9dd11c8f6336 4,50
+scripts/visual-review/chromatic.mjs
+  s_5a705f7aee0258::t_b0f449605c9a10 75
+  s_5a705f7aee0258::t_27c63c5c48a706 1-22,24-61,65-74,76-119,122-146
+  s_5a705f7aee0258::t_6db3899f8e33ca 23,120-121
+  s_5a705f7aee0258::t_56d3d9fd7ea2c8 62-64
+.github/workflows/ai-visual-review-pending.yml
+  s_5a705f7aee0258::t_6e9d2e2a23b2d8 33-37
+scripts/visual-review/classify.mjs
+  s_5a705f7aee0258::t_6e9d2e2a23b2d8 8
+  s_5a705f7aee0258::t_6db3899f8e33ca 12
+.github/workflows/chromatic.yml
+  s_5a705f7aee0258::t_6db3899f8e33ca 31,72
+  s_5a705f7aee0258::t_56d3d9fd7ea2c8 78-79
+  s_5a705f7aee0258::t_b0f449605c9a10 1-30,32-71,73-77,80-94
+tests/chromatic-visual-review.test.mjs
+  s_5a705f7aee0258::t_ba603b3afca81f 1-45,47-109
+  s_5a705f7aee0258::t_7de7461ee9c7a0 46
+tests/ai-visual-review.test.mjs
+  s_5a705f7aee0258::t_4520ba547388fa 64-65
+  s_5a705f7aee0258::t_dbe993787057dd 6,28-61,692
+scripts/visual-review/read-chromatic-build.py
+  s_5a705f7aee0258::t_27c63c5c48a706 1-35
+.storybook/preview.tsx
+  s_5a705f7aee0258::t_dacdb753380dd3 24-35
+workshop/CareerGraph.stories.tsx
+  s_5a705f7aee0258::t_5cf1955a100039 4,8
+workshop/fixtures.ts
+  s_5a705f7aee0258::t_b7cd0a9dc8af6e 6-7
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "562bc9e2e8b6042f424e2784211289b2d0b729f5",
+  "prompts": {},
+  "sessions": {
+    "s_5a705f7aee0258": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29a9e-3184-7ce3-8842-1bd36264e6bf",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
