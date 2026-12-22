@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import { mkdir, writeFile } from "node:fs/promises";
 import { execFileSync } from "node:child_process";
 import { installOfflineReview } from "./offline-review";
+import { expectMediaLayout } from "./visual-ready";
 
 test.beforeEach(async ({ context }) => {
   await installOfflineReview(context);
@@ -64,6 +65,7 @@ for (const size of ["desktop", "mobile"] as const) {
         await enlarge.focus();
         await enlarge.scrollIntoViewIfNeeded();
         await expect(enlarge).toBeVisible();
+        await expectMediaLayout(media);
         await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
         const directory = `.artifacts/playwright/rec-page-states/${size}-${theme}`;
         await mkdir(directory, { recursive: true });
@@ -72,6 +74,7 @@ for (const size of ["desktop", "mobile"] as const) {
         await enlarge.press("Enter");
         await expect(page.locator("dialog:modal")).toBeVisible();
         await expect(figures).toHaveCount(6);
+        await expectMediaLayout(media);
         await page.screenshot({ path: expanded, animations: "disabled" });
         await page.keyboard.press("Escape");
         await expect(enlarge).toBeFocused();
@@ -133,6 +136,7 @@ for (const size of ["desktop", "mobile"] as const) {
             await expect(page.frameLocator("[data-powerpoint-preview] iframe").locator("#waitingIndicator")).toBeHidden();
             await expect(media.getByRole("link", { name: "Download PowerPoint" })).toHaveAttribute("href", "https://example.com/physiq.pptx");
           }
+          await expectMediaLayout(media, size);
           await expect(enlarge).toBeVisible();
           if (size === "desktop") {
             await enlarge.focus();
@@ -174,6 +178,7 @@ for (const size of ["desktop", "mobile"] as const) {
             await expect(media.getByRole("status")).toHaveCount(0);
           }
           if (kind === "Slides") await expect.poll(() => page.frameLocator("[data-powerpoint-preview] iframe").locator("#stage").evaluate(node => Math.abs(node.getBoundingClientRect().width - window.innerWidth))).toBeLessThan(2);
+          await expectMediaLayout(media);
           if (kind !== "Photos" || size === "mobile") await page.screenshot({ path: testInfo.outputPath(`work-integrated-${kind.toLowerCase()}-expanded-${size}-${theme}.png`), animations: "disabled" });
           if (size === "mobile") await close.tap();
           else {

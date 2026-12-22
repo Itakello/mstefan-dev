@@ -12,6 +12,7 @@ import { AnimatePresence, motion, useIsPresent, useReducedMotion } from "motion/
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { DocumentPreview } from "@/components/DocumentPreview";
+import { MediaToolbar } from "@/components/MediaToolbar";
 import { MediaPreview } from "@/components/MediaPreview";
 import { PreviewArrows } from "@/components/PreviewArrows";
 import { StackBadge } from "@/components/StackBadge";
@@ -159,7 +160,7 @@ export function WorkExplorer({ locale, items, stackCatalog, detail, experience, 
     setPageDirection(direction);
     setPageIndex(index => (index + direction + count) % count);
   };
-  const mediaControls = [screenshotUrl, selected.paperUrl, selected.slidesUrl].filter(Boolean).length > 1 && <div role="group" aria-label={copy.work.research} className="flex w-fit gap-1 rounded-lg border border-[var(--surface-border)] p-1">
+  const mediaControls = [screenshotUrl, selected.paperUrl, selected.slidesUrl].filter(Boolean).length > 1 && <div role="group" aria-label={copy.work.research} className="media-type-selector flex w-fit gap-1 rounded-lg border border-[var(--surface-border)] p-1">
           {([{ kind: "photos", url: screenshotUrl, label: hasVideo || hasConversations ? "Media" : copy.work.photos, Icon: Images }, { kind: "paper", url: selected.paperUrl, label: copy.work.paper, Icon: BookOpen }, { kind: "slides", url: selected.slidesUrl, label: copy.work.slides, Icon: Presentation }] as const).filter(resource => resource.url).map(resource => (
             <button key={resource.kind} type="button" aria-pressed={activeKind === resource.kind} onClick={() => setDocumentKind(resource.kind)} className={`inline-flex items-center gap-1 rounded-md px-2 py-2 text-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-[hsl(var(--accent))] ${activeKind === resource.kind ? "bg-[hsl(var(--accent))] text-white forced-colors:outline forced-colors:outline-2 forced-colors:outline-[Highlight] forced-colors:outline-offset-[-2px]" : "hover:bg-black/5 dark:hover:bg-white/5"}`}><resource.Icon size={16} aria-hidden /><span>{resource.label}</span></button>
           ))}
@@ -210,8 +211,8 @@ export function WorkExplorer({ locale, items, stackCatalog, detail, experience, 
             </div>}
             {(screenshotUrl || selected.paperUrl || selected.slidesUrl) && <section aria-label={selected.paperUrl || selected.slidesUrl ? copy.work.research : copy.work.media} className="my-4">
             <MediaPreview key={selected.id} title={selected.name} locale={locale} controls={mediaControls}>{enlarge => <>
-            {activeKind === "photos" && screenshotUrl && <div>
-                <div data-work-preview data-preview-stage data-conversations={hasConversations || undefined} data-comparison={comparison || undefined} className={`media-frame mx-auto ${activeVideo ? "[&>[data-media-enlarge]]:bottom-auto [&>[data-media-enlarge]]:top-3" : ""}`} style={{ touchAction: activeVideo ? undefined : "pan-y pinch-zoom", width: conversation || comparison ? "100%" : `min(100%, calc(min(620px, 70svh) * ${imageRatio} + 24px))`, "--preview-ratio": imageRatio } as CSSProperties}
+            {activeKind === "photos" && screenshotUrl && <div data-media-viewer data-media-photos className="mx-auto" style={{ width: conversation || comparison ? "100%" : `min(100%, calc(min(620px, 70svh) * ${imageRatio} + 24px))`, "--preview-ratio": imageRatio } as CSSProperties}>
+                <div data-work-preview data-preview-stage data-comparison={comparison || undefined} className="media-frame" style={{ touchAction: activeVideo ? undefined : "pan-y pinch-zoom" }}
                   onTouchStart={event => { swipeStart.current = !activeVideo && event.touches.length === 1 && window.matchMedia("(max-width: 639px)").matches ? { x: event.touches[0].clientX, y: event.touches[0].clientY } : null; }}
                   onTouchCancel={() => { swipeStart.current = null; }}
                   onTouchEnd={event => {
@@ -227,20 +228,9 @@ export function WorkExplorer({ locale, items, stackCatalog, detail, experience, 
                     <WorkMediaItem key={screenshotUrl} url={screenshotUrl} title={selected.previewImages?.length ? `${selected.name}: ${selectedPage.label}` : `${mobile ? copy.work.mobile : copy.work.desktop}: ${copy.websites.previewTitle(selected.name)}`} mobile={mobile && !selected.previewImages?.length} unavailable={copy.websites.unavailable} direction={pageDirection} onSize={ratio => setImageSize({ url: screenshotUrl, ratio })} />
                   </AnimatePresence>
                   </div>}
-                  {enlarge}
-                  {previewPages && previewPages.length > 1 && <PreviewArrows previous={copy.work.previousPreview} next={copy.work.nextPreview} onPrevious={() => changePreview(-1)} onNext={() => changePreview(1)} />}
                 </div>
-                {previewPages && (previewPages.length > 1 || selected.previewImages?.length) && <div role="group" aria-label={copy.work.previewPage} className="media-caption">
-                  <span aria-live="polite" aria-atomic="true">{selectedPage.label} <span className="text-[var(--page-muted)]">· {pageIndex + 1} / {previewPages.length}</span></span>
-                </div>}
-                {hasConversations && <div className="mt-3 flex flex-wrap justify-center gap-1" role="group" aria-label={copy.work.previewPage}>
-                  {previewPages?.map((page, index) => <button key={page.screenshots.desktop} type="button"
-                    aria-pressed={pageIndex === index} onClick={() => setPageIndex(index)}
-                    className="rounded-md px-1 py-2 text-xs hover:bg-[var(--surface-hover)] aria-pressed:bg-[var(--surface-selected)] sm:px-2">
-                    {page.label.split(" · ")[0]}
-                  </button>)}
-                </div>}
-                {!selected.previewImages?.length && <div role="group" aria-label={copy.work.previewSize} className="mt-4 ml-auto flex w-fit gap-1 rounded-lg border border-black/10 p-1 dark:border-white/15">
+                <div className="media-details">
+                <MediaToolbar actions={enlarge} settings={!selected.previewImages?.length && <div data-media-size role="group" aria-label={copy.work.previewSize} className="flex w-fit max-w-full flex-wrap gap-1 rounded-lg border border-[var(--surface-border)] p-1">
                   {([{ mobile: false, label: copy.work.desktop, Icon: Monitor }, { mobile: true, label: copy.work.mobile, Icon: Smartphone }]).map(mode => (
                     <button key={mode.label} type="button" aria-pressed={mobile === mode.mobile} onClick={() => setMobile(mode.mobile)}
                       className={`inline-flex items-center gap-1 rounded-md px-2 py-2 text-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-[hsl(var(--accent))] ${mobile === mode.mobile ? "bg-[hsl(var(--accent))] text-white" : "text-black/65 hover:bg-black/5 dark:text-white/65 dark:hover:bg-white/5"}`}>
@@ -248,6 +238,19 @@ export function WorkExplorer({ locale, items, stackCatalog, detail, experience, 
                     </button>
                   ))}
                 </div>}
+                  navigation={previewPages && (previewPages.length > 1 || selected.previewImages?.length) && <div role="group" aria-label={copy.work.previewPage} className="flex min-w-0 items-center">
+                  {previewPages.length > 1 ? <PreviewArrows previous={copy.work.previousPreview} next={copy.work.nextPreview} onPrevious={() => changePreview(-1)} onNext={() => changePreview(1)}>
+                    <span className="media-caption" aria-live="polite" aria-atomic="true">{selectedPage.label} <span className="text-[var(--page-muted)]">· {pageIndex + 1} / {previewPages.length}</span></span>
+                  </PreviewArrows> : <span className="media-caption">{selectedPage.label} <span className="text-[var(--page-muted)]">· {pageIndex + 1} / {previewPages.length}</span></span>}
+                </div>} />
+                {hasConversations && <div className="mt-3 flex flex-wrap justify-center gap-1" role="group" aria-label={copy.work.previewPage}>
+                  {previewPages?.map((page, index) => <button key={page.screenshots.desktop} type="button"
+                    aria-pressed={pageIndex === index} onClick={() => setPageIndex(index)}
+                    className="rounded-md px-1 py-2 text-xs hover:bg-[var(--surface-hover)] aria-pressed:bg-[var(--surface-selected)] sm:px-2">
+                    {page.label.split(" · ")[0]}
+                  </button>)}
+                </div>}
+                </div>
               </div>}
             {activeKind !== "photos" && <DocumentPreview key={`${selected.id}-${activeKind}`} url={(activeKind === "slides" ? selected.slidesUrl : selected.paperUrl)!} title={selected.name} locale={locale} presentation={activeKind === "slides"} previewUrl={activeKind === "slides" ? selected.slidesPreviewUrl : undefined} enlarge={enlarge} />}
 

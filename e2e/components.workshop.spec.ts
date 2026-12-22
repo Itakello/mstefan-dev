@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { execFileSync } from "node:child_process";
 import { mkdir } from "node:fs/promises";
-import { fixVisualDate } from "./visual-ready";
+import { expectMediaLayout, fixVisualDate } from "./visual-ready";
 
 async function story(page: Page, id: string, theme: string) {
   await page.goto(`/iframe.html?id=${id}&viewMode=story&globals=theme:${theme}`);
@@ -164,12 +164,14 @@ for (const theme of ["light", "dark"] as const) {
       await expect(comparison.locator("figure")).toHaveCount(6);
       const rows = await comparison.locator("figure").evaluateAll(nodes => new Set(nodes.map(node => node.getBoundingClientRect().top)).size);
       expect(rows).toBe(size === "mobile" ? 3 : 2);
+      await expectMediaLayout(media, size);
       const directory = `.artifacts/playwright/rec-workshop-states/${size}-${theme}`;
       await mkdir(directory, { recursive: true });
       const inline = `${directory}/inline.png`, expanded = `${directory}/expanded.png`;
       await page.screenshot({ path: inline, fullPage: true, animations: "disabled" });
       await media.locator("[data-media-enlarge]").click();
       await expect(page.locator("dialog:modal figure")).toHaveCount(6);
+      await expectMediaLayout(media);
       await page.screenshot({ path: expanded, animations: "disabled" });
       execFileSync("ffmpeg", ["-loglevel", "error", "-y", "-i", inline, "-i", expanded, "-filter_complex", "vstack", "-frames:v", "1", "-threads", "1", testInfo.outputPath(`rec-comparison-workshop-${size}-${theme}.png`)]);
       await page.keyboard.press("Escape");
@@ -199,6 +201,7 @@ for (const theme of ["light", "dark"] as const) {
           await expect(page.frameLocator("[data-powerpoint-preview] iframe").locator("#waitingIndicator")).toBeHidden();
           await expect(media.getByRole("link", { name: "Download PowerPoint" })).toHaveAttribute("href", "https://example.com/workshop-slides.pptx");
         }
+        await expectMediaLayout(media, size);
         if (mode !== "Photos") {
           const name = `work-media-${mode.toLowerCase()}-${size}-${theme}.png`;
           await expect.soft(page.locator("main")).toHaveScreenshot(name, { animations: "disabled", maxDiffPixels: 40 });
@@ -207,6 +210,7 @@ for (const theme of ["light", "dark"] as const) {
         await expect.poll(() => media.evaluate(node => node.matches(":modal"))).toBe(true);
         await expect(media.getByRole("button", { name: "Close preview" })).toBeFocused();
         if (mode === "Paper") await expect(media.getByRole("status")).toHaveCount(0);
+        await expectMediaLayout(media);
         if (mode === "Slides") {
           await expect.poll(() => page.frameLocator("[data-powerpoint-preview] iframe").locator("#stage").evaluate(node =>
             Math.abs(node.getBoundingClientRect().width - window.innerWidth))).toBeLessThan(2);
