@@ -17,6 +17,12 @@ test('portfolio migration preserves existing CMS content and reverses its own sc
     db.exec("INSERT INTO technologies (id, name, slug, category, icon_key, _status) VALUES (1, 'Python', 'python', 'Languages & Markup', 'simple-icons:python', 'published'); INSERT INTO projects (id, title, slug, _status) VALUES (1, 'Example', 'example', 'published'); INSERT INTO projects_technologies (id, _parent_id, _order, technology_id, importance) VALUES ('link', 1, 0, 1, 'primary');");
     assert.deepEqual(db.prepare('SELECT * FROM about_locales').all(), before);
     assert.equal(db.prepare('SELECT technology_id FROM projects_technologies').get()!.technology_id, 1);
+    const metadata = migrations.find(item => item.name.endsWith('_project_experience'))!;
+    await metadata.up(args as never);
+    assert.equal(db.prepare('SELECT timeline_date FROM projects').get()!.timeline_date, null);
+    db.exec("UPDATE projects SET timeline_date = '2024-07-04'");
+    assert.equal(db.prepare('SELECT timeline_date FROM projects').get()!.timeline_date, '2024-07-04');
+    await metadata.down(args as never);
     await migration.down(args as never);
     assert.deepEqual(db.prepare('SELECT * FROM about_locales').all(), before);
     assert.equal(db.prepare("SELECT count(*) n FROM sqlite_master WHERE type='table' AND name IN ('projects','technologies','repository_suggestions')").get()!.n, 0);
