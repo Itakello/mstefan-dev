@@ -1,0 +1,21 @@
+migrations/20261222_160515_portfolio.ts
+  s_5f21867121f093::t_9811ffc38dbb4f 292-295,319-337
+tests/cms/portfolio-migration.test.mts
+  s_5f21867121f093::t_5e4ced5b3b5029 26-31,33-36
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "7cdbbe380a3ed52e12ab5da0663c76aefb97f0f5",
+  "prompts": {},
+  "sessions": {
+    "s_5f21867121f093": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29e72-c78c-7133-b03d-c5b5cf028229",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
