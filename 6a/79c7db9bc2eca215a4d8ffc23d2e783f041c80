@@ -1,0 +1,45 @@
+components/HighlightingComparison.tsx
+  s_8faddaad9e2227::t_8c6dffe020c833 1-26
+components/WorkExplorer.tsx
+  s_8faddaad9e2227::t_d1b18fa137c8ea 4,151,225-226,237
+e2e/components.workshop.spec.ts
+  s_8faddaad9e2227::t_bbd7056fec65c3 2-4,38,163,165-181
+e2e/offline-review.ts
+  s_8faddaad9e2227::t_506cb69d0abcd4 3,40-41
+e2e/work-media.consistency.spec.ts
+  s_8faddaad9e2227::t_c156dea157d661 2-3,49-90
+lib/journeyResearch.ts
+  s_8faddaad9e2227::t_4a67c4a0e920b2 22
+tests/cms/notion-publication-fixture.mjs
+  s_8faddaad9e2227::t_1b3a8be0650ff0 71-81,96,106
+tests/journey-research.test.ts
+  s_8faddaad9e2227::t_cf940097e26e44 47
+workshop/WorkExplorer.stories.tsx
+  s_8faddaad9e2227::t_5d9a48a93dbe0e 2,16-27
+tests/work-media.test.ts
+  s_3bc7b4041a3db6::t_b11ba8e68c0957 18-36
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "6a79c7db9bc2eca215a4d8ffc23d2e783f041c80",
+  "prompts": {},
+  "sessions": {
+    "s_3bc7b4041a3db6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29b72-8ffb-70e1-986b-9828d7cbb868",
+        "model": "unknown"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    },
+    "s_8faddaad9e2227": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24e81-c550-7cb1-83f6-0473d1e0ebd7",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
