@@ -27,6 +27,10 @@ import { getCopy } from "@/lib/i18n/copy";
 import type { Locale } from "@/lib/i18n/config";
 import { isWorkVideo, type ShowcaseWebsite, websitePreviewUrl } from "@/lib/websiteShowcase";
 
+function galleryLabel(label: string) {
+  return label.split("·").map(part => part.trim()).find(Boolean) ?? "";
+}
+
 function WorkMediaItem({ url, title, mobile, unavailable, direction, onSize }: { url: string; title: string; mobile: boolean; unavailable: string; direction: number; onSize: (ratio: number) => void }) {
   const video = isWorkVideo(url);
   const image = useRef<HTMLImageElement>(null);
@@ -134,9 +138,10 @@ export function WorkExplorer({ locale, items, stackCatalog, detail, experience, 
     ? selected.previewImages.map(image => ({ label: image.label, screenshots: { desktop: image.url, mobile: image.url } }))
     : selected.screenshotPages;
   const selectedPage = previewPages?.[pageIndex] || previewPages?.[0];
+  const label = selectedPage && galleryLabel(selectedPage.label);
   const caption = selectedPage && previewPages && (
     <span className="media-caption gallery-caption" aria-live="polite" aria-atomic="true">
-      <span className="gallery-label" title={selectedPage.label}>{selectedPage.label}</span>{" "}
+      <span className="gallery-label" title={label}>{label}</span>{" "}
       <span className="shrink-0 whitespace-nowrap text-[var(--page-muted)]">· {pageIndex + 1} / {previewPages.length}</span>
     </span>
   );
@@ -251,7 +256,7 @@ export function WorkExplorer({ locale, items, stackCatalog, detail, experience, 
                   {previewPages?.map((page, index) => <button key={page.screenshots.desktop} type="button"
                     aria-pressed={pageIndex === index} onClick={() => setPageIndex(index)}
                     className="rounded-md px-1 py-2 text-xs hover:bg-[var(--surface-hover)] aria-pressed:bg-[var(--surface-selected)] sm:px-2">
-                    {page.label.split(" · ")[0]}
+                    {galleryLabel(page.label)}
                   </button>)}
                 </div>}
                 </div>

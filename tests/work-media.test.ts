@@ -14,3 +14,19 @@ test("Work labels image-only previews neutrally in both languages and keeps rese
     for (const resources of [{ paperUrl: "https://example.com/paper.pdf" }, { slidesUrl: "https://example.com/slides.pdf" }]) assert.match(render(resources), new RegExp(`<section aria-label="${research}"`));
   }
 });
+
+test("gallery labels reserve the middle dot for the counter in both languages", () => {
+  for (const [locale, title] of [["en", "Simulation"], ["it", "Simulazione"]] as const) {
+    const label = title + " · Extra · Detail";
+    const pages = ["/one.png", "/two.png"];
+    for (const gallery of [
+      { previewImages: pages.map(url => ({ url, label })) },
+      { screenshotPages: pages.map(url => ({ url, label, screenshots: { desktop: url, mobile: url } })) },
+    ]) {
+      const item = { id: "gallery", name: "Gallery", description: "Test", preview: false, ...gallery };
+      const html = renderToStaticMarkup(createElement(WorkExplorer, { locale, items: [item], stackCatalog: { status: "ready", entries: [], message: null } }));
+      assert.ok(html.includes(`class="gallery-label" title="${title}">${title}</span>`));
+      assert.ok(html.includes("· 1 / 2"));
+    }
+  }
+});
