@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { useEffect, useState } from "react";
-import { userEvent, within } from "storybook/test";
+import { expect, userEvent, within } from "storybook/test";
 import { Header } from "@/components/Header";
 
 function HeaderPreview() {
@@ -23,5 +23,7 @@ export const Navigation: Story = {
     await within(canvasElement).findByRole("banner");
     await Promise.all([...canvasElement.querySelectorAll("img")].map((image) => image.decode()));
     await userEvent.click(await within(canvasElement).findByRole("button", { name: "Open navigation" }));
+    await expect(within(canvasElement).getByRole("button", { name: "Italiano", exact: true })).toBeVisible();
+    await expect(within(canvasElement).queryByRole("button", { name: "English", exact: true })).not.toBeInTheDocument();
   },
 };

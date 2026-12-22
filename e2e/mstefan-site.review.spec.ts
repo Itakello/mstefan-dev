@@ -92,10 +92,25 @@ test.describe("Public website review", () => {
     await page.goto("/en");
     await toggleTheme(page);
     await expect(page.locator("html")).toHaveClass(/dark/);
+    await page.goto("/en/about?project=mstefan-dev");
     await page.getByRole("button", { name: "Open navigation", exact: true }).click();
-    await page.getByRole("menuitemradio", { name: /Italiano/ }).click();
-    await expect(page).toHaveURL(/\/it$/);
+    const italian = page.getByRole("button", { name: "Italiano", exact: true });
+    await expect(italian).toBeVisible();
+    await expect(page.getByRole("button", { name: "English", exact: true })).toHaveCount(0);
+    await page.screenshot({ path: ".artifacts/playwright/language-switch-en-desktop-dark.png" });
+    await italian.click();
+    await expect(page).toHaveURL(/\/it\/about\?project=mstefan-dev$/);
     await expect(page.locator("html")).toHaveClass(/dark/);
+    await expect(page.locator("#selected-work-title")).toHaveText("mstefan.dev");
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.getByRole("button", { name: "Apri navigazione", exact: true }).click();
+    const english = page.getByRole("button", { name: "English", exact: true });
+    await expect(english).toBeVisible();
+    await expect(italian).toHaveCount(0);
+    await page.screenshot({ path: ".artifacts/playwright/language-switch-it-mobile-dark.png" });
+    await english.click();
+    await expect(page).toHaveURL(/\/en\/about\?project=mstefan-dev$/);
+    await expect(page.locator("#selected-work-title")).toHaveText("mstefan.dev");
     expect(errors).toEqual([]);
   });
 

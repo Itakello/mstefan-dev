@@ -31,8 +31,7 @@ type SiteCopy = {
   language: {
     label: string;
     select: string;
-    English: string;
-    Italiano: string;
+    names: Record<Locale, string>;
     selected: string;
   };
   projectCard: {
@@ -101,7 +100,7 @@ export const copy = {
       lightMode: "Light mode",
       darkMode: "Dark mode",
     },
-    language: { label: "Language", select: "Select language", English: "English", Italiano: "Italiano", selected: "Selected" },
+    language: { label: "Language", select: "Select language", names: { en: "English", it: "Italiano" }, selected: "Selected" },
     projectCard: {
       technologiesByCategory: (title) => `${title} technologies grouped by category`,
     },
@@ -192,7 +191,7 @@ export const copy = {
       lightMode: "Tema chiaro",
       darkMode: "Tema scuro",
     },
-    language: { label: "Lingua", select: "Seleziona lingua", English: "English", Italiano: "Italiano", selected: "Selezionata" },
+    language: { label: "Lingua", select: "Seleziona lingua", names: { en: "English", it: "Italiano" }, selected: "Selezionata" },
     projectCard: {
       technologiesByCategory: (title) => `Tecnologie di ${title} raggruppate per categoria`,
     },
