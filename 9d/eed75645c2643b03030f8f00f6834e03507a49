@@ -1,0 +1,23 @@
+migrations/20261222_161014_project_experience.json
+  s_5f21867121f093::t_6edd7873834c53 347-353,915-921
+tests/cms/portfolio-migration.test.mts
+  s_5f21867121f093::t_6edd7873834c53 20-25
+migrations/20261222_161014_project_experience.ts
+  s_5f21867121f093::t_6edd7873834c53 5,7,12,14
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "9deed75645c2643b03030f8f00f6834e03507a49",
+  "prompts": {},
+  "sessions": {
+    "s_5f21867121f093": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29e72-c78c-7133-b03d-c5b5cf028229",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
