@@ -13,9 +13,13 @@ export function withScreenshotPages(items: readonly ShowcaseWebsite[], locale: L
     }
     return item.preview && item.url
     ? { ...item, screenshotPages: websitePreviewTargets({ websiteUrl: item.url, previewUrls: item.previewUrls }).map((url, index) => {
-      const { pathname, search } = new URL(url);
+      const { origin, pathname, search } = new URL(url);
+      const path = pathname.replace(/^\/(en|it)(?=\/|$)/, "");
+      const label = origin === "https://www.thekarakaltimes.com" && path === "/about"
+        ? (locale === "it" ? "Chi sono" : "About")
+        : pageLabels[path] || pathname;
       return {
-        url, label: (index === 0 ? copy.work.homepage : pageLabels[pathname.replace(/^\/(en|it)(?=\/|$)/, "")] || pathname) + search,
+        url, label: (index === 0 ? copy.work.homepage : label) + search,
         screenshots: websiteScreenshotPaths(url, locale, published ? "https://previews.mstefan.dev" : ""),
       };
     }) } : item;

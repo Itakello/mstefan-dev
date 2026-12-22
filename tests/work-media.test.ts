@@ -33,3 +33,19 @@ test("An unrelated image with the same filename uses the ordinary photo preview"
   assert.doesNotMatch(html, /<figcaption/);
   assert.match(html, /<img[^>]*src="https:\/\/raw\.githubusercontent\.com\/example\/other-project\/main\/samples\/highlighting_modalities_sample\.jpg"/);
 });
+
+test("gallery labels reserve the middle dot for the counter in both languages", () => {
+  for (const [locale, title] of [["en", "Simulation"], ["it", "Simulazione"]] as const) {
+    const label = title + " · Extra · Detail";
+    const pages = ["/one.png", "/two.png"];
+    for (const gallery of [
+      { previewImages: pages.map(url => ({ url, label })) },
+      { screenshotPages: pages.map(url => ({ url, label, screenshots: { desktop: url, mobile: url } })) },
+    ]) {
+      const item = { id: "gallery", name: "Gallery", description: "Test", preview: false, ...gallery };
+      const html = renderToStaticMarkup(createElement(WorkExplorer, { locale, items: [item], stackCatalog: { status: "ready", entries: [], message: null } }));
+      assert.ok(html.includes(`class="gallery-label" title="${title}">${title}</span>`));
+      assert.ok(html.includes("· 1 / 2"));
+    }
+  }
+});
