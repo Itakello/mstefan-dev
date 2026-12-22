@@ -17,7 +17,9 @@ export function CareerPhoto({ src, alt, width, height, locale, preview = true }:
     {status !== "ready" && <span role="status" className={styles.photoStatus}>{status === "loading"
       ? locale === "it" ? "Caricamento foto…" : "Loading photo…"
       : locale === "it" ? "Foto non disponibile." : "Photo unavailable."}</span>}
-    {preview && status === "ready" && <MediaToolbar actions={<><ImageDownload url={src} title={alt} locale={locale} />{enlarge}</>} />}
+    {preview && <div inert={status !== "ready"} className={status === "ready" ? undefined : "invisible"}>
+      <MediaToolbar actions={<><ImageDownload url={src} title={alt} locale={locale} />{enlarge}</>} />
+    </div>}
   </figure>;
   return preview
     ? <MediaPreview title={alt} locale={locale}>{enlarge => picture(enlarge)}</MediaPreview>

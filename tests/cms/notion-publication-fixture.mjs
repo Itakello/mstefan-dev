@@ -13,7 +13,7 @@ const fixtureRows = [
   ['LLM Interaction Simulator', null, 'Framework for simulating and analysing LLM interactions in hierarchical social settings.', 'Framework per simulare e analizzare le interazioni tra LLM in contesti sociali gerarchici.'],
 ].map(([name, website, en, it], index) => ({ id: `visual-project-${index}`, properties: {
   Type: { type: "select", select: { name: index === 2 ? "Research" : "Website" } },
-  Year: { number: index === 2 ? 2024 : 2026 }, Tags: { multi_select: (index === 2 ? ["Python"] : ["TypeScript", "Next.js", "React"]).map(name => ({ name })) },
+  Year: { number: [2025, 2026, 2024][index] }, Tags: { multi_select: (index === 2 ? ["Python"] : ["TypeScript", "Next.js", "React"]).map(name => ({ name })) },
   Name: { title: [{ plain_text: name }] }, Status: { status: { name: 'Added' } },
   Summary: { rich_text: [{ plain_text: en }] }, 'Summary IT': { rich_text: [{ plain_text: it }] },
   URL: { url: index === 1 ? null : `https://github.com/fixture/project-${index}` }, 'Website URL': { type: 'url', url: website },

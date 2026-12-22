@@ -313,6 +313,13 @@ a {
   grid-template-columns: minmax(0, 1fr) max-content;
   grid-template-areas: "settings actions";
 }
+@container (max-width: 360px) {
+  .media-toolbar:has([data-media-size]):has(button[data-media-download]):not(:has(.media-toolbar-navigation)) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "settings" "actions";
+  }
+  .media-toolbar:has([data-media-size]):has(button[data-media-download]):not(:has(.media-toolbar-navigation)) .media-toolbar-settings { justify-self: center; }
+}
 .media-toolbar:has(.media-toolbar-settings):not(:has(.media-toolbar-navigation)) .media-toolbar-settings { justify-self: start; }
 @container (max-width: 230px) {
   .media-toolbar:has(.media-toolbar-settings):not(:has(.media-toolbar-navigation)) {
