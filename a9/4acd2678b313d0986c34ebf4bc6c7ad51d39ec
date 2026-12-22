@@ -1,0 +1,53 @@
+lib/career-timeline.ts
+  s_21480507930fba::t_5e1cd90fee7184 71
+lib/websiteShowcase.ts
+  s_21480507930fba::t_c51cd3a95dc890 7,54
+tests/notion-projects.test.ts
+  s_21480507930fba::t_d13754323c1480 66-70,74-75
+  s_21480507930fba::t_185a2b9a25cad2 7,71-73
+lib/projectPublication.ts
+  s_21480507930fba::t_c51cd3a95dc890 10
+components/JourneyTree.tsx
+  s_21480507930fba::t_5e1cd90fee7184 55-56,70-72,87-91,135-142,144-149,151-152,155-156
+  s_21480507930fba::t_f953fddc15c59d 86
+  s_21480507930fba::t_427113a25595c3 67,82-83
+  s_21480507930fba::t_2a3c90b1ace4d6 61-66,68-69,80-81
+  s_21480507930fba::t_d13754323c1480 233
+  s_21480507930fba::t_be1f5283185fe5 7,59-60,251
+lib/notion.ts
+  s_21480507930fba::t_c51cd3a95dc890 32,190,207
+tests/journey-research.test.ts
+  s_21480507930fba::t_d13754323c1480 48
+workshop/JourneyTree.stories.tsx
+  s_21480507930fba::t_d13754323c1480 1-10,13-16,18-26,35-40
+  s_21480507930fba::t_91db2c93c156d7 11-12,17,27-34
+tests/cms/notion-publication-fixture.mjs
+  s_21480507930fba::t_0601252ab32a29 66-68,70
+lib/journeyResearch.ts
+  s_21480507930fba::t_5e1cd90fee7184 23
+  s_21480507930fba::t_be1f5283185fe5 49
+e2e/journey.review.spec.ts
+  s_21480507930fba::t_0601252ab32a29 89-99,101-103
+  s_21480507930fba::t_52f1b9a45d159c 100
+  s_21480507930fba::t_78e9e92ebb2d21 134-137
+lib/publicProjects.ts
+  s_21480507930fba::t_c51cd3a95dc890 53
+components/JourneyTree.module.css
+  s_21480507930fba::t_427113a25595c3 6,8
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a94acd2678b313d0986c34ebf4bc6c7ad51d39ec",
+  "prompts": {},
+  "sessions": {
+    "s_21480507930fba": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29ea9-bca0-7173-9b82-8d1ffa731518",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
