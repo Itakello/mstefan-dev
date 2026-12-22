@@ -23,6 +23,12 @@ export function verifyMatrix(result, count) {
   ensure(Number.isSafeInteger(count) && count >= 11 && count <= MAX_STORIES && result.outcome === 'success' && result.code === '0' && Number(result.specCount) === count && Number(result.testCount) === count * 4 && Number(result.captureCount) === count * 4 && result.errorCount === '0' && result.ignoredCount === '0' && result.pendingCount === '0', 'Chromatic did not pass the complete four-mode matrix');
 }
 
+export function reuseBranchBaseline(pr, previous, manual) {
+  return manual && ['failure','success'].includes(previous?.state) &&
+    previous.description?.startsWith(marker(pr)) &&
+    previous.target_url?.startsWith('https://www.chromatic.com/build?');
+}
+
 function sameRevision(pr, identity, repository) {
   return pr.state === 'open' && pr.base?.repo?.full_name === repository && pr.number === identity.number && pr.head?.sha === identity.head && pr.base?.sha === identity.base;
 }
@@ -137,7 +143,7 @@ export async function main({env = process.env, fetcher = fetch, execute = execFi
     ensure(execute('git',['rev-parse','FETCH_HEAD'],{encoding:'utf8'}).trim() === identity.head, 'Chromatic head changed while fetching');
     ensure(sameRevision(await github(`/pulls/${pr.number}`),identity,repository), 'Chromatic PR changed before upload');
     writeFileSync(identityPath,JSON.stringify(identity));
-    output({ready:true,baseline:false,head:identity.head,branch:pr.head.ref,slug:pr.head.repo.full_name,build_dir:join(root,'workshop')});
+    output({ready:true,baseline:false,head:identity.head,branch:pr.head.ref,slug:pr.head.repo.full_name,build_dir:join(root,'workshop'),reuse_branch_baseline:Boolean(reuseBranchBaseline(pr,previous,manual))});
   } catch (error) {
     if (sameRevision(await github(`/pulls/${pr.number}`),identity,repository)) await status(pr,'error','Workshop preparation failed');
     throw error;
