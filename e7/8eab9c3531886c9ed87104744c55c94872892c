@@ -1,0 +1,27 @@
+app/globals.css
+  s_dd8770f4c4b57d::t_ae46960b2e61fa 242-255,259
+components/DocumentPreview.tsx
+  s_dd8770f4c4b57d::t_304bf8ac42d2b8 125,141
+components/MediaPreview.tsx
+  s_dd8770f4c4b57d::t_3254825f78594e 4,7,13-27,49
+components/PowerPointPreview.tsx
+  s_dd8770f4c4b57d::t_374dad7966b781 27,38
+components/WorkExplorer.tsx
+  s_dd8770f4c4b57d::t_9603b26b533ab5 211,213,229
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e78eab9c3531886c9ed87104744c55c94872892c",
+  "prompts": {},
+  "sessions": {
+    "s_dd8770f4c4b57d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a298f1-46f3-7641-b186-d23dae73a037",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
