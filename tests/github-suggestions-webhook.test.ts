@@ -5,7 +5,7 @@ import { NextRequest } from "next/server";
 import { POST } from "../app/api/webhooks/github/route";
 
 function request(body: string, signature?: string) {
-  return new NextRequest("https://mstefan.dev/api/webhooks/github", {
+  return new NextRequest("https://www.mstefan.dev/api/webhooks/github", {
     method: "POST", body, headers: { "x-github-event": "repository", ...(signature ? { "x-hub-signature-256": signature } : {}) },
   });
 }

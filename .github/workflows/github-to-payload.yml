@@ -23,7 +23,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_USER: Itakello
         run: |
-          if [ "$PAYLOAD_SUGGESTIONS_URL" = "https://mstefan.dev/api/webhooks/github" ]; then
+          if [ "$PAYLOAD_SUGGESTIONS_URL" = "https://www.mstefan.dev/api/webhooks/github" ]; then
             node scripts/sync-github-to-payload.cjs --apply
           else
             node scripts/sync-github-to-payload.cjs

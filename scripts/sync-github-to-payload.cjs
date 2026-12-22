@@ -30,7 +30,7 @@ async function main() {
         const secret = process.env.GITHUB_WEBHOOK_SECRET;
         if (!endpoint || !secret) throw new Error('PAYLOAD_SUGGESTIONS_URL and GITHUB_WEBHOOK_SECRET are required');
         const url = new URL(endpoint);
-        if (url.href !== 'https://mstefan.dev/api/webhooks/github') throw new Error('Expected HTTPS GitHub webhook endpoint');
+        if (url.href !== 'https://www.mstefan.dev/api/webhooks/github') throw new Error('Expected HTTPS GitHub webhook endpoint');
         const body = JSON.stringify(proposal);
         const sent = await fetch(url, { method: 'POST', redirect: 'error', body, headers: {
           'content-type': 'application/json', 'x-github-event': 'repository',
