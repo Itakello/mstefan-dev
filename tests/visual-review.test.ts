@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import test from "node:test";
 
-import { classifyVisualReview } from "../scripts/visual-review/classify.mjs";
+import { classifyVisualReview, delegateWorkshopComparisons, WORKSHOP_DELEGATION_POLICY } from "../scripts/visual-review/classify.mjs";
+import { spawnSync } from "node:child_process";
 import { iconFixtureResponse } from "../e2e/offline-review";
 
 test("runs for conservative UI-impacting paths", () => {
@@ -33,6 +34,15 @@ test("manual label override forces visual review", () => {
 
   assert.equal(result.run, true);
   assert.match(result.reason, /visual-review/);
+});
+
+test("indexed comparisons are delegated only with the trusted base contract and enabled Chromatic", () => {
+  assert.equal(delegateWorkshopComparisons("Previous workshop policy", true), false);
+  assert.equal(delegateWorkshopComparisons(WORKSHOP_DELEGATION_POLICY, false), false);
+  assert.equal(delegateWorkshopComparisons(WORKSHOP_DELEGATION_POLICY, true), true);
+  const result = spawnSync(process.execPath, ["scripts/visual-review/run-workshop.mjs", "--update-snapshots", "--delegate-indexed-comparisons"], { encoding: "utf8" });
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /Cannot delegate indexed comparisons/);
 });
 
 test("native favicon evidence follows changed asset and layout owners", () => {

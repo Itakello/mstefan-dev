@@ -1,3 +1,4 @@
+import { expectAccessible } from "./accessibility";
 import { expect, test, type Locator, type Page, type TestInfo, type APIRequestContext } from "@playwright/test";
 import { readFile, writeFile } from "node:fs/promises";
 import { randomBytes } from "node:crypto";
@@ -257,6 +258,7 @@ for (const mode of modes) {
       const footer = page.getByRole("contentinfo");
       const footerHeight = () => footer.evaluate(node => node.getBoundingClientRect().height);
       const sharedFooterHeight = await footerHeight();
+      await expectAccessible(page, testInfo, `work-${mode.name}-${theme}`);
       await compareScreenshot(page, `work-${mode.name}-${theme}.png`, testInfo, {
         fullPage: true, animations: "disabled",
       }, 100);
@@ -264,6 +266,7 @@ for (const mode of modes) {
       await expect(page.getByRole("heading", { level: 2, name: "Software engineer" })).toBeVisible();
       await stablePage(page);
       await expect(journey(page).locator("svg[data-career-graph]")).toBeVisible();
+      await expectAccessible(page, testInfo, `about-${mode.name}-${theme}`);
       await compareScreenshot(page, `about-${mode.name}-${theme}.png`, testInfo, {
         fullPage: true, animations: "disabled",
       }, 100);
@@ -288,6 +291,8 @@ for (const mode of modes) {
       await expect(featured.first()).toHaveAttribute("href", "/en/about?project=the-karakal-times");
       await stablePage(page);
       expect(await footerHeight()).toBe(sharedFooterHeight);
+      await expect(page.getByRole("button", { name: "Full journey ↗", exact: true })).toHaveCSS("color", theme === "dark" ? "rgb(199, 146, 252)" : "rgb(143, 43, 243)");
+      await expectAccessible(page, testInfo, `home-${mode.name}-${theme}`);
       await compareScreenshot(page, `home-${mode.name}-${theme}.png`, testInfo, {
         fullPage: true, animations: "disabled",
       }, 100);
@@ -318,6 +323,7 @@ for (const mode of modes) {
       const message = page.getByLabel("Message", { exact: true });
       await expect(email).toBeVisible();
       await expect(message).toBeVisible();
+      await expectAccessible(page, testInfo, `contact-${mode.name}-${theme}`);
       await page.screenshot({ path: testInfo.outputPath(`contact-${mode.name}-${theme}.png`) });
       const send = page.getByRole("button", { name: "Send", exact: true });
       if (mode.name === "desktop" && theme === "light") {

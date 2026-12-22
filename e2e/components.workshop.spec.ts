@@ -89,7 +89,9 @@ for (const theme of ["light", "dark"] as const) {
         }
         const name = `${id}-${size}-${theme}.png`;
         await page.locator("main").screenshot({ path: testInfo.outputPath(name), animations: "disabled" });
-        await expect.soft(page.locator("main")).toHaveScreenshot(name, { animations: "disabled", maxDiffPixels: 40 });
+        if (process.env.WORKSHOP_DELEGATE_INDEXED_COMPARISONS !== "true") {
+          await expect.soft(page.locator("main")).toHaveScreenshot(name, { animations: "disabled", maxDiffPixels: 40 });
+        }
         for (const badge of await page.locator(".stack-badge-icon:visible").all()) {
           await expect(badge).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
           await expect(badge.locator("svg")).toBeVisible();
