@@ -208,9 +208,9 @@ export function WorkExplorer({ locale, items, stackCatalog, detail, experience, 
               {selected.type && <span className="work-category" data-category={selected.type}>{copy.work.types[selected.type]}</span>}
             </div>}
             {(screenshotUrl || selected.paperUrl || selected.slidesUrl) && <section aria-label={selected.paperUrl || selected.slidesUrl ? copy.work.research : copy.work.media} className="my-4">
-            <MediaPreview key={selected.id} title={selected.name} locale={locale} controls={mediaControls}>{enlarge => <>
+            <MediaPreview mediaKind={activeKind} key={selected.id} title={selected.name} locale={locale} controls={mediaControls}>{enlarge => <>
             {activeKind === "photos" && screenshotUrl && <div data-media-viewer data-media-photos className="mx-auto" style={{ width: conversation ? "100%" : `min(100%, calc(min(620px, 70svh) * ${imageRatio} + 24px))`, "--preview-ratio": imageRatio } as CSSProperties}>
-                <div data-work-preview data-preview-stage className="media-frame" style={{ touchAction: activeVideo ? undefined : "pan-y pinch-zoom" }}
+                <div className="media-stage-window"><div data-work-preview data-preview-stage className="media-frame" style={{ touchAction: activeVideo ? undefined : "pan-y pinch-zoom" }}
                   onTouchStart={event => { swipeStart.current = !activeVideo && event.touches.length === 1 && window.matchMedia("(max-width: 639px)").matches ? { x: event.touches[0].clientX, y: event.touches[0].clientY } : null; }}
                   onTouchCancel={() => { swipeStart.current = null; }}
                   onTouchEnd={event => {
@@ -226,7 +226,7 @@ export function WorkExplorer({ locale, items, stackCatalog, detail, experience, 
                     <WorkMediaItem key={screenshotUrl} url={screenshotUrl} title={selected.previewImages?.length ? `${selected.name}: ${selectedPage.label}` : `${mobile ? copy.work.mobile : copy.work.desktop}: ${copy.websites.previewTitle(selected.name)}`} mobile={mobile && !selected.previewImages?.length} unavailable={copy.websites.unavailable} direction={pageDirection} onSize={ratio => setImageSize({ url: screenshotUrl, ratio })} />
                   </AnimatePresence>
                   </div>}
-                </div>
+                </div></div>
                 <div className="media-details">
                 <MediaToolbar actions={enlarge} settings={!selected.previewImages?.length && <div data-media-size role="group" aria-label={copy.work.previewSize} className="flex w-fit max-w-full flex-wrap gap-1 rounded-lg border border-[var(--surface-border)] p-1">
                   {([{ mobile: false, label: copy.work.desktop, Icon: Monitor }, { mobile: true, label: copy.work.mobile, Icon: Smartphone }]).map(mode => (

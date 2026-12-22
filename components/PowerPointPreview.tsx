@@ -24,7 +24,7 @@ export function PowerPointPreview({ url, title, locale, previewUrl, enlarge, dow
   }, [viewer]);
   const italian = locale === "it";
   return <section data-media-viewer data-powerpoint-preview aria-label={`${title}: PowerPoint`}>
-    {viewer ? <><div data-preview-stage className="media-frame"><iframe ref={frame} src={viewer} onLoad={event => {
+    {viewer ? <><div className="media-stage-window"><div data-preview-stage className="media-frame"><iframe ref={frame} src={viewer} onLoad={event => {
       const element = event.currentTarget;
       element.contentDocument?.addEventListener("keydown", event => {
         if (event.key !== "Escape") return;
@@ -35,7 +35,7 @@ export function PowerPointPreview({ url, title, locale, previewUrl, enlarge, dow
       }, true);
       element.contentWindow?.postMessage({ type: "mstefan:presentation-progress-request" }, window.location.origin);
     }} title={`${title}: PowerPoint`} allow="autoplay; fullscreen" allowFullScreen loading="lazy" className="block aspect-video w-full border-0" />
-      </div>
+      </div></div>
       <div className="media-details"><MediaToolbar actions={<>{download}{enlarge}</>} navigation={<PreviewArrows previous={italian ? "Passaggio precedente" : "Previous step"} next={italian ? "Passaggio successivo" : "Next step"} onPrevious={() => advance("ArrowLeft")} onNext={() => advance("ArrowRight")}>
         <span className="media-caption media-count" aria-live="polite">{progress ? `${progress.current} / ${progress.total}` : "…"}</span>
       </PreviewArrows>} /></div></>

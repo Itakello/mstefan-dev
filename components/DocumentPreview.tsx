@@ -122,7 +122,7 @@ function PdfDocumentPreview({ url, title, locale, filename, presentation = false
   }, [document, page, width, zoom, presentation, viewportHeight]);
   const control = "media-preview-control";
   return <section data-pdf-preview aria-label={`${title}: ${italian ? "Lettore documenti" : "Document reader"}`} data-media-viewer className="mx-auto" style={{ width: presentation ? "100%" : `min(100%, 640px, calc(min(616px, 70svh - 24px) * ${pageRatio} + 24px))`, "--document-ratio": pageRatio } as CSSProperties}>
-    <div data-preview-stage className="media-frame" style={{ touchAction: zoom > 1 ? "pan-x pan-y pinch-zoom" : "pan-y pinch-zoom" } as CSSProperties}
+    <div className="media-stage-window"><div data-preview-stage className="media-frame" style={{ height: pageHeight === null && status === "loading" ? "var(--stage-height, auto)" : undefined, touchAction: zoom > 1 ? "pan-x pan-y pinch-zoom" : "pan-y pinch-zoom" } as CSSProperties}
       onTouchStart={event => { swipeStart.current = zoom === 1 && event.touches.length === 1 ? { x: event.touches[0].clientX, y: event.touches[0].clientY } : null; }}
       onTouchCancel={() => { swipeStart.current = null; }}
       onTouchEnd={event => {
@@ -138,7 +138,7 @@ function PdfDocumentPreview({ url, title, locale, filename, presentation = false
       <div ref={pageHost} className={`relative mx-auto ${status === "error" ? "hidden" : status === "loading" ? "invisible" : ""}`}><canvas ref={canvas} role="img" aria-label={`${title} · ${italian ? "pagina" : "page"} ${page}`} className="bg-white shadow-sm" /><div ref={text} data-document-text /></div>
     </div>
     {status === "loading" && <p role="status" className="absolute inset-0 z-10 flex items-center justify-center text-sm text-[var(--page-muted)]">{italian ? "Caricamento documento…" : "Loading document…"}</p>}
-    </div>
+    </div></div>
     <div className="media-details">
     <MediaToolbar settings={!presentation && <div data-media-zoom role="group" aria-label={italian ? "Zoom documento" : "Document zoom"} className="flex items-center gap-1 text-xs">
           <button type="button" className={control} disabled={status === "loading" || !document || zoom <= 1} aria-label={italian ? "Riduci" : "Zoom out"} onClick={() => setZoom(value => Math.max(1, value - 0.25))}><Minus size={16} /></button>
