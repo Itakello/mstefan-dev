@@ -1,0 +1,21 @@
+.storybook/main.ts
+  s_5a705f7aee0258::t_367ae100acba16 4,9
+workshop/ChromaticPilot.stories.tsx
+  s_5a705f7aee0258::t_c7b5a63f2be323 1-21
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "161ecf8beddfb92fb56553192d44ba5ca43f242c",
+  "prompts": {},
+  "sessions": {
+    "s_5a705f7aee0258": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29a9e-3184-7ce3-8842-1bd36264e6bf",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
