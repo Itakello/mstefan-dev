@@ -1,0 +1,19 @@
+app/globals.css
+  s_f0275afb65a871::t_060da840515341 292-298
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "34cf341078cce6f75915c3337865516d134da42b",
+  "prompts": {},
+  "sessions": {
+    "s_f0275afb65a871": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a25a3f-b944-7053-8735-5ddb9e8fbf51",
+        "model": "unknown"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
