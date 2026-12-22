@@ -1,0 +1,42 @@
+tests/work-media.test.ts
+  s_dd8770f4c4b57d::t_8d92133b73b9ec 17-35
+lib/journeyResearch.ts
+  s_dd8770f4c4b57d::t_8d92133b73b9ec 22
+tests/journey-research.test.ts
+  s_dd8770f4c4b57d::t_8d92133b73b9ec 47
+workshop/WorkExplorer.stories.tsx
+  s_dd8770f4c4b57d::t_8d92133b73b9ec 2,16-27
+components/WorkExplorer.tsx
+  s_dd8770f4c4b57d::t_8d92133b73b9ec 4,140,213,225
+  s_dd8770f4c4b57d::t_12fcd8815f7922 163,214
+e2e/offline-review.ts
+  s_dd8770f4c4b57d::t_8d92133b73b9ec 3,40-41
+lib/i18n/copy.ts
+  s_dd8770f4c4b57d::t_12fcd8815f7922 63,150,241
+components/HighlightingComparison.tsx
+  s_dd8770f4c4b57d::t_8d92133b73b9ec 1-26
+e2e/components.workshop.spec.ts
+  s_dd8770f4c4b57d::t_12fcd8815f7922 183
+  s_dd8770f4c4b57d::t_8d92133b73b9ec 2-4,38,163,165-181
+e2e/work-media.consistency.spec.ts
+  s_dd8770f4c4b57d::t_12fcd8815f7922 102
+  s_dd8770f4c4b57d::t_8d92133b73b9ec 2-3,49-90
+tests/cms/notion-publication-fixture.mjs
+  s_dd8770f4c4b57d::t_8d92133b73b9ec 71-81,96,106
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "eea09468967728e05a8060b3ab921528924c54f4",
+  "prompts": {},
+  "sessions": {
+    "s_dd8770f4c4b57d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a298f1-46f3-7641-b186-d23dae73a037",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
