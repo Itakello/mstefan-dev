@@ -1,0 +1,19 @@
+e2e/portfolio-evidence.consistency.spec.ts
+  s_9053399764e832::t_ad00578e3cdfa8 49-50,52-56,58-68
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f9d86a59ebfc790462f919cd8ba798d94e3a80ca",
+  "prompts": {},
+  "sessions": {
+    "s_9053399764e832": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28f74-69ad-73d0-9f9f-332d11703b53",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
