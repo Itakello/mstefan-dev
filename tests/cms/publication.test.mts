@@ -55,17 +55,28 @@ after(async () => {
 });
 
 test('Payload publishes bilingual projects while keeping drafts private and applying withdrawals', { timeout: 90000 }, async () => {
+  const form = new FormData();
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl6ks8AAAAASUVORK5CYII=', 'base64');
+  form.set('file', new Blob([png], { type: 'image/png' }), 'gallery.png');
+  form.set('_payload', '{}');
+  const upload = await fetch(base + '/api/media', { method: 'POST', headers: { Cookie: cookie }, body: form });
+  assert.equal(upload.status, 201);
+  const gallery = (await upload.json()).doc.url;
+  const anonymousImage = () => fetch(new URL(gallery, base));
+  assert.equal((await request(gallery)).status, 200);
   const tech = (await mutate('/api/technologies', { name: 'Python', slug: 'python', category: 'Languages & Markup', iconKey: 'simple-icons:python', _status: 'published' })).doc;
   const project = (await mutate('/api/projects?locale=en&draft=true', { title: 'Publication fixture', slug: 'publication-fixture', type: 'Research', year: '2024', summary: 'English published narrative',
-    previewImages: [{ url: '/work-previews/llm-experiment.png', label: 'Experiment' }],
+    previewImages: [{ url: gallery, label: 'Experiment' }],
     technologies: [{ technology: tech.id, importance: 'primary' }] })).doc;
-  await mutate(`/api/projects/${project.id}?locale=it&draft=true`, { summary: 'Racconto italiano pubblicato', previewImages: [{ id: project.previewImages[0].id, url: '/work-previews/llm-experiment.png', label: 'Esperimento' }] }, 'PATCH');
+  await mutate(`/api/projects/${project.id}?locale=it&draft=true`, { summary: 'Racconto italiano pubblicato', previewImages: [{ id: project.previewImages[0].id, url: gallery, label: 'Esperimento' }] }, 'PATCH');
   assert.ok(!(await content()).text.includes('English published narrative'));
+  assert.ok([401, 403, 404].includes((await anonymousImage()).status));
   await mutate(`/api/projects/${project.id}?locale=en&publishSpecificLocale=en`, { _status: 'published' }, 'PATCH');
   await mutate(`/api/projects/${project.id}?locale=it&publishSpecificLocale=it`, { _status: 'published' }, 'PATCH');
   let page = await content();
   assert.equal(page.status, 200, log);
   assert.ok(page.text.includes('English published narrative'));
+  assert.equal((await anonymousImage()).status, 200);
   assert.ok((await content('it')).text.includes('Racconto italiano pubblicato'));
   await mutate(`/api/projects/${project.id}?locale=en&draft=true`, { summary: 'SECRET DRAFT NARRATIVE' }, 'PATCH');
   page = await content();
@@ -76,6 +87,7 @@ test('Payload publishes bilingual projects while keeping drafts private and appl
   await mutate(`/api/projects/${project.id}?locale=en&publishSpecificLocale=en`, { _status: 'draft' }, 'PATCH');
   await mutate(`/api/projects/${project.id}?locale=it&publishSpecificLocale=it`, { _status: 'draft' }, 'PATCH');
   assert.ok(!(await content()).text.includes('English published narrative'));
+  assert.ok([401, 403, 404].includes((await anonymousImage()).status));
 });
 
 test('technology icons reject invalid input and unpublished relationships cannot leak incomplete pages', { timeout: 90000 }, async () => {

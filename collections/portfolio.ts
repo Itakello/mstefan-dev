@@ -3,7 +3,7 @@ import { safelyObservePublication } from '../lib/publicationObservation';
 import { PROJECT_TYPES } from '../lib/projectPublication';
 import { conversationFor } from '../lib/conversations';
 import { presentationPreviewUrl } from '../lib/powerPointPreview';
-import { isWorkVideo, websitePreviewTargets } from '../lib/websiteShowcase';
+import { portfolioMediaFilename, isWorkVideo, websitePreviewTargets } from '../lib/websiteShowcase';
 import { isStackIconSource, STACK_CATEGORY_ORDER } from '../lib/stack';
 
 const authenticated: Access = ({ req }) => Boolean(req.user);
@@ -70,7 +70,7 @@ export const Projects: CollectionConfig = {
     const images = project.previewImages ?? [];
     if (images.length > 10 || new Set(images.map((row: { url: string }) => row.url)).size !== images.length) throw new Error('Use at most ten distinct preview images.');
     for (const image of images) {
-      if (conversationFor(image.url) || isWorkVideo(image.url) || /^\/work-previews\/[a-z0-9-]+\.(png|svg|webp)$/.test(image.url)) continue;
+      if (portfolioMediaFilename(image.url) || conversationFor(image.url) || isWorkVideo(image.url) || /^\/work-previews\/[a-z0-9-]+\.(png|svg|webp)$/.test(image.url)) continue;
       let url: URL;
       try { url = new URL(image.url); } catch { throw new Error('Unsupported preview image URL.'); }
       if (url.protocol !== 'https:' || url.username || url.password || url.port || !['raw.githubusercontent.com', 'previews.mstefan.dev'].includes(url.hostname)) throw new Error('Unsupported preview image host.');

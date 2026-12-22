@@ -1,9 +1,9 @@
-import { readFile, mkdir } from 'node:fs/promises';
+import { readFile, mkdir, access } from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { planPortfolioImport } from './import-portfolio-plan.mjs';
 
-export async function importPortfolio(payload, plan) {
+export async function importPortfolio(payload, plan, mediaDir) {
   const ids = new Map();
   async function upsert(collection, data, locale) {
     const existing = await payload.find({ collection, where: { slug: { equals: data.slug } }, limit: 1, draft: true, overrideAccess: true, context: { skipPortfolioRevalidation: true } });
@@ -21,6 +21,21 @@ export async function importPortfolio(payload, plan) {
   }
   for (const project of plan.projects) {
     const { images, technologies, copy, publish, ...data } = project;
+    for (const image of images) {
+      if (!/^\/work-previews\/[a-z0-9-]+\.png$/.test(image.url)) continue;
+      if (await access(path.join('public', image.url)).then(() => true, () => false)) continue;
+      const filename = path.basename(image.url);
+      const filePath = path.join(mediaDir, filename);
+      const uploaded = await payload.find({ collection: 'media', where: { filename: { equals: filename } }, limit: 1 });
+      if (!uploaded.docs.length) {
+        const media = await payload.create({ collection: 'media', data: {}, filePath });
+        if (media.filename !== filename) throw new Error('Unexpected uploaded filename');
+      } else {
+        const existing = await readFile(path.join(process.env.PAYLOAD_DATA_DIR, '.payload-media', filename));
+        if (!existing.equals(await readFile(filePath))) throw new Error('Conflicting media file');
+      }
+      image.url = '/api/media/file/' + filename;
+    }
     let doc;
     for (const locale of ['en', 'it']) doc = await upsert('projects', {
       ...data, ...copy[locale], _status: 'draft',
@@ -42,7 +57,7 @@ async function main() {
   const { getPayload } = await import('payload');
   const { default: config } = await import('../payload.config.ts');
   const payload = await getPayload({ config });
-  try { console.log(JSON.stringify(await importPortfolio(payload, plan))); }
+  try { console.log(JSON.stringify(await importPortfolio(payload, plan, path.resolve(path.dirname(filename), 'media')))); }
   finally { await payload.destroy(); }
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) await main();

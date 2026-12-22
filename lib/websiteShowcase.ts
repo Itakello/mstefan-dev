@@ -6,6 +6,10 @@ import type { Project, ProjectType } from "./projectPublication";
 const PERSONAL_SITE_ORIGIN = "https://www.mstefan.dev";
 export type ShowcaseWebsite = { id: string; slug?: string; experienceBranch?: string; type?: ProjectType; url?: string; sourceUrl?: string; preview: boolean; previewUrls?: string[]; previewImages?: { url: string; label: string }[]; screenshotPages?: { url: string; label: string; screenshots: { desktop: string; mobile: string } }[]; name: string; description: string; shortDescription?: string; year?: string; publicationUrl?: string; articleUrl?: string; paperUrl?: string; slidesUrl?: string; slidesPreviewUrl?: string; publication?: string; language?: string; tags?: string[] };
 
+export function portfolioMediaFilename(url: string) {
+  return /^\/api\/media\/file\/([a-z0-9-]+\.(?:png|webp|jpe?g|gif))$/i.exec(url)?.[1];
+}
+
 export function isWorkVideo(url: string): boolean {
   return /^\/work-previews\/[a-z0-9-]+\.mp4$/.test(url);
 }

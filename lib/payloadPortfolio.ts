@@ -1,7 +1,7 @@
 import type { PortfolioProject } from "@/lib/portfolioProject";
 import { conversationFor } from "@/lib/conversations";
 import { presentationPreviewUrl } from "@/lib/powerPointPreview";
-import { websitePreviewTargets, isWorkVideo } from "@/lib/websiteShowcase";
+import { portfolioMediaFilename, websitePreviewTargets, isWorkVideo } from "@/lib/websiteShowcase";
 import { isStackIconSource, type StackEntry } from "@/lib/stack";
 
 type Localized = string | { en?: string; it?: string } | null;
@@ -35,7 +35,7 @@ export function projectFromPayload(project: PayloadProjectRow, {preview = false}
   if (images.length > 10 || new Set(images.map(image => image.url)).size !== images.length) throw new Error(`Invalid gallery in ${project.title}`);
   for (const image of images) {
     if (!preview && (!localized(image.label, "en") || !localized(image.label, "it"))) throw new Error(`Missing bilingual image caption in ${project.title}`);
-    if (conversationFor(image.url) || isWorkVideo(image.url) || /^\/work-previews\/[a-z0-9-]+\.(png|svg|webp)$/.test(image.url)) continue;
+    if (portfolioMediaFilename(image.url) || conversationFor(image.url) || isWorkVideo(image.url) || /^\/work-previews\/[a-z0-9-]+\.(png|svg|webp)$/.test(image.url)) continue;
     const url = new URL(image.url);
     if (url.protocol !== "https:" || url.username || url.password || url.port || !["raw.githubusercontent.com", "previews.mstefan.dev"].includes(url.hostname)) throw new Error(`Unsafe gallery URL in ${project.title}`);
   }
