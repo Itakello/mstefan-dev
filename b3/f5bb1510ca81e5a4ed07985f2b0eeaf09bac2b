@@ -1,0 +1,40 @@
+e2e/components.workshop.spec.ts
+  s_5a705f7aee0258::t_be8ac1341ef120 4,167,174,204,213
+e2e/visual-ready.ts
+  s_5a705f7aee0258::t_be8ac1341ef120 28-43
+components/cms/AboutContent.tsx
+  s_5a705f7aee0258::t_be8ac1341ef120 6,97
+components/DocumentPreview.tsx
+  s_5a705f7aee0258::t_be8ac1341ef120 8,30,123-125,141-143,145,148-149,151-153
+components/PowerPointPreview.tsx
+  s_5a705f7aee0258::t_be8ac1341ef120 3,26-27,39-41
+components/MediaToolbar.tsx
+  s_5a705f7aee0258::t_be8ac1341ef120 1-9
+components/PreviewArrows.tsx
+  s_5a705f7aee0258::t_be8ac1341ef120 2,4,6,9-11
+components/MediaPreview.tsx
+  s_5a705f7aee0258::t_be8ac1341ef120 23,34-38
+e2e/work-media.consistency.spec.ts
+  s_5a705f7aee0258::t_be8ac1341ef120 5,68,77,139,181
+app/globals.css
+  s_5a705f7aee0258::t_be8ac1341ef120 238-279,281-283,285-296,299,324,327-328,330-331,340,342-343,345-346,349
+components/WorkExplorer.tsx
+  s_5a705f7aee0258::t_448c2ce3220c3f 214-215
+  s_5a705f7aee0258::t_be8ac1341ef120 15,163,232-239,241-245,253
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b3f5bb1510ca81e5a4ed07985f2b0eeaf09bac2b",
+  "prompts": {},
+  "sessions": {
+    "s_5a705f7aee0258": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29a9e-3184-7ce3-8842-1bd36264e6bf",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
