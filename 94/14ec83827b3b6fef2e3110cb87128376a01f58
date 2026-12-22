@@ -1,0 +1,31 @@
+migrations/20261222_160515_portfolio.json
+  s_74a5403c2e413f::t_16e6dc02cc76c3 1-4894
+migrations/20261222_160515_portfolio.ts
+  s_74a5403c2e413f::t_c2a5c631ec04a0 1-336
+migrations/20261222_161014_project_experience.json
+  s_74a5403c2e413f::t_0d7d813a2d5eca 1-4908
+migrations/20261222_161014_project_experience.ts
+  s_74a5403c2e413f::t_9e37b004a85f27 1-11
+migrations/index.ts
+  s_74a5403c2e413f::t_9ed389de340b03 10-11,59-68
+tests/cms/migration.test.mts
+  s_74a5403c2e413f::t_0196ce9418fd58 184,188
+tests/cms/portfolio-migration.test.mts
+  s_74a5403c2e413f::t_6b88325bd5c9cb 1-46
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "9414ec83827b3b6fef2e3110cb87128376a01f58",
+  "prompts": {},
+  "sessions": {
+    "s_74a5403c2e413f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29ea6-fad6-7872-b345-218c80735f20",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
