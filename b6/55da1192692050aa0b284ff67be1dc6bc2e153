@@ -1,0 +1,21 @@
+lib/workItems.ts
+  s_f0275afb65a871::t_51feef4268d6bf 16-20,22
+tests/website-showcase.test.ts
+  s_f0275afb65a871::t_4f9858fb36cc39 9,187-196
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b655da1192692050aa0b284ff67be1dc6bc2e153",
+  "prompts": {},
+  "sessions": {
+    "s_f0275afb65a871": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a25a3f-b944-7053-8735-5ddb9e8fbf51",
+        "model": "unknown"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
