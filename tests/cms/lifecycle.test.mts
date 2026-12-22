@@ -119,18 +119,19 @@ before(async () => {
   await once(probe, 'listening');
   await new Promise<void>((resolve) => probe.close(() => resolve()));
   dataDir = await mkdtemp(path.join(tmpdir(), 'payload-http-test-'));
-  await writeFile(path.join(dataDir, 'notion-state'), 'multiple');
   await writeFile(path.join(dataDir, 'icon-state'), JSON.stringify({ mode: 'ok', requests: 0 }));
   environment = {
     ...process.env, NODE_ENV: 'production', PAYLOAD_DATA_DIR: dataDir,
     PAYLOAD_SECRET: randomBytes(32).toString('hex'), NEXT_TELEMETRY_DISABLED: '1',
-    NOTION_TOKEN: 'lifecycle-fixture-only', VISUAL_NOTION_FIXTURE_TOKEN: 'lifecycle-fixture-only', NOTION_DATABASE_ID: 'visual-review-fixture', NOTION_STACK_DATABASE_ID: 'visual-stack-fixture', GITHUB_TOKEN: '', VERCEL: '', VERCEL_ENV: '', SITE_DEPLOYMENT: 'public',
-    NODE_OPTIONS: `--import=${path.resolve('tests/cms/notion-publication-fixture.mjs')}`,
-    VISUAL_NOTION_FIXTURE_STATE: path.join(dataDir, 'notion-state'),
+    GITHUB_TOKEN: '', VERCEL: '', VERCEL_ENV: '', SITE_DEPLOYMENT: 'public',
+    NODE_OPTIONS: `--import=${path.resolve('tests/cms/offline-fetch.mjs')}`,
+    VISUAL_PAYLOAD_FIXTURE_STATE: path.join(dataDir, 'payload-state'),
     VISUAL_ICON_FIXTURE_STATE: path.join(dataDir, 'icon-state'),
   };
   const migration = spawnSync(process.execPath, ['node_modules/payload/bin.js', 'migrate'], { env: environment, encoding: 'utf8' });
   assert.equal(migration.status, 0, migration.stderr);
+  const seed = spawnSync(process.execPath, ['--import', 'tsx', 'tests/cms/seed-visual-portfolio.mts', 'multiple'], { env: environment, encoding: 'utf8' });
+  assert.equal(seed.status, 0, seed.stderr || seed.stdout);
   await start();
   const registered = await request('/api/users/first-register', { email, password });
   assert.equal(registered.status, 200);

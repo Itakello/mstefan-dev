@@ -24,15 +24,15 @@ test("returns valid live data in production", async () => {
 test("blocks production publication when Stack data is unavailable", async () => {
   await assert.rejects(
     loadWebsiteStack({ fetchStack: async () => null, vercelEnv: "production" }),
-    /Cannot publish without valid Notion Stack data/
+    /Cannot publish without valid Payload Stack data/
   );
   await assert.rejects(
     loadWebsiteStack({ fetchStack: async () => [], vercelEnv: "production" }),
-    /Cannot publish without valid Notion Stack data/
+    /Cannot publish without valid Payload Stack data/
   );
   await assert.rejects(
     loadWebsiteStack({ fetchStack: async () => { throw new Error("Notion unavailable"); }, vercelEnv: "production" }),
-    /Cannot publish without valid Notion Stack data/
+    /Cannot publish without valid Payload Stack data/
   );
 });
 

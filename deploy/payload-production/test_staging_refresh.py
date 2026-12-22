@@ -139,9 +139,6 @@ class SyntheticClient:
         self.fault.hit('deployment:read')
         return {'data': copy.deepcopy(self.records[path.split('/')[-1]])}
 
-    def notion(self, *args):
-        raise AssertionError('Unexpected provider call')
-
     def compatible(self, *args):
         self.fault.hit('compatible')
 
@@ -154,35 +151,21 @@ class SyntheticClient:
         self.fault.hit('signin')
 
 
-class SyntheticNotion:
-    def __init__(self, fault):
-        self.fault = fault
-
-    def plan(self):
-        return {'datasets': [{'name': 'Projects', 'source': ['Example & project']},
-                             {'name': 'Stack', 'source': ['Example Stack']}], 'summary': {}}
-
-    def apply(self, plan, state, save):
-        state['notion'] = {'applied': True}
-        save()
-        self.fault.hit('notion:after')
-
-    def rollback(self, state, save):
-        self.fault.hit('notion:rollback')
-        state['notion']['rolled_back'] = True
-        save()
-
-
 class RefreshLifecycleTests(unittest.TestCase):
     def setUp(self):
         # Reuse migration-backed fixtures without inheriting unrelated test methods.
         self.fixture = restore_tests.StagingRestoreTests(methodName='runTest')
         self.fixture.setUp()
+        for directory in (self.fixture.prod, self.fixture.staging):
+            with sqlite3.connect(directory / backup.DB) as db:
+                db.execute('CREATE TABLE projects (title TEXT, _status TEXT)')
+                db.execute('CREATE TABLE technologies (name TEXT, _status TEXT)')
+                db.execute("INSERT INTO projects VALUES ('Example & project', 'published')")
+                db.execute("INSERT INTO technologies VALUES ('Example Stack', 'published')")
         self.fault = Fault()
         self.host = SyntheticHost(self.fixture, self.fault)
         self.client = SyntheticClient(self.host, self.fault)
         self.runner = refresh.Refresh(self.client, self.host, sleep=lambda _: None)
-        self.runner.notion = SyntheticNotion(self.fault)
         self.state = self.runner.plan()
         self.state.update(run_id=RUN, phase='planned')
         self.saved = []
@@ -259,9 +242,30 @@ class RefreshLifecycleTests(unittest.TestCase):
         self.assertEqual(health.call_count, 1)
         sleep.assert_called_once_with(0.5)
 
+    def test_empty_published_portfolio_refuses_plan(self):
+        with sqlite3.connect(self.fixture.prod / backup.DB) as db:
+            db.execute("UPDATE projects SET _status = 'draft'")
+        with self.assertRaisesRegex(refresh.Refused, 'Published portfolio is empty'):
+            self.runner.plan()
+        self.assertNotIn('stop:production', self.fault.events)
+
+    def test_portfolio_edit_after_plan_refuses_snapshot(self):
+        with sqlite3.connect(self.fixture.prod / backup.DB) as db:
+            db.execute("UPDATE projects SET title = 'Changed title'")
+        with self.assertRaisesRegex(refresh.Refused, 'portfolio changed before snapshot'):
+            self.apply()
+        self.assertEqual(self.state['phase'], 'rolled_back')
+        self.assertNotIn('backup:before', self.fault.events)
+        self.assertTrue(self.host.running['production'])
+
+    def test_legacy_notion_journal_requires_retained_recovery_version(self):
+        self.state['notion_plan'] = {}
+        with self.assertRaisesRegex(refresh.Refused, 'retained operator version'):
+            self.runner.recover(self.state, self.save)
+
     def test_failures_restore_original_runtime_and_declared_mount(self):
         for event in ('stop:production', 'backup:before', 'backup:after', 'restart:production',
-                      'stop:staging', 'restore:before', 'restore:after', 'notion:after', 'mount:after'):
+                      'stop:staging', 'restore:before', 'restore:after', 'mount:after'):
             with self.subTest(event=event):
                 self.fault.at = event
                 with self.assertRaisesRegex(Injected, event):
@@ -308,7 +312,7 @@ class RefreshLifecycleTests(unittest.TestCase):
                 pages['en'] = pages['en'].replace(b'Example Stack', b'')
             return pages
         self.client.health = health
-        with self.assertRaisesRegex(refresh.Refused, 'Stack render differs'):
+        with self.assertRaisesRegex(refresh.Refused, 'portfolio render differs'):
             self.apply()
         self.assertEqual(self.state['phase'], 'rolled_back')
         self.assert_original_data()
@@ -341,7 +345,7 @@ class RefreshLifecycleTests(unittest.TestCase):
         self.assert_original_data()
 
     def test_recovery_retry_from_durable_journal_after_current_was_stopped(self):
-        self.fault.sequence = ['signin', 'notion:rollback']
+        self.fault.sequence = ['signin', 'stop:nativedep_native2']
         with self.assertRaisesRegex(Injected, 'signin'):
             self.apply()
         self.assertEqual(self.state['phase'], 'recovery_required')
@@ -349,7 +353,6 @@ class RefreshLifecycleTests(unittest.TestCase):
         # Exact-run recovery consumes the last serialized journal in a new runner.
         self.state = json.loads((self.fixture.output / 'state.json').read_text())
         self.runner = refresh.Refresh(self.client, self.host, sleep=lambda _: None)
-        self.runner.notion = SyntheticNotion(self.fault)
         self.runner.recover(self.state, self.save)
         self.assertEqual(self.state['phase'], 'rolled_back')
         self.assertTrue(self.host.running['production'])
@@ -462,7 +465,7 @@ class RefreshLifecycleTests(unittest.TestCase):
 class ClientAndCredentialsTests(unittest.TestCase):
     def setUp(self):
         self.bundle = {key: 'synthetic-' + key for key in
-                       ('openship', 'notion_source', 'notion_target', 'staging_email', 'staging_password')}
+                       ('openship', 'staging_email', 'staging_password')}
         self.client = refresh.Client(self.bundle)
 
     def test_transport_auth_headers_and_http_error_redaction(self):
@@ -500,11 +503,7 @@ class ClientAndCredentialsTests(unittest.TestCase):
                                        ('POST', '/deployments', {'projectId': refresh.STAGE, 'environment': 'preview', 'refresh': True, 'extra': True})]:
                 with self.subTest(method=method, path=path), self.assertRaises(refresh.Refused):
                     self.client.ship(method, path, body)
-            with self.assertRaises(refresh.Refused):
-                self.client.notion('source', 'PATCH', '/pages/example', {})
             request.assert_not_called()
-            self.client.notion('source', 'POST', '/data_sources/example/query', {})
-            self.assertEqual(request.call_args.args[:3], ('POST', 'https://api.notion.com/v1/data_sources/example/query', 'synthetic-notion_source'))
 
     def test_credential_mode_symlink_owner_and_invalid_bundle_refused(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -534,7 +533,7 @@ class ClientAndCredentialsTests(unittest.TestCase):
             state_root = root / 'absent-state'
             output = io.StringIO()
             plan = {'production': {'commit': COMMIT}, 'staging': {'commit': COMMIT},
-                    'notion_plan': {'summary': {'count': 2}}}
+                    'portfolio': {'projects': ['Example'], 'technologies': ['Example Stack']}}
             with patch.object(sys, 'argv', ['refresh', 'plan', '--credentials-file', str(root / 'opaque')]), \
                  patch.object(refresh.os, 'geteuid', return_value=0), \
                  patch.object(refresh, 'DEPLOY_LOCK', lock), patch.object(refresh, 'STATE_ROOT', state_root), \

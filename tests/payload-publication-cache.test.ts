@@ -11,7 +11,7 @@ const runtime = globalThis as typeof globalThis & {
 };
 runtime.AsyncLocalStorage = AsyncLocalStorage;
 const { default: cache } = await import("next/cache.js");
-const { loadNotionPublicationSnapshot, refreshNotionPublicationSnapshot } = await import("../lib/notionPublicationSnapshot");
+const { loadPayloadPublicationSnapshot, refreshPayloadPublicationSnapshot } = await import("../lib/payloadPublicationSnapshot");
 const { observePublication } = await import("../lib/publicationObservation");
 
 test("a signed event during source loading cannot cache superseded publication data", async () => {
@@ -26,7 +26,7 @@ test("a signed event during source loading cannot cache superseded publication d
     set: async (key: string, value: unknown) => { entries.set(key, { value, isStale: false }); },
   };
   let reads = 0;
-  const loadSnapshot = cache.unstable_cache(() => loadNotionPublicationSnapshot({
+  const loadSnapshot = cache.unstable_cache(() => loadPayloadPublicationSnapshot({
     fetchProjects: async () => {
       reads++;
       if (reads === 1) await observePublication({ kind: "event" });
@@ -35,10 +35,10 @@ test("a signed event during source loading cannot cache superseded publication d
     fetchStack: async () => [{ name: "TypeScript", category: "Language", iconKey: "logos:typescript-icon" }],
   }), ["publication-race-test"]);
   try {
-    await assert.rejects(refreshNotionPublicationSnapshot({ loadSnapshot, validateIcons: async () => {} }), /Notion changed/);
+    await assert.rejects(refreshPayloadPublicationSnapshot({ loadSnapshot, validateIcons: async () => {} }), /Payload changed/);
     assert.equal(entries.size, 0);
-    await refreshNotionPublicationSnapshot({ loadSnapshot, validateIcons: async () => {} });
-    assert.equal(reads, 2, "The next request must reread Notion instead of publishing the superseded result");
+    await refreshPayloadPublicationSnapshot({ loadSnapshot, validateIcons: async () => {} });
+    assert.equal(reads, 2, "The next request must reread Payload instead of publishing the superseded result");
   } finally {
     runtime.__incrementalCache = previousCache;
     if (previousDirectory === undefined) delete process.env.PAYLOAD_DATA_DIR;

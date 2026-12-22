@@ -1,9 +1,10 @@
+import { seedPortfolio } from "./portfolio-fixture";
 // spec: specs/mstefan-site-review.md
 // seed: e2e/seed.ts
 
 import type { Page } from "@playwright/test";
 
-import { readFile, writeFile } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import { installOfflineReview } from "./offline-review";
 import { fixVisualDate } from "./visual-ready";
 
@@ -100,7 +101,7 @@ test.describe("Public website review", () => {
   });
 
   test("Preview arrows, mobile swipe, size changes, and localized labels", async ({ page, context }) => {
-    await writeFile(process.env.VISUAL_NOTION_FIXTURE_STATE!, "pages");
+    await seedPortfolio("pages");
     await page.route("**/website-previews/**", async route => {
       const mobile = route.request().url().includes("-mobile.png");
       const paths = websiteScreenshotPaths("https://www.mstefan.dev", "en");
@@ -195,7 +196,7 @@ test.describe("Public website review", () => {
   });
 
   test("Screenshot failures before hydration show the unavailable message", async ({ page }) => {
-    await writeFile(process.env.VISUAL_NOTION_FIXTURE_STATE!, "one");
+    await seedPortfolio("one");
     const scripts: import("@playwright/test").Route[] = [];
     const deferScript = (route: import("@playwright/test").Route) => { scripts.push(route); };
     await page.route("**/*.js", deferScript);
@@ -213,9 +214,9 @@ test.describe("Public website review", () => {
   });
 
   test("Gallery handles one, empty, and unavailable publication states", async ({ page }) => {
-    const state = process.env.VISUAL_NOTION_FIXTURE_STATE;
+    const state = process.env.VISUAL_PAYLOAD_FIXTURE_STATE;
     if (!state) throw new Error("Missing publication fixture state");
-    await writeFile(state, "one");
+    await seedPortfolio("one");
     await page.goto("/it/about?project=mstefan-dev");
     await expect(page.locator("#selected-work-title")).toHaveText("mstefan.dev");
     const stack = page.getByRole("complementary", { name: "Tecnologie di mstefan.dev raggruppate per categoria" });
@@ -240,28 +241,28 @@ test.describe("Public website review", () => {
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
     await page.screenshot({ path: ".artifacts/playwright/gallery-mobile.png", fullPage: true });
     await page.setViewportSize({ width: 900, height: 800 });
-    await writeFile(state, "dense");
+    await seedPortfolio("dense");
     await page.reload();
     const scroller = stack.locator("[data-work-stack-scroll]");
     const columns = scroller.locator(":scope > ul > li");
-    await expect(columns.first()).toHaveAttribute("aria-label", "Linguaggio");
-    await expect(columns.filter({ has: page.locator('summary[aria-label="Infrastruttura"]') })).toHaveCount(1);
-    await expect(columns.last()).toHaveAttribute("aria-label", "Integrazione");
-    await expect(columns.last().locator(":scope > details > summary")).toHaveAttribute("aria-label", "Integrazione");
+    await expect(columns.first()).toHaveAttribute("aria-label", "Linguaggi e markup");
+    await expect(columns.filter({ has: page.locator('summary[aria-label="Cloud e infrastruttura"]') })).toHaveCount(1);
+    await expect(columns.last()).toHaveAttribute("aria-label", "Sviluppo, test e CI");
+    await expect(columns.last().locator(":scope > details > summary")).toHaveAttribute("aria-label", "Sviluppo, test e CI");
     const language = columns.first().locator(":scope > details > summary");
     await language.scrollIntoViewIfNeeded();
     await language.focus();
-    await expect(page.locator("[data-work-stack-label]")).toHaveText("Linguaggio");
+    await expect(page.locator("[data-work-stack-label]")).toHaveText("Linguaggi e markup");
     await language.hover();
-    await expect(page.locator("[data-work-stack-label]")).toHaveText("Linguaggio");
+    await expect(page.locator("[data-work-stack-label]")).toHaveText("Linguaggi e markup");
     await language.click();
     await expect(columns.first().locator(":scope > details")).toHaveAttribute("open", "");
-    await expect(page.locator("[data-work-stack-label]")).toHaveText("Linguaggio");
+    await expect(page.locator("[data-work-stack-label]")).toHaveText("Linguaggi e markup");
     const frameworkItems = columns.nth(1).locator(":scope > ul summary");
     await frameworkItems.first().click();
-    await frameworkItems.nth(1).click();
+    await frameworkItems.filter({ hasText: "Tailwind CSS" }).click();
     await expect(page.locator("[data-work-stack-label]")).toContainText("Tailwind CSS");
-    const separatedName = stack.locator('summary[aria-label="React · DOM · Libreria"]');
+    const separatedName = stack.locator('summary[aria-label="React · DOM · Librerie"]');
     await separatedName.evaluate(async node => {
       node.closest("[data-work-stack-scroll]")!.querySelectorAll<HTMLDetailsElement>("details[open]").forEach(detail => { detail.open = false; });
       (node as HTMLElement).focus();
@@ -270,11 +271,11 @@ test.describe("Public website review", () => {
     await expect(page.locator("[data-work-stack-label]")).toContainText("React · DOM");
     await page.evaluate(() => window.scrollBy(0, 10));
     await expect(page.locator("[data-work-stack-label]")).toContainText("React · DOM");
-    await expect(page.locator("[data-work-stack-label]")).toContainText("Libreria");
+    await expect(page.locator("[data-work-stack-label]")).toContainText("Librerie");
     await page.evaluate(() => window.scrollTo(0, 0));
     await language.focus();
     const languageItems = columns.first().locator(":scope > ul summary");
-    await expect(languageItems).toHaveCount(1);
+    await expect(languageItems).toHaveCount(2);
     const headerBox = await language.boundingBox();
     const itemBox = await languageItems.first().boundingBox();
     expect(headerBox && itemBox && itemBox.y > headerBox.y && Math.abs(itemBox.x - headerBox.x) < 1).toBeTruthy();
@@ -297,11 +298,11 @@ test.describe("Public website review", () => {
     const firstCategory = await columns.first().boundingBox();
     const lastCategory = await columns.last().boundingBox();
     expect(firstCategory && lastCategory && lastCategory.y > firstCategory.y).toBeTruthy();
-    await writeFile(state, "empty");
+    await seedPortfolio("empty");
     await page.reload();
     await expect(page.locator('[data-project-publication-status="empty"]')).toBeVisible();
     await expect(page.locator("iframe")).toHaveCount(0);
-    await writeFile(state, "error");
+    await seedPortfolio("error");
     await page.reload();
     await expect(page.locator('[data-project-publication-status="error"]')).toBeVisible();
     await expect(page.locator("iframe")).toHaveCount(0);

@@ -21,7 +21,7 @@ Follow `.github/PR_POLICY.md` for pull request narratives and reviews. Automated
 
 ### Scope and sources of truth
 
-- Flag production code or checked-in content that creates a second project or Stack publication source beside Notion, including silent fallback data. Safe path: keep Notion authoritative and fail closed; local fixtures are acceptable only when clearly test-scoped.
+- Flag production code or checked-in content that creates a second project or Stack publication source beside Payload, including silent fallback data. Safe path: keep Payload authoritative and fail closed; local fixtures are acceptable only when clearly test-scoped.
 - Flag implementation, abstraction, compatibility logic, or cleanup that is not required by the pull request's stated outcome. Safe path: remove dead content and keep the smallest change that preserves the intended behavior.
 
 ### Documentation restraint

@@ -86,7 +86,7 @@ test("does not treat inferred evidence categories as curated Stack authority", (
   const proposal = buildRepositorySyncProposal({ repository, evidenceManifest, publicTechnologyManifest });
   assert.deepEqual(proposal.selectedTechnologies[1].stackMatch, {
     status: "not-checked",
-    suggestedCategory: "SaaS",
+    suggestedCategory: "APIs & Protocols",
   });
 });
 

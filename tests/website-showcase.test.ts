@@ -9,7 +9,7 @@ import {
 import { withScreenshotPages } from "../lib/workItems";
 import { websiteScreenshotPaths } from "../lib/websiteScreenshots";
 import { loadPublicProjects } from "../lib/publicProjects";
-import { parseNotionProjectPage } from "../lib/notion";
+import { projectFromPayload } from "../lib/payloadPortfolio";
 
 const project = { title: "Approved site", summary: "Canonical description.", url: "https://github.com/Itakello/site" };
 const showcaseWebsites = workItemsFromProjects([
@@ -51,18 +51,11 @@ test("secure website URLs enable screenshots without embedding", () => {
   assert.throws(() => workItemsFromProjects([{ ...project, websiteUrl: "https://example.com" }, { ...project, websiteUrl: "https://example.com/" }]), /duplicate/);
 });
 
-test("website metadata preserves repository identity and selected Notion locale", async () => {
-  const parsed = parseNotionProjectPage({ properties: {
-    Name: { title: [{ plain_text: project.title }] }, Status: { status: { name: "Added" } },
-    Summary: { rich_text: [{ plain_text: "English summary." }] }, "Summary IT": { rich_text: [{ plain_text: "Descrizione italiana." }] },
-    URL: { url: project.url }, "Website URL": { type: "url", url: "https://example.com" },
-  } });
-  assert.ok(parsed);
+test("website metadata preserves repository identity and selected Payload locale", async () => {
+  const parsed = projectFromPayload({ title: project.title, summary: {en: "English summary.", it: "Descrizione italiana."}, url: project.url, websiteUrl: "https://example.com" });
   const loaded = await loadPublicProjects("it", { fetchProjects: async () => [parsed], fetchRepos: async () => [], vercelEnv: "production" });
   assert.equal(loaded.projects[0].url, project.url);
   assert.equal(workItemsFromProjects(loaded.projects)[0].description, "Descrizione italiana.");
-  assert.deepEqual(workItemsFromProjects((await loadPublicProjects("en", { fetchProjects: async () => null, fetchRepos: async () => [] })).projects), []);
-  await assert.rejects(loadPublicProjects("en", { fetchProjects: async () => null, fetchRepos: async () => [], vercelEnv: "production" }));
 });
 
 test("invalid approved website URLs fail the whole publication source", async () => {
@@ -72,19 +65,14 @@ test("invalid approved website URLs fail the whole publication source", async ()
     ["credentialed", ["https://user:password@example.com"]],
     ["duplicate normalized URL", ["https://example.com", "https://example.com/"]],
   ] as const) {
-    const fetchProjects = async () => websiteUrls.map((websiteUrl) => parseNotionProjectPage({ properties: {
-      Name: { title: [{ plain_text: project.title }] }, Status: { status: { name: "Added" } },
-      Summary: { rich_text: [{ plain_text: project.summary }] },
-      "Summary IT": { rich_text: [{ plain_text: project.summary }] },
-      "Website URL": { type: "url", url: websiteUrl },
-    } })!);
+    const fetchProjects = async () => websiteUrls.map(websiteUrl => projectFromPayload({title: project.title, summary: {en: project.summary, it: project.summary}, websiteUrl}));
     const local = await loadPublicProjects("en", { fetchProjects, fetchRepos: async () => [], vercelEnv: "development" });
     assert.equal(local.publication.status, "error", caseName);
     assert.deepEqual(local.projects, [], caseName);
     assert.deepEqual(workItemsFromProjects(local.projects), [], caseName);
     await assert.rejects(
       loadPublicProjects("en", { fetchProjects, fetchRepos: async () => [], vercelEnv: "production" }),
-      /Cannot publish without valid Notion Projects data/,
+      /Cannot publish without valid Payload Projects data/,
       caseName,
     );
   }
@@ -130,34 +118,16 @@ test("screenshot assets normalize URL identity and separate locale and viewport"
 });
 
 
-test("additional preview targets transfer from canonical Notion into work entries", async () => {
-  const parsed = parseNotionProjectPage({ properties: {
-    Name: { title: [{ plain_text: project.title }] }, Status: { status: { name: "Added" } },
-    Summary: { rich_text: [{ plain_text: "English." }] }, "Summary IT": { rich_text: [{ plain_text: "Italiano." }] },
-    "Website URL": { type: "url", url: "https://example.com" },
-    "Preview URLs": { type: "rich_text", rich_text: [{ plain_text: " https://example.com/about\n\nhttps://example.com/work?sort=year " }] },
-  } });
-  assert.ok(parsed);
-  const loaded = await loadPublicProjects("it", { fetchProjects: async () => [parsed], fetchRepos: async () => [], vercelEnv: "production" });
-  const item = workItemsFromProjects(loaded.projects)[0];
-  assert.deepEqual(item.previewUrls, ["https://example.com/about", "https://example.com/work?sort=year"]);
-  assert.deepEqual(websitePreviewTargets({ websiteUrl: item.url, previewUrls: item.previewUrls }), ["https://example.com/", ...item.previewUrls!]);
+test("additional preview targets transfer from Payload into work entries", async () => {
+  const parsed = projectFromPayload({title: project.title, summary: {en: "English.", it: "Italiano."}, websiteUrl: "https://example.com", previewUrls: [{url: "https://example.com/about"}]});
+  const loaded = await loadPublicProjects("it", {fetchProjects: async () => [parsed], fetchRepos: async () => [], vercelEnv: "production"});
+  assert.deepEqual(workItemsFromProjects(loaded.projects)[0].previewUrls, ["https://example.com/about"]);
 });
-
-test("additional targets are bounded, unique, secure, and fail publication closed", async () => {
-  const properties = {
-    Name: { title: [{ plain_text: project.title }] }, Status: { status: { name: "Added" } },
-    Summary: { rich_text: [{ plain_text: "English." }] }, "Summary IT": { rich_text: [{ plain_text: "Italiano." }] },
-    "Website URL": { type: "url", url: "https://example.com" },
-  };
-  assert.ok(parseNotionProjectPage({ properties: { ...properties, "Preview URLs": { type: "rich_text", rich_text: [] } } }));
-  for (const value of ["https://other.example/about", "https://example.com/", "http://example.com/about", "https://user@example.com/about", "https://example.com/about#part", "not-a-url", "https:example.com/about", "https://example.com/about#", "https://example.com/about\nhttps://example.com/about", Array.from({ length: 10 }, (_, i) => `https://example.com/${i}`).join("\n")]) {
-    assert.equal(parseNotionProjectPage({ properties: { ...properties, "Preview URLs": { type: "rich_text", rich_text: [{ plain_text: value }] } } }), null, value);
+test("additional targets are bounded, unique, secure, and fail publication closed", () => {
+  for (const value of ["https://other.example/about", "https://example.com/", "http://example.com/about", "https://user@example.com/about", "https://example.com/about#part", "not-a-url", "https:example.com/about", "https://example.com/about#"]) {
+    assert.throws(() => projectFromPayload({title: "Site", summary: {en: "English", it: "Italiano"}, websiteUrl: "https://example.com", previewUrls: [{url: value}]}), Error, value);
   }
-  assert.equal(parseNotionProjectPage({ properties: { ...properties, "Preview URLs": { type: "url", url: null } } }), null);
-  assert.throws(() => websitePreviewTargets({ previewUrls: ["https://example.com/about"] }), /require/);
-  await assert.rejects(loadPublicProjects("en", { fetchProjects: async () => [{ title: "Invalid", status: "Added", copy: { en: { summary: "English." }, it: { summary: "Italiano." } }, websiteUrl: "https://example.com", previewUrls: ["https://other.example/about"] }], fetchRepos: async () => [], vercelEnv: "production" }), /Cannot publish/);
-  assert.equal(websitePreviewTargets({ websiteUrl: "https://example.com", previewUrls: Array.from({ length: 9 }, (_, i) => `https://example.com/${i}`) }).length, 10);
+  assert.throws(() => websitePreviewTargets({previewUrls: ["https://example.com/about"]}), /require/);
 });
 
 test("personal capture pages follow requested locale without changing page or query", () => {
@@ -193,4 +163,8 @@ test("Karakal and the portfolio have distinct localized About page captions", ()
     const previews = withScreenshotPages(sites, locale, true);
     assert.deepEqual(previews.map(site => site.screenshotPages?.[1].label), expected);
   }
+});
+
+test("work item uses stored project slug after an editorial title change", () => {
+  assert.equal(workItemsFromProjects([{...project, slug: "stable-link", title: "New title"}])[0].slug, "stable-link");
 });

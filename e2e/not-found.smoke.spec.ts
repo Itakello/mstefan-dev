@@ -11,7 +11,7 @@ const routes = [
 ] as const;
 
 test.beforeEach(async ({ context, baseURL }) => {
-  if (!process.env.VISUAL_NOTION_FIXTURE_STATE || !baseURL) throw new Error("The isolated production fixture is required");
+  if (!process.env.VISUAL_PAYLOAD_FIXTURE_STATE || !baseURL) throw new Error("The isolated production fixture is required");
   const unexpected: string[] = [];
   unexpectedRequests.set(context, unexpected);
   const fixtureOrigin = new URL(baseURL).origin;

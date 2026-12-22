@@ -4,14 +4,14 @@ const shaPattern = /^[0-9a-f]{40}$/;
 const evidenceCategories = new Set(["language", "framework", "library", "runtime", "database", "infrastructure", "tool", "service"]);
 
 const stackCategoryByEvidenceCategory = {
-  language: "Language",
-  framework: "Framework",
-  library: "Library",
-  runtime: "Runtime",
-  database: "Database",
-  infrastructure: "Platform",
-  tool: "Tool",
-  service: "SaaS",
+  language: "Languages & Markup",
+  framework: "Frameworks & Runtimes",
+  library: "Libraries",
+  runtime: "Frameworks & Runtimes",
+  database: "Databases & Storage",
+  infrastructure: "Cloud & Infrastructure",
+  tool: "Development & CI/CD",
+  service: "APIs & Protocols",
 };
 
 function normalizedName(value) {

@@ -15,7 +15,7 @@ Use the existing system sans font for content and monospace for Career's branch 
 - Interface controls use the existing Lucide outline family. Career's branch glyph belongs to its graph representation.
 - Brand marks retain their actual silhouettes; do not substitute a generic control icon or redraw a logo.
 - `components/BrandIcon.tsx` owns repeated GitHub, LinkedIn, and X marks. Use it for those brand links everywhere. Their monochrome SVGs inherit text color so the same mark stays legible in both themes.
-- Technology artwork comes from the canonical Notion Stack `Icon key`, rendered by `StackBadge`. Notion remains the publication source; do not add a production fallback catalog.
+- Technology artwork comes from the canonical Payload Stack `Icon key`, rendered by `StackBadge`. Payload remains the publication source; do not add a production fallback catalog.
 - Artwork and its layout wrapper are transparent: no decorative background tile, border, or clipping mask around a logo. Preserve intrinsic brand geometry such as TypeScript's square.
 - Comparable marks render at 16px through `BRAND_ICON_CLASS`. Layout and interaction targets may be larger; a small glyph must not shrink the clickable target.
 - Contact and repository buttons may retain their shared interactive surface and hover feedback. Those are button boundaries, not baked-in logo backgrounds.

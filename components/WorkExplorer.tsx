@@ -249,7 +249,7 @@ export function WorkExplorer({ locale, items, stackCatalog, detail, experience, 
                     </button>
                   ))}
                 </div>}
-                  navigation={previewPages && (previewPages.length > 1 || selected.previewImages?.length) && <div role="group" aria-label={copy.work.previewPage} className="flex min-w-0 items-center">
+                  navigation={previewPages && (previewPages.length > 1 || Boolean(selected.previewImages?.length)) && <div role="group" aria-label={copy.work.previewPage} className="flex min-w-0 items-center">
                   {previewPages.length > 1 ? <PreviewArrows previous={copy.work.previousPreview} next={copy.work.nextPreview} onPrevious={() => changePreview(-1)} onNext={() => changePreview(1)}>
                     {caption}
                   </PreviewArrows> : caption}

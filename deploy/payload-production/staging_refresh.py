@@ -24,7 +24,6 @@ import uuid
 
 import backup
 import staging_restore
-from refresh_notion import Notion
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / 'event'))
 from controller import tree_identity
@@ -123,14 +122,6 @@ class Client:
         return self.request(method, 'http://127.0.0.1:4000/api' + path,
                             self.credentials['openship'], body,
                             {'X-Organization-Id': ORG, 'X-Openship-Scope': 'fixed'})
-
-    def notion(self, role, method, path, body=None):
-        if role not in {'source', 'target'} or (role == 'source' and not (
-                method == 'GET' or method == 'POST' and path.endswith('/query'))):
-            raise Refused('Notion source mutation refused')
-        return self.request(method, 'https://api.notion.com/v1' + path,
-                            self.credentials['notion_' + role], body,
-                            {'Notion-Version': '2025-09-03'})
 
     def compatible(self, first, second):
         trees = [tree_identity(self.request('GET', 'https://api.github.com/repos/Itakello/mstefan-dev/git/trees/' + sha + '?recursive=1'))
@@ -321,10 +312,23 @@ def accounts(path):
         return hashlib.sha256(json.dumps(rows, sort_keys=True).encode()).hexdigest()
 
 
+def portfolio(directory):
+    path = backup.regular_path(Path(directory) / backup.DB)
+    with closing(sqlite3.connect(path.as_uri() + '?mode=ro', uri=True, timeout=1)) as db:
+        db.execute('PRAGMA query_only=ON')
+        db.execute('BEGIN')
+        inventory = {}
+        for table, field in (('projects', 'title'), ('technologies', 'name')):
+            rows = db.execute(f'SELECT {field} FROM {table} WHERE _status = ? ORDER BY {field}', ('published',)).fetchall()
+            if not rows or any(not isinstance(row[0], str) or not row[0].strip() for row in rows):
+                raise Refused('Published portfolio is empty or invalid: ' + table)
+            inventory[table] = [row[0] for row in rows]
+        return inventory
+
+
 class Refresh:
     def __init__(self, client, host, sleep=time.sleep):
         self.client, self.host, self.sleep = client, host, sleep
-        self.notion = Notion(client.notion)
 
     def project(self, identity):
         project = value(self.client.ship('GET', '/projects/' + identity))
@@ -382,8 +386,8 @@ class Refresh:
             raise Refused('Production and Staging schemas or applied migrations differ')
         self.client.health()
         self.client.health(staging=True)
-        notion = self.notion.plan()
-        return {'production': production, 'staging': staging, 'schema': signature, 'notion_plan': notion}
+        inventory = portfolio(production['path'])
+        return {'production': production, 'staging': staging, 'schema': signature, 'portfolio': inventory}
 
     def phase(self, state, save_state, phase, **fields):
         state.update(phase=phase, **fields)
@@ -434,6 +438,8 @@ class Refresh:
             self.host.stop(production)
             if self.host.schema(production) != state['schema']:
                 raise Refused('Production schema changed before snapshot')
+            if portfolio(production['path']) != state['portfolio']:
+                raise Refused('Production portfolio changed before snapshot')
             archive = self.host.prepare(production, staging, state['run_id'], directory)
             self.phase(state, save_state, 'restarting_production', archive=archive)
             self.host.restart(production)
@@ -449,8 +455,9 @@ class Refresh:
                 raise Refused('Prepared schema or migrations differ')
             if accounts(target['path']) != state['accounts']:
                 raise Refused('Dedicated account preservation failed')
-            self.phase(state, save_state, 'reconciling_notion', target=target)
-            self.notion.apply(state['notion_plan'], state, save_state)
+            if portfolio(target['path']) != state['portfolio']:
+                raise Refused('Prepared portfolio differs from production')
+            self.phase(state, save_state, 'prepared', target=target)
             self.phase(state, save_state, 'switching_mount')
             self.client.ship('PATCH', '/projects/' + STAGE, {'volumes': [target['mount']]})
             if self.project(STAGE)['volumes'] != [target['mount']]:
@@ -462,12 +469,11 @@ class Refresh:
             if any(marker in rendered[locale] for locale in ('en', 'it') for marker in (
                     b'data-stack-publication-status="error"', b'data-stack-publication-status="unconfigured"')):
                 raise Refused('Staging Stack publication is not ready')
-            for dataset in state['notion_plan']['datasets']:
-                if dataset['name'] in ('Projects', 'Stack'):
-                    suffix = '/projects' if dataset['name'] == 'Projects' else ''
-                    for name in dataset['source']:
-                        if any(html.escape(name).encode() not in rendered[locale + suffix] for locale in ('en', 'it')):
-                            raise Refused('Staging ' + dataset['name'] + ' render differs from copied dataset')
+            for dataset, names in state['portfolio'].items():
+                suffix = '/projects' if dataset == 'projects' else ''
+                for name in names:
+                    if any(html.escape(name).encode() not in rendered[locale + suffix] for locale in ('en', 'it')):
+                        raise Refused('Staging portfolio render differs from copied dataset')
             with tarfile.open(state['archive'], 'r:') as bundle:
                 manifest = json.load(bundle.extractfile(backup.MANIFEST))
             for name, digest in manifest['files'].items():
@@ -485,6 +491,8 @@ class Refresh:
             raise
 
     def recover(self, state, save_state):
+        if 'notion' in state or 'notion_plan' in state:
+            raise Refused('Legacy Notion refresh requires recovery with its retained operator version')
         previous = state.get('failure_phase', state['phase'])
         production, staging = state['production'], state['staging']
         if previous in {'stopping_production', 'restarting_production'}:
@@ -535,8 +543,6 @@ class Refresh:
                 self.host.stop(current)
         state['recovering'] = True
         save_state()
-        if 'notion' in state:
-            self.notion.rollback(state, save_state)
         mount = staging['volume'].removeprefix('openship-mstefan-payload-preview-') + ':/data'
         declared = self.project(STAGE)['volumes']
         if declared not in ([mount], [state.get('target', {}).get('mount')]):
@@ -557,7 +563,7 @@ class Refresh:
 def credentials(path):
     with private(path).open() as stream:
         data = json.load(stream)
-    keys = {'openship', 'notion_source', 'notion_target', 'staging_email', 'staging_password'}
+    keys = {'openship', 'staging_email', 'staging_password'}
     if set(data) != keys or any(not isinstance(item, str) or not item or '\n' in item or '\r' in item for item in data.values()):
         raise Refused('Protected credential bundle invalid')
     return data
@@ -588,7 +594,7 @@ def main():
             if args.action == 'plan':
                 plan = refresh.plan()
                 print(json.dumps({'status': 'planned', 'staging_commit': plan['staging']['commit'],
-                                  'production_commit': plan['production']['commit'], 'notion': plan['notion_plan']['summary']}))
+                                  'production_commit': plan['production']['commit'], 'portfolio': {key: len(rows) for key, rows in plan['portfolio'].items()}}))
                 return 0
             STATE_ROOT.mkdir(mode=0o700, parents=True, exist_ok=True)
             private(STATE_ROOT, directory=True)

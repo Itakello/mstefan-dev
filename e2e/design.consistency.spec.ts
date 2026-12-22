@@ -1,3 +1,4 @@
+import { seedPortfolio } from "./portfolio-fixture";
 import { expect, test, type Locator, type Page, type TestInfo, type APIRequestContext } from "@playwright/test";
 import { readFile, writeFile } from "node:fs/promises";
 import { randomBytes } from "node:crypto";
@@ -279,7 +280,7 @@ for (const mode of modes) {
         await expect(link).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
       }
       await expectIconLinkColors(page, footer.locator("svg"), theme);
-      await writeFile(process.env.VISUAL_NOTION_FIXTURE_STATE!, "publication");
+      await seedPortfolio("publication");
       await page.goto("/en");
       const featured = page.locator("main [data-featured-work]");
       await expect(featured).toHaveCount(3);

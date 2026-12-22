@@ -3,6 +3,9 @@ import { fileURLToPath } from "node:url";
 import { sqliteAdapter } from "@payloadcms/db-sqlite";
 import { buildConfig, type Access, type Field, type GlobalConfig } from "payload";
 
+import { repositorySuggestions } from "./collections/repositorySuggestions";
+import { Projects, Technologies } from "./collections/portfolio";
+
 import { getCopy } from "./lib/i18n/copy";
 import { supportedLocales } from "./lib/i18n/config";
 
@@ -76,7 +79,7 @@ function pageGlobal(slug: "home" | "about"): GlobalConfig {
     versions: { drafts: true, max: 20 },
     admin: {
       components: { elements: { beforeDocumentControls: ["./components/cms/PreviewLocaleSync#PreviewLocaleSync"] } },
-      description: "Bilingual page text and Experience photo. Project and Stack data remain in Notion.",
+      description: "Bilingual page text and Experience photo. Projects and Stack are managed in their collections.",
       livePreview: {
         url: ({ locale }) => `/${locale?.code === "it" ? "it" : "en"}${slug === "about" ? "/about" : ""}?preview=1`,
       },
@@ -207,7 +210,7 @@ export default buildConfig({
     transactionOptions: {},
   }),
   localization: { locales: [...supportedLocales], defaultLocale: "en", fallback: false, defaultLocalePublishOption: "active" },
-  collections: [{
+  collections: [Projects, Technologies, repositorySuggestions, {
     slug: "users",
     auth: true,
     admin: { useAsTitle: "email" },

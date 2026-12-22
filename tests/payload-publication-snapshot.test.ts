@@ -1,15 +1,15 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import type { NotionProject } from "../lib/notion";
-import { loadNotionPublicationSnapshot, refreshNotionPublicationSnapshot } from "../lib/notionPublicationSnapshot";
+import type { PortfolioProject } from "../lib/portfolioProject";
+import { loadPayloadPublicationSnapshot, refreshPayloadPublicationSnapshot } from "../lib/payloadPublicationSnapshot";
 import { observePublication } from "../lib/publicationObservation";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { StackEntry } from "../lib/stack";
 
-const projects: NotionProject[] = [{
+const projects: PortfolioProject[] = [{
   title: "Example",
   copy: { en: { summary: "English" }, it: { summary: "Italiano" } },
   tags: ["TypeScript"],
@@ -21,7 +21,7 @@ const stack: StackEntry[] = [{ name: "TypeScript", category: "Language", iconKey
 
 test("publishes one validated Projects and Stack snapshot", async () => {
   let validated: readonly StackEntry[] | undefined;
-  const snapshot = await refreshNotionPublicationSnapshot({
+  const snapshot = await refreshPayloadPublicationSnapshot({
     fetchProjects: async () => projects,
     fetchStack: async () => stack,
     validateIcons: async (entries) => { validated = entries; },
@@ -38,23 +38,23 @@ test("publishes one validated Projects and Stack snapshot", async () => {
   assert.deepEqual(validated, stack);
 });
 
-test("rejects the entire snapshot when either Notion source is unavailable", async () => {
-  await assert.rejects(loadNotionPublicationSnapshot({
+test("rejects the entire snapshot when either Payload source is unavailable", async () => {
+  await assert.rejects(loadPayloadPublicationSnapshot({
     fetchProjects: async () => null,
     fetchStack: async () => stack,
   }), /Projects source is unavailable/);
-  await assert.rejects(loadNotionPublicationSnapshot({
+  await assert.rejects(loadPayloadPublicationSnapshot({
     fetchProjects: async () => projects,
     fetchStack: async () => null,
   }), /Stack source is unavailable or empty/);
 });
 
 test("does not return the snapshot when project-stack coverage or icon validation fails", async () => {
-  await assert.rejects(loadNotionPublicationSnapshot({
+  await assert.rejects(loadPayloadPublicationSnapshot({
     fetchProjects: async () => [{ ...projects[0], tags: ["Unlisted"] }],
     fetchStack: async () => stack,
   }), /missing Stack entries/);
-  await assert.rejects(refreshNotionPublicationSnapshot({
+  await assert.rejects(refreshPayloadPublicationSnapshot({
     fetchProjects: async () => projects,
     fetchStack: async () => stack,
     validateIcons: async () => { throw new Error("icon unavailable"); },
@@ -62,7 +62,7 @@ test("does not return the snapshot when project-stack coverage or icon validatio
 });
 
 test("allows an empty approved Projects result so withdrawals are published", async () => {
-  const snapshot = await loadNotionPublicationSnapshot({
+  const snapshot = await loadPayloadPublicationSnapshot({
     fetchProjects: async () => [],
     fetchStack: async () => stack,
   });
@@ -73,7 +73,7 @@ test("allows an empty approved Projects result so withdrawals are published", as
 test("requires an image or an approved website screenshot for each published project", async () => {
   const project = projects[0];
   const video = { url: "/work-previews/physiq-simulation.mp4", label: "Simulation", labelIT: "Simulazione" };
-  const load = (overrides: Partial<NotionProject>) => loadNotionPublicationSnapshot({
+  const load = (overrides: Partial<PortfolioProject>) => loadPayloadPublicationSnapshot({
     fetchProjects: async () => [{ ...project, ...overrides }],
     fetchStack: async () => stack,
   });
@@ -88,14 +88,14 @@ test("rejects a source snapshot superseded by a signed event during refresh", as
   const previous = process.env.PAYLOAD_DATA_DIR;
   process.env.PAYLOAD_DATA_DIR = directory;
   try {
-    await assert.rejects(refreshNotionPublicationSnapshot({
+    await assert.rejects(refreshPayloadPublicationSnapshot({
       fetchProjects: async () => {
         await observePublication({ kind: "event" });
         return projects;
       },
       fetchStack: async () => stack,
       validateIcons: async () => {},
-    }), /Notion changed during publication refresh/);
+    }), /Payload changed during publication refresh/);
     const metrics = await readFile(join(directory, "publication-health", "metrics.prom"), "utf8");
     assert.match(metrics, /website_publication_refresh_failed 1\n/);
     assert.match(metrics, /website_publication_last_success_timestamp_seconds 0\n/);

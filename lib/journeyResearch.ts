@@ -1,15 +1,11 @@
 import type { CareerContent } from "./cms/career-media";
 import type { ShowcaseWebsite } from "./websiteShowcase";
-import { repositoryUrlKey } from "./projectPublication";
 import { selectionSlugs } from "./selectionSlugs";
 
 export type JourneyExperience = NonNullable<CareerContent["jobs"]>[number];
 
 export function researchBranch(project: ShowcaseWebsite) {
-  switch (repositoryUrlKey(project.sourceUrl ?? "")) {
-    case "https://github.com/itakello/physiq": return "research/amsterdam";
-    case "https://github.com/mobs-fbk/llm_interaction_simulator": return "research/mobs-fbk";
-  }
+  return project.experienceBranch?.startsWith("research/") ? project.experienceBranch : undefined;
 }
 
 export function researchExperience(project: ShowcaseWebsite, jobs: JourneyExperience[]) {
@@ -18,14 +14,7 @@ export function researchExperience(project: ShowcaseWebsite, jobs: JourneyExperi
 }
 
 export function projectBranch(project: ShowcaseWebsite) {
-  switch (repositoryUrlKey(project.sourceUrl ?? "")) {
-    case "https://github.com/itakello/rec":
-    case "https://github.com/itakello/prune_on_tom": return "education/trento-master";
-    case "https://github.com/itakello/lecture_summarizer": return "education/trento-master";
-    case "https://github.com/itakello/plantalot": return "education/trento-bachelor";
-    case "https://github.com/davideberga/nevegapp": return "education/segato";
-    default: return researchBranch(project);
-  }
+  return project.experienceBranch;
 }
 
 export function projectExperience(project: ShowcaseWebsite, jobs: JourneyExperience[]) {

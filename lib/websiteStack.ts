@@ -1,7 +1,7 @@
 import { unstable_cache } from "next/cache";
 
 import { publicationEnvironment } from "@/lib/publicationEnvironment";
-import { fetchStackFromNotion } from "@/lib/notion";
+import { fetchStackFromPayload } from "@/lib/payloadPortfolio";
 import { PUBLICATION_REVALIDATE_SECONDS } from "@/lib/publicationCache";
 import { isTrustedExternalIcon, stackIconUrl, type StackEntry } from "@/lib/stack";
 
@@ -80,7 +80,7 @@ const cachedIconValidation: CacheIconValidation = async (source, rules, validate
 };
 
 export async function loadWebsiteStack({
-  fetchStack = fetchStackFromNotion,
+  fetchStack = fetchStackFromPayload,
   vercelEnv = publicationEnvironment(),
   validateStack = validateStackIcons
 }: WebsiteStackOptions = {}): Promise<WebsiteStackState> {
@@ -106,7 +106,7 @@ export async function loadWebsiteStack({
     return { status: "ready", entries: stack, message: null };
   } catch (error) {
     if (vercelEnv === "production") {
-      throw new Error("Cannot publish without valid Notion Stack data", { cause: error });
+      throw new Error("Cannot publish without valid Payload Stack data", { cause: error });
     }
     return {
       status: "error",

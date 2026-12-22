@@ -1,0 +1,30 @@
+name: Suggest GitHub repositories in Payload
+
+on:
+  schedule:
+    - cron: '0 * * * *' # hourly
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 20
+      - name: Discover public repositories
+        env:
+          PAYLOAD_SUGGESTIONS_URL: ${{ vars.PAYLOAD_SUGGESTIONS_URL }}
+          GITHUB_WEBHOOK_SECRET: ${{ secrets.GITHUB_WEBHOOK_SECRET }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_USER: Itakello
+        run: |
+          if [ "$PAYLOAD_SUGGESTIONS_URL" = "https://mstefan.dev/api/webhooks/github" ]; then
+            node scripts/sync-github-to-payload.cjs --apply
+          else
+            node scripts/sync-github-to-payload.cjs
+          fi
