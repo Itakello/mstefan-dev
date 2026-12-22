@@ -1,0 +1,27 @@
+lib/payloadPublicationSnapshot.ts
+  s_5f21867121f093::t_c5b7d943546263 2,52,65
+collections/portfolio.ts
+  s_5f21867121f093::t_c5b7d943546263 2,14
+lib/payloadPortfolio.ts
+  s_5f21867121f093::t_876bf14f5091bc 37
+tests/payload-publication-snapshot.test.ts
+  s_5f21867121f093::t_c5b7d943546263 86
+tests/payload-portfolio.test.ts
+  s_5f21867121f093::t_876bf14f5091bc 35,39
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "0a02a46c88d0cb0cda139f515e7c8c88dbb095f1",
+  "prompts": {},
+  "sessions": {
+    "s_5f21867121f093": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29e72-c78c-7133-b03d-c5b5cf028229",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
