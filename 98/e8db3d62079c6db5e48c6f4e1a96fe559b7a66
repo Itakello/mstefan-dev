@@ -1,0 +1,31 @@
+components/cms/CareerPhoto.tsx
+  s_5a705f7aee0258::t_fba7d60ef8398e 20-22
+tests/cms/notion-publication-fixture.mjs
+  s_5a705f7aee0258::t_dd0a1b715e5924 16
+app/globals.css
+  s_5f21867121f093::t_f54b7818f05b3d 316-322
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "98e8db3d62079c6db5e48c6f4e1a96fe559b7a66",
+  "prompts": {},
+  "sessions": {
+    "s_5a705f7aee0258": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29a9e-3184-7ce3-8842-1bd36264e6bf",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    },
+    "s_5f21867121f093": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29e72-c78c-7133-b03d-c5b5cf028229",
+        "model": "unknown"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
