@@ -597,10 +597,20 @@ test('nested career branches share junctions and synchronize graph and Experienc
       const text = article.getBoundingClientRect();
       const heading = article.querySelector('h2')!.getBoundingClientRect();
       const photo = article.querySelector('figure')!.getBoundingClientRect();
-      const introduction = article.querySelector('figure + p')!.getBoundingClientRect();
+      const introduction = article.querySelector('dialog[data-media-preview] + p')!.getBoundingClientRect();
       return photo.top >= heading.bottom && introduction.top >= photo.bottom
         && Math.abs(photo.left + photo.width / 2 - text.left - text.width / 2) < 1;
     }), 'Profile photo should be centered between the heading and introduction');
+    const profilePreview = page.locator('#career-story article dialog[data-media-preview]');
+    const enlargeProfile = profilePreview.getByRole('button', { name: 'Enlarge preview' });
+    await expect(enlargeProfile).toBeVisible();
+    const inlineProfile = await profilePreview.locator('figure').boundingBox();
+    await enlargeProfile.click();
+    await expect(profilePreview).toHaveAttribute('data-media-expanded', 'true');
+    assert.ok((await profilePreview.locator('figure').boundingBox())!.width > inlineProfile!.width, 'Expanded portrait must grow beyond its inline dimensions');
+    await page.keyboard.press('Escape');
+    await expect(profilePreview).not.toHaveAttribute('data-media-expanded', 'true');
+    await expect(enlargeProfile).toBeFocused();
     await expect(mainline).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('#career-story').getByRole('heading', { level: 2 })).toHaveText('Software engineer');
     await expect(page.locator('#career-story article > .career-tag svg[aria-hidden="true"]')).toHaveCount(1);
