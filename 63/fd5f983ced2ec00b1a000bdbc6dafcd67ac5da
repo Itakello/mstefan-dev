@@ -1,0 +1,20 @@
+e2e/design.consistency.spec.ts
+  s_5f21867121f093::t_507b08900efddf 213-252,384,406
+  s_5f21867121f093::t_307c0a97f91f44 40-44,207-212,253-255,272-276,316-317,385-405
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "63fd5f983ced2ec00b1a000bdbc6dafcd67ac5da",
+  "prompts": {},
+  "sessions": {
+    "s_5f21867121f093": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29e72-c78c-7133-b03d-c5b5cf028229",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
