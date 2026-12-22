@@ -1,6 +1,7 @@
 "use client";
 
 import { conversationFor } from "@/lib/conversations";
+import { HighlightingComparison, REC_COMPARISON_URL } from "./HighlightingComparison";
 import { ConversationPreview } from "./ConversationPreview";
 import { AcademicMaterials, projectMaterialsScope } from "@/components/AcademicMaterials";
 import { JourneyRelationLink } from "./JourneyRelationLink";
@@ -136,6 +137,7 @@ export function WorkExplorer({ locale, items, stackCatalog, detail, experience, 
   const selectedPage = previewPages?.[pageIndex] || previewPages?.[0];
   const screenshotUrl = selectedPage?.screenshots[mobile ? "mobile" : "desktop"];
   const conversation = screenshotUrl && conversationFor(screenshotUrl);
+  const comparison = selected.previewImages && screenshotUrl === REC_COMPARISON_URL;
   const hasConversations = previewPages?.some(page => conversationFor(page.screenshots.desktop));
   const mobileCapture = screenshotUrl && /-mobile\.png(?:\?|$)/.test(screenshotUrl);
   const initialRatio = mobileCapture ? 1080 / 2400 : screenshotUrl === "/work-previews/plantalot-design.png" ? 388 / 840 : 8 / 5;
@@ -209,8 +211,8 @@ export function WorkExplorer({ locale, items, stackCatalog, detail, experience, 
             </div>}
             {(screenshotUrl || selected.paperUrl || selected.slidesUrl) && <section aria-label={selected.paperUrl || selected.slidesUrl ? copy.work.research : copy.work.media} className="my-4">
             <MediaPreview key={selected.id} title={selected.name} locale={locale} controls={mediaControls}>{enlarge => <>
-            {activeKind === "photos" && screenshotUrl && <div data-media-viewer data-media-photos className="mx-auto" style={{ width: conversation ? "100%" : `min(100%, calc(min(620px, 70svh) * ${imageRatio} + 24px))`, "--preview-ratio": imageRatio } as CSSProperties}>
-                <div data-work-preview data-preview-stage className="media-frame" style={{ touchAction: activeVideo ? undefined : "pan-y pinch-zoom" }}
+            {activeKind === "photos" && screenshotUrl && <div data-media-viewer data-media-photos className="mx-auto" style={{ width: conversation || comparison ? "100%" : `min(100%, calc(min(620px, 70svh) * ${imageRatio} + 24px))`, "--preview-ratio": imageRatio } as CSSProperties}>
+                <div data-work-preview data-preview-stage data-comparison={comparison || undefined} className="media-frame" style={{ touchAction: activeVideo ? undefined : "pan-y pinch-zoom" }}
                   onTouchStart={event => { swipeStart.current = !activeVideo && event.touches.length === 1 && window.matchMedia("(max-width: 639px)").matches ? { x: event.touches[0].clientX, y: event.touches[0].clientY } : null; }}
                   onTouchCancel={() => { swipeStart.current = null; }}
                   onTouchEnd={event => {
@@ -221,7 +223,7 @@ export function WorkExplorer({ locale, items, stackCatalog, detail, experience, 
                     const dy = event.changedTouches[0].clientY - start.y;
                     if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.5) changePreview(dx < 0 ? 1 : -1);
                   }}>
-                  {conversation ? <ConversationPreview conversation={conversation} /> : <div className="relative overflow-hidden" style={{ aspectRatio: imageRatio }}>
+                  {comparison ? <HighlightingComparison url={screenshotUrl} locale={locale} unavailable={copy.websites.unavailable} /> : conversation ? <ConversationPreview conversation={conversation} /> : <div className="relative overflow-hidden" style={{ aspectRatio: imageRatio }}>
                   <AnimatePresence key={`${selected.id}-${mobile}`} initial={false} custom={pageDirection}>
                     <WorkMediaItem key={screenshotUrl} url={screenshotUrl} title={selected.previewImages?.length ? `${selected.name}: ${selectedPage.label}` : `${mobile ? copy.work.mobile : copy.work.desktop}: ${copy.websites.previewTitle(selected.name)}`} mobile={mobile && !selected.previewImages?.length} unavailable={copy.websites.unavailable} direction={pageDirection} onSize={ratio => setImageSize({ url: screenshotUrl, ratio })} />
                   </AnimatePresence>
