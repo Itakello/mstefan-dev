@@ -50,6 +50,7 @@ export function selectPublicProjectLocale(project: NotionProject, locale: Locale
     ...(localizedCopy.publication ? { publication: localizedCopy.publication } : {}),
     ...(project.tags ? { tags: project.tags } : {}),
     ...(project.year ? { year: project.year } : {}),
+    ...(project.timelineDate ? { timelineDate: project.timelineDate } : {}),
     ...(project.language ? { language: project.language } : {}),
   };
 }

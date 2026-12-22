@@ -29,6 +29,7 @@ export type NotionProject = {
   slidesPreviewUrl?: string;
   tags?: string[];
   year?: string;
+  timelineDate?: string;
   language?: string;
   status: "Added";
 };
@@ -186,6 +187,7 @@ export function parseNotionProjectPage(page: any): NotionProject | null {
     ? properties.Language.multi_select[0].name
     : undefined;
   const year = typeof properties.Year?.number === "number" ? String(properties.Year.number) : undefined;
+  const timelineDate = properties["Timeline date"]?.date?.start;
 
   return {
     title,
@@ -202,6 +204,7 @@ export function parseNotionProjectPage(page: any): NotionProject | null {
     tags: tags.length > 0 ? tags : undefined,
     language,
     year,
+    ...(typeof timelineDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(timelineDate) && Number.isFinite(Date.parse(timelineDate)) ? { timelineDate } : {}),
     status: "Added",
   };
 }

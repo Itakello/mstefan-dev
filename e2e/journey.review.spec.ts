@@ -86,6 +86,21 @@ for (const locale of ["en", "it"] as const) {
           if (locale === "it" && slug === "physiq") await expectAccessible(page, testInfo, width === 1280 ? "project-it-desktop" : "journey-it-mobile");
           await expect(row).toContainText(`research/${legacy}`);
           await expect(nav.locator("li[data-entry] button", { hasText: `research/${legacy}` })).toHaveCount(1);
+          if (legacy === "mobs-fbk") {
+            const coVoyager = nav.getByRole("button", { name: /^Co-Voyager/ });
+            const rec = nav.getByRole("button", { name: /^Referring Expression Comprehension/ });
+            await expect(coVoyager).toBeVisible();
+            await expect(rec).toBeVisible();
+            const center = async (selector: string) => nav.locator(selector).evaluate(element => {
+              const { top, height } = element.getBoundingClientRect();
+              return top + height / 2;
+            });
+            const coVoyagerY = await center('[data-project-dot="project:co-voyager"]');
+            const recY = await center('[data-project-dot="project:referring-expression-comprehension"]');
+            const internshipY = await center('svg [data-career-branch][data-highlighted="true"] [data-career-head]');
+            expect(coVoyagerY).toBeLessThan(recY);
+            expect(internshipY - recY).toBeGreaterThan(10);
+          }
           for (const filter of ["experience", "work"]) {
             await page.goto(`/${locale}/about?show=${filter}&project=${slug}`);
             await expandJourney(page, locale);
@@ -116,6 +131,10 @@ for (const locale of ["en", "it"] as const) {
           await expandJourney(page, locale);
           const filters = page.getByRole("group", { name: locale === "it" ? "Filtra percorso" : "Filter journey" });
           await filters.getByRole("button", { name: locale === "it" ? "Esperienze" : "Experience", exact: true }).click();
+          if (legacy === "mobs-fbk") {
+            await expect(nav.locator('[data-project-dot="project:co-voyager"]')).toHaveCSS("opacity", "0");
+            await expect(nav.locator('[data-project-dot="project:referring-expression-comprehension"]')).toHaveCSS("opacity", "0");
+          }
           await filters.getByRole("button", { name: locale === "it" ? "Lavori" : "Work", exact: true }).click();
           expect(new URL(page.url()).searchParams.get("show")).toBe("experience");
           expect(new URL(page.url()).searchParams.get("project")).toBe(slug);

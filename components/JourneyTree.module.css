@@ -3,9 +3,9 @@
 .body [data-career-years] { width: 36px; }
 .graph { position: absolute; left: 36px; width: var(--graph-width); top: 0; }
 .svg { display: block; }
-.muted [data-career-selectable="false"], .dot:disabled { opacity: .35; }
+.muted [data-career-selectable="false"] { opacity: .35; }
 .muted [data-career-selectable="false"], .muted [data-career-selectable="false"] * { pointer-events: none; }
-.dot:disabled { cursor: default; }
+.dot:disabled { opacity: 0; pointer-events: none; }
 .dot { position: absolute; width: 20px; height: 20px; transform: translate(-50%,-50%); display: grid; place-items: center; }
 .dot::before { content: ""; background: currentColor; border-radius: 50%; width: 8px; height: 8px; box-shadow: 0 0 0 2px var(--page-bg); }
 .dot:enabled:hover::before, .dot[data-active=true]::before { outline: 1px solid currentColor; outline-offset: 2px; }

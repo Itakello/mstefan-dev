@@ -4,6 +4,7 @@ import test from "node:test";
 import { parsePublicationProjectRows, parseNotionProjectInventoryPage, parseNotionProjectPage } from "../lib/notion";
 import { findMissingInventoryRepositories } from "../lib/projectInventory";
 import { loadPublicProjects, selectPublicProjectLocale } from "../lib/publicProjects";
+import { workItemsFromProjects } from "../lib/websiteShowcase";
 
 function page(overrides: Record<string, unknown> = {}) {
   return {
@@ -60,6 +61,16 @@ test("keeps short summaries optional without synthesizing either locale", () => 
     en: { summary: "English long summary." },
     it: { summary: "Riepilogo lungo italiano." },
   });
+});
+
+test("projects keep an authored timeline date through publication", () => {
+  const project = parseNotionProjectPage(page({ properties: {
+    ...page().properties, Year: { number: 2024 }, "Timeline date": { type: "date", date: { start: "2024-07-08", end: null } },
+  } }));
+  assert.ok(project);
+  for (const locale of ["en", "it"] as const) {
+    assert.equal(workItemsFromProjects([selectPublicProjectLocale(project, locale)])[0].timelineDate, "2024-07-08");
+  }
 });
 
 test("projects are projected with only the requested locale and no cross-language fallback", () => {

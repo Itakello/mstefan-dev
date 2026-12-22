@@ -63,8 +63,11 @@ const journeyRows = [
   ...[
     ['Pruning & ToM', 'https://github.com/Itakello/prune_on_tom', 2025],
     ['Lecture Summarizer', 'https://github.com/Itakello/Lecture_summarizer', 2023],
-  ].map(([name, url, year], index) => ({ id: `journey-project-${index}`, properties: {
+    ['Co-Voyager', 'https://github.com/Itakello/Co-voyager', 2024, '2024-07-08'],
+    ['Referring Expression Comprehension', 'https://github.com/Itakello/REC', 2024, '2024-07-04'],
+  ].map(([name, url, year, date], index) => ({ id: `journey-project-${index}`, properties: {
     ...fixtureRows[2].properties, Name: { title: [{ plain_text: name }] }, URL: { url }, Year: { number: year },
+    ...(date ? { 'Timeline date': { type: 'date', date: { start: date, end: null } } } : {}),
     'Paper URL': { type: 'url', url: null }, 'Slides URL': { type: 'url', url: null }, Publication: { rich_text: [] },
   } })),
 ];
