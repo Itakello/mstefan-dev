@@ -1,0 +1,29 @@
+components/LanguageSelector.tsx
+  s_74a5403c2e413f::t_7a2b22a79b5143 7,22,31-32,35,53-65,68,77,82,85
+lib/i18n/copy.ts
+  s_74a5403c2e413f::t_7a2b22a79b5143 34,103,194
+e2e/not-found.smoke.spec.ts
+  s_74a5403c2e413f::t_331937e8007e50 48,62
+e2e/theme-icons.smoke.spec.ts
+  s_74a5403c2e413f::t_331937e8007e50 47-48,55-58,85,89-92
+e2e/mstefan-site.review.spec.ts
+  s_74a5403c2e413f::t_e4ef55ed9c9d70 95,97-102,104-113
+workshop/Header.stories.tsx
+  s_74a5403c2e413f::t_f2107db17212c1 3,26-27
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a398b64a184ee5fb430df4fa861510d4e0738a61",
+  "prompts": {},
+  "sessions": {
+    "s_74a5403c2e413f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29ea6-fad6-7872-b345-218c80735f20",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
