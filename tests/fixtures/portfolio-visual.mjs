@@ -97,7 +97,17 @@ const stackRows = [['TypeScript', 'Language', 'logos:typescript-icon'], ['Python
 export function visualPortfolioRows(mode) {
   if (mode === 'error') return { projects: fixtureRows, stack: [] };
   if (!['multiple', 'one', 'empty', 'dense', 'publication', 'changedsummary', 'changedicon', 'recovered', 'pages', 'media', 'featured-media', 'journey', 'rec-comparison'].includes(mode)) throw new Error('Unexpected publication fixture state');
-  const denseRow = { ...fixtureRows[0], properties: { ...fixtureRows[0].properties, Tags: { multi_select: stackRows.map(row => ({ name: row.properties.Name.title[0].plain_text })) } } };
+  const denseStack = [...stackRows,
+    ...Array.from({ length: 7 }, (_, index) => ({ id: `dense-library-${index}`, properties: {
+      Name: { title: [{ plain_text: `React sample ${index + 1}` }] }, Category: { select: { name: 'Library' } },
+      'Icon key': { rich_text: [{ plain_text: 'logos:react' }] },
+    } })),
+    ...Array.from({ length: 2 }, (_, index) => ({ id: `dense-framework-${index}`, properties: {
+      Name: { title: [{ plain_text: `Framework sample ${index + 1}` }] }, Category: { select: { name: 'Framework' } },
+      'Icon key': { rich_text: [{ plain_text: 'logos:nextjs-icon' }] },
+    } })),
+  ];
+  const denseRow = { ...fixtureRows[0], properties: { ...fixtureRows[0].properties, Tags: { multi_select: denseStack.map(row => ({ name: row.properties.Name.title[0].plain_text })) } } };
   const publicationRows = [...fixtureRows, plantalotRow].map(row => row === plantalotRow ? { ...row, properties: { ...row.properties,
     Name: mode === 'changedsummary' ? { title: [{ plain_text: 'Renamed portfolio' }] } : row.properties.Name,
     ...(mode === 'changedsummary' || mode === 'recovered' ? {
@@ -108,5 +118,5 @@ export function visualPortfolioRows(mode) {
   const pageRow = { ...fixtureRows[0], properties: { ...fixtureRows[0].properties, 'Preview URLs': { type: 'rich_text', rich_text: [{ plain_text: 'https://www.mstefan.dev/en/about\nhttps://www.mstefan.dev/en/projects' }] } } };
   const rows = mode === 'rec-comparison' ? [...fixtureRows, recRow] : mode === 'journey' ? journeyRows : mode === 'featured-media' ? [...fixtureRows, featuredMediaRow] : mode === 'media' ? [fixtureRows[0], fixtureRows[1], simulatorRow, mediaRow] : mode === 'pages' ? [pageRow, fixtureRows[1]] : mode === 'dense' ? [denseRow] : mode === 'empty' ? [] : mode === 'one' ? fixtureRows.slice(0, 1)
     : ['publication', 'changedsummary', 'changedicon', 'recovered'].includes(mode) ? publicationRows : fixtureRows;
-  return { projects: rows, stack: stackRows };
+  return { projects: rows, stack: mode === 'dense' ? denseStack : stackRows };
 }

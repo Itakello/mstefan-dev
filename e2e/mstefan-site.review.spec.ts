@@ -224,11 +224,7 @@ test.describe("Public website review", () => {
       await page.setViewportSize({ width, height: 800 });
       const details = await page.locator("#selected-work-title").boundingBox();
       const panel = await stack.boundingBox();
-      if (width >= 640) {
-        const height = (await stack.locator("[data-work-stack-scroll]").boundingBox())!.height;
-        expect(height).toBeGreaterThan(0);
-        expect(height).toBeLessThanOrEqual(158);
-      }
+      await expect(stack.locator("[data-work-stack]")).toHaveCSS("overflow", "visible");
       const section = await page.locator("[data-work-content]").evaluate(node => { const box = node.getBoundingClientRect(), style = getComputedStyle(node); return { x: box.x + parseFloat(style.paddingLeft), width: box.width - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight) }; });
       expect(panel && section && Math.abs(panel.x + panel.width - section.x - section.width) < 2).toBeTruthy();
       await expect(stack.getByRole("heading", { name: "Stack", exact: true })).toHaveCSS("text-align", "left");
@@ -243,12 +239,23 @@ test.describe("Public website review", () => {
     await page.setViewportSize({ width: 900, height: 800 });
     await seedPortfolio("dense");
     await page.reload();
-    const scroller = stack.locator("[data-work-stack-scroll]");
+    const scroller = stack.locator("[data-work-stack]");
     const columns = scroller.locator(":scope > ul > li");
     await expect(columns.first()).toHaveAttribute("aria-label", "Linguaggi e markup");
     await expect(columns.filter({ has: page.locator('summary[aria-label="Cloud e infrastruttura"]') })).toHaveCount(1);
     await expect(columns.last()).toHaveAttribute("aria-label", "Sviluppo, test e CI");
     await expect(columns.last().locator(":scope > details > summary")).toHaveAttribute("aria-label", "Sviluppo, test e CI");
+    for (const [category, expectedColumns] of [["Framework e runtime", [3, 2]], ["Librerie", [3, 3, 3]]] as const) {
+      const positions = await columns.filter({ has: page.locator(`summary[aria-label="${category}"]`) }).locator(":scope > ul > li").evaluateAll(nodes => {
+        const counts = new Map<number, number>();
+        for (const node of nodes) {
+          const box = node.getBoundingClientRect();
+          counts.set(box.x, (counts.get(box.x) || 0) + 1);
+        }
+        return [...counts.values()];
+      });
+      expect(positions).toEqual(expectedColumns);
+    }
     const language = columns.first().locator(":scope > details > summary");
     await language.scrollIntoViewIfNeeded();
     await language.focus();
@@ -259,12 +266,12 @@ test.describe("Public website review", () => {
     await expect(columns.first().locator(":scope > details")).toHaveAttribute("open", "");
     await expect(page.locator("[data-work-stack-label]")).toHaveText("Linguaggi e markup");
     const frameworkItems = columns.nth(1).locator(":scope > ul summary");
-    await frameworkItems.first().click();
+    await frameworkItems.filter({ hasText: "Next.js" }).click();
     await frameworkItems.filter({ hasText: "Tailwind CSS" }).click();
     await expect(page.locator("[data-work-stack-label]")).toContainText("Tailwind CSS");
     const separatedName = stack.locator('summary[aria-label="React · DOM · Librerie"]');
     await separatedName.evaluate(async node => {
-      node.closest("[data-work-stack-scroll]")!.querySelectorAll<HTMLDetailsElement>("details[open]").forEach(detail => { detail.open = false; });
+      node.closest("[data-work-stack]")!.querySelectorAll<HTMLDetailsElement>("details[open]").forEach(detail => { detail.open = false; });
       (node as HTMLElement).focus();
       await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
     });
@@ -279,22 +286,18 @@ test.describe("Public website review", () => {
     const headerBox = await language.boundingBox();
     const itemBox = await languageItems.first().boundingBox();
     expect(headerBox && itemBox && itemBox.y > headerBox.y && Math.abs(itemBox.x - headerBox.x) < 1).toBeTruthy();
-    await page.setViewportSize({ width: 640, height: 800 });
-    const narrowStack = await page.addStyleTag({ content: "[data-work-stack-scroll] { max-width: 200px; }" });
-    await expect.poll(() => scroller.evaluate(node => node.scrollWidth > node.clientWidth)).toBe(true);
-    await expect(scroller).toHaveAttribute("tabindex", "0");
-    const lastIcon = stack.locator("summary").last();
-    await lastIcon.focus();
-    await expect(lastIcon).toBeVisible();
-    const lastName = (await lastIcon.getAttribute("aria-label"))!.split(" · ")[0];
-    await expect(page.locator("[data-work-stack-label]")).toContainText(lastName);
-    await expect.poll(() => scroller.evaluate(node => node.scrollLeft > 0)).toBe(true);
-    await scroller.evaluate(node => { node.scrollLeft = 0; });
-    await expect(page.locator("[data-work-stack-label]")).toHaveCount(0);
-    await narrowStack.evaluate(node => node.parentNode?.removeChild(node));
-    await page.setViewportSize({ width: 320, height: 800 });
-    await expect.poll(() => scroller.evaluate(node => node.scrollWidth <= node.clientWidth + 1 && node.scrollHeight <= node.clientHeight + 1)).toBe(true);
-    await expect(scroller).toHaveJSProperty("tabIndex", -1);
+    for (const width of [640, 320]) {
+      await page.setViewportSize({ width, height: 800 });
+      await expect.poll(() => scroller.evaluate(node => node.scrollWidth <= node.clientWidth + 1 && node.scrollHeight <= node.clientHeight + 1)).toBe(true);
+      await expect(scroller).not.toHaveAttribute("tabindex", "0");
+      await expect(scroller.locator(":scope > ul")).toHaveCSS("flex-wrap", "wrap");
+      const lastIcon = stack.locator("summary").last();
+      await lastIcon.focus();
+      const lastName = (await lastIcon.getAttribute("aria-label"))!.split(" · ")[0];
+      await expect(page.locator("[data-work-stack-label]")).toContainText(lastName);
+      await expect(lastIcon).toBeVisible();
+      await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    }
     const firstCategory = await columns.first().boundingBox();
     const lastCategory = await columns.last().boundingBox();
     expect(firstCategory && lastCategory && lastCategory.y > firstCategory.y).toBeTruthy();

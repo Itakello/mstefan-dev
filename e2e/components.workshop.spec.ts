@@ -156,15 +156,11 @@ for (const theme of ["light", "dark"] as const) {
       else await page.getByRole("button", { name: /select.*Workshop task board/i }).click();
       await expect(page.getByRole("link", { name: /source/i })).toHaveAttribute("href", "https://github.com/example/workshop-task-board");
 
-      const scroller = page.locator("[data-work-stack-scroll]");
-      if (size === "desktop") {
-        await expect.poll(() => scroller.evaluate(node => node.scrollHeight > node.clientHeight)).toBe(true);
-        await scroller.focus();
-        await scroller.press("End");
-        await expect.poll(() => scroller.evaluate(node => node.scrollTop)).toBeGreaterThan(0);
-      } else {
-        await expect.poll(() => scroller.evaluate(node => node.scrollHeight <= node.clientHeight)).toBe(true);
-      }
+      const scroller = page.locator("[data-work-stack]");
+      await expect(scroller).toHaveCSS("overflow", "visible");
+      await expect.poll(() => scroller.evaluate(node => node.scrollHeight <= node.clientHeight + 1 && node.scrollWidth <= node.clientWidth + 1)).toBe(true);
+      await expect(scroller.locator(":scope > ul")).toHaveCSS("flex-wrap", "wrap");
+      await expect(scroller).not.toHaveAttribute("tabindex", "0");
 
       await story(page, "workshop-workexplorer--research-media&args=items:comparison", theme);
       const media = page.locator("[data-media-preview]");
