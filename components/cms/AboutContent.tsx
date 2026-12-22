@@ -63,7 +63,7 @@ export function AboutContent({ detail, relatedProjects, className, content, care
   const photo = selected ? experiencePhoto : profilePhoto;
   const photoURL = selected ? photo?.url : photo?.url || "/profile-photo.webp";
   const imageAlt = selected ? experiencePhoto?.alt || `${selected.company} · ${selected.role}` : content.imageAlt;
-  const picture = photoURL && <CareerPhoto key={photoURL} src={photoURL} alt={imageAlt} width={photo?.width || 1530} height={photo?.height || 2054} locale={locale} download={selected?.branchName !== "work/trento-internship" || !selected.summary?.includes("pandas-profiling")} />;
+  const picture = photoURL && <CareerPhoto key={photoURL} src={photoURL} alt={imageAlt} width={photo?.width || 1530} height={photo?.height || 2054} locale={locale} preview={selected?.branchName !== "work/trento-internship" || !selected.summary?.includes("pandas-profiling")} />;
   const paragraphs = selected?.summary?.split(/\r?\n\s*\r?\n/) ?? [];
   const report = selected?.branchName === "work/trento-internship" && picture
     ? paragraphs.findIndex(paragraph => paragraph.includes("pandas-profiling"))
