@@ -1,0 +1,43 @@
+lib/websiteShowcase.ts
+  s_5f21867121f093::t_8262c9f12fde9d 7,58
+lib/publicProjects.ts
+  s_5f21867121f093::t_d478ded4c5a55f 41
+tests/cms/portfolio-migration.test.mts
+  s_5f21867121f093::t_2d51fd01d9583b 20-25
+scripts/import-portfolio-plan.mjs
+  s_5f21867121f093::t_8262c9f12fde9d 19,28
+collections/portfolio.ts
+  s_5f21867121f093::t_8262c9f12fde9d 84-92
+migrations/20261222_161014_project_experience.ts
+  s_5f21867121f093::t_2d51fd01d9583b 5,7,12,14
+lib/payloadPortfolio.ts
+  s_5f21867121f093::t_8262c9f12fde9d 11,44
+migrations/20261222_161014_project_experience.json
+  s_5f21867121f093::t_2d51fd01d9583b 347-353,915-921
+lib/portfolioProject.ts
+  s_5f21867121f093::t_8262c9f12fde9d 28
+README.md
+  s_5f21867121f093::t_8262c9f12fde9d 55
+tests/payload-portfolio.test.ts
+  s_5f21867121f093::t_8262c9f12fde9d 11-13
+lib/projectPublication.ts
+  s_5f21867121f093::t_70bf1e8a8f2504 12
+tests/import-portfolio.test.mjs
+  s_5f21867121f093::t_8262c9f12fde9d 13,21
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "6bcb15bce91761b3de90a836970498685910c3cd",
+  "prompts": {},
+  "sessions": {
+    "s_5f21867121f093": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29e72-c78c-7133-b03d-c5b5cf028229",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
