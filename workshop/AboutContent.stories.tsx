@@ -1,6 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { AboutContent } from "@/components/cms/AboutContent";
 import { getCopy } from "@/lib/i18n/copy";
+import { sampleNow } from "./fixtures";
+import { expect, waitFor } from "storybook/test";
 import type { CareerContent } from "@/lib/cms/career-media";
 
 const career: CareerContent = {
@@ -12,7 +14,7 @@ const career: CareerContent = {
 };
 const meta = {
   title: "Workshop/AboutContent", component: AboutContent,
-  args: { content: getCopy("en").about, career, locale: "en", now: Date.now() },
+  args: { content: getCopy("en").about, career, locale: "en", now: sampleNow },
 } satisfies Meta<typeof AboutContent>;
 export default meta;
 type Story = StoryObj<typeof meta>;
@@ -41,5 +43,9 @@ export const ExperienceMedia: Story = {
     photo: { id: 3, url: "/workshop-portrait.jpg", alt: "Experience portrait", width: 1530, height: 2054, createdAt: "2024-01-01", updatedAt: "2024-01-01" },
     documents: [{ title: "Research paper", file: { id: 4, filename: "research.pdf", url: "/api/documents/file/research.pdf", createdAt: "2024-01-01", updatedAt: "2024-01-01" } }],
   }] } },
-  play: ({ canvasElement }) => canvasElement.querySelector<HTMLButtonElement>("button[data-career-job]")!.click(),
+  play: async ({ canvasElement }) => {
+    canvasElement.querySelector<HTMLButtonElement>("button[data-career-job]")!.click();
+    await waitFor(() => expect(canvasElement.querySelector("[data-document-stage]")).toHaveAttribute("aria-busy", "false"));
+    await waitFor(() => expect(canvasElement.querySelector("[data-document-text]")).toHaveTextContent("Research paper first page"));
+  },
 };

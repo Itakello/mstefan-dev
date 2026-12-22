@@ -6,6 +6,7 @@ import {
   websitePreviewUrl,
   websitePreviewTargets,
 } from "../lib/websiteShowcase";
+import { withScreenshotPages } from "../lib/workItems";
 import { websiteScreenshotPaths } from "../lib/websiteScreenshots";
 import { loadPublicProjects } from "../lib/publicProjects";
 import { parseNotionProjectPage } from "../lib/notion";
@@ -182,4 +183,14 @@ test("Karakal capture pages follow its English-prefix and Italian-root routes", 
 test("project links use lowercase slugs and distinguish normalized duplicates", () => {
   const items = workItemsFromProjects(["PhysIQ", "Caffè & AI", "Caffe AI", "Caffe AI 2"].map(title => ({ ...project, title })));
   assert.deepEqual(items.map(item => item.slug), ["physiq", "caffe-ai", "caffe-ai-2", "caffe-ai-2-2"]);
+});
+
+test("Karakal and the portfolio have distinct localized About page captions", () => {
+  const sites = ["https://www.thekarakaltimes.com", "https://www.mstefan.dev"].map(url => ({
+    url, id: url, name: url, description: "", preview: true, previewUrls: [url + "/about"],
+  }));
+  for (const [locale, expected] of [["en", ["About", "Experience"]], ["it", ["Chi sono", "Esperienza"]]] as const) {
+    const previews = withScreenshotPages(sites, locale, true);
+    assert.deepEqual(previews.map(site => site.screenshotPages?.[1].label), expected);
+  }
 });

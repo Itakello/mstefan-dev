@@ -72,6 +72,36 @@ export function baseRequiresWorkshop(tree) {
   ensure(!tree.truncated && Array.isArray(tree.tree), 'Base tree truncated');
   return tree.tree.some(item => item.type === 'blob' && item.path === '.storybook/main.ts');
 }
+export const WORKSHOP_SELECTION_POLICY = 'Identical Workshop story matrices may be omitted from the model input only after every current PNG matches its approved base reference byte for byte.';
+export function selectReviewEvidence(images, storyIds, design, files) {
+  const current = images.filter(image => !image.name.startsWith('base/'));
+  const contractChanged = files.some(file => [file.filename,file.previous_filename].some(path => ['DESIGN.md','AGENTS.md','.github/PR_POLICY.md'].includes(path)));
+  const enabled = design.includes(WORKSHOP_SELECTION_POLICY) && !contractChanged;
+  const byName = new Map(images.map(image => [image.name,image]));
+  const omitted = [];
+  if (enabled) {
+    for (const id of storyIds) {
+      if (!id.startsWith('workshop-')) continue;
+      const matrix = ['desktop','mobile'].flatMap(size => ['light','dark'].map(theme => `${id}-${size}-${theme}.png`));
+      const identical = matrix.every(name => {
+        const capture = byName.get(name), reference = byName.get(`base/${name}`);
+        return capture && reference?.blobSha && capture.data.equals(reference.data);
+      });
+      if (!identical) continue;
+      for (const name of matrix) {
+        omitted.push({
+          name,
+          reason:'identical approved base PNG',
+          baseBlobSha:byName.get(`base/${name}`).blobSha,
+          sha256:createHash('sha256').update(byName.get(name).data).digest('hex'),
+        });
+      }
+    }
+  }
+  const excluded = new Set(omitted.map(image => image.name));
+  const selected = current.map(image => image.name).filter(name => !excluded.has(name));
+  return {policy:enabled ? 'identical-workshop-matrices' : 'full',selected,omitted};
+}
 export function nativeGitDiff(repository, base, head, {execute = execFileSync, consume = diff => diff} = {}) {
   ensure(/^[\w.-]+\/[\w.-]+$/.test(repository) && [base,head].every(sha => /^[a-f0-9]{40}$/.test(sha)), 'Invalid Git diff revision');
   const directory = mkdtempSync(join(tmpdir(),'visual-diff-'));
@@ -176,11 +206,11 @@ export function reviewResult(response, names, evidenceNames = names) {
   for (const finding of result.findings) ensure(Object.keys(finding).sort().join(',') === 'evidence,explanation,location,rule' && ['rule','location','explanation'].every(key => typeof finding[key] === 'string' && finding[key].trim()) && Array.isArray(finding.evidence) && finding.evidence.length > 0 && finding.evidence.some(name => names.includes(name)) && finding.evidence.every(name => evidenceNames.includes(name)), 'Finding lacks concrete rule/location/image evidence');
   return result;
 }
-export function trialEvidence(result, identity) {
+export function trialEvidence(result, identity, selection) {
   ensure(result?.complete === true && Array.isArray(result.coverage) && Array.isArray(result.findings) && Array.isArray(result.suggestions), 'Unvalidated trial result');
   ensure(Number.isSafeInteger(identity.pullRequest) && Number.isSafeInteger(identity.sourceRunId) && Number.isSafeInteger(identity.reviewRunId) && Number.isSafeInteger(identity.attempt), 'Invalid trial run identity');
   ensure(typeof identity.repository === 'string' && /^[\w.-]+\/[\w.-]+$/.test(identity.repository) && [identity.headSha,identity.baseSha].every(sha => typeof sha === 'string' && sha.trim() && !/[\r\n]/.test(sha)), 'Invalid trial revision identity');
-  return {schemaVersion:1,repository:identity.repository,pullRequest:identity.pullRequest,sourceRunId:identity.sourceRunId,reviewRunId:identity.reviewRunId,attempt:identity.attempt,headSha:identity.headSha,baseSha:identity.baseSha,complete:true,coverage:result.coverage,findings:result.findings,suggestions:result.suggestions,verdict:result.findings.length ? 'rejected' : 'clean'};
+  return {schemaVersion:1,repository:identity.repository,pullRequest:identity.pullRequest,sourceRunId:identity.sourceRunId,reviewRunId:identity.reviewRunId,attempt:identity.attempt,headSha:identity.headSha,baseSha:identity.baseSha,complete:true,coverage:result.coverage,findings:result.findings,suggestions:result.suggestions,verdict:result.findings.length ? 'rejected' : 'clean',...(selection ? {selection} : {})};
 }
 export function requestBody(text, images) {
   ensure(Buffer.byteLength(text) <= 500000 && images.length <= 320, 'Review input limit');
@@ -482,7 +512,7 @@ export async function main({env = process.env, fetcher = fetch, wait = delay, gi
       if (env.GITHUB_STEP_SUMMARY) writeFileSync(env.GITHUB_STEP_SUMMARY,`Unvalidated model report for ${sha} against ${base}\n\n\`\`\`json\n${JSON.stringify({status:response.status,incomplete_details:response.incomplete_details,messages:Array.isArray(response.output) ? response.output.filter(item => item.type === 'message') : []},null,2)}\n\`\`\`\n`);
       const result = reviewResult(response,prepared.names,prepared.body.text.format.schema.properties.findings.items.properties.evidence.items.enum ?? prepared.names);
       pr = await github(`/pulls/${pr.number}`); ensure(currentRevision(pr,repository,sha,base),'Revisions changed during review');
-      writeFileSync(join(env.RUNNER_TEMP,'ai-visual-review-result.json'),JSON.stringify(trialEvidence(result,{repository,pullRequest:pr.number,sourceRunId:run.id,reviewRunId:Number(env.GITHUB_RUN_ID),attempt:Number(env.GITHUB_RUN_ATTEMPT),headSha:sha,baseSha:base}),null,2)+'\n',{mode:0o600});
+      writeFileSync(join(env.RUNNER_TEMP,'ai-visual-review-result.json'),JSON.stringify(trialEvidence(result,{repository,pullRequest:pr.number,sourceRunId:run.id,reviewRunId:Number(env.GITHUB_RUN_ID),attempt:Number(env.GITHUB_RUN_ATTEMPT),headSha:sha,baseSha:base},prepared.selection),null,2)+'\n',{mode:0o600});
       await status(result.findings.length ? 'failure' : 'success',result.findings.length ? `${result.findings.length} proven design violations` : `complete review: ${prepared.names.length} captures`);
       if (env.GITHUB_STEP_SUMMARY) writeFileSync(env.GITHUB_STEP_SUMMARY,`Validated review ${sha} against ${base}\n\n\`\`\`json\n${JSON.stringify(result,null,2)}\n\`\`\`\n`);
       return result.findings.length === 0;
@@ -523,14 +553,17 @@ export async function main({env = process.env, fetcher = fetch, wait = delay, gi
         ensure(references.length <= 1, 'Ambiguous base reference');
         const reference = references[0];
         ensure(!REQUIRED.includes(name) || reference, `Missing approved base page reference: ${name}`);
-        if (reference) { const blob = await github(`/git/blobs/${reference.sha}`); ensure(blob.encoding === 'base64','Invalid reference encoding'); images.push({name:`base/${name}`,data:Buffer.from(blob.content,'base64')}); }
+        if (reference) { const blob = await github(`/git/blobs/${reference.sha}`); ensure(blob.encoding === 'base64','Invalid reference encoding'); images.push({name:`base/${name}`,data:Buffer.from(blob.content,'base64'),blobSha:reference.sha}); }
       }
-      const body = requestBody(`Base DESIGN.md:\n${design}\nBase AGENTS.md:\n${agents}\nBase .github/PR_POLICY.md:\n${policy}\nValidated exact diff ${base}...${sha} for visual review:\n${context}\nCurrent captures:\n${names.join('\n')}`,images);
+      const selection = selectReviewEvidence(images,inventory.metadata.workshopStoryIds,design,files);
+      const selectedNames = new Set(selection.selected);
+      const selectedImages = images.filter(image => selectedNames.has(image.name.replace(/^base\//,'')));
+      const body = requestBody(`Base DESIGN.md:\n${design}\nBase AGENTS.md:\n${agents}\nBase .github/PR_POLICY.md:\n${policy}\nValidated exact diff ${base}...${sha} for visual review:\n${context}\nValidated evidence selection:\n${JSON.stringify(selection)}\nCurrent captures for model review:\n${selection.selected.join('\n')}`,selectedImages);
       pr = await github(`/pulls/${pr.number}`); ensure(currentRevision(pr,repository,sha,base),'Revisions changed before request');
       const reservedMicroUsd = await reviewBudget(body,env.OPENAI_API_KEY,provider);
       checkBudget(await sharedBudget(),reservedMicroUsd);
       pr = await github(`/pulls/${pr.number}`); ensure(currentRevision(pr,repository,sha,base),'Revisions changed before preparation');
-      writeFileSync(join(env.RUNNER_TEMP,'ai-visual-request.json'),JSON.stringify({sha,base,sourceRun:run.id,names,body,reservedMicroUsd}),{mode:0o600});
+      writeFileSync(join(env.RUNNER_TEMP,'ai-visual-request.json'),JSON.stringify({sha,base,sourceRun:run.id,names:selection.selected,selection,body,reservedMicroUsd}),{mode:0o600});
       appendFileSync(env.GITHUB_OUTPUT,`reserved_micro_usd=${reservedMicroUsd}\nready=true\n`);
     } finally { rmSync(directory,{recursive:true,force:true}); }
   } catch (error) {

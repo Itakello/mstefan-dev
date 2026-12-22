@@ -30,3 +30,8 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: node scripts/visual-review/ai-review.mjs --invalidate
+      - name: Invalidate stale Chromatic approval for the literal current PR revision
+        if: vars.MSTEFAN_CHROMATIC_ENABLED == 'true'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/visual-review/chromatic.mjs --invalidate

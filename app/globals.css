@@ -282,6 +282,17 @@ a {
 .media-toolbar-navigation { grid-area: navigation; display: flex; align-items: center; justify-content: center; min-width: 0; }
 .media-toolbar-actions { grid-area: actions; display: flex; align-items: center; justify-self: end; }
 .media-caption { text-align: center; font-size: 0.875rem; overflow-wrap: anywhere; min-width: 0; }
+.gallery-caption { display: flex; align-items: center; gap: 0.25em; }
+.gallery-label { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+@container (max-width: 480px) {
+  .gallery-label {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    white-space: normal;
+    text-wrap: balance;
+  }
+}
 .media-count { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.75rem; color: var(--page-muted); white-space: nowrap; }
 @container (max-width: 480px) {
   .media-toolbar:has(.media-toolbar-settings) {
@@ -289,6 +300,13 @@ a {
     grid-template-areas: ". navigation actions" "settings settings settings";
   }
   .media-toolbar:has(.media-toolbar-settings) .media-toolbar-settings { justify-self: center; }
+}
+@container (max-width: 640px) {
+  .media-toolbar:has([data-media-size]) {
+    grid-template-columns: minmax(0, 1fr) max-content;
+    grid-template-areas: "navigation actions" "settings settings";
+  }
+  .media-toolbar:has([data-media-size]) .media-toolbar-settings { justify-self: center; }
 }
 @container (max-width: 260px) {
   .media-toolbar { grid-template-columns: minmax(0, 1fr); grid-template-areas: "navigation" "actions"; }

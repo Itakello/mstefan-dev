@@ -32,6 +32,10 @@ for (const theme of ["light", "dark"] as const) {
       page.on("pageerror", error => errors.push(error.message));
       const external: string[] = [];
       const base = new URL(process.env.PLAYWRIGHT_BASE_URL!).origin;
+      const failedResources: string[] = [];
+      page.on("response", response => {
+        if (response.status() >= 400 && new URL(response.url()).origin === base) failedResources.push(`${response.status()} ${new URL(response.url()).pathname}`);
+      });
       await context.route("**/*", async route => {
         const url = new URL(route.request().url());
         if (url.origin === base) return route.continue();
@@ -249,6 +253,7 @@ for (const theme of ["light", "dark"] as const) {
       }
       expect(errors).toEqual([]);
       expect(external).toEqual([]);
+      expect(failedResources).toEqual([]);
     });
   }
 }
@@ -317,5 +322,26 @@ test("contact form can be filled by keyboard in forced colors", async ({ page })
     await page.keyboard.press("Tab");
     await expect(control).toBeFocused();
     await expect(control).toHaveCSS("outline-style", "solid");
+  }
+});
+
+test("long gallery captions leave the whole counter visible", async ({ page }) => {
+  await story(page, "workshop-workexplorer--research-media", "dark");
+  const caption = page.locator(".gallery-caption");
+  await caption.locator(".gallery-label").evaluate(node => {
+    node.textContent = "One résumé, three applications · Microsoft, Amazon and Audible ".repeat(3);
+  });
+  for (const width of [1280, 390, 320]) {
+    await page.setViewportSize({ width, height: 844 });
+    const dimensions = await caption.evaluate(node => {
+      const [label, counter] = node.children;
+      const line = parseFloat(getComputedStyle(label).lineHeight);
+      return {
+        labelLines: Math.round(label.clientHeight / line),
+        counterLines: Math.round(counter.clientHeight / line),
+        fits: node.scrollWidth <= node.clientWidth,
+      };
+    });
+    expect(dimensions).toEqual({ labelLines: width === 1280 ? 1 : 2, counterLines: 1, fits: true });
   }
 });
