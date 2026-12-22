@@ -1,0 +1,19 @@
+components/HighlightingComparison.tsx
+  s_5a705f7aee0258::t_7ce0790c971195 18
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "95a4dfe16c246af9cfa42d7e956aea5ef6e909aa",
+  "prompts": {},
+  "sessions": {
+    "s_5a705f7aee0258": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29a9e-3184-7ce3-8842-1bd36264e6bf",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
