@@ -23,7 +23,17 @@ test('portfolio migration preserves existing CMS content and reverses its own sc
     db.exec("UPDATE projects SET timeline_date = '2024-07-04'");
     assert.equal(db.prepare('SELECT timeline_date FROM projects').get()!.timeline_date, '2024-07-04');
     await metadata.down(args as never);
+    db.exec(`PRAGMA foreign_keys=ON;
+      INSERT INTO repository_suggestions (id, repository, title, evidence) VALUES (1, 'sample/project', 'Project', '{}');
+      INSERT INTO payload_locked_documents (id, global_slug) VALUES (1, NULL), (2, NULL), (3, NULL), (4, 'about');
+      INSERT INTO payload_locked_documents_rels (parent_id, path, projects_id, technologies_id, repository_suggestions_id)
+        VALUES (1, 'document', 1, NULL, NULL), (2, 'document', NULL, 1, NULL), (3, 'document', NULL, NULL, 1);
+      BEGIN;`);
     await migration.down(args as never);
+    db.exec('COMMIT');
+    assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(), []);
+    assert.deepEqual(db.prepare('SELECT id FROM payload_locked_documents').all().map(row => row.id), [4]);
+    assert.equal(db.prepare('SELECT count(*) n FROM payload_locked_documents_rels').get()!.n, 0);
     assert.deepEqual(db.prepare('SELECT * FROM about_locales').all(), before);
     assert.equal(db.prepare("SELECT count(*) n FROM sqlite_master WHERE type='table' AND name IN ('projects','technologies','repository_suggestions')").get()!.n, 0);
   } finally { db.close(); }
