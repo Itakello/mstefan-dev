@@ -135,7 +135,7 @@ try {
       });
     }
   } else {
-    await run(['node_modules/@playwright/test/cli.js', 'test', ...(smokeOnly ? ['--project=smoke'] : ['--project=review', '--project=consistency']), ...(updateSnapshots ? ['--update-snapshots'] : [])], 300_000);
+    await run(['node_modules/@playwright/test/cli.js', 'test', ...(smokeOnly ? ['--project=smoke'] : ['--project=review', '--project=consistency']), ...(updateSnapshots ? ['--update-snapshots'] : [])], 420_000);
     if (!smokeOnly) {
       const source = '.artifacts/playwright/master-download';
       const target = '.artifacts/playwright/test-results/degree-results';

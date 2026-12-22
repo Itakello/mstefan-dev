@@ -90,10 +90,10 @@ export function WorkExplorer({ locale, items, stackCatalog, detail, experience, 
   };
   useEffect(() => {
     window.addEventListener("scroll", updateStackLabel, true);
-    window.addEventListener("resize", dismissStackLabel);
+    window.addEventListener("resize", updateStackLabel);
     return () => {
       window.removeEventListener("scroll", updateStackLabel, true);
-      window.removeEventListener("resize", dismissStackLabel);
+      window.removeEventListener("resize", updateStackLabel);
     };
   }, []);
   const showStackLabel = (element: HTMLElement, name: string, category: string) => {
