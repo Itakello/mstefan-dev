@@ -3,6 +3,8 @@ import type { WebsiteStackState } from "@/lib/websiteStack";
 import type { ShowcaseWebsite } from "@/lib/websiteShowcase";
 import type { Career } from "@/payload-types";
 
+export const sampleNow = Date.parse("2026-10-10T12:00:00Z");
+
 // Workshop-only samples; never a publication source or a production fallback.
 export const sampleStack: StackEntry[] = [
   { name: "TypeScript", category: "Language", iconKey: "logos:typescript-icon" },

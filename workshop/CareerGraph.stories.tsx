@@ -1,11 +1,11 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { useState } from "react";
 import { CareerGraph, MAIN_KEY } from "@/components/CareerGraph";
-import { sampleCareer } from "./fixtures";
+import { sampleCareer, sampleNow } from "./fixtures";
 
 function SelectableCareerGraph({ initial = MAIN_KEY }: { initial?: string }) {
   const [selectedKey, setSelectedKey] = useState(initial);
-  return <CareerGraph career={sampleCareer} locale="en" now={Date.now()} selectedKey={selectedKey} onSelect={setSelectedKey} />;
+  return <CareerGraph career={sampleCareer} locale="en" now={sampleNow} selectedKey={selectedKey} onSelect={setSelectedKey} />;
 }
 
 const meta = {

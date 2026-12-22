@@ -3,7 +3,7 @@ import { readFileSync, existsSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import test from 'node:test';
 import { classifyVisualReview } from '../scripts/visual-review/classify.mjs';
-import { retryRateLimit, REQUIRED, main, PAID_STEP, SETTLED_STEP, paidAttempts, reviewBudget, checkBudget, baseRequiresWorkshop, nativeGitDiff, projectVisualDiff, ASSET_MANIFEST, verifyDiff, verifyRevision, verifyEvidence, reviewResult, trialEvidence, requestBody, modelReview, alreadyAttempted, actualUsage, publishUsage } from '../scripts/visual-review/ai-review.mjs';
+import { retryRateLimit, REQUIRED, selectReviewEvidence, WORKSHOP_SELECTION_POLICY, main, PAID_STEP, SETTLED_STEP, paidAttempts, reviewBudget, checkBudget, baseRequiresWorkshop, nativeGitDiff, projectVisualDiff, ASSET_MANIFEST, verifyDiff, verifyRevision, verifyEvidence, reviewResult, trialEvidence, requestBody, modelReview, alreadyAttempted, actualUsage, publishUsage } from '../scripts/visual-review/ai-review.mjs';
 const repository = 'owner/repo';
 const pr = {state:'open',number:1,head:{sha:'head'},base:{sha:'base',repo:{full_name:repository}}};
 const run = {id:7,head_sha:'head',repository:{full_name:repository},name:'Visual review',path:'.github/workflows/visual-review.yml',event:'pull_request',status:'completed',conclusion:'success',pull_requests:[{number:1,head:{sha:'head'},base:{sha:'base'}}]};
@@ -25,8 +25,44 @@ test('complete current page evidence and dynamic Workshop matrix required', () =
   assert.throws(() => verifyEvidence({...metadata,captures:names,workshopIndex:'.artifacts/workshop/index.json',workshopStoryIds:['workshop-story']},names,pr,run,repository), /Workshop/);
 });
 
+test('AI selection omits only complete byte-identical approved Workshop matrices', () => {
+  const story = 'workshop-example--state';
+  const matrix = ['desktop','mobile'].flatMap(size => ['light','dark'].map(theme => `${story}-${size}-${theme}.png`));
+  const names = [...REQUIRED,'rec-comparison-workshop-mobile-dark.png','scrolled-pdf-redraw.png',...matrix];
+  const images = names.map(name => ({name,data:Buffer.from(name)}));
+  const references = matrix.map(name => ({name:`base/${name}`,data:Buffer.from(name),blobSha:'a'.repeat(40)}));
+  const selected = selectReviewEvidence([...images,...references],[story],WORKSHOP_SELECTION_POLICY,[]);
+  assert.deepEqual(selected.selected,names.filter(name => !matrix.includes(name)));
+  assert.equal(selected.policy,'identical-workshop-matrices');
+  assert.deepEqual(selected.omitted.map(image => image.name),matrix);
+  for (const omitted of selected.omitted) {
+    assert.equal(omitted.baseBlobSha,'a'.repeat(40));
+    assert.equal(omitted.sha256,createHash('sha256').update(omitted.name).digest('hex'));
+  }
+  for (const scenario of ['changed','missing','unproven']) {
+    const base = references.map(image => ({...image}));
+    if (scenario === 'changed') base[0].data = Buffer.from('different');
+    if (scenario === 'missing') base.pop();
+    if (scenario === 'unproven') delete base[0].blobSha;
+    const result = selectReviewEvidence([...images,...base],[story],WORKSHOP_SELECTION_POLICY,[]);
+    assert.deepEqual(result.selected,names,scenario);
+    assert.deepEqual(result.omitted,[],scenario);
+  }
+  for (const files of [[{filename:'DESIGN.md'}],[{filename:'AGENTS.md'}],[{filename:'.github/PR_POLICY.md'}],[{filename:'moved.md',previous_filename:'DESIGN.md'}]]) {
+    const result = selectReviewEvidence([...images,...references],[story],WORKSHOP_SELECTION_POLICY,files);
+    assert.equal(result.policy,'full');
+    assert.deepEqual(result.selected,names);
+  }
+  assert.deepEqual(selectReviewEvidence([...images,...references],[story],'old base contract',[]).selected,names);
+  const cleanSelection = {complete:true,coverage:selected.selected,findings:[],suggestions:[]};
+  assert.deepEqual(reviewResult(output(cleanSelection),selected.selected),cleanSelection);
+  assert.throws(() => reviewResult(output({...cleanSelection,coverage:selected.selected.slice(1)}),selected.selected),/Incomplete image coverage/);
+});
+
 test('trial evidence retains validated clean and rejected verdicts and refuses unvalidated results', () => {
   const identity={repository,pullRequest:143,sourceRunId:7,reviewRunId:8,attempt:1,headSha:'a'.repeat(40),baseSha:'b'.repeat(40)};
+  const selection={policy:'full',selected:REQUIRED,omitted:[]};
+  assert.deepEqual(trialEvidence(clean,identity,selection).selection,selection);
   const cleanReport=trialEvidence(clean,identity);
   assert.equal(cleanReport.verdict,'clean');
   assert.deepEqual(cleanReport.coverage,REQUIRED);
@@ -653,7 +689,7 @@ with zipfile.ZipFile(sys.argv[1]+'/fixture.zip','w') as z:
     const resultPath=join(directory,'ai-visual-review-result.json');
     const cleanArtifact=JSON.parse(readFileSync(resultPath,'utf8'));
     assert.equal(cleanArtifact.verdict,'clean');
-    assert.deepEqual(cleanArtifact,{schemaVersion:1,repository,pullRequest:1,sourceRunId:7,reviewRunId:5,attempt:1,headSha:'head',baseSha:'base',complete:true,coverage:REQUIRED,findings:[],suggestions:[],verdict:'clean'});
+    assert.deepEqual(cleanArtifact,{schemaVersion:1,repository,pullRequest:1,sourceRunId:7,reviewRunId:5,attempt:1,headSha:'head',baseSha:'base',complete:true,coverage:REQUIRED,findings:[],suggestions:[],verdict:'clean',selection:{policy:'full',selected:REQUIRED,omitted:[]}});
     modelResult={...clean,findings:[{rule:'Use shared token',location:'src/header.tsx:2',evidence:[REQUIRED[0]],explanation:'The header uses a different token.'}]};
     calls.length=0;writes.length=0;
     assert.equal(await main({env,fetcher,gitDiff,request:true}),false);
