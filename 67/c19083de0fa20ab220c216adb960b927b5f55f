@@ -1,0 +1,67 @@
+app/globals.css
+  s_dd8770f4c4b57d::t_f79145569e8f52 285-295,304-310
+.storybook/main.ts
+  s_dd8770f4c4b57d::t_f79145569e8f52 10
+lib/workItems.ts
+  s_dd8770f4c4b57d::t_f79145569e8f52 16-20,22
+docs/component-workshop.md
+  s_dd8770f4c4b57d::t_f79145569e8f52 15,17-21
+.github/workflows/ai-visual-review-pending.yml
+  s_dd8770f4c4b57d::t_f79145569e8f52 33-37
+.github/workflows/chromatic.yml
+  s_dd8770f4c4b57d::t_f79145569e8f52 1-96
+.storybook/preview.tsx
+  s_dd8770f4c4b57d::t_f79145569e8f52 24-35
+scripts/visual-review/ai-review.mjs
+  s_dd8770f4c4b57d::t_f79145569e8f52 75-104,209,213,515,556,558-561,566
+components/WorkExplorer.tsx
+  s_dd8770f4c4b57d::t_f79145569e8f52 31-34,142-148,253-254,260
+.github/workflows/visual-review.yml
+  s_dd8770f4c4b57d::t_f79145569e8f52 106-116
+scripts/visual-review/classify.mjs
+  s_dd8770f4c4b57d::t_f79145569e8f52 8,12
+scripts/visual-review/read-chromatic-build.py
+  s_dd8770f4c4b57d::t_f79145569e8f52 1-35
+scripts/visual-review/verify-chromatic-report.py
+  s_dd8770f4c4b57d::t_f79145569e8f52 1-23
+docs/automation/ai-visual-review.md
+  s_dd8770f4c4b57d::t_f79145569e8f52 3-6
+tests/website-showcase.test.ts
+  s_dd8770f4c4b57d::t_f79145569e8f52 9,187-195
+  s_dd8770f4c4b57d::t_40f6a6de0fd7f3 196
+tests/work-media.test.ts
+  s_dd8770f4c4b57d::t_f79145569e8f52 42-57
+scripts/visual-review/chromatic.mjs
+  s_dd8770f4c4b57d::t_f79145569e8f52 1-147
+workshop/fixtures.ts
+  s_dd8770f4c4b57d::t_f79145569e8f52 6-7
+tests/chromatic-visual-review.test.mjs
+  s_dd8770f4c4b57d::t_f79145569e8f52 1-122
+workshop/CareerGraph.stories.tsx
+  s_dd8770f4c4b57d::t_f79145569e8f52 4,8
+workshop/AboutContent.stories.tsx
+  s_dd8770f4c4b57d::t_f79145569e8f52 4-5,17,46-50
+tests/ai-visual-review.test.mjs
+  s_dd8770f4c4b57d::t_f79145569e8f52 6,28-61,64-65,692
+e2e/components.workshop.spec.ts
+  s_dd8770f4c4b57d::t_f79145569e8f52 35-38,256,327-345
+  s_dd8770f4c4b57d::t_a0d761e99b76f6 346-347
+DESIGN.md
+  s_dd8770f4c4b57d::t_f79145569e8f52 38,44-46
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "67c19083de0fa20ab220c216adb960b927b5f55f",
+  "prompts": {},
+  "sessions": {
+    "s_dd8770f4c4b57d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a298f1-46f3-7641-b186-d23dae73a037",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
