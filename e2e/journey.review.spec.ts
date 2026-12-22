@@ -1,4 +1,5 @@
 import { seedPortfolio } from "./portfolio-fixture";
+import { expectAccessible } from "./accessibility";
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { execFileSync } from "node:child_process";
@@ -57,6 +58,17 @@ for (const locale of ["en", "it"] as const) {
       const theme = width === 390 ? "dark" : "light";
       await page.addInitScript(value => localStorage.setItem("theme", value), theme);
       await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
+      if (locale === "it" && width === 1280) {
+        await page.goto("/it");
+        await expect(page.locator("h1")).toBeVisible();
+        await expectAccessible(page, testInfo, "home-it-desktop");
+        await page.getByRole("button", { name: "Parliamone", exact: true }).click();
+        await expect(page.getByLabel("La tua email")).toBeVisible();
+        await expectAccessible(page, testInfo, "contact-it-desktop");
+        await page.goto("/it/about");
+        await expect(page.locator("#career-story")).toBeVisible();
+        await expectAccessible(page, testInfo, "about-it-desktop");
+      }
       const restoreCareer = await publishResearchCareer(request, locale);
       try {
         const nav = page.getByRole("navigation", { name: locale === "it" ? "Esperienze e progetti" : "Experience and projects", exact: true });
@@ -72,6 +84,7 @@ for (const locale of ["en", "it"] as const) {
           await expect(row).toHaveCount(1);
           await expect(row).toContainText(title);
           await expect(row).toHaveAttribute("aria-pressed", "true");
+          if (locale === "it" && slug === "physiq") await expectAccessible(page, testInfo, width === 1280 ? "project-it-desktop" : "journey-it-mobile");
           await expect(row).toContainText(`research/${legacy}`);
           await expect(nav.locator("li[data-entry] button", { hasText: `research/${legacy}` })).toHaveCount(1);
           for (const filter of ["experience", "work"]) {

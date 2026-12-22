@@ -20,6 +20,7 @@ jobs:
       run: ${{ steps.classify.outputs.run }}
       reason: ${{ steps.classify.outputs.reason }}
       native_favicon: ${{ steps.classify.outputs.native_favicon }}
+      delegate_workshop: ${{ steps.classify.outputs.delegate_workshop }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -32,11 +33,17 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           FORCE_VISUAL_REVIEW: ${{ contains(github.event.pull_request.labels.*.name, 'visual-review') }}
+          CHROMATIC_ENABLED: ${{ vars.MSTEFAN_CHROMATIC_ENABLED == 'true' && github.event.pull_request.base.ref == github.event.repository.default_branch }}
         shell: bash
         run: |
           git diff --name-only --diff-filter=ACDMR "$BASE_SHA" "$HEAD_SHA" > "$RUNNER_TEMP/visual-review-files.txt"
           args=(--files "$RUNNER_TEMP/visual-review-files.txt")
+          if git cat-file -e "$BASE_SHA:DESIGN.md" 2>/dev/null; then
+            git show "$BASE_SHA:DESIGN.md" > "$RUNNER_TEMP/visual-review-base-design.md"
+            args+=(--base-design "$RUNNER_TEMP/visual-review-base-design.md")
+          fi
           if [[ "$FORCE_VISUAL_REVIEW" == "true" ]]; then args+=(--force); fi
+          if [[ "$CHROMATIC_ENABLED" == "true" ]]; then args+=(--chromatic-enabled); fi
           node scripts/visual-review/classify.mjs "${args[@]}"
 
   playwright:
@@ -83,7 +90,12 @@ jobs:
         if: ${{ !cancelled() }}
         id: workshop
         continue-on-error: true
-        run: pnpm test:workshop
+        env:
+          DELEGATE_WORKSHOP: ${{ needs.classify.outputs.delegate_workshop }}
+        run: |
+          args=()
+          if [[ "$DELEGATE_WORKSHOP" == "true" ]]; then args+=(--delegate-indexed-comparisons); fi
+          pnpm test:workshop "${args[@]}"
 
       - name: Package current-head evidence
         if: always()
