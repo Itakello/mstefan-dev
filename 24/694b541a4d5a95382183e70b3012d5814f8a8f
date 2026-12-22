@@ -1,0 +1,29 @@
+specs/mstefan-site-review.md
+  s_9d6fac281f6827::t_1163f2bf7d3133 35
+.github/workflows/visual-review.yml
+  s_9d6fac281f6827::t_1163f2bf7d3133 69
+tests/ai-visual-review.test.mjs
+  s_9d6fac281f6827::t_1163f2bf7d3133 220,226,229
+playwright.config.ts
+  s_9d6fac281f6827::t_1163f2bf7d3133 35
+.github/PR_POLICY.md
+  s_9d6fac281f6827::t_1163f2bf7d3133 23
+scripts/visual-review/package-evidence.mjs
+  s_9d6fac281f6827::t_1163f2bf7d3133 1
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "24694b541a4d5a95382183e70b3012d5814f8a8f",
+  "prompts": {},
+  "sessions": {
+    "s_9d6fac281f6827": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a012-586b-7531-9e81-6a03a49b785c",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
