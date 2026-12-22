@@ -1,0 +1,32 @@
+payload.config.ts
+  s_5f21867121f093::t_f26a232f5e53b5 4,52-55
+  s_5f21867121f093::t_7017eee9477d16 9,28-30,50-51
+tests/cms/publication.test.mts
+  s_5f21867121f093::t_9e2575fdcb6c09 58-66,69,71,73,79,90
+lib/websiteShowcase.ts
+  s_5f21867121f093::t_7017eee9477d16 9-12
+lib/payloadPortfolio.ts
+  s_5f21867121f093::t_7017eee9477d16 4,38
+scripts/import-portfolio.mjs
+  s_5f21867121f093::t_7017eee9477d16 1,6,24-38,60
+collections/portfolio.ts
+  s_5f21867121f093::t_7017eee9477d16 6,73
+README.md
+  s_5f21867121f093::t_7017eee9477d16 55
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "fd1b8285378a4aad852f48413bfbd15731ac2a58",
+  "prompts": {},
+  "sessions": {
+    "s_5f21867121f093": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29e72-c78c-7133-b03d-c5b5cf028229",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
