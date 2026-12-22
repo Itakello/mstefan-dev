@@ -44,3 +44,26 @@ test("does not treat the GitHub description as an approved public summary", () =
 
   assert.equal(properties.Summary, undefined);
 });
+
+
+test("suggests the repository creation year, independent of later pushes", () => {
+  const properties = buildNotionProperties({
+    name: "example",
+    html_url: "https://github.com/Itakello/example",
+    created_at: "2022-10-01T00:00:00Z",
+    pushed_at: "2026-07-21T00:00:00Z",
+  });
+  assert.deepEqual(properties.Year, { number: 2022 });
+});
+
+test("leaves the year for editorial review when creation metadata is unavailable", () => {
+  for (const created_at of [undefined, "not-a-date"]) {
+    const properties = buildNotionProperties({
+      name: "example",
+      html_url: "https://github.com/Itakello/example",
+      created_at,
+      pushed_at: "2026-07-21T00:00:00Z",
+    });
+    assert.equal(properties.Year, undefined);
+  }
+});

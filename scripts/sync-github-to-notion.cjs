@@ -11,13 +11,14 @@
 const { Client } = require("@notionhq/client");
 
 function buildNotionProperties(repo) {
-  const year = new Date(repo.pushed_at).getFullYear();
+  const createdAt = typeof repo.created_at === "string" ? Date.parse(repo.created_at) : NaN;
+  const year = Number.isFinite(createdAt) ? new Date(createdAt).getUTCFullYear() : null;
 
   return {
     Name: { title: [{ type: "text", text: { content: repo.name } }] },
     URL: { url: repo.html_url },
     Language: repo.language ? { multi_select: [{ name: repo.language }] } : undefined,
-    Year: { number: year },
+    ...(year !== null ? { Year: { number: year } } : {}),
     Status: { status: { name: "To Add" } },
   };
 }

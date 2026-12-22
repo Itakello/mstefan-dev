@@ -49,3 +49,23 @@ test("gallery labels reserve the middle dot for the counter in both languages", 
     }
   }
 });
+
+
+test("image download follows the displayed asset and has localized accessible labels", () => {
+  for (const [locale, label] of [["it", "Scarica immagine"], ["en", "Download image"]] as const) {
+    for (const url of ["/work-previews/survey.png", "https://raw.githubusercontent.com/example/project/main/result.png"]) {
+      const item = { id: "images", name: "Research", description: "Test", preview: false, previewImages: [{ url, label: "Results" }] };
+      const html = renderToStaticMarkup(createElement(WorkExplorer, { locale, items: [item], stackCatalog: { status: "ready", entries: [], message: null } }));
+      assert.ok(html.includes(`data-download-url="${url}"`));
+      assert.ok(html.includes(`aria-label="${label} · Research · Results"`));
+    }
+  }
+});
+
+test("conversations and videos are not offered as image downloads", () => {
+  for (const url of ["/work-previews/llm-persuasion.json", "/work-previews/physiq-simulation.mp4"]) {
+    const item = { id: "media", name: "Research", description: "Test", preview: false, previewImages: [{ url, label: "Example" }] };
+    const html = renderToStaticMarkup(createElement(WorkExplorer, { locale: "en", items: [item], stackCatalog: { status: "ready", entries: [], message: null } }));
+    assert.ok(!html.includes("data-download-url="));
+  }
+});

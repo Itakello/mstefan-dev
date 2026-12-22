@@ -107,7 +107,7 @@ export function mergeAndEnrichProjects(
 
     merged.push({
       ...project,
-      year: match?.year ?? project.year,
+      year: project.year ?? match?.year,
       tags: filteredTags.length > 0 ? filteredTags : undefined,
       language: project.language || curatedLanguageTag || match?.language || undefined,
       createdAt: match?.createdAt,

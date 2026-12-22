@@ -18,7 +18,9 @@ export function researchExperience(project: ShowcaseWebsite, jobs: JourneyExperi
 }
 
 export function projectBranch(project: ShowcaseWebsite) {
+  if (!project.sourceUrl && project.slug === "explainable-ai") return "education/trento-bachelor";
   switch (repositoryUrlKey(project.sourceUrl ?? "")) {
+    case "https://github.com/itakello/co-voyager":
     case "https://github.com/itakello/rec":
     case "https://github.com/itakello/prune_on_tom": return "education/trento-master";
     case "https://github.com/itakello/lecture_summarizer": return "education/trento-master";
@@ -60,4 +62,10 @@ export function journeySelection(projects: ShowcaseWebsite[], jobs: JourneyExper
   const slugs = selectionSlugs(jobs.map(job => (job.branchName ?? "").replace(/^[^/]+\//, "")));
   const experience = jobs[slugs.indexOf(experienceSlug ?? "")];
   return { experience, project: experience?.branchName ? projects.find(item => researchBranch(item) === experience.branchName) : undefined };
+}
+
+export function experienceChildren(experience: JourneyExperience | null, jobs: JourneyExperience[], projects: ShowcaseWebsite[]) {
+  if (!experience?.branchName) return [];
+  return jobs.filter(job => job !== experience && job.parentBranchName === experience.branchName
+    && !projects.some(project => researchExperience(project, jobs) === job));
 }

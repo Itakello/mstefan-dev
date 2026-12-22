@@ -96,7 +96,7 @@ test("uses the Notion year when optional GitHub creation metadata is absent", ()
   }
 });
 
-test("groups and orders approved projects by repository creation date without changing their copy", () => {
+test("uses curated project years while retaining repository metadata and copy", () => {
   const newerRepo = {
     ...githubRepo,
     name: "newer",
@@ -127,11 +127,11 @@ test("groups and orders approved projects by repository creation date without ch
     },
   ], [githubRepo, newerRepo]);
 
-  assert.deepEqual(result.orderedYears, ["2026", "2025", "2024"]);
-  assert.equal(result.groups["2025"][0].title, "newer");
-  assert.equal(result.groups["2024"][0].shortSummary, "Short approved copy.");
-  assert.equal(result.groups["2024"][0].summary, "Long approved copy.");
-  assert.equal(result.groups["2024"][0].createdAt, "2024-03-15T12:00:00Z");
+  assert.deepEqual(result.orderedYears, ["2030", "2026", "2020"]);
+  assert.equal(result.groups["2020"][0].title, "newer");
+  assert.equal(result.groups["2030"][0].shortSummary, "Short approved copy.");
+  assert.equal(result.groups["2030"][0].summary, "Long approved copy.");
+  assert.equal(result.groups["2030"][0].createdAt, "2024-03-15T12:00:00Z");
   assert.equal(result.groups["2026"][0].title, "unmatched");
 });
 
