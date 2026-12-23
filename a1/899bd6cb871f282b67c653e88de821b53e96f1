@@ -1,0 +1,24 @@
+deploy/event/controller.py
+  s_f6b1dadeaed249::t_6c0064006e8b63 602-609
+deploy/event/test_automatic_verification.py
+  s_f6b1dadeaed249::t_38f1c5452d86db 162-172
+  s_f6b1dadeaed249::t_6c0064006e8b63 174-181
+  s_f6b1dadeaed249::t_b07ff865923655 6
+  s_f6b1dadeaed249::t_4af22e5c4d83cd 173
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a1899bd6cb871f282b67c653e88de821b53e96f1",
+  "prompts": {},
+  "sessions": {
+    "s_f6b1dadeaed249": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a032-b309-7fc0-8acf-01f4f146965a",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
