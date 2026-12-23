@@ -406,6 +406,10 @@ a {
 .journey-search:has(input:focus) { outline: 2px solid hsl(var(--accent)); }
 .journey-search input:focus-visible { box-shadow: none; }
 .journey-search input::-webkit-search-cancel-button { display: none; }
+@media (min-width: 960px) {
+  .journey-filters { margin-inline-start: auto; }
+  .journey-search { margin-inline-start: 0; }
+}
 @media (max-width: 959px) {
   .journey-search { order: 1; }
   .journey-filters { order: 2; flex-basis: 100%; }
