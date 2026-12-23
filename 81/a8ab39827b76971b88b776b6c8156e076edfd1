@@ -1,0 +1,28 @@
+components/DocumentPreview.tsx
+  s_9053399764e832::t_e16894e79d0fe9 39,98-102,122-125
+  s_9053399764e832::t_94f66469817abf 126
+.github/PR_POLICY.md
+  s_9053399764e832::t_cbd54b222b9823 35,41
+e2e/components.workshop.spec.ts
+  s_9053399764e832::t_425b2f56b3e760 271-293
+e2e/portfolio-evidence.consistency.spec.ts
+  s_9053399764e832::t_e5bec37852870a 144
+  s_9053399764e832::t_13ea0754afb456 84,88
+  s_9053399764e832::t_825ced02fff1ac 31,75-83,85-87,89-90,135-143,145-159
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "81a8ab39827b76971b88b776b6c8156e076edfd1",
+  "prompts": {},
+  "sessions": {
+    "s_9053399764e832": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28f74-69ad-73d0-9f9f-332d11703b53",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
