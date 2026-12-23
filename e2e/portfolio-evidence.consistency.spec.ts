@@ -28,6 +28,7 @@ for (const size of ["desktop", "mobile"] as const) {
       expect((await publish([
         { branchName: "education/trento-bachelor", company: "Università di Trento", role: "Bachelor’s in Computer Science", startDate: "2019-09-01", endDate: "2022-09-01", summary: "Bachelor’s degree and thesis research." },
         { branchName: "education/trento-master", company: "Università di Trento", role: "Master’s in AI", startDate: "2022-09-01", endDate: "2025-03-01", summary: "Master’s degree and Grounded Language Processing course." },
+        { branchName: "research/seminar", parentBranchName: "education/trento-master", company: "Sample Research Group", role: "Research seminar", startDate: "2023-02-01", endDate: "2023-06-01", summary: "Research seminar and discussion.", color: "#f4a55d" },
       ], [{ branchName: "education/trento-bachelor", photo: (await photo.json()).doc.id }])).status()).toBe(200);
       try {
         await page.setViewportSize(size === "desktop" ? { width: 1280, height: 900 } : { width: 390, height: 844 });
@@ -71,6 +72,22 @@ for (const size of ["desktop", "mobile"] as const) {
           }
           execFileSync("ffmpeg", ["-loglevel", "error", "-y", ...images.flatMap(image => ["-i", image]), "-filter_complex", `vstack=inputs=${images.length}`, "-frames:v", "1", "-threads", "1", testInfo.outputPath(`${slug}-${size}-${theme}.png`)]);
         }
+        await page.goto("/en/about?experience=trento-master");
+        const child = page.getByRole("region", { name: "Projects and experiences" }).getByRole("link", { name: /Research seminar/ });
+        await expect(child).toHaveAttribute("data-journey-kind", "experience");
+        await child.scrollIntoViewIfNeeded();
+        await expect(child).toBeInViewport({ ratio: 1 });
+        await page.screenshot({ path: testInfo.outputPath(`experience-child-relation-${size}-${theme}.png`), animations: "disabled" });
+        await child.click();
+        const parent = page.getByRole("region", { name: "Related experience" }).getByRole("link", { name: /Master’s in AI/ });
+        await expect(parent).toHaveAttribute("href", "/en/about?experience=trento-master");
+        await page.keyboard.press("Tab");
+        await parent.focus();
+        await parent.scrollIntoViewIfNeeded();
+        await expect(parent).toBeFocused();
+        await expect.poll(() => parent.evaluate(node => node.matches(":focus-visible"))).toBe(true);
+        await expect(parent).toBeInViewport({ ratio: 1 });
+        await page.screenshot({ path: testInfo.outputPath(`experience-parent-relation-focus-${size}-${theme}.png`), animations: "disabled" });
         // A short desktop viewport exercises the portrait modal's height constraint.
         if (size === "desktop") await page.setViewportSize({ width: 1280, height: 600 });
         for (const [name, query] of [["profile", ""], ["role", "?experience=trento-bachelor"]]) {
@@ -115,3 +132,28 @@ test("image download focus, busy and failure feedback", async ({ page, context }
   await expect(button).toBeEnabled();
   await page.screenshot({ path: testInfo.outputPath("image-download-failed.png"), fullPage: true, animations: "disabled" });
 });
+
+for (const theme of ["light", "dark"] as const) {
+  test(`320px ${theme}: image download failure remains readable`, async ({ page, context }, testInfo) => {
+    await installOfflineReview(context);
+    await seedPortfolio("academic-projects");
+    await page.setViewportSize({ width: 320, height: 844 });
+    await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
+    await page.addInitScript(value => localStorage.setItem("theme", value), theme);
+    await page.goto("/it/about?project=explainable-ai");
+    await expect.poll(() => page.locator("[data-media-preview] img").first().evaluate(image => (image as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+    const toolbar = page.locator("[data-media-preview] .media-toolbar");
+    const download = toolbar.locator("[data-media-download]");
+    const source = await download.getAttribute("data-download-url");
+    await page.route(`**${source}`, route => route.fulfill({ status: 503, body: "Synthetic download failure" }));
+    await download.click();
+    const status = toolbar.getByRole("status");
+    await expect(status).toContainText("Download non riuscito.");
+    await expect(status.getByRole("link", { name: "Apri immagine" })).toBeVisible();
+    await expect(download).toBeEnabled();
+    await expect(toolbar.locator("[data-media-enlarge]")).toBeVisible();
+    await toolbar.scrollIntoViewIfNeeded();
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+    await page.screenshot({ path: testInfo.outputPath(`image-download-failed-320-${theme}.png`), animations: "disabled" });
+  });
+}
