@@ -1,0 +1,93 @@
+scripts/visual-review/ci-explore.mjs
+  s_5f21867121f093::t_18961a09cbe26a 112
+.github/workflows/codex-ui-exploration.yml
+  s_5f21867121f093::t_18961a09cbe26a 31-32
+components/MediaLoading.tsx
+  s_5f21867121f093::t_18961a09cbe26a 1-3
+components/MediaPreview.tsx
+  s_5f21867121f093::t_18961a09cbe26a 4,7,13-27,49
+components/DocumentPreview.tsx
+  s_5f21867121f093::t_18961a09cbe26a 9,126,137,139,141-142
+scripts/visual-review/ai-review.mjs
+  s_5f21867121f093::t_18961a09cbe26a 61,219,278-281,286,507,570
+deploy/event/mstefan-release-recovery.service
+  s_5f21867121f093::t_18961a09cbe26a 1-18
+lib/i18n/copy.ts
+  s_5f21867121f093::t_18961a09cbe26a 34,62,103,159,204,260
+deploy/event/release_observations.py
+  s_5f21867121f093::t_18961a09cbe26a 25-26,98,307,328-364,367
+  s_5f21867121f093::t_86ccc61d97a81a 365-366,368-369
+deploy/event/controller.py
+  s_5f21867121f093::t_18961a09cbe26a 47-50,125-126,230,243-244,279-323,462-490,507,550,576,592-594,596,602-612,615
+tests/ai-visual-review.test.mjs
+  s_5f21867121f093::t_18961a09cbe26a 94,99,103,112,114,130-153,256,262,265,668,740,748-749,808,930,1049,1215-1216,1218-1219,1221,1226,1237-1241,1248-1258,1296,1334
+docs/automation/exploring-ui-review.md
+  s_5f21867121f093::t_18961a09cbe26a 11
+e2e/work-media.consistency.spec.ts
+  s_5f21867121f093::t_18961a09cbe26a 103
+components/LanguageSelector.tsx
+  s_5f21867121f093::t_18961a09cbe26a 7,22,31-32,35,53-65,68,77,82,85
+deploy/event/test_automatic_verification.py
+  s_5f21867121f093::t_18961a09cbe26a 1-184
+scripts/visual-review/package-evidence.mjs
+  s_5f21867121f093::t_18961a09cbe26a 1
+deploy/event/README.md
+  s_5f21867121f093::t_18961a09cbe26a 67-70,98-121
+  s_5f21867121f093::t_0ff46c5508bb2d 122
+.github/workflows/ai-visual-review.yml
+  s_5f21867121f093::t_18961a09cbe26a 34-35
+components/WorkExplorer.tsx
+  s_5f21867121f093::t_18961a09cbe26a 16,36,41,48-51,59,63-65,160,209,211,224,227
+.github/PR_POLICY.md
+  s_5f21867121f093::t_18961a09cbe26a 23-27,33-35,37,47
+e2e/components.workshop.spec.ts
+  s_5f21867121f093::t_18961a09cbe26a 12,197,282-287,307,317,366-432
+AGENTS.md
+  s_5f21867121f093::t_18961a09cbe26a 5,20
+app/globals.css
+  s_5f21867121f093::t_18961a09cbe26a 242-290,294
+.github/pull_request_template.md
+  s_5f21867121f093::t_18961a09cbe26a 10
+playwright.config.ts
+  s_5f21867121f093::t_18961a09cbe26a 35
+components/PowerPointPreview.tsx
+  s_5f21867121f093::t_18961a09cbe26a 4,11,16,19,27-30,34,44-62,64-66
+e2e/not-found.smoke.spec.ts
+  s_5f21867121f093::t_18961a09cbe26a 48,62
+e2e/theme-icons.smoke.spec.ts
+  s_5f21867121f093::t_18961a09cbe26a 47-48,55-58,85,89-92
+workshop/Header.stories.tsx
+  s_5f21867121f093::t_18961a09cbe26a 3,26-27
+e2e/mstefan-site.review.spec.ts
+  s_5f21867121f093::t_18961a09cbe26a 26,96,98-111,113-139
+tests/exploration-budget.test.mjs
+  s_5f21867121f093::t_18961a09cbe26a 66-67
+.github/workflows/visual-review.yml
+  s_5f21867121f093::t_18961a09cbe26a 69
+docs/automation/ai-visual-review.md
+  s_5f21867121f093::t_18961a09cbe26a 18,24,36
+deploy/event/mstefan-release-recovery.timer
+  s_5f21867121f093::t_18961a09cbe26a 1-10
+scripts/visual-review/read-evidence.py
+  s_5f21867121f093::t_18961a09cbe26a 30
+specs/mstefan-site-review.md
+  s_5f21867121f093::t_18961a09cbe26a 35
+tests/work-media.test.ts
+  s_5f21867121f093::t_18961a09cbe26a 14-20
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "ad3650a5be51e4fecb0c30dd7f066dbbb03a5c7d",
+  "prompts": {},
+  "sessions": {
+    "s_5f21867121f093": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29e72-c78c-7133-b03d-c5b5cf028229",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
