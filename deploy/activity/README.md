@@ -24,10 +24,13 @@ responses. Tokens, request exceptions and response bodies never enter logs.
 
 Before enabling the timer, run the refresh manually against a recovery copy,
 replay it to prove idempotency, force a source failure, and verify the consumer.
-Install a service override allowing writes only to the verified snapshot
-volume directory and ensure the application's runtime UID can read mode-0640
-snapshots through the dedicated reader group. The archive stays independent
-of the Payload database. Check the first scheduled run and its journal output
+The service bind-mounts the verified production volume's `activity` subdirectory
+into its private state directory so the worker can write the snapshot without
+access through the Docker storage parent directories. Prepare the source with
+the worker as owner, the application runtime GID as group and mode 2750. Set
+`ACTIVITY_OUTPUT=/var/lib/mstefan-activity/published/activity.json` and confirm
+the application's runtime can read the group-owned mode-0640 snapshot. The
+archive stays independent of the Payload database. Check the first scheduled run and its journal output
 before calling daily updates active. Production activation follows preview
 approval. This repository does not enable the timer.
 

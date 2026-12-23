@@ -1,8 +1,9 @@
 import { expect, test } from "@playwright/test";
-import { mkdir } from "node:fs/promises";
 import { expectAccessible } from "./accessibility";
 import { installOfflineReview } from "./offline-review";
 import { stablePage } from "./visual-ready";
+
+test.use({ video: "off" });
 
 for (const locale of ["en", "it"] as const) {
   for (const theme of ["light", "dark"] as const) {
@@ -46,6 +47,9 @@ for (const locale of ["en", "it"] as const) {
         await tokenPlot.focus();
         await tokenPlot.press("End");
         await expect(tokenPlot.getByRole("status")).toContainText(it ? "4 Mln" : "4M");
+        if ((locale === "en" && theme === "dark") || (locale === "it" && theme === "light")) {
+          await page.screenshot({ path: testInfo.outputPath(`activity-tooltip-${locale}-${theme}-${width}.png`), fullPage: true });
+        }
         await tokenPlot.press("Escape");
         await page.getByRole("combobox", { name: it ? "Anno" : "Year" }).selectOption("2025");
         await expect(merged).toContainText("8");
@@ -63,8 +67,7 @@ for (const locale of ["en", "it"] as const) {
         const frequency = page.getByRole("img", { name: new RegExp(it ? "Frequenza dei rilasci" : "Deployment frequency") });
         await expect(frequency).toHaveAttribute("aria-label", /2026-12-21 (unavailable|non disponibile)/);
         await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
-        await mkdir(".artifacts/playwright/activity", { recursive: true });
-        await page.screenshot({ path: `.artifacts/playwright/activity/activity-${locale}-${theme}-${width}.png`, fullPage: true });
+        await page.screenshot({ path: testInfo.outputPath(`activity-${locale}-${theme}-${width}.png`), fullPage: true });
         await expectAccessible(page, testInfo, `activity-${locale}-${theme}-${width}`);
         expect(errors).toEqual([]);
       });
