@@ -1,0 +1,10 @@
+[Unit]
+Description=Check open verified website release incidents
+
+[Timer]
+OnBootSec=1min
+OnUnitInactiveSec=1min
+Unit=mstefan-release-recovery.service
+
+[Install]
+WantedBy=timers.target
