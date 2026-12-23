@@ -1,0 +1,29 @@
+e2e/portfolio-preview.review.spec.ts
+  s_5f21867121f093::t_79ece9d7a8cdaa 77-82
+app/globals.css
+  s_16ee4e85607d97::t_d0ff56d4539e23 301-304
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "7567b228d6f42a528770fc4344ba2df9e34b97ac",
+  "prompts": {},
+  "sessions": {
+    "s_16ee4e85607d97": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a21d-2b7c-72c1-aba0-344e0fa1c9ee",
+        "model": "unknown"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    },
+    "s_5f21867121f093": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29e72-c78c-7133-b03d-c5b5cf028229",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
