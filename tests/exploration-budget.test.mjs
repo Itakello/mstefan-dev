@@ -63,6 +63,6 @@ test('malformed, duplicate, truncated and changing provider history fail closed'
 
 test('exploration reservations share the visual lane rolling dollar cap', async () => {
   const reserved = await explorationReservations(github([run()], [job()]), now);
-  checkBudget({ count: 20 + reserved.count, microUsd: 6000000 + reserved.microUsd }, 2000000);
-  assert.throws(() => checkBudget({ count: 20 + reserved.count, microUsd: 6000001 + reserved.microUsd }, 2000000), /dollar cap/);
+  checkBudget({ count: 20 + reserved.count, microUsd: 16000000 + reserved.microUsd }, 2000000);
+  assert.throws(() => checkBudget({ count: 20 + reserved.count, microUsd: 16000001 + reserved.microUsd }, 2000000), /dollar cap/);
 });
