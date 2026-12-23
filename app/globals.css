@@ -402,7 +402,11 @@ a {
   align-items: start;
   gap: 2rem;
 }
-.journey-search { max-width: 16rem; margin-inline-start: auto; }
+.journey-search { max-width: 46px; margin-inline-start: auto; }
+.journey-search[data-open=true] { max-width: 16rem; }
+@media (prefers-reduced-motion: no-preference) {
+  .journey-search { transition: max-width 200ms ease; }
+}
 .journey-search:has(input:focus) { outline: 2px solid hsl(var(--accent)); }
 .journey-search input:focus-visible { box-shadow: none; }
 .journey-search input::-webkit-search-cancel-button { display: none; }

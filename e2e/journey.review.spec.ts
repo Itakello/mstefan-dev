@@ -72,10 +72,13 @@ for (const locale of ["en", "it"] as const) {
       try {
         const nav = page.getByRole("navigation", { name: locale === "it" ? "Esperienze e progetti" : "Experience and projects", exact: true });
         await page.goto(`/${locale}/about`);
-        await expandJourney(page, locale);
+        const openSearch = page.getByRole("button", { name: locale === "it" ? "Apri ricerca" : "Open search" });
+        const search = page.getByRole("searchbox", { name: locale === "it" ? "Cerca nel percorso" : "Search journey" });
+        await expect(search).toBeHidden();
+        await openSearch.click();
+        await expect(search).toBeFocused();
         const graph = nav.locator('[data-career-graph="desktop"]');
         const fullHeight = Number(await graph.getAttribute("height"));
-        const search = page.getByRole("searchbox", { name: locale === "it" ? "Cerca nel percorso" : "Search journey" });
         await search.fill("Python");
         await expect(nav.getByRole("button", { name: /LLM Interaction Simulator/ })).toBeVisible();
         await search.fill("universita di trento");
@@ -90,8 +93,14 @@ for (const locale of ["en", "it"] as const) {
         await search.click();
         await search.fill("no matching entry a1b2c3");
         await expect(nav.getByRole("status")).toHaveText(locale === "it" ? "Nessun risultato" : "No results");
-        await page.getByRole("button", { name: locale === "it" ? "Cancella ricerca" : "Clear search" }).click();
+        await page.getByRole("button", { name: locale === "it" ? "Chiudi ricerca" : "Close search" }).click();
+        await expect(search).toBeHidden();
+        await expect(openSearch).toBeFocused();
         await expect(nav.locator("li[data-entry] button", { hasText: "Master’s in AI" })).toBeVisible();
+        await openSearch.press("Enter");
+        await expect(search).toBeFocused();
+        await search.press("Escape");
+        await expect(openSearch).toBeFocused();
         for (const [slug, legacy, title, company, role] of [
           ["physiq", "amsterdam", "PhysIQ", "University of Amsterdam", "Thesis research"],
           ["llm-interaction-simulator", "mobs-fbk", "LLM Interaction Simulator", "Fondazione Bruno Kessler", "Research internship"],

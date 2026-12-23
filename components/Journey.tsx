@@ -3,6 +3,7 @@
 import { Search, X } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useLayoutEffect, useRef, useState, type ComponentProps } from "react";
+import { flushSync } from "react-dom";
 import { getCopy } from "@/lib/i18n/copy";
 import { experienceProjects, journeySelection, projectOriginExperience } from "@/lib/journeyResearch";
 import { selectionSlugs } from "@/lib/selectionSlugs";
@@ -20,7 +21,9 @@ export function Journey({career, content, locale, now, items, stackCatalog}: Pro
   const query = useSearchParams();
   const [expanded, setExpanded] = useState(false);
   const [search, setSearch] = useState("");
+  const [searchOpen, setSearchOpen] = useState(false);
   const searchInput = useRef<HTMLInputElement>(null);
+  const searchToggle = useRef<HTMLButtonElement>(null);
   const filter = query.get("show");
   const activeFilter = filter === "experience" || filter === "work" ? filter : "all";
   const options = [
@@ -59,6 +62,15 @@ export function Journey({career, content, locale, now, items, stackCatalog}: Pro
     }
     window.history.pushState(null, "", url);
   }
+  function closeSearch() {
+    setSearch("");
+    setSearchOpen(false);
+    searchToggle.current?.focus({ preventScroll: true });
+  }
+  function openSearch() {
+    flushSync(() => setSearchOpen(true));
+    searchInput.current?.focus();
+  }
   const title = project?.name ?? getCopy(locale).metadata.about.title;
   useLayoutEffect(() => {
     document.title = `${title} · Massimo Stefan`;
@@ -92,13 +104,19 @@ export function Journey({career, content, locale, now, items, stackCatalog}: Pro
             </button>
           ))}
         </div>
-        <div className="journey-search flex min-w-0 flex-1 items-center gap-2 rounded-lg border border-[var(--surface-border)] bg-[var(--page-bg)] px-3">
-          <Search size={16} aria-hidden="true" className="shrink-0 text-[var(--page-muted)]" />
-          <input ref={searchInput} type="search" value={search} onFocus={() => setExpanded(true)} onChange={event => { setSearch(event.target.value); setExpanded(true); }}
-            onKeyDown={event => { if (event.key === "Escape" && search) { event.preventDefault(); setSearch(""); } }}
-            aria-label={locale === "it" ? "Cerca nel percorso" : "Search journey"} placeholder={locale === "it" ? "Cerca…" : "Search…"}
-            className="min-h-11 w-full min-w-0 bg-transparent text-base outline-none placeholder:text-[var(--page-muted)] sm:text-sm" />
-          {search && <button type="button" className="-mr-3 flex size-11 shrink-0 items-center justify-center text-[var(--page-muted)] hover:text-[var(--page-text)]" aria-label={locale === "it" ? "Cancella ricerca" : "Clear search"} onClick={() => { setSearch(""); searchInput.current?.focus(); }}><X size={16} aria-hidden="true" /></button>}
+        <div data-open={searchOpen} className="journey-search flex min-w-0 flex-1 items-center overflow-hidden rounded-lg border border-[var(--surface-border)] bg-[var(--page-bg)]"
+          onKeyDown={event => { if (event.key === "Escape" && searchOpen) { event.preventDefault(); closeSearch(); } }}>
+          <div id="journey-search-field" className={searchOpen ? "flex min-w-0 flex-1 items-center gap-2 pl-3" : "hidden"}>
+            <Search size={16} aria-hidden="true" className="shrink-0 text-[var(--page-muted)]" />
+            <input ref={searchInput} type="search" value={search} onFocus={() => setExpanded(true)} onChange={event => { setSearch(event.target.value); setExpanded(true); }}
+              aria-label={locale === "it" ? "Cerca nel percorso" : "Search journey"} placeholder={locale === "it" ? "Cerca…" : "Search…"}
+              className="min-h-11 w-full min-w-0 bg-transparent text-base outline-none placeholder:text-[var(--page-muted)] sm:text-sm" />
+          </div>
+          <button ref={searchToggle} type="button" aria-expanded={searchOpen} aria-controls="journey-search-field"
+            aria-label={searchOpen ? (locale === "it" ? "Chiudi ricerca" : "Close search") : (locale === "it" ? "Apri ricerca" : "Open search")}
+            onClick={searchOpen ? closeSearch : openSearch} className="ml-auto flex size-11 shrink-0 items-center justify-center rounded-lg text-[var(--page-muted)] hover:bg-[var(--surface-hover)] hover:text-[var(--page-text)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-[hsl(var(--accent))]">
+            {searchOpen ? <X size={18} aria-hidden="true" /> : <Search size={18} aria-hidden="true" />}
+          </button>
         </div>
       </div>
       <div className="journey-layout" data-expanded={expanded}>
