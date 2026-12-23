@@ -665,7 +665,7 @@ with zipfile.ZipFile(sys.argv[1]+'/fixture.zip','w') as z:
       assert.equal(actualRepository,repository);assert.equal(base,pr.base.sha);assert.equal(head,pr.head.sha);
       return options.consume ? options.consume(diff,()=>blob,headTree) : diff;
     };
-    const env={GITHUB_REPOSITORY:repository,GITHUB_EVENT_PATH:event,GITHUB_EVENT_NAME:'workflow_dispatch',GITHUB_RUN_ATTEMPT:'1',GITHUB_RUN_ID:'5',GITHUB_OUTPUT:output,GITHUB_STEP_SUMMARY:join(directory,'summary.md'),RUNNER_TEMP:directory,OPENAI_API_KEY:'opaque'};
+    const env={MSTEFAN_VISUAL_REVIEW_DAILY_BUDGET_MICRO_USD:'20000000',GITHUB_REPOSITORY:repository,GITHUB_EVENT_PATH:event,GITHUB_EVENT_NAME:'workflow_dispatch',GITHUB_RUN_ATTEMPT:'1',GITHUB_RUN_ID:'5',GITHUB_OUTPUT:output,GITHUB_STEP_SUMMARY:join(directory,'summary.md'),RUNNER_TEMP:directory,OPENAI_API_KEY:'opaque'};
     inventory=files.slice(0,300);
     await assert.rejects(main({env,fetcher,gitDiff}),/PR file inventory truncated/);
     assert.equal(calls.some(url=>new URL(url).origin === 'https://api.openai.com'),false);
@@ -805,7 +805,7 @@ test('revision, closure or repository changes during budget lookup cannot publis
     const event=join(directory,'event.json');
     writeFileSync(event,JSON.stringify({inputs:{source_run_id:'7'}}));
     writeFileSync(join(directory,'ai-visual-request.json'),JSON.stringify({sha:'head',base:'base',sourceRun:7,reservedMicroUsd:180050,names:REQUIRED,body:requestBody('',[])}));
-    const env={GITHUB_REPOSITORY:repository,GITHUB_EVENT_PATH:event,GITHUB_EVENT_NAME:'workflow_dispatch',GITHUB_RUN_ATTEMPT:'1',GITHUB_RUN_ID:'5',RUNNER_TEMP:directory,OPENAI_API_KEY:'opaque'};
+    const env={MSTEFAN_VISUAL_REVIEW_DAILY_BUDGET_MICRO_USD:'20000000',GITHUB_REPOSITORY:repository,GITHUB_EVENT_PATH:event,GITHUB_EVENT_NAME:'workflow_dispatch',GITHUB_RUN_ATTEMPT:'1',GITHUB_RUN_ID:'5',RUNNER_TEMP:directory,OPENAI_API_KEY:'opaque'};
     for(const changed of ['head','base','state','repository']) for(const during of ['history','jobs']) {
       let retargeted=false;
       const calls=[],writes=[];
@@ -927,7 +927,7 @@ test('rejected reports remain inert diagnostics, never approve and never retry',
     const event=join(directory,'event.json'),summary=join(directory,'summary.md');
     writeFileSync(event,JSON.stringify({inputs:{source_run_id:'7'}}));
     writeFileSync(join(directory,'ai-visual-request.json'),JSON.stringify({sha:'head',base:'base',sourceRun:7,reservedMicroUsd:180050,names:REQUIRED,body:requestBody('request-only-marker',[])}));
-    const env={GITHUB_REPOSITORY:repository,GITHUB_EVENT_PATH:event,GITHUB_EVENT_NAME:'workflow_dispatch',GITHUB_RUN_ATTEMPT:'1',GITHUB_RUN_ID:'5',GITHUB_OUTPUT:join(directory,'output'),RUNNER_TEMP:directory,GITHUB_STEP_SUMMARY:summary,OPENAI_API_KEY:'credential-only-marker'};
+    const env={MSTEFAN_VISUAL_REVIEW_DAILY_BUDGET_MICRO_USD:'20000000',GITHUB_REPOSITORY:repository,GITHUB_EVENT_PATH:event,GITHUB_EVENT_NAME:'workflow_dispatch',GITHUB_RUN_ATTEMPT:'1',GITHUB_RUN_ID:'5',GITHUB_OUTPUT:join(directory,'output'),RUNNER_TEMP:directory,GITHUB_STEP_SUMMARY:summary,OPENAI_API_KEY:'credential-only-marker'};
     const rejected=[
       output({...clean,coverage:REQUIRED.slice(1)}),
       output({...clean,coverage:[...REQUIRED.slice(1),REQUIRED[1]]}),
@@ -1046,7 +1046,7 @@ test('recovery expiry blocks input counting, generation and request claims after
     else throw new Error(`Unexpected ${path}`);
     return new Response(JSON.stringify(value));
   };
-  const env={GITHUB_REPOSITORY:recoveryRepository,GITHUB_EVENT_PATH:eventPath,GITHUB_EVENT_NAME:'workflow_dispatch',GITHUB_ACTOR:'Itakello',GITHUB_TRIGGERING_ACTOR:'Itakello',GITHUB_RUN_ATTEMPT:'1',GITHUB_REF:'refs/heads/codex/restore-daily-visual-budget',GITHUB_RUN_ID:'9',GITHUB_SHA:sha,GITHUB_JOB:'review',GITHUB_TOKEN:'mock-only',OPENAI_API_KEY:'mock-only',RUNNER_TEMP:directory};
+  const env={MSTEFAN_VISUAL_REVIEW_DAILY_BUDGET_MICRO_USD:'20000000',GITHUB_REPOSITORY:recoveryRepository,GITHUB_EVENT_PATH:eventPath,GITHUB_EVENT_NAME:'workflow_dispatch',GITHUB_ACTOR:'Itakello',GITHUB_TRIGGERING_ACTOR:'Itakello',GITHUB_RUN_ATTEMPT:'1',GITHUB_REF:'refs/heads/codex/restore-daily-visual-budget',GITHUB_RUN_ID:'9',GITHUB_SHA:sha,GITHUB_JOB:'review',GITHUB_TOKEN:'mock-only',OPENAI_API_KEY:'mock-only',RUNNER_TEMP:directory};
   const originalNow=Date.now;
   try {
     Date.now=()=>now;
@@ -1245,6 +1245,17 @@ test('rolling dollar cap admits its exact boundary and rejects malformed totals 
   assert.throws(()=>checkBudget({count:0,microUsd:0},2000001),/reservation amount/);
 });
 
+test('repository budget configuration changes admission without altering reservations', () => {
+  const history = {count: 12, microUsd: 20000000};
+  checkBudget(history, 2000000, '22000000');
+  assert.throws(() => checkBudget(history, 2000000, '21999999'), /dollar cap/);
+  assert.throws(() => checkBudget(history, 2000001, '50000000'), /reservation amount/);
+  assert.throws(() => checkBudget({count: 0, microUsd: 0}, 180050, '0'), /dollar cap/);
+  for (const invalid of ['', '-1', '020000000', '20.5', '20e6', ' ', '9007199254740992', 20000000, null]) {
+    assert.throws(() => checkBudget(history, 0, invalid), /Invalid shared daily budget/);
+  }
+});
+
 test('only exact completed legacy identities retain their verified bounds without releasing attempts', async () => {
   const rows=[
     [38128280294,'8f0faf48812c2955e8eb93968f206219e6361f97',114437102560,'2026-10-11T09:25:22Z','2026-10-11T09:26:07Z','failure',343515],
@@ -1320,7 +1331,7 @@ test('only a verified automatic run can fall back after a provider outage', asyn
   const event = join(dir,'event.json');
   writeFileSync(event,JSON.stringify({workflow_run:{id:7}}));
   writeFileSync(join(dir,'ai-visual-request.json'),JSON.stringify({sha:'head',base:'base',sourceRun:7,reservedMicroUsd:180050,names:REQUIRED,body:requestBody('',[])}));
-  const env={GITHUB_REPOSITORY:repository,GITHUB_EVENT_PATH:event,GITHUB_EVENT_NAME:'workflow_run',GITHUB_RUN_ATTEMPT:'1',GITHUB_RUN_ID:'5',RUNNER_TEMP:dir,OPENAI_API_KEY:'fixture',ENABLED:'true'};
+  const env={MSTEFAN_VISUAL_REVIEW_DAILY_BUDGET_MICRO_USD:'20000000',GITHUB_REPOSITORY:repository,GITHUB_EVENT_PATH:event,GITHUB_EVENT_NAME:'workflow_run',GITHUB_RUN_ATTEMPT:'1',GITHUB_RUN_ID:'5',RUNNER_TEMP:dir,OPENAI_API_KEY:'fixture',ENABLED:'true'};
   for (const scenario of ['429','503','401','stale','failed producer','manual','timeout']) {
     const writes=[], waits=[];
     if (scenario==='timeout') {
