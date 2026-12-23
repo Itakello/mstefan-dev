@@ -1,0 +1,24 @@
+deploy/event/README.md
+  s_5f21867121f093::t_48e2fac8b8df97 7
+deploy/event/safeguard.py
+  s_5f21867121f093::t_48e2fac8b8df97 25-26,77,79,111,115
+deploy/event/test_safeguard.py
+  s_5f21867121f093::t_48e2fac8b8df97 1,8,46-88
+  s_5f21867121f093::t_95cb667da79a46 89-90
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "ec318512b32821956f6d6b52377021be9bbacb48",
+  "prompts": {},
+  "sessions": {
+    "s_5f21867121f093": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29e72-c78c-7133-b03d-c5b5cf028229",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
