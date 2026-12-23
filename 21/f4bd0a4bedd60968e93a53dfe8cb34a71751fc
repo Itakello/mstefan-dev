@@ -1,0 +1,36 @@
+workshop/JourneyTree.stories.tsx
+  s_21480507930fba::t_5d1b7dcc5f4b86 1-14,18-40
+  s_21480507930fba::t_9c1a7c11be1af2 15-17
+lib/career-timeline.ts
+  s_21480507930fba::t_5d1b7dcc5f4b86 71
+components/JourneyTree.tsx
+  s_21480507930fba::t_5d1b7dcc5f4b86 7,55-56,59-72,80-83,86-91,135-142,144-149,151-152,155-156,233,251
+e2e/journey.review.spec.ts
+  s_21480507930fba::t_5d1b7dcc5f4b86 90-104,137-140
+components/JourneyTree.module.css
+  s_21480507930fba::t_5d1b7dcc5f4b86 6,8
+lib/journeyResearch.ts
+  s_21480507930fba::t_c635c4017a6280 37
+tests/cms/seed-visual-portfolio.mts
+  s_21480507930fba::t_4ff48724c9d90d 43
+tests/fixtures/portfolio-visual.mjs
+  s_21480507930fba::t_a61b3184545166 6,71-73
+tests/journey-research.test.ts
+  s_21480507930fba::t_c70553c2b67d16 38-41
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "21f4bd0a4bedd60968e93a53dfe8cb34a71751fc",
+  "prompts": {},
+  "sessions": {
+    "s_21480507930fba": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29ea9-bca0-7173-9b82-8d1ffa731518",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
