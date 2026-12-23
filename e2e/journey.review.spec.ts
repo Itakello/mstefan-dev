@@ -71,6 +71,21 @@ for (const locale of ["en", "it"] as const) {
       const restoreCareer = await publishResearchCareer(request, locale);
       try {
         const nav = page.getByRole("navigation", { name: locale === "it" ? "Esperienze e progetti" : "Experience and projects", exact: true });
+        await page.goto(`/${locale}/about`);
+        const search = page.getByRole("searchbox", { name: locale === "it" ? "Cerca nel percorso" : "Search journey" });
+        await search.fill("Python");
+        await expect(nav.getByRole("button", { name: /LLM Interaction Simulator/ })).toBeVisible();
+        await search.fill("universita di trento");
+        await expect(nav.getByRole("button", { name: /Master’s in AI/ })).toBeVisible();
+        await search.fill("Internship fixture");
+        await nav.getByRole("button", { name: /LLM Interaction Simulator/ }).click();
+        await expect(page.getByRole("heading", { name: "LLM Interaction Simulator", exact: true })).toBeVisible();
+        if (width === 390) await expect(nav.getByRole("status")).toBeHidden();
+        await search.click();
+        await search.fill("no matching entry a1b2c3");
+        await expect(nav.getByRole("status")).toHaveText(locale === "it" ? "Nessun risultato" : "No results");
+        await page.getByRole("button", { name: locale === "it" ? "Cancella ricerca" : "Clear search" }).click();
+        await expect(nav.locator("li[data-entry] button", { hasText: "Master’s in AI" })).toBeVisible();
         for (const [slug, legacy, title, company, role] of [
           ["physiq", "amsterdam", "PhysIQ", "University of Amsterdam", "Thesis research"],
           ["llm-interaction-simulator", "mobs-fbk", "LLM Interaction Simulator", "Fondazione Bruno Kessler", "Research internship"],

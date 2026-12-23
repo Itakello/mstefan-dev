@@ -1,8 +1,8 @@
 "use client";
 
-import { GitBranch, GitCommitHorizontal } from "lucide-react";
+import { GitBranch, GitCommitHorizontal, Search, X } from "lucide-react";
 import { useSearchParams } from "next/navigation";
-import { useLayoutEffect, useState, type ComponentProps } from "react";
+import { useLayoutEffect, useRef, useState, type ComponentProps } from "react";
 import { getCopy } from "@/lib/i18n/copy";
 import { experienceProjects, journeySelection, projectOriginExperience } from "@/lib/journeyResearch";
 import { selectionSlugs } from "@/lib/selectionSlugs";
@@ -19,6 +19,8 @@ type Props = ComponentProps<typeof AboutContent> & ComponentProps<typeof WorkExp
 export function Journey({career, content, locale, now, items, stackCatalog}: Props) {
   const query = useSearchParams();
   const [expanded, setExpanded] = useState(false);
+  const [search, setSearch] = useState("");
+  const searchInput = useRef<HTMLInputElement>(null);
   const filter = query.get("show");
   const options = [
     { key: "experience", icon: GitBranch, other: "work", label: locale === "it" ? "Esperienze" : "Experience" },
@@ -88,9 +90,17 @@ export function Journey({career, content, locale, now, items, stackCatalog}: Pro
             </button>
           ))}
         </div>
+        <div className="journey-search flex min-w-0 flex-1 items-center gap-2 rounded-lg border border-[var(--surface-border)] bg-[var(--page-bg)] px-3">
+          <Search size={16} aria-hidden="true" className="shrink-0 text-[var(--page-muted)]" />
+          <input ref={searchInput} type="search" value={search} onFocus={() => setExpanded(true)} onChange={event => { setSearch(event.target.value); setExpanded(true); }}
+            onKeyDown={event => { if (event.key === "Escape" && search) { event.preventDefault(); setSearch(""); } }}
+            aria-label={locale === "it" ? "Cerca nel percorso" : "Search journey"} placeholder={locale === "it" ? "Cerca…" : "Search…"}
+            className="min-h-11 w-full min-w-0 bg-transparent text-base outline-none placeholder:text-[var(--page-muted)] sm:text-sm" />
+          {search && <button type="button" className="-mr-3 flex size-11 shrink-0 items-center justify-center text-[var(--page-muted)] hover:text-[var(--page-text)]" aria-label={locale === "it" ? "Cancella ricerca" : "Clear search"} onClick={() => { setSearch(""); searchInput.current?.focus(); }}><X size={16} aria-hidden="true" /></button>}
+        </div>
       </div>
       <div className="journey-layout" data-expanded={expanded}>
-        <JourneyNav expanded={expanded} setExpanded={setExpanded} jobs={career.jobs ?? []} projects={items} locale={locale} now={now} />
+        <JourneyNav expanded={expanded} setExpanded={setExpanded} jobs={career.jobs ?? []} projects={items} locale={locale} now={now} search={search} profileSearchText={[content.firstParagraph, content.secondParagraph]} />
         <div id="journey-detail" className="min-w-0 scroll-mt-4">
           <div key={selection} className="journey-selection">
             {project

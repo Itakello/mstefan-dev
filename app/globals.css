@@ -402,15 +402,15 @@ a {
   align-items: start;
   gap: 2rem;
 }
+.journey-search { max-width: 16rem; }
+.journey-search:has(input:focus) { outline: 2px solid hsl(var(--accent)); }
+.journey-search input:focus-visible { box-shadow: none; }
+.journey-search input::-webkit-search-cancel-button { display: none; }
 @media (max-width: 959px) {
+  .journey-search { order: 1; }
+  .journey-filters { order: 2; flex-basis: 100%; }
   .journey-filters[data-expanded=false] {
-    visibility: hidden;
-    opacity: 0;
-    pointer-events: none;
-  }
-  @media (prefers-reduced-motion: no-preference) {
-    .journey-filters { transition: opacity 200ms ease 140ms; }
-    .journey-filters[data-expanded=false] { transition: opacity 140ms ease, visibility 0s 140ms; }
+    display: none;
   }
   .journey-layout:not(.home-layout) { grid-template-columns: 40px minmax(0, 1fr); gap: 6px; }
   .journey-layout #journey-detail { grid-area: 1 / 2; }

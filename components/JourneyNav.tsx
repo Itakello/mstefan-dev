@@ -11,9 +11,9 @@ import type { ShowcaseWebsite } from "@/lib/websiteShowcase";
 import { journeySelection } from "@/lib/journeyResearch";
 import { localizedPath } from "@/lib/i18n/routing";
 
-type Props = { expanded?: boolean; setExpanded?: (value: boolean) => void; jobs: NonNullable<CareerContent["jobs"]>; projects: ShowcaseWebsite[]; locale: Locale; home?: boolean; now: number };
+type Props = { expanded?: boolean; setExpanded?: (value: boolean) => void; jobs: NonNullable<CareerContent["jobs"]>; projects: ShowcaseWebsite[]; locale: Locale; home?: boolean; now: number; search?: string; profileSearchText?: string[] };
 
-export function JourneyNav({expanded, setExpanded, jobs, projects, locale, home = false, now}: Props) {
+export function JourneyNav({expanded, setExpanded, jobs, projects, locale, home = false, now, search, profileSearchText}: Props) {
   const [homeOpen, setHomeOpen] = useState(false);
   const router = useRouter();
   const query = useSearchParams();
@@ -37,5 +37,5 @@ export function JourneyNav({expanded, setExpanded, jobs, projects, locale, home 
       window.history.pushState(null, "", href);
     }
   }
-  return <JourneyTree expanded={expanded ?? homeOpen} setExpanded={setExpanded ?? setHomeOpen} filter={home ? null : query.get("show")} jobs={jobs} projects={projects} locale={locale} now={now} home={home} selected={home ? "" : selected} onSelect={select} />;
+  return <JourneyTree expanded={expanded ?? homeOpen} setExpanded={setExpanded ?? setHomeOpen} filter={home ? null : query.get("show")} jobs={jobs} projects={projects} locale={locale} now={now} home={home} selected={home ? "" : selected} onSelect={select} search={search} profileSearchText={profileSearchText} />;
 }
