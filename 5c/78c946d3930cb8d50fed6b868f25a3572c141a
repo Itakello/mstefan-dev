@@ -1,0 +1,21 @@
+workshop/JourneyTree.stories.tsx
+  s_ad91ba7753f08f::t_07450cb7d89cb9 1-23
+components/JourneyTree.tsx
+  s_ad91ba7753f08f::t_ded19ff4bab8dd 79-80,84,182
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "5c78c946d3930cb8d50fed6b868f25a3572c141a",
+  "prompts": {},
+  "sessions": {
+    "s_ad91ba7753f08f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a02e-33f8-7e91-90dc-1719b00243f0",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
