@@ -1,0 +1,84 @@
+deploy/event/README.md
+  s_f6b1dadeaed249::t_fc90d8b104885a 67-70
+  s_f6b1dadeaed249::t_dfd7f01137d33a 98-122
+deploy/event/mstefan-release-recovery.service
+  s_f6b1dadeaed249::t_5caa586342b4f1 1-18
+deploy/event/controller.py
+  s_f6b1dadeaed249::t_298450c1517fd2 287-288,295-296
+  s_f6b1dadeaed249::t_838dcc908d0a99 298,320
+  s_f6b1dadeaed249::t_601fd93eecdb03 462-490,507,550,592-594,596,603-605,611
+  s_f6b1dadeaed249::t_d6bf5941c21b69 47-50,125-126,279-286,289-294,297,299-300,308-319,321-322
+  s_f6b1dadeaed249::t_686390ddf4a5b9 230,243-244,301-307
+  s_f6b1dadeaed249::t_6d51daa2f176f3 576
+  s_9d6fac281f6827::t_5ef9e9ebe2504f 323
+deploy/activity/README.md
+  s_f6b1dadeaed249::t_e1098895d6f610 70-73
+components/ActivityContent.tsx
+  s_f6b1dadeaed249::t_39e4773c257a3a 383-385
+  s_f6b1dadeaed249::t_838dcc908d0a99 412-413
+  s_f6b1dadeaed249::t_aee33b44af3ad7 6,28-29,66,133-141,171,195-196,225,231-246,274,329,338-341,354,415-427,437-441,443-447,483-484,496,541-544
+deploy/event/test_automatic_verification.py
+  s_f6b1dadeaed249::t_6d51daa2f176f3 28,35,145,150-160
+  s_f6b1dadeaed249::t_dfd7f01137d33a 10,121-131,133-141
+  s_f6b1dadeaed249::t_a87e92b3750df6 143-144,146-149,161
+  s_f6b1dadeaed249::t_5caa586342b4f1 1-9,11-26,29-34,36-91,93-120,142,162-164
+  s_f6b1dadeaed249::t_fc90d8b104885a 132
+  s_f6b1dadeaed249::t_298450c1517fd2 27,92
+deploy/activity/test_refresh.py
+  s_f6b1dadeaed249::t_e1098895d6f610 160-173
+tests/fixtures/activity.json
+  s_f6b1dadeaed249::t_1199a4d2382209 121,123-125,134,136-138,168-170,181-183
+deploy/event/release_observations.py
+  s_f6b1dadeaed249::t_fbcc61df15e22c 25-26,98,307,328-364,367
+  s_ad91ba7753f08f::t_05a9febcb2cbfb 365-366,368-369
+deploy/activity/refresh.py
+  s_f6b1dadeaed249::t_0972ebd4d65a1a 22-25,264-265,269,272,282-287
+  s_f6b1dadeaed249::t_1199a4d2382209 419
+lib/activityData.ts
+  s_f6b1dadeaed249::t_42ad2e13b993ac 31,33,130-131,133-136,143-144
+  s_f6b1dadeaed249::t_eabf9958d88157 54-78
+workshop/Activity.stories.tsx
+  s_f6b1dadeaed249::t_c65e93f3ba575f 107
+  s_f6b1dadeaed249::t_db2706be660f56 3,71,80,94,120-139
+tests/activityData.test.ts
+  s_f6b1dadeaed249::t_1199a4d2382209 4,15-16,18,29-32,47-50
+deploy/event/mstefan-release-recovery.timer
+  s_f6b1dadeaed249::t_5caa586342b4f1 1-10
+lib/activity.ts
+  s_f6b1dadeaed249::t_eabf9958d88157 5,10,21
+e2e/activity.review.spec.ts
+  s_f6b1dadeaed249::t_0957be25d5d3d1 40-43,46-47
+  s_f6b1dadeaed249::t_838dcc908d0a99 39
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "ab72ba3742e0a5cfc497c834efaf0581c4914a38",
+  "prompts": {},
+  "sessions": {
+    "s_9d6fac281f6827": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a012-586b-7531-9e81-6a03a49b785c",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    },
+    "s_ad91ba7753f08f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a02e-33f8-7e91-90dc-1719b00243f0",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    },
+    "s_f6b1dadeaed249": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a032-b309-7fc0-8acf-01f4f146965a",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
