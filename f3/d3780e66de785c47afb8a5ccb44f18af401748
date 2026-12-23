@@ -1,0 +1,22 @@
+components/LanguageSelector.tsx
+  s_74a5403c2e413f::t_8e838169e44448 35
+e2e/mstefan-site.review.spec.ts
+  s_74a5403c2e413f::t_4af0085bcb16a2 25,100-101,104-108,118,122-126,129-134,136-138
+  s_74a5403c2e413f::t_e181e7691be2c3 102-103,127-128,135
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f3d3780e66de785c47afb8a5ccb44f18af401748",
+  "prompts": {},
+  "sessions": {
+    "s_74a5403c2e413f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29ea6-fad6-7872-b345-218c80735f20",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
