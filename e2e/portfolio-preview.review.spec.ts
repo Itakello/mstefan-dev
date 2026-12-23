@@ -1,0 +1,113 @@
+import { expect, test, type APIRequestContext } from '@playwright/test';
+import { seedPortfolio } from './portfolio-fixture';
+import { installOfflineReview } from './offline-review';
+import { fixVisualDate, stablePage } from './visual-ready';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { execFileSync } from 'node:child_process';
+
+// Runs only against the disposable SQLite fixture created by run-fixture.mjs.
+test.use({ video: 'off' });
+test.beforeAll(async () => { await seedPortfolio('multiple'); });
+test.afterAll(async () => { await seedPortfolio('multiple'); });
+
+async function login(request: APIRequestContext) {
+  const password = process.env.VISUAL_CAREER_PASSWORD;
+  if (!password || !process.env.VISUAL_PAYLOAD_FIXTURE_STATE || !process.env.PAYLOAD_DATA_DIR) {
+    throw new Error('Authenticated portfolio captures require the isolated Payload fixture.');
+  }
+  const data = { email: 'visual-career@example.invalid', password };
+  if (!(await request.post('/api/users/login', { data })).ok()) {
+    expect((await request.post('/api/users/first-register', { data })).status()).toBe(200);
+  }
+}
+
+async function draft(request: APIRequestContext) {
+  const techResponse = await request.post('/api/technologies?draft=true', { data: {
+    name: 'Preview library', slug: 'preview-library', category: 'Libraries', iconKey: 'logos:python',
+  } });
+  expect(techResponse.status()).toBe(201);
+  const technology = (await techResponse.json()).doc;
+  const created = await request.post('/api/projects?locale=en&draft=true', { data: {
+    title: 'Selected draft study', slug: 'selected-draft-study', type: 'Research', year: '2026',
+    summary: 'I compared two layouts to make the experiment easier to inspect.',
+    previewImages: [{ url: '/work-previews/llm-experiment.png', label: 'Draft experiment design' }],
+    technologies: [{ technology: technology.id, importance: 'primary' }],
+  } });
+  expect(created.status()).toBe(201);
+  const project = (await created.json()).doc;
+  const translated = await request.patch(`/api/projects/${project.id}?locale=it&draft=true`, { data: {
+    summary: 'Ho confrontato due layout per rendere più leggibile l’esperimento.',
+    previewImages: [{ id: project.previewImages[0].id, url: '/work-previews/llm-experiment.png', label: 'Schema sperimentale in bozza' }],
+  } });
+  expect(translated.status()).toBe(200);
+  // An unrelated incomplete draft must not prevent this selected preview from rendering.
+  const unrelated = await request.post('/api/projects?locale=en&draft=true', { data: {
+    title: 'Unselected private draft', slug: 'unselected-private-draft', summary: 'UNSELECTED PRIVATE CONTENT',
+  } });
+  expect(unrelated.status()).toBe(201);
+  return { project, technology, unrelated: (await unrelated.json()).doc };
+}
+
+for (const locale of ['en', 'it'] as const) {
+  for (const width of [1280, 390]) {
+    for (const theme of ['light', 'dark'] as const) {
+      test(`${locale} ${width}px ${theme}: authenticated selected portfolio draft and incomplete translation`, async ({ page, context }, testInfo) => {
+        await page.setViewportSize({ width, height: 900 });
+        await installOfflineReview(context);
+        await fixVisualDate(page);
+        const request = page.request;
+        await login(request);
+        const { project, technology, unrelated } = await draft(request);
+        const captureDirectory = await mkdtemp(join(tmpdir(), 'portfolio-preview-capture-'));
+        const selectedCapture = join(captureDirectory, 'selected.png');
+        const incompleteCapture = join(captureDirectory, 'incomplete.png');
+        try {
+          await page.addInitScript(value => localStorage.setItem('theme', value), theme);
+          await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' });
+          const preview = `/${locale}/about?preview=1&previewSource=portfolio&project=selected-draft-study`;
+          const response = await page.goto(preview);
+          expect(response?.status()).toBe(200);
+          await expect(page.getByRole('heading', { name: 'Selected draft study', exact: true })).toBeVisible();
+          await expect(page.locator('[data-work-content]')).toContainText(locale === 'en'
+            ? 'I compared two layouts' : 'Ho confrontato due layout');
+          const caption = page.locator('.gallery-caption');
+          await expect(caption).toContainText(locale === 'en' ? 'Draft experiment design' : 'Schema sperimentale in bozza');
+          const stack = page.locator('summary[data-stack-name="Preview library"]');
+          await expect(stack).toBeVisible();
+          await page.getByRole('heading', { name: 'Selected draft study', exact: true }).scrollIntoViewIfNeeded();
+          await stack.click();
+          await expect(page.locator('[data-work-stack-label]')).toContainText('Preview library');
+          await stablePage(page);
+          await expect(page.getByText('UNSELECTED PRIVATE CONTENT')).toHaveCount(0);
+          await page.screenshot({ path: selectedCapture, fullPage: false, animations: 'disabled' });
+
+          // Clear only the selected locale. Preview must keep the draft usable without
+          // substituting the other language or allowing it onto the public page.
+          const incomplete = await request.patch(`/api/projects/${project.id}?locale=${locale}&draft=true`, { data: {
+            summary: '', previewImages: [{ id: project.previewImages[0].id, url: '/work-previews/llm-experiment.png', label: '' }],
+          } });
+          expect(incomplete.status()).toBe(200);
+          expect((await page.goto(preview))?.status()).toBe(200);
+          await expect(page.getByRole('heading', { name: 'Selected draft study', exact: true })).toBeVisible();
+          await expect(page.locator('[data-work-content]')).not.toContainText('I compared two layouts');
+          await expect(page.locator('[data-work-content]')).not.toContainText('Ho confrontato due layout');
+          await expect(caption).toHaveText('1 / 1');
+          await expect(page.locator('summary[data-stack-name="Preview library"]')).toBeVisible();
+          await page.locator('.gallery-caption').scrollIntoViewIfNeeded();
+          await stablePage(page);
+          await page.screenshot({ path: incompleteCapture, fullPage: false, animations: 'disabled' });
+          execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-i', selectedCapture, '-i', incompleteCapture, '-filter_complex', 'hstack', '-frames:v', '1', '-threads', '1', testInfo.outputPath(`portfolio-selected-and-incomplete-draft-${locale}-${width}-${theme}.png`)]);
+          expect((await page.goto(`/${locale}/about`))?.status()).toBe(200);
+          await expect(page.getByRole('heading', { name: 'Selected draft study', exact: true })).toHaveCount(0);
+          await expect(page.locator('summary[data-stack-name="Preview library"]')).toHaveCount(0);
+        } finally {
+          for (const id of [project.id, unrelated.id]) expect((await request.delete(`/api/projects/${id}`)).ok()).toBeTruthy();
+          expect((await request.delete(`/api/technologies/${technology.id}`)).ok()).toBeTruthy();
+          await rm(captureDirectory, { recursive: true, force: true });
+        }
+      });
+    }
+  }
+}

@@ -412,3 +412,82 @@ for (const theme of ["light", "dark"] as const) {
     }
   });
 }
+
+for (const theme of ["light", "dark"] as const) {
+  test(`320px ${theme}: integrated Journey wraps dense Stack and keeps focused Italian labels visible`, async ({ page }, testInfo) => {
+    await seedPortfolio("dense");
+    await page.setViewportSize({ width: 320, height: 844 });
+    await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
+    await page.addInitScript(value => localStorage.setItem("theme", value), theme);
+    await page.goto("/it/about?project=mstefan-dev");
+    await expect(page.locator("#selected-work-title")).toHaveText("mstefan.dev");
+    await stablePage(page);
+
+    const stack = page.locator("[data-work-stack]");
+    const groups = stack.locator(":scope > ul > li");
+    const resources = page.getByRole("region", { name: "Risorse", exact: true });
+    await expect(groups).toHaveCount(7);
+    await expect(stack.locator(".stack-badge-icon")).toHaveCount(22);
+    await expectTransparentBadges(page);
+    expect(await groups.evaluateAll(nodes => new Set(nodes.map(node => Math.round(node.getBoundingClientRect().top))).size), "Categories wrap into multiple rows inside Journey at 320px").toBeGreaterThan(1);
+    for (const group of await groups.all()) {
+      const columns = await group.locator(":scope > ul > li").evaluateAll(nodes => {
+        const counts = new Map<number, number>();
+        for (const node of nodes) {
+          const left = Math.round(node.getBoundingClientRect().left);
+          counts.set(left, (counts.get(left) ?? 0) + 1);
+        }
+        return [...counts.values()];
+      });
+      expect(Math.max(...columns), "Each technology column has at most four logos").toBeLessThanOrEqual(4);
+    }
+    expect(await stack.evaluate(node => ({ overflow: getComputedStyle(node).overflowY, clipped: node.scrollHeight > node.clientHeight + 1 }))).toEqual({ overflow: "visible", clipped: false });
+    await expect(resources).toBeVisible();
+    expect((await resources.boundingBox())!.y).toBeGreaterThanOrEqual((await stack.boundingBox())!.y + (await stack.boundingBox())!.height);
+    await page.screenshot({ path: testInfo.outputPath(`stack-journey-dense-320-${theme}.png`), fullPage: true, animations: "disabled" });
+
+    const label = page.locator("[data-work-stack-label]");
+    const category = stack.locator('summary[data-stack-name="Cloud e infrastruttura"]:not([data-stack-category])');
+    const technology = stack.locator('summary[data-stack-name="GitHub Actions"][data-stack-category="Cloud e infrastruttura"]');
+    const expectLabelInsideViewport = async () => {
+      await expect(label).toBeVisible();
+      const bounds = (await label.boundingBox())!;
+      expect(bounds.x).toBeGreaterThanOrEqual(0);
+      expect(bounds.x + bounds.width).toBeLessThanOrEqual(page.viewportSize()!.width);
+      expect(bounds.y).toBeGreaterThanOrEqual(0);
+      expect(bounds.y + bounds.height).toBeLessThanOrEqual(page.viewportSize()!.height);
+      await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+    };
+    await category.scrollIntoViewIfNeeded();
+    await page.keyboard.press("Tab");
+    await category.focus();
+    await expect(category).toBeFocused();
+    await expect(label).toHaveText("Cloud e infrastruttura");
+    await expectLabelInsideViewport();
+    await page.screenshot({ path: testInfo.outputPath(`stack-journey-category-focus-it-320-${theme}.png`), animations: "disabled" });
+
+    await technology.focus();
+    await expect(technology).toBeFocused();
+    await expect(label).toContainText("GitHub Actions");
+    await expect(label).toContainText("Cloud e infrastruttura");
+    const originalTop = (await technology.boundingBox())!.y;
+    await page.evaluate(() => window.scrollBy(0, 24));
+    await expect.poll(async () => (await technology.boundingBox())!.y).toBeLessThan(originalTop);
+    await expectLabelInsideViewport();
+    await page.setViewportSize({ width: 360, height: 760 });
+    await expect(technology).toBeFocused();
+    await expectLabelInsideViewport();
+    await page.setViewportSize({ width: 320, height: 844 });
+    await expect(technology).toBeFocused();
+    await expectLabelInsideViewport();
+    await page.screenshot({ path: testInfo.outputPath(`stack-journey-technology-focus-it-scrolled-resized-320-${theme}.png`), animations: "disabled" });
+
+    await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce", forcedColors: "active" });
+    await expect(technology).toBeFocused();
+    await expectLabelInsideViewport();
+    await expect(technology).toHaveCSS("outline-style", "solid");
+    await page.screenshot({ path: testInfo.outputPath(`stack-journey-forced-colors-focus-it-320-${theme}.png`), animations: "disabled" });
+    await resources.scrollIntoViewIfNeeded();
+    await expect(resources.getByRole("link", { name: "Codice sorgente", exact: true })).toBeInViewport();
+  });
+}

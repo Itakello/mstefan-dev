@@ -162,6 +162,17 @@ for (const theme of ["light", "dark"] as const) {
       await expect(scroller.locator(":scope > ul")).toHaveCSS("flex-wrap", "wrap");
       await expect(scroller).not.toHaveAttribute("tabindex", "0");
 
+      await story(page, "workshop-workexplorer--populated-selection&args=items:dense;stackCatalog:dense", theme);
+      for (const [category, count, columns] of [["Frameworks & Runtimes", 5, 2], ["Libraries", 9, 3]] as const) {
+        const entries = scroller.locator(`li[aria-label="${category}"] > ul > li`);
+        await expect(entries).toHaveCount(count);
+        const positions = await entries.evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().left));
+        expect(new Set(positions).size).toBe(columns);
+        for (const x of new Set(positions)) expect(positions.filter(left => left === x).length).toBeLessThanOrEqual(4);
+      }
+      await expect(scroller.evaluate(node => node.scrollWidth <= node.clientWidth && node.scrollHeight <= node.clientHeight)).resolves.toBe(true);
+      await page.locator("main").screenshot({ path: testInfo.outputPath(`dense-stack-${size}-${theme}.png`), animations: "disabled" });
+
       await story(page, "workshop-workexplorer--research-media&args=items:comparison", theme);
       const media = page.locator("[data-media-preview]");
       const comparison = media.getByRole("img", { name: /same red bus/ });

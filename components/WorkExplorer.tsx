@@ -124,8 +124,8 @@ export function WorkExplorer({ locale, items, stackCatalog, detail, experience, 
   const label = selectedPage && galleryLabel(selectedPage.label);
   const caption = selectedPage && previewPages && (
     <span className="media-caption gallery-caption" aria-live="polite" aria-atomic="true">
-      <span className="gallery-label" title={label}>{label}</span>{" "}
-      <span className="shrink-0 whitespace-nowrap text-[var(--page-muted)]">· {pageIndex + 1} / {previewPages.length}</span>
+      {label && <span className="gallery-label" title={label}>{label}</span>}
+      <span className="shrink-0 whitespace-nowrap text-[var(--page-muted)]">{label && "· "}{pageIndex + 1} / {previewPages.length}</span>
     </span>
   );
   const screenshotUrl = selectedPage?.screenshots[mobile ? "mobile" : "desktop"];
