@@ -1,0 +1,22 @@
+e2e/components.workshop.spec.ts
+  s_9053399764e832::t_745730e36b0709 399-402
+scripts/visual-review/run-fixture.mjs
+  s_9053399764e832::t_dc67e445874ffe 4,154-175
+  s_9053399764e832::t_3d1d9d67b22d48 153,176
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "1b2e02ca39c2f90155f509c4b463b4eadf3487a7",
+  "prompts": {},
+  "sessions": {
+    "s_9053399764e832": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28f74-69ad-73d0-9f9f-332d11703b53",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
