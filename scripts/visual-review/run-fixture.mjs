@@ -9,6 +9,7 @@ import { parseArgs } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import { existsSync } from 'node:fs';
 import { assertCleanCheckout } from './explore.mjs';
+import { groupActivityEvidence } from './activity-evidence.mjs';
 
 const { values } = parseArgs({ options: {
   smoke: { type: 'boolean' }, 'reuse-build': { type: 'boolean' },
@@ -34,7 +35,7 @@ const environment = {
   VISUAL_NOTION_FIXTURE_STATE: path.join(dataDir, 'notion-state'),
   VISUAL_CAREER_TIME: '2026-12-19T03:00:00Z',
   VISUAL_ACTIVITY_TIME: '2026-12-23T06:00:00Z',
-  ACTIVITY_DATA_PATH: path.resolve('tests/fixtures/activity.json'),
+  ACTIVITY_DATA_PATH: path.join(dataDir, 'activity-fixture.json'),
   VISUAL_CAREER_PASSWORD: randomBytes(24).toString('base64url'),
   CONTACT_CF_ACCOUNT_ID: 'visual-review', CONTACT_CF_TOKEN: 'visual-review',
   VISUAL_CONTACT_OUTBOX: path.join(dataDir, 'contact-outbox.json'),
@@ -71,6 +72,7 @@ async function run(args, timeout = 600_000) {
 }
 try {
   await rm('.next/cache/fetch-cache', { recursive: true, force: true });
+  await cp('tests/fixtures/activity.json', environment.ACTIVITY_DATA_PATH);
   await writeFile(environment.VISUAL_NOTION_FIXTURE_STATE, 'multiple');
   // Payload's onInit seeds the checked-in bilingual copy after migrations.
   await run(['node_modules/payload/bin.js', 'migrate']);
@@ -136,8 +138,10 @@ try {
       });
     }
   } else {
+    if (!smokeOnly) await rm('.artifacts/playwright/activity-states-raw', { recursive: true, force: true });
     await run(['node_modules/@playwright/test/cli.js', 'test', ...(smokeOnly ? ['--project=smoke'] : ['--project=review', '--project=consistency']), ...(updateSnapshots ? ['--update-snapshots'] : [])], 300_000);
     if (!smokeOnly) {
+      await groupActivityEvidence();
       const source = '.artifacts/playwright/master-download';
       const target = '.artifacts/playwright/test-results/degree-results';
       await mkdir(target, { recursive: true });
