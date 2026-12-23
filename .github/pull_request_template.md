@@ -7,5 +7,5 @@ Include material limitations and decision-relevant verification. Disclose releva
 
 Write for someone outside the task conversation. Describe the final change, remove placeholders, and reconcile generated summaries. Use structure only when helpful; no narrative sections are mandatory.
 
-When a real owning task exists, link it in a final ## Task section. Keep video evidence on the owning Linear issue.
+When a real owning task exists, link it in a final ## Task section. Publish verified visual evidence on the pull request, checking for private information first.
 -->
