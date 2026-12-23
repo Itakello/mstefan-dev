@@ -1,0 +1,21 @@
+.github/workflows/ci.yml
+  s_f6b1dadeaed249::t_784f390aa9dac9 184-186,188-197
+Dockerfile
+  s_f6b1dadeaed249::t_54e008d9f3c943 3
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "115b6fc56c1ae13f3f84eb1cf2fc5841a198ddf8",
+  "prompts": {},
+  "sessions": {
+    "s_f6b1dadeaed249": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a032-b309-7fc0-8acf-01f4f146965a",
+        "model": "unknown"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
