@@ -895,7 +895,7 @@ test('degree results follow stories while other attachments retain previews', { 
   } finally { await browser.close(); }
 });
 
-test('public Journey selects undated experiences and keeps at least one filter active on phones', { timeout: 60_000 }, async () => {
+test('public Journey selects undated experiences and keeps exactly one filter active on phones', { timeout: 60_000 }, async () => {
   const saved = await (await request('/api/globals/career?locale=en&draft=false', undefined, true)).json();
   const browser = await chromium.launch({ headless: true });
   try {
@@ -906,28 +906,33 @@ test('public Journey selects undated experiences and keeps at least one filter a
     await page.goto(`${base}/en/about`);
     await expect(page.getByRole('heading', { name: 'Journey', exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Expand journey', exact: true }).click();
-    const experience = page.getByRole('button', { name: 'Experience', exact: true });
-    const work = page.getByRole('button', { name: 'Work', exact: true });
+    const filters = page.getByRole('group', { name: 'Filter journey' });
+    const all = filters.getByRole('button', { name: 'All', exact: true });
+    const experience = filters.getByRole('button', { name: 'Experience', exact: true });
+    const projects = filters.getByRole('button', { name: 'Projects', exact: true });
+    const active = filters.locator('button[aria-pressed="true"]');
+    await expect(all).toHaveAttribute('aria-pressed', 'true');
+    await expect(active).toHaveCount(1);
+    await experience.click();
     await expect(experience).toHaveAttribute('aria-pressed', 'true');
-    await expect(work).toHaveAttribute('aria-pressed', 'true');
-    await work.click();
-    await expect(experience).toHaveAttribute('aria-pressed', 'true');
+    await expect(active).toHaveCount(1);
     const row = page.locator('main nav li[data-entry] button').filter({ hasText: 'Undated Journey role' });
     await expect(row).toBeVisible();
     await row.click();
     await expect(page.getByText('Public undated Journey details', { exact: true })).toBeVisible();
     await expect(page.locator('#career-story').getByText('Dates not provided', { exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Expand journey', exact: true }).click();
-    await experience.click();
-    await expect(work).toHaveAttribute('aria-pressed', 'true');
+    await projects.click();
+    await expect(projects).toHaveAttribute('aria-pressed', 'true');
     await expect(experience).toHaveAttribute('aria-pressed', 'false');
-    await work.click();
+    await expect(active).toHaveCount(1);
+    await experience.click();
     await expect(experience).toHaveAttribute('aria-pressed', 'true');
-    await expect(work).toHaveAttribute('aria-pressed', 'false');
+    await expect(projects).toHaveAttribute('aria-pressed', 'false');
     await expect(row).toBeVisible();
-    await work.click();
-    await expect(experience).toHaveAttribute('aria-pressed', 'true');
-    await expect(work).toHaveAttribute('aria-pressed', 'true');
+    await all.click();
+    await expect(all).toHaveAttribute('aria-pressed', 'true');
+    await expect(active).toHaveCount(1);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'Journey overflows at 320px');
   } finally {
     await browser.close();
