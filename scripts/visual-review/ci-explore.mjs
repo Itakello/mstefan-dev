@@ -109,7 +109,7 @@ export async function main({ env = process.env, fetcher = fetch } = {}) {
     const history = await paidAttempts(github, Date.now(), undefined, undefined, trustedSha);
     const reservations = await explorationReservations(github, Date.now());
     ensure(reservations.currentRuns.includes(env.GITHUB_RUN_ID), 'Current paid reservation is not visible');
-    checkBudget({ microUsd: history.microUsd + reservations.microUsd, count: history.count + reservations.count }, 0);
+    checkBudget({ microUsd: history.microUsd + reservations.microUsd, count: history.count + reservations.count }, 0, env.MSTEFAN_VISUAL_REVIEW_DAILY_BUDGET_MICRO_USD ?? '');
     await revalidate();
     await status('pending', 'request claimed; no retries');
     execFileSync('git', ['fetch', '--no-tags', 'origin', review.base, review.head], { stdio: 'pipe' });
