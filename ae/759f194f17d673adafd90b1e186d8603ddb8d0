@@ -1,0 +1,21 @@
+.github/workflows/github-to-payload.yml
+  s_5f21867121f093::t_d00bae039458aa 22
+README.md
+  s_5f21867121f093::t_279c9b4f88b8b5 75
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "ae759f194f17d673adafd90b1e186d8603ddb8d0",
+  "prompts": {},
+  "sessions": {
+    "s_5f21867121f093": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29e72-c78c-7133-b03d-c5b5cf028229",
+        "model": "unknown"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
