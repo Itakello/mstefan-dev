@@ -91,16 +91,16 @@ test('malformed, truncated, refused and partial review cannot approve', () => {
   for (const response of [{status:'incomplete'},output({...clean,coverage:REQUIRED.slice(1)}),output({...clean,complete:false}),output({...clean,findings:[{rule:'rule'}]})]) assert.throws(() => reviewResult(response,REQUIRED));
   assert.throws(() => reviewResult({status:'completed',output:[{type:'message',content:[{type:'refusal'}]}]},REQUIRED));
 });
-test('combined media evidence accepts 160 captures but rejects overflow and duplicates at both boundaries', async () => {
+test('full evidence inventory accepts 200 captures but rejects overflow and duplicates at both boundaries', async () => {
   const { mkdtempSync, rmSync } = await import('node:fs');
   const { tmpdir } = await import('node:os');
   const { join } = await import('node:path');
   const { spawnSync } = await import('node:child_process');
-  const names = [...REQUIRED, ...Array.from({length:144}, (_, index) => `media-evidence-${index}.png`)];
+  const names = [...REQUIRED, ...Array.from({length:200 - REQUIRED.length}, (_, index) => `media-evidence-${index}.png`)];
   verifyEvidence({...metadata,captures:names},names,pr,run,repository);
   assert.throws(() => verifyEvidence({...metadata,captures:[...names,'overflow.png']},[...names,'overflow.png'],pr,run,repository), /Image count/);
   assert.throws(() => verifyEvidence({...metadata,captures:[...names.slice(1),names[1]]},[...names.slice(1),names[1]],pr,run,repository), /duplicate names/);
-  for (const count of [160,161]) {
+  for (const count of [200,201]) {
     const directory = mkdtempSync(join(tmpdir(),'visual-capture-limit-'));
     try {
       const create = spawnSync('python3',['-c',`import sys,zipfile
@@ -109,9 +109,9 @@ with zipfile.ZipFile(sys.argv[1]+'/artifact.zip','w') as z:
  for index in range(int(sys.argv[2])): z.writestr(f'test-results/capture-{index}.png','png')`,directory,String(count)]);
       assert.equal(create.status,0);
       const result = spawnSync('python3',['scripts/visual-review/read-evidence.py',directory]);
-      if (count === 160) {
+      if (count === 200) {
         assert.equal(result.status,0);
-        assert.equal(JSON.parse(readFileSync(join(directory,'inventory.json'),'utf8')).captures.length,160);
+        assert.equal(JSON.parse(readFileSync(join(directory,'inventory.json'),'utf8')).captures.length,200);
       } else {
         assert.notEqual(result.status,0);
         assert.match(result.stderr.toString(),/Capture limit/);
@@ -126,6 +126,30 @@ test('all 160 current captures may retain one base reference each within the tot
   const body = requestBody('',[...images,...references]);
   assert.equal(body.input[0].content.filter(item => item.type === 'input_image').length,320);
   assert.throws(() => requestBody('',[...images,...references,{name:'overflow.png',data}]),/Review input limit/);
+});
+test('selected current evidence retains the 160 limit even with fewer than 320 images', () => {
+  const data = Buffer.from([137,80,78,71,13,10,26,10]);
+  const images = Array.from({length:161}, (_, index) => ({name:`current-${index}.png`,data}));
+  assert.throws(() => requestBody('',images),/Review input limit/);
+  assert.equal(requestBody('',images.slice(0,160)).input[0].content.filter(item => item.type === 'input_image').length,160);
+});
+test('172 validated captures can select 120 current captures after proven identical Workshop omission', () => {
+  const data = Buffer.from([137,80,78,71,13,10,26,10]);
+  const storyIds = Array.from({length:13}, (_, index) => `workshop-example-${index}--state`);
+  const matrix = storyIds.flatMap(id => ['desktop','mobile'].flatMap(size => ['light','dark'].map(theme => `${id}-${size}-${theme}.png`)));
+  const names = [...REQUIRED,...Array.from({length:120 - REQUIRED.length}, (_, index) => `page-state-${index}.png`),...matrix];
+  verifyEvidence({...metadata,captures:names,workshopIndex:'.artifacts/workshop/index.json',workshopStoryIds:storyIds},names,pr,run,repository);
+  const images = names.map(name => ({name,data}));
+  const references = images.map(image => ({...image,name:`base/${image.name}`,blobSha:'a'.repeat(40)}));
+  const selection = selectReviewEvidence([...images,...references],storyIds,WORKSHOP_SELECTION_POLICY,[]);
+  assert.equal(selection.selected.length,120);
+  assert.equal(selection.omitted.length,52);
+  const selected = new Set(selection.selected);
+  const body = requestBody('',[...images,...references].filter(image => selected.has(image.name.replace(/^base\//,''))));
+  assert.equal(body.input[0].content.filter(item => item.type === 'input_image').length,240);
+  const changed = selectReviewEvidence([...images,...references],storyIds,WORKSHOP_SELECTION_POLICY,[{filename:'DESIGN.md'}]);
+  assert.equal(changed.selected.length,172);
+  assert.throws(() => requestBody('',images),/Review input limit/);
 });
 test('findings may compare supplied baselines but require current evidence', () => {
   const finding = {rule:'Transparent artwork wrappers',location:'components/Footer.tsx',explanation:'Opaque X wrapper',evidence:['footer-desktop-light.png','base/footer-desktop-light.png']};
