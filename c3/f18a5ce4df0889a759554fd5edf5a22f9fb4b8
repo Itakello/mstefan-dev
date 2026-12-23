@@ -1,0 +1,35 @@
+tests/work-media.test.ts
+  s_9053399764e832::t_be9db482096082 14-20
+app/globals.css
+  s_9053399764e832::t_be9db482096082 242-255,259
+e2e/components.workshop.spec.ts
+  s_9053399764e832::t_be9db482096082 196
+components/MediaPreview.tsx
+  s_9053399764e832::t_be9db482096082 4,7,13-27,49
+components/DocumentPreview.tsx
+  s_9053399764e832::t_be9db482096082 125,141
+components/PowerPointPreview.tsx
+  s_9053399764e832::t_be9db482096082 27,38
+components/WorkExplorer.tsx
+  s_9053399764e832::t_be9db482096082 160,209,211,227
+lib/i18n/copy.ts
+  s_9053399764e832::t_be9db482096082 63,160,261
+e2e/work-media.consistency.spec.ts
+  s_9053399764e832::t_be9db482096082 103
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c3f18a5ce4df0889a759554fd5edf5a22f9fb4b8",
+  "prompts": {},
+  "sessions": {
+    "s_9053399764e832": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28f74-69ad-73d0-9f9f-332d11703b53",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
