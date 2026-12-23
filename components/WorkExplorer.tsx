@@ -124,7 +124,7 @@ export function WorkExplorer({ locale, items, stackCatalog, detail, experience, 
   const label = selectedPage && galleryLabel(selectedPage.label);
   const caption = selectedPage && previewPages && (
     <span className="media-caption gallery-caption" aria-live="polite" aria-atomic="true">
-      {label && <span className="gallery-label" title={label}>{label}</span>}
+      {label && <><span className="gallery-label" title={label}>{label}</span>{" "}</>}
       <span className="shrink-0 whitespace-nowrap text-[var(--page-muted)]">{label && "· "}{pageIndex + 1} / {previewPages.length}</span>
     </span>
   );
