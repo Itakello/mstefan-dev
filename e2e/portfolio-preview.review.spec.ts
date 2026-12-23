@@ -74,6 +74,12 @@ for (const locale of ['en', 'it'] as const) {
             ? 'I compared two layouts' : 'Ho confrontato due layout');
           const caption = page.locator('.gallery-caption');
           await expect(caption).toContainText(locale === 'en' ? 'Draft experiment design' : 'Schema sperimentale in bozza');
+          const expand = page.locator('[data-media-enlarge]:visible');
+          await expect(expand).toHaveCount(1);
+          const action = (await expand.boundingBox())!;
+          const text = (await caption.boundingBox())!;
+          expect(text.x + text.width).toBeLessThanOrEqual(action.x);
+          expect(Math.abs(text.y + text.height / 2 - action.y - action.height / 2)).toBeLessThan(1);
           const stack = page.locator('summary[data-stack-name="Preview library"]');
           await expect(stack).toBeVisible();
           await page.getByRole('heading', { name: 'Selected draft study', exact: true }).scrollIntoViewIfNeeded();
