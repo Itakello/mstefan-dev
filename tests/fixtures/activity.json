@@ -1,0 +1,181 @@
+{
+  "version": 1,
+  "generatedAt": "2026-12-23T02:15:00Z",
+  "historicalThrough": "2026-11-30",
+  "through": "2026-12-22",
+  "engineering": [
+    {
+      "month": "2025-12",
+      "opened": 12,
+      "merged": 8,
+      "publicMerged": 4,
+      "additions": 1000,
+      "deletions": 200
+    },
+    {
+      "month": "2026-10",
+      "opened": 13,
+      "merged": 9,
+      "publicMerged": 4,
+      "additions": 1500,
+      "deletions": 200
+    },
+    {
+      "month": "2026-11",
+      "opened": 14,
+      "merged": 10,
+      "publicMerged": 4,
+      "additions": 2000,
+      "deletions": 200
+    },
+    {
+      "month": "2026-12",
+      "opened": 15,
+      "merged": 11,
+      "publicMerged": 4,
+      "additions": 2500,
+      "deletions": 200
+    }
+  ],
+  "agents": [
+    {
+      "month": "2025-12",
+      "codexTokens": 1000000,
+      "claudeTokens": null,
+      "mainThreads": 8,
+      "agentThreads": 5,
+      "claudeSessions": null,
+      "model": "model-a"
+    },
+    {
+      "month": "2026-10",
+      "codexTokens": 2000000,
+      "claudeTokens": null,
+      "mainThreads": 9,
+      "agentThreads": 6,
+      "claudeSessions": null,
+      "model": "model-a"
+    },
+    {
+      "month": "2026-11",
+      "codexTokens": 3000000,
+      "claudeTokens": 500000,
+      "mainThreads": 10,
+      "agentThreads": 7,
+      "claudeSessions": 3,
+      "model": "model-b"
+    },
+    {
+      "month": "2026-12",
+      "codexTokens": 4000000,
+      "claudeTokens": 500000,
+      "mainThreads": 11,
+      "agentThreads": 8,
+      "claudeSessions": 3,
+      "model": "model-b"
+    }
+  ],
+  "unallocatedCodexTokens": 5000,
+  "recentCodex": {
+    "tokens": 200000,
+    "observedAt": "2026-12-23T00:00:00Z",
+    "daily": [
+      {
+        "date": "2026-12-20",
+        "tokens": 100000
+      },
+      {
+        "date": "2026-12-21",
+        "tokens": null
+      },
+      {
+        "date": "2026-12-22",
+        "tokens": 200000
+      }
+    ]
+  },
+  "services": {
+    "website": {
+      "providerMonths": [
+        {
+          "month": "2026-11",
+          "ready": 6,
+          "failed": 2,
+          "canceled": 1
+        },
+        {
+          "month": "2026-12",
+          "ready": 12,
+          "failed": 1,
+          "canceled": 0
+        }
+      ],
+      "daily": [
+        {
+          "date": "2026-12-20",
+          "observedDays": 30,
+          "deployments": 4,
+          "changes": 6,
+          "frequencyPerDay": 0.13333333333333333,
+          "leadTimeSeconds": 480,
+          "classified": 0,
+          "changeFailureRate": null,
+          "recoveryTimeSeconds": null
+        },
+        {
+          "date": "2026-12-22",
+          "observedDays": 30,
+          "deployments": 4,
+          "changes": 6,
+          "frequencyPerDay": 0.13333333333333333,
+          "leadTimeSeconds": 480,
+          "classified": 0,
+          "changeFailureRate": null,
+          "recoveryTimeSeconds": null
+        }
+      ],
+      "current90": null
+    },
+    "notion": {
+      "providerMonths": [
+        {
+          "month": "2026-11",
+          "ready": 6,
+          "failed": 2,
+          "canceled": 1
+        },
+        {
+          "month": "2026-12",
+          "ready": 3,
+          "failed": 1,
+          "canceled": 0
+        }
+      ],
+      "daily": [
+        {
+          "date": "2026-12-20",
+          "observedDays": 30,
+          "deployments": 4,
+          "changes": 6,
+          "frequencyPerDay": 0.13333333333333333,
+          "leadTimeSeconds": 480,
+          "classified": 4,
+          "changeFailureRate": 0.25,
+          "recoveryTimeSeconds": 120
+        },
+        {
+          "date": "2026-12-22",
+          "observedDays": 30,
+          "deployments": 4,
+          "changes": 6,
+          "frequencyPerDay": 0.13333333333333333,
+          "leadTimeSeconds": 480,
+          "classified": 4,
+          "changeFailureRate": 0.25,
+          "recoveryTimeSeconds": 120
+        }
+      ],
+      "current90": null
+    }
+  }
+}

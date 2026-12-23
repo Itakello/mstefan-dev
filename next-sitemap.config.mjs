@@ -1,4 +1,4 @@
-const localizedPaths = ["/en", "/en/about", "/it", "/it/about"];
+const localizedPaths = ["/en", "/en/about", "/en/activity", "/it", "/it/about", "/it/activity"];
 
 export default {
   siteUrl: "https://www.mstefan.dev",

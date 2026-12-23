@@ -1,6 +1,7 @@
 import { HomeContent, HomeLivePreview } from "@/components/cms/HomeContent";
 import { JourneyNav } from "@/components/JourneyNav";
 import { FeaturedWork } from "@/components/FeaturedWork";
+import { ActivitySummary } from "@/components/ActivityContent";
 import { notFound, redirect } from "next/navigation";
 
 import { getLocalizedMetadata } from "@/lib/i18n/metadata";
@@ -13,6 +14,7 @@ import { repositoryUrlKey } from "@/lib/projectPublication";
 import { isGitHubRepositoryUrl } from "@/lib/projectPresentation";
 import { withScreenshotPages } from "@/lib/workItems";
 import { workItemsFromProjects } from "@/lib/websiteShowcase";
+import { readActivityData } from "@/lib/activity";
 
 // Keyed by repository or website origin so a renamed project keeps its Home card.
 const featureKey = (url: string) => isGitHubRepositoryUrl(url) ? repositoryUrlKey(url) : new URL(url).origin;
@@ -44,7 +46,7 @@ export default async function Home({ params, searchParams }: { params: Promise<{
     const snapshot = publicationEnvironment() === "production" ? await getNotionPublicationSnapshot() : null;
     return { snapshot, ...await loadPublicProjects(locale, snapshot ? { fetchProjects: async () => snapshot.projects } : undefined) };
   };
-  const [content, career, { snapshot, projects, publication }] = await Promise.all([getPageContent("home", locale, preview), getCareerContent(locale, false), loadProjects()]);
+  const [content, career, { snapshot, projects, publication }, activity] = await Promise.all([getPageContent("home", locale, preview), getCareerContent(locale, false), loadProjects(), readActivityData()]);
   const byUrl = new Map(workItemsFromProjects(projects).flatMap((item) => [item.sourceUrl, item.url].flatMap((url) => url ? [[featureKey(url), item] as const] : [])));
   const featured = withScreenshotPages(FEATURED_PROJECTS.flatMap((key) => byUrl.get(key) ?? []), locale, Boolean(snapshot));
   const publicationView = publication.message
@@ -64,6 +66,7 @@ export default async function Home({ params, searchParams }: { params: Promise<{
       ) : publicationView ? (
         <p className="mt-4 rounded-xl border border-black/10 bg-black/[0.03] p-4 text-sm text-black/70 dark:border-white/10 dark:bg-white/5 dark:text-white/70" role={publicationView.role}>{publicationView.message}</p>
       ) : null}
+      activity={activity ? <ActivitySummary data={activity} locale={locale} /> : null}
     />
     </>
   );

@@ -1,0 +1,11 @@
+[Unit]
+Description=Refresh portfolio activity after the UTC day closes
+
+[Timer]
+OnCalendar=*-*-* 02:15:00 UTC
+Persistent=true
+RandomizedDelaySec=300
+Unit=mstefan-activity.service
+
+[Install]
+WantedBy=timers.target

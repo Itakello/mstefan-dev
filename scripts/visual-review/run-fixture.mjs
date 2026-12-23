@@ -33,6 +33,8 @@ const environment = {
   ...(explore ? Object.fromEntries(['PATH', 'HOME', 'CODEX_HOME', 'TMPDIR', 'LANG', 'PLAYWRIGHT_BROWSERS_PATH', 'PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH'].filter(key => process.env[key]).map(key => [key, process.env[key]])) : process.env), NODE_ENV: 'production', PAYLOAD_DATA_DIR: dataDir,
   VISUAL_NOTION_FIXTURE_STATE: path.join(dataDir, 'notion-state'),
   VISUAL_CAREER_TIME: '2026-12-19T03:00:00Z',
+  VISUAL_ACTIVITY_TIME: '2026-12-23T06:00:00Z',
+  ACTIVITY_DATA_PATH: path.resolve('tests/fixtures/activity.json'),
   VISUAL_CAREER_PASSWORD: randomBytes(24).toString('base64url'),
   CONTACT_CF_ACCOUNT_ID: 'visual-review', CONTACT_CF_TOKEN: 'visual-review',
   VISUAL_CONTACT_OUTBOX: path.join(dataDir, 'contact-outbox.json'),

@@ -1,0 +1,196 @@
+.page {
+  display: grid;
+  gap: 2rem;
+}
+.header h1 {
+  font-size: 1.875rem;
+  line-height: 1.2;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+}
+.header p {
+  margin-top: 0.65rem;
+  color: var(--page-muted);
+}
+.heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+.heading h2 {
+  font-size: 1.25rem;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+}
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem;
+  padding: 0.2rem;
+  border: 1px solid var(--surface-border);
+  border-radius: 0.6rem;
+  background: var(--surface-bg);
+}
+.controls button {
+  padding: 0.4rem 0.8rem;
+  border-radius: 0.4rem;
+  font-size: 0.75rem;
+  color: var(--page-muted);
+}
+.controls button[aria-pressed="true"] {
+  color: var(--page-text);
+  background: var(--page-bg);
+  font-weight: 600;
+}
+.controls button:hover {
+  color: var(--page-text);
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+.card {
+  min-width: 0;
+  padding: 1.25rem;
+  border: 1px solid var(--surface-border);
+  border-radius: 1rem;
+  background: var(--surface-bg);
+}
+.card h3 {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.value {
+  font-size: 2rem;
+  line-height: 1.15;
+  font-weight: 600;
+  letter-spacing: -0.045em;
+  margin: 0.5rem 0;
+  font-variant-numeric: tabular-nums;
+}
+.small,
+.note {
+  font-size: 0.75rem;
+  line-height: 1.6;
+  color: var(--page-muted);
+}
+.note {
+  margin-top: 1rem;
+}
+.chart {
+  margin-top: 1rem;
+}
+.graph {
+  display: grid;
+  grid-template-columns: 2.5rem minmax(0, 1fr);
+  gap: 0.5rem;
+}
+.ticks {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: end;
+  font-size: 0.65rem;
+  color: var(--page-muted);
+  line-height: 1;
+  padding-bottom: 1.5rem;
+}
+.graph svg {
+  width: 100%;
+  height: 7rem;
+  overflow: visible;
+}
+.axis {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 0.5rem;
+  font-size: 0.65rem;
+  color: var(--page-muted);
+}
+.chart details {
+  margin-top: 0.6rem;
+  font-size: 0.7rem;
+  color: var(--page-muted);
+}
+.chart table {
+  width: 100%;
+  margin-top: 0.5rem;
+  font-variant-numeric: tabular-nums;
+}
+.chart td {
+  text-align: right;
+}
+.chart th {
+  text-align: left;
+  font-weight: 400;
+}
+.models {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+.model {
+  min-width: 5rem;
+  padding-top: 0.5rem;
+  border-top: 2px solid var(--surface-border);
+}
+.model strong {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+.methods {
+  border-top: 1px solid var(--surface-border);
+  padding-top: 1rem;
+  font-size: 0.875rem;
+}
+.methods p {
+  margin-top: 0.75rem;
+  color: var(--page-muted);
+  line-height: 1.7;
+}
+.year {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+}
+.year select {
+  background: var(--surface-bg);
+  border: 1px solid var(--surface-border);
+  border-radius: 0.4rem;
+  padding: 0.4rem 0.6rem;
+  color: var(--page-text);
+}
+@media (max-width: 600px) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .card {
+    padding: 1rem;
+  }
+}
+@media (forced-colors: active) {
+  .controls button[aria-pressed="true"] {
+    outline: 2px solid Highlight;
+  }
+  .graph svg {
+    color: LinkText;
+  }
+}
+
+.summaryGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+}
+@media (max-width: 700px) {
+  .summaryGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

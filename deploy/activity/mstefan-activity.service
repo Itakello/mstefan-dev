@@ -1,0 +1,21 @@
+[Unit]
+Description=Preserve daily portfolio activity aggregates
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=mstefan-activity
+Group=mstefan-activity
+EnvironmentFile=/etc/mstefan-activity/refresh.env
+ExecStart=/usr/bin/python3 /opt/mstefan-activity/refresh.py refresh --directory /var/lib/mstefan-activity --output ${ACTIVITY_OUTPUT}
+StateDirectory=mstefan-activity
+StateDirectoryMode=0750
+UMask=0027
+TimeoutStartSec=45min
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/mstefan-activity
+# Add the verified snapshot volume directory as a ReadWritePaths override at installation.
