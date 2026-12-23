@@ -101,3 +101,38 @@ When installing the extracted validator, install `preview_image.py` beside
 `private-host.py` before updating the host script. Update both from the same
 reviewed revision. The publisher activation variable does not change host
 routing, artifact expiry or preview access policy.
+
+## Optional registry image consumption
+
+Registry consumption remains disabled until a real successful phase-one receipt
+and Docker 29 root-digest load proof exist. The existing reconcile unit runs as
+root and already uses systemd `LoadCredential` for its GitHub reader. After
+reviewing and installing the matching host scripts, use the optional
+`mstefan-private-preview-registry.conf` as a drop-in for that unit. It adds a
+separate `ghcr-reader` credential and reads the nonsecret
+`MSTEFAN_GHCR_USERNAME` from `/etc/mstefan-private-previews/registry.env`.
+Provision `/etc/mstefan-private-previews/ghcr-reader` from the 1Password-managed
+read-only `read:packages` credential, root-owned mode 0600. The Docker credential
+configuration stays opaque. No registry credential reaches the preview runtime
+or the Node resolver container.
+
+Install `registry_image.py`, `private-registry.mjs` and the matching existing
+host/validator/resolver files together before adding the drop-in. The registry
+path is restricted to persistent `opt-in` reconciliation. It requires a unique
+successful publisher receipt tied to the exact same-repository build run, PR,
+head and unchanged trusted publisher definitions, and rechecks the current PR.
+Receipt ambiguity or mismatched provenance blocks the operation.
+
+Registry manifests and blobs are fetched by immutable root digest with bounded
+metadata, individual lengths and a three-GiB total transfer/archive budget.
+Blob storage redirects are restricted to `pkg-containers.githubusercontent.com`
+and receive no registry Authorization header. The generated Docker/OCI archive
+passes the shared configuration, checksum and expanded-allocation validator
+before the existing image ownership proof, sixteen-GiB-plus-allocation check and
+queue lease permit Docker load. The existing eight-GiB temporary reserve and
+preview access/expiry rules continue to apply. Verify the resulting loaded root
+ID against the receipt before activation. A verified same-head local cache can
+serve the existing reconciliation flow after source artifact expiry.
+
+Remove the drop-in to select the original artifact transport again. Preserve
+verified local image proofs when reverting transport selection.

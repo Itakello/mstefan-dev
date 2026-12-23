@@ -21,6 +21,11 @@ class PublisherTests(unittest.TestCase):
         self.assertEqual(group, 'group: private-preview-ghcr-publisher-${{ github.event.workflow_run.pull_requests[0].number }}-${{ github.event.workflow_run.head_sha }}')
         self.assertIn('cancel-in-progress: false', workflow)
 
+    def test_publisher_checks_out_its_own_trusted_workflow_run_revision(self):
+        workflow = (Path(__file__).resolve().parents[2] / '.github/workflows/publish-private-preview-image.yml').read_text()
+        self.assertIn('ref: ${{ github.sha }}', workflow)
+        self.assertNotIn('ref: ${{ github.event.workflow_run.head_sha }}', workflow)
+
     def test_exact_image_and_remote_digest_proof_without_execution(self):
         manifest = b'{"schemaVersion":2}'
         receipt = {'image': publisher.PACKAGE + ':pr-173-' + 'a' * 40,
