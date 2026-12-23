@@ -68,6 +68,18 @@ for (const locale of ["en", "it"] as const) {
           await expect(tokenPlot).toBeFocused();
           await expect(tokenPlot.getByRole("status")).toBeVisible();
           await tokens.screenshot({ path: testInfo.outputPath("activity-forced-chart-focus.png") });
+          const captureEngineeringFocus = async (name: string) => {
+            await page.evaluate(() => window.scrollTo(0, 0));
+            const section = page.locator("section").filter({ has: page.getByRole("heading", { level: 2, name: "Engineering output", exact: true }) }).last();
+            const box = (await section.boundingBox())!;
+            const viewport = page.viewportSize()!;
+            const x = Math.max(0, box.x - 12);
+            const y = Math.max(0, box.y - 12);
+            await page.screenshot({ path: testInfo.outputPath(name), clip: {
+              x, y, width: Math.min(viewport.width, box.x + box.width + 12) - x,
+              height: Math.min(viewport.height, box.y + box.height + 12) - y,
+            } });
+          };
           const cumulative = page.getByRole("button", { name: "Cumulative", exact: true });
           await cumulative.focus();
           await cumulative.press("Enter");
@@ -79,14 +91,14 @@ for (const locale of ["en", "it"] as const) {
           await monthlyButton.focus();
           await expect(monthlyButton).toHaveCSS("outline-style", "solid");
           await expect(monthlyButton).toHaveCSS("outline-offset", "3px");
-          await page.locator("section").filter({ has: page.getByRole("heading", { level: 2, name: "Engineering output", exact: true }) }).last().screenshot({ path: testInfo.outputPath("activity-forced-control-focus.png") });
+          await captureEngineeringFocus("activity-forced-control-focus.png");
           const year = page.getByRole("combobox", { name: "Year", exact: true });
           await year.focus();
           await expect(year).toBeFocused();
           await expect(year).toHaveCSS("outline-style", "solid");
           await expect(year).toHaveCSS("outline-width", "2px");
           await expect(year).toHaveCSS("outline-offset", "3px");
-          await page.locator("section").filter({ has: page.getByRole("heading", { level: 2, name: "Engineering output", exact: true }) }).last().screenshot({ path: testInfo.outputPath("activity-forced-year-focus.png") });
+          await captureEngineeringFocus("activity-forced-year-focus.png");
           await page.emulateMedia({ forcedColors: "none" });
           await page.getByRole("button", { name: "Monthly", exact: true }).click();
         }
