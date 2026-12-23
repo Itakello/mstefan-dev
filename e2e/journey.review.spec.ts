@@ -136,8 +136,8 @@ for (const locale of ["en", "it"] as const) {
           }
           await expandJourney(page, locale);
           const filters = page.getByRole("group", { name: locale === "it" ? "Filtra percorso" : "Filter journey" });
+          await filters.getByRole("button", { name: locale === "it" ? "Progetti" : "Projects", exact: true }).click();
           await filters.getByRole("button", { name: locale === "it" ? "Esperienze" : "Experience", exact: true }).click();
-          await filters.getByRole("button", { name: locale === "it" ? "Lavori" : "Work", exact: true }).click();
           expect(new URL(page.url()).searchParams.get("show")).toBe("experience");
           expect(new URL(page.url()).searchParams.get("project")).toBe(slug);
           await expect(row).toHaveAttribute("aria-pressed", "true");

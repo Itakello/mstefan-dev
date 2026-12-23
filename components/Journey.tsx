@@ -1,6 +1,6 @@
 "use client";
 
-import { GitBranch, GitCommitHorizontal, Search, X } from "lucide-react";
+import { Search, X } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useLayoutEffect, useRef, useState, type ComponentProps } from "react";
 import { getCopy } from "@/lib/i18n/copy";
@@ -22,9 +22,11 @@ export function Journey({career, content, locale, now, items, stackCatalog}: Pro
   const [search, setSearch] = useState("");
   const searchInput = useRef<HTMLInputElement>(null);
   const filter = query.get("show");
+  const activeFilter = filter === "experience" || filter === "work" ? filter : "all";
   const options = [
-    { key: "experience", icon: GitBranch, other: "work", label: locale === "it" ? "Esperienze" : "Experience" },
-    { key: "work", icon: GitCommitHorizontal, other: "experience", label: locale === "it" ? "Lavori" : "Work" },
+    { key: "all", label: locale === "it" ? "Tutto" : "All" },
+    { key: "experience", label: locale === "it" ? "Esperienze" : "Experience" },
+    { key: "work", label: locale === "it" ? "Progetti" : "Projects" },
   ] as const;
   const { project, experience } = journeySelection(items, career.jobs ?? [], query.get("project"), query.get("experience"));
   const jobs = career.jobs ?? [];
@@ -44,6 +46,7 @@ export function Journey({career, content, locale, now, items, stackCatalog}: Pro
     <PdfPreview title={document.title || document.file.filename || "PDF"} url={document.file.url} filename={document.file.filename} locale={locale} />
   </div>);
   function changeFilter(value: string) {
+    if (value === activeFilter) return;
     setExpanded(true);
     const url = new URL(window.location.href);
     if (value === "all") url.searchParams.delete("show");
@@ -76,16 +79,15 @@ export function Journey({career, content, locale, now, items, stackCatalog}: Pro
     <>
       <div className="mb-6 flex flex-wrap items-center gap-x-4 gap-y-3">
         <h1 className="text-2xl font-semibold">{locale === "it" ? "Percorso" : "Journey"}</h1>
-        <div role="group" data-expanded={expanded} aria-label={locale === "it" ? "Filtra percorso" : "Filter journey"} className="journey-filters flex flex-wrap gap-x-3">
-          {options.map(({ key, other, label, icon: Icon }) => (
+        <div role="group" data-expanded={expanded} aria-label={locale === "it" ? "Filtra percorso" : "Filter journey"} className="journey-filters flex w-fit gap-1 rounded-lg border border-[var(--surface-border)] p-1">
+          {options.map(({ key, label }) => (
             <button
               key={key}
               type="button"
-              aria-pressed={filter !== other}
-              onClick={() => changeFilter(filter === other ? "all" : other)}
-              className="group flex min-h-11 items-center gap-1.5 px-1 text-sm text-[color:var(--page-muted)] hover:text-inherit aria-pressed:font-medium aria-pressed:text-inherit"
+              aria-pressed={activeFilter === key}
+              onClick={() => changeFilter(key)}
+              className={`min-h-11 rounded-md px-3 text-sm font-medium min-[960px]:min-h-9 ${activeFilter === key ? "bg-[hsl(var(--accent))] text-white forced-colors:outline forced-colors:outline-2 forced-colors:outline-[Highlight] forced-colors:outline-offset-[-2px]" : "hover:bg-[var(--surface-hover)]"}`}
             >
-              <Icon aria-hidden="true" size={17} className="group-aria-pressed:text-[hsl(var(--accent))]" />
               {label}
             </button>
           ))}

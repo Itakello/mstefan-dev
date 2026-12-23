@@ -409,6 +409,7 @@ a {
 @media (max-width: 959px) {
   .journey-search { order: 1; }
   .journey-filters { order: 2; flex-basis: 100%; }
+  .journey-filters > button { flex: 1; }
   .journey-filters[data-expanded=false] {
     display: none;
   }
