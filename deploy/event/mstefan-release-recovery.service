@@ -1,0 +1,18 @@
+[Unit]
+Description=Observe recovery of verified website release incidents
+After=network-online.target mstefan-event-deploy-probe.socket
+Requires=mstefan-event-deploy-probe.socket
+
+[Service]
+Type=oneshot
+User=mstefan-event-deploy
+Group=mstefan-event-deploy
+EnvironmentFile=/etc/mstefan-event-deploy/controller.env
+ExecStart=/usr/bin/python3 /opt/mstefan-event-deploy/controller.py --observe-recovery
+TimeoutStartSec=5min
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/mstefan-event-deploy -/var/lib/mstefan-delivery
