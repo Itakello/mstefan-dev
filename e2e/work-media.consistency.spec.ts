@@ -99,7 +99,7 @@ for (const size of ["desktop", "mobile"] as const) {
         const enlarge = media.getByRole("button", { name: "Enlarge preview" });
         const close = media.getByRole("button", { name: "Close preview" });
         for (const kind of ["Photos", "Paper", "Slides"] as const) {
-          const control = page.getByRole("button", { name: kind, exact: true });
+          const control = page.getByRole("button", { name: kind === "Photos" ? "Media" : kind, exact: true });
           if (size === "mobile") {
             await control.evaluate(node => node.addEventListener("touchstart", event => node.setAttribute("data-review-touch-points", String((event as TouchEvent).touches.length)), { once: true }));
             await control.tap();
