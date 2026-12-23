@@ -1,0 +1,28 @@
+tests/exploration-budget.test.mjs
+  s_dd8770f4c4b57d::t_284d771e2b1d47 66-67
+docs/automation/ai-visual-review.md
+  s_dd8770f4c4b57d::t_284d771e2b1d47 18,24,36
+docs/automation/exploring-ui-review.md
+  s_dd8770f4c4b57d::t_284d771e2b1d47 11
+tests/ai-visual-review.test.mjs
+  s_dd8770f4c4b57d::t_009e604f776802 743,751-752
+  s_dd8770f4c4b57d::t_284d771e2b1d47 1218-1219,1221-1222,1224,1229,1240-1244,1288
+scripts/visual-review/ai-review.mjs
+  s_dd8770f4c4b57d::t_284d771e2b1d47 283
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "529e29964abab1f4ee070f29555a661d848008b8",
+  "prompts": {},
+  "sessions": {
+    "s_dd8770f4c4b57d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a298f1-46f3-7641-b186-d23dae73a037",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
