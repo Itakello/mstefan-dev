@@ -1,0 +1,24 @@
+components/DocumentPreview.tsx
+  s_dd8770f4c4b57d::t_b0f3c486eaf2c2 137
+app/globals.css
+  s_dd8770f4c4b57d::t_b0f3c486eaf2c2 251
+e2e/components.workshop.spec.ts
+  s_dd8770f4c4b57d::t_b0f3c486eaf2c2 275-277,280,300
+  s_dd8770f4c4b57d::t_28340f41ea39d6 278-279
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f34a3269815cc2b7371d580d1715cebe6ee19101",
+  "prompts": {},
+  "sessions": {
+    "s_dd8770f4c4b57d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a298f1-46f3-7641-b186-d23dae73a037",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
