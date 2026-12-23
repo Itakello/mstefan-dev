@@ -1,0 +1,35 @@
+components/ActivityContent.tsx
+  s_f6b1dadeaed249::t_ae57182caf9c19 6,212
+workshop/Activity.stories.tsx
+  s_f6b1dadeaed249::t_5771d092799757 96-115,117
+  s_f6b1dadeaed249::t_a05afca49b3c88 93
+lib/activityData.ts
+  s_f6b1dadeaed249::t_ae57182caf9c19 65-75
+tests/activityData.test.ts
+  s_f6b1dadeaed249::t_ae57182caf9c19 4,21-29
+  s_ceca5dcd434a69::t_3c8a89357ce230 30-31
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "29d05f5a3bed849307496608053aeab542125824",
+  "prompts": {},
+  "sessions": {
+    "s_ceca5dcd434a69": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a3b8-629c-79c0-ba0f-7d247fca20d6",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    },
+    "s_f6b1dadeaed249": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a032-b309-7fc0-8acf-01f4f146965a",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
