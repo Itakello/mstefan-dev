@@ -1,0 +1,31 @@
+deploy/event/mstefan-release-recovery.timer
+  s_f6b1dadeaed249::t_5d21664556e208 1-10
+deploy/event/release_observations.py
+  s_f6b1dadeaed249::t_5d21664556e208 25-26,98,307,328-364,367
+  s_f6b1dadeaed249::t_b7280374e96d60 365-366,368-369
+deploy/event/README.md
+  s_f6b1dadeaed249::t_5d21664556e208 67-70,98-121
+  s_f6b1dadeaed249::t_6b3cf636b9da20 122
+deploy/event/test_automatic_verification.py
+  s_f6b1dadeaed249::t_5d21664556e208 1-184
+deploy/event/mstefan-release-recovery.service
+  s_f6b1dadeaed249::t_5d21664556e208 1-18
+deploy/event/controller.py
+  s_f6b1dadeaed249::t_5d21664556e208 47-50,125-126,230,243-244,279-323,462-490,507,550,576,592-594,596,602-612,615
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "fb7a55a9397e5c8f76ef69f08b828fabaf3b81ce",
+  "prompts": {},
+  "sessions": {
+    "s_f6b1dadeaed249": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a032-b309-7fc0-8acf-01f4f146965a",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
