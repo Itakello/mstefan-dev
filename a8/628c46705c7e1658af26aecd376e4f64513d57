@@ -1,0 +1,21 @@
+.github/workflows/publish-private-preview-image.yml
+  s_b8086e80b897a5::t_668c829e8354f4 20
+scripts/pr-preview/test_publish_private_image.py
+  s_b8086e80b897a5::t_e5cdaeeca0f88d 18-23
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a8628c46705c7e1658af26aecd376e4f64513d57",
+  "prompts": {},
+  "sessions": {
+    "s_b8086e80b897a5": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a2cb-9e39-7880-a506-7a7db63e92d6",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
