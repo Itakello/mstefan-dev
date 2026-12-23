@@ -1,0 +1,178 @@
+tests/journey-research.test.ts
+  s_f6b1dadeaed249::t_cfa3c9a1440a7b 7,20-23,33-37,47
+tests/projects-diff.test.ts
+  s_f6b1dadeaed249::t_cfa3c9a1440a7b 27,38,48,74
+tests/sync-github-to-payload.test.ts
+  s_f6b1dadeaed249::t_cfa3c9a1440a7b 1-39
+deploy/payload-production/staging_refresh.py
+  s_f6b1dadeaed249::t_cfa3c9a1440a7b 315-328,389-390,441-442,458-460,472-476,494-495,566,597
+scripts/visual-review/run-fixture.mjs
+  s_f6b1dadeaed249::t_cfa3c9a1440a7b 35,43,45,74-77,80,84,133,143
+app/website-previews.json/route.ts
+  s_f6b1dadeaed249::t_cfa3c9a1440a7b 1-11
+docs/presentation-previews.md
+  s_f6b1dadeaed249::t_cfa3c9a1440a7b 3,15
+tests/payload-publication-snapshot.test.ts
+  s_f6b1dadeaed249::t_cfa3c9a1440a7b 1-107
+DESIGN.md
+  s_f6b1dadeaed249::t_cfa3c9a1440a7b 18,28
+tests/projects-publication.test.ts
+  s_f6b1dadeaed249::t_cfa3c9a1440a7b 15,29-30,38,61,65,69-70,73,78,86,92,99,130-134,159
+deploy/payload-production/README.md
+  s_f6b1dadeaed249::t_cfa3c9a1440a7b 5,11
+e2e/design.consistency.spec.ts
+  s_f6b1dadeaed249::t_cfa3c9a1440a7b 1,286,415-491
+  s_f6b1dadeaed249::t_43f6dbfcc8c8dc 492-493
+tests/website-stack.test.ts
+  s_f6b1dadeaed249::t_cfa3c9a1440a7b 27,31,35,277,310,324-335
+  s_f6b1dadeaed249::t_d1c4a413647ec1 336
+lib/journeyResearch.ts
+  s_f6b1dadeaed249::t_cfa3c9a1440a7b 8,17
+e2e/work-media.consistency.spec.ts
+  s_f6b1dadeaed249::t_cfa3c9a1440a7b 1,3,10,35,51
+e2e/mstefan-site.review.spec.ts
+  s_f6b1dadeaed249::t_cfa3c9a1440a7b 1,7,144,239,257,259,267,280,282,284-298,302,304,307,309-310,312,314,321,325,329-340,344,348
+tests/import-portfolio.test.mjs
+  s_f6b1dadeaed249::t_cfa3c9a1440a7b 1-37
+e2e/portfolio-preview.review.spec.ts
+  s_f6b1dadeaed249::t_cfa3c9a1440a7b 1-113
+workshop/fixtures.ts
+  s_f6b1dadeaed249::t_cfa3c9a1440a7b 10-20
+workshop/WorkExplorer.stories.tsx
+  s_f6b1dadeaed249::t_cfa3c9a1440a7b 14-27
+deploy/payload-production/BACKUP.md
+  s_f6b1dadeaed249::t_cfa3c9a1440a7b 27
+tests/payload-portfolio.test.ts
+  s_f6b1dadeaed249::t_cfa3c9a1440a7b 1-50
+.github/workflows/github-to-payload.yml
+  s_f6b1dadeaed249::t_cfa3c9a1440a7b 1-30
+payload.config.ts
+  s_f6b1dadeaed249::t_cfa3c9a1440a7b 4,6-9,28-30,50-55,90,221
+tests/cms/portfolio-import.test.mts
+  s_f6b1dadeaed249::t_cfa3c9a1440a7b 1-34
+app/api/webhooks/github/route.ts
+  s_f6b1dadeaed249::t_cfa3c9a1440a7b 3,45-48,51-52,54,56-57
+scripts/sync-github-to-payload.cjs
+  s_f6b1dadeaed249::t_cfa3c9a1440a7b 1-49
+lib/stack.ts
+  s_f6b1dadeaed249::t_cfa3c9a1440a7b 22-24,97
+scripts/repository-sync/core.mjs
+  s_f6b1dadeaed249::t_cfa3c9a1440a7b 7-14
+e2e/offline-review.ts
+  s_f6b1dadeaed249::t_cfa3c9a1440a7b 1-2,34,36
+lib/publicProjects.ts
+  s_f6b1dadeaed249::t_cfa3c9a1440a7b 4-5,13,34,39-41,64,69,80,85-86,89-90,93-94
+tests/repository-sync.test.ts
+  s_f6b1dadeaed249::t_cfa3c9a1440a7b 89
+components/WorkExplorer.tsx
+  s_f6b1dadeaed249::t_cfa3c9a1440a7b 10,78,82,85,87,89,97,100,131-132,237,266-267,275,279
+e2e/components.workshop.spec.ts
+  s_f6b1dadeaed249::t_cfa3c9a1440a7b 160-172,174-175
+lib/journeyProjects.ts
+  s_f6b1dadeaed249::t_cfa3c9a1440a7b 4,8-9
+tests/stack-groups.test.ts
+  s_f6b1dadeaed249::t_cfa3c9a1440a7b 10-12,27-30,33-35
+lib/repositorySuggestions.ts
+  s_f6b1dadeaed249::t_cfa3c9a1440a7b 1-35
+package.json
+  s_f6b1dadeaed249::t_cfa3c9a1440a7b 14-15
+AGENTS.md
+  s_f6b1dadeaed249::t_cfa3c9a1440a7b 24
+components/StackCategoryIcon.tsx
+  s_f6b1dadeaed249::t_cfa3c9a1440a7b 6-14
+scripts/capture-website-previews.ts
+  s_f6b1dadeaed249::t_cfa3c9a1440a7b 9-18,20
+lib/payloadPublicationSnapshot.ts
+  s_f6b1dadeaed249::t_cfa3c9a1440a7b 1-65
+deploy/payload-production/ENVIRONMENTS.md
+  s_f6b1dadeaed249::t_cfa3c9a1440a7b 11,15,17,19,23,27,34,51,53,68-69,71,73
+workshop/AboutContent.stories.tsx
+  s_f6b1dadeaed249::t_cfa3c9a1440a7b 30-31
+lib/i18n/copy.ts
+  s_f6b1dadeaed249::t_cfa3c9a1440a7b 114-123,219-228
+tests/cms/offline-fetch.mjs
+  s_f6b1dadeaed249::t_cfa3c9a1440a7b 16,26-28
+  s_f6b1dadeaed249::t_ab4e82f39ace93 29
+tests/exploring-ui-review.test.mjs
+  s_f6b1dadeaed249::t_cfa3c9a1440a7b 20
+tests/website-showcase.test.ts
+  s_f6b1dadeaed249::t_cfa3c9a1440a7b 12,54-55,68,75,121-128,130,167-169
+  s_f6b1dadeaed249::t_4fce6dc362ae02 170
+deploy/payload-production/test_staging_refresh.py
+  s_f6b1dadeaed249::t_cfa3c9a1440a7b 159-164,245-265,268,315,348,468,536
+lib/websiteShowcase.ts
+  s_f6b1dadeaed249::t_cfa3c9a1440a7b 7-11,56,58
+tests/github-suggestions-webhook.test.ts
+  s_f6b1dadeaed249::t_cfa3c9a1440a7b 1-29
+.github/workflows/website-previews.yml
+  s_f6b1dadeaed249::t_cfa3c9a1440a7b 61,81,83
+lib/payloadPortfolio.ts
+  s_f6b1dadeaed249::t_cfa3c9a1440a7b 1-82
+e2e/journey.review.spec.ts
+  s_f6b1dadeaed249::t_cfa3c9a1440a7b 1,4,57,196
+app/[locale]/page.tsx
+  s_f6b1dadeaed249::t_cfa3c9a1440a7b 11,46
+lib/projectInventory.ts
+  s_f6b1dadeaed249::t_cfa3c9a1440a7b 1,14
+app/[locale]/about/page.tsx
+  s_f6b1dadeaed249::t_cfa3c9a1440a7b 4,44,50,53,55-56,66
+lib/websiteStack.ts
+  s_f6b1dadeaed249::t_cfa3c9a1440a7b 4,6,83,109,128-137,141,167-185,191,208
+proxy.ts
+  s_f6b1dadeaed249::t_cfa3c9a1440a7b 7,33
+README.md
+  s_f6b1dadeaed249::t_cfa3c9a1440a7b 3,9,12,20,49,51,55,57,59,61,63,65,67,69,71,73-75,77,79,114,117,125,144,146,151
+  s_f6b1dadeaed249::t_6eb0a7f69f52a0 53
+.github/project-technologies.json
+  s_f6b1dadeaed249::t_cfa3c9a1440a7b 9-13
+scripts/import-portfolio-plan.mjs
+  s_f6b1dadeaed249::t_cfa3c9a1440a7b 1-40
+scripts/visual-review/package-evidence.mjs
+  s_f6b1dadeaed249::t_cfa3c9a1440a7b 1-2,40-57
+scripts/import-portfolio.mjs
+  s_f6b1dadeaed249::t_cfa3c9a1440a7b 1-65
+scripts/pr-preview/README.md
+  s_f6b1dadeaed249::t_cfa3c9a1440a7b 5
+tests/cms/lifecycle.test.mts
+  s_f6b1dadeaed249::t_cfa3c9a1440a7b 126-128,133-134
+collections/portfolio.ts
+  s_f6b1dadeaed249::t_cfa3c9a1440a7b 1-112
+tests/cms/publication.test.mts
+  s_f6b1dadeaed249::t_cfa3c9a1440a7b 4,10,12-14,16-19,21-23,26-29,31-38,40-51,53-54,57-97,99-114
+tests/cms/seed-visual-portfolio.mts
+  s_f6b1dadeaed249::t_cfa3c9a1440a7b 1-65
+e2e/not-found.smoke.spec.ts
+  s_f6b1dadeaed249::t_cfa3c9a1440a7b 14
+tests/fixtures/portfolio-visual.mjs
+  s_f6b1dadeaed249::t_cfa3c9a1440a7b 1-122
+components/cms/PortfolioPreviewRefresh.tsx
+  s_f6b1dadeaed249::t_cfa3c9a1440a7b 1-9
+scripts/visual-review/explore.mjs
+  s_f6b1dadeaed249::t_cfa3c9a1440a7b 120,149
+lib/projectsDiffRoute.ts
+  s_f6b1dadeaed249::t_cfa3c9a1440a7b 3,56,61,65,67,75,92
+e2e/portfolio-fixture.ts
+  s_f6b1dadeaed249::t_cfa3c9a1440a7b 1-9
+lib/portfolioProject.ts
+  s_f6b1dadeaed249::t_cfa3c9a1440a7b 1-31
+collections/repositorySuggestions.ts
+  s_f6b1dadeaed249::t_cfa3c9a1440a7b 1-17
+lib/projectPublication.ts
+  s_f6b1dadeaed249::t_cfa3c9a1440a7b 6-7,12,84
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "4055ebb91f242ee026cb1045940e09721738393e",
+  "prompts": {},
+  "sessions": {
+    "s_f6b1dadeaed249": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a032-b309-7fc0-8acf-01f4f146965a",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
