@@ -1,0 +1,24 @@
+components/PowerPointPreview.tsx
+  s_dd8770f4c4b57d::t_977630695f0c57 11,27-30,44-62
+components/WorkExplorer.tsx
+  s_dd8770f4c4b57d::t_bc896aa3635d14 41,48-50,63,65
+e2e/components.workshop.spec.ts
+  s_dd8770f4c4b57d::t_977630695f0c57 363
+  s_dd8770f4c4b57d::t_b85afe65271c64 371-377
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "45bdf7be0912791161e166f970f32bd8a7161f7c",
+  "prompts": {},
+  "sessions": {
+    "s_dd8770f4c4b57d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a298f1-46f3-7641-b186-d23dae73a037",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
