@@ -1,6 +1,7 @@
 import { projectPublicationView } from "@/lib/publicationPresentation";
 import { journeyProjects } from "@/lib/journeyProjects";
 import { Journey } from "@/components/Journey";
+import { PortfolioPreviewRefresh } from "@/components/cms/PortfolioPreviewRefresh";
 import { assertProjectStackCoverage } from "@/lib/stack";
 import { loadWebsiteStack } from "@/lib/websiteStack";
 import { withScreenshotPages } from "@/lib/workItems";
@@ -62,6 +63,7 @@ export default async function AboutPage({ params, searchParams }: { params: Prom
     return (
       <div className="journey-page" data-publication-digest={snapshot?.digest} data-publication-checked-at={snapshot?.checkedAt}>
         {notice && <p role={notice.role} data-project-publication-status={publication.status} className="mb-4 text-sm">{notice.message}</p>}
+        {portfolioPreview && <PortfolioPreviewRefresh />}
         <Journey content={content} career={career} locale={locale} now={careerNow()} items={items} stackCatalog={stackCatalog} />
       </div>
     );

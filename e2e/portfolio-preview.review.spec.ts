@@ -89,7 +89,7 @@ for (const locale of ['en', 'it'] as const) {
             summary: '', previewImages: [{ id: project.previewImages[0].id, url: '/work-previews/llm-experiment.png', label: '' }],
           } });
           expect(incomplete.status()).toBe(200);
-          expect((await page.goto(preview))?.status()).toBe(200);
+          await page.evaluate(() => window.postMessage({ type: 'payload-document-event' }, window.location.origin));
           await expect(page.getByRole('heading', { name: 'Selected draft study', exact: true })).toBeVisible();
           await expect(page.locator('[data-work-content]')).not.toContainText('I compared two layouts');
           await expect(page.locator('[data-work-content]')).not.toContainText('Ho confrontato due layout');
