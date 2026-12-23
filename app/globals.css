@@ -248,7 +248,7 @@ a {
   grid-template-rows: subgrid;
 }
 .media-stage-window { overflow: clip; min-width: 0; min-height: 0; }
-[data-document-stage]:focus-visible { outline: 2px solid hsl(var(--accent)); outline-offset: -2px; }
+[data-document-stage]:focus-visible { outline: 2px solid hsl(var(--accent)); outline-offset: 2px; }
 .media-loading {
   position: absolute;
   inset: 0;
@@ -269,6 +269,10 @@ a {
   border: 2px solid currentColor;
   border-right-color: transparent;
   border-radius: 50%;
+}
+@media (forced-colors: active) {
+  [data-document-stage]:focus-visible { outline-color: Highlight; }
+  .media-loading::before { forced-color-adjust: none; border-color: CanvasText; border-right-color: transparent; }
 }
 [data-media-content][data-loading="true"] { visibility: hidden; }
 @keyframes media-appear {
