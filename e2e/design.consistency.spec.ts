@@ -5,7 +5,30 @@ import { randomBytes } from "node:crypto";
 import { installOfflineReview } from "./offline-review";
 import { expectDrawnIcons, fixVisualDate, stablePage } from "./visual-ready";
 
-async function expectIconLinkColors(page: Page, icons: Locator, theme: "light" | "dark", testInfo: TestInfo, size: string) {
+async function saveInteractionStates(page: Page, path: string, captures: Buffer[]) {
+  // Keep the native pixels of each state together within the reviewer's 160-image limit.
+  const png = await page.evaluate(async sources => {
+    const images = await Promise.all(sources.map(async source => {
+      const image = new Image();
+      image.src = "data:image/png;base64," + source;
+      await image.decode();
+      return image;
+    }));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(...images.map(image => image.width));
+    canvas.height = images.reduce((height, image) => height + image.height, 0);
+    const context = canvas.getContext("2d")!;
+    let top = 0;
+    for (const image of images) {
+      context.drawImage(image, 0, top);
+      top += image.height;
+    }
+    return canvas.toDataURL().split(",")[1];
+  }, captures.map(image => image.toString("base64")));
+  await writeFile(path, Buffer.from(png, "base64"));
+}
+
+async function expectIconLinkColors(page: Page, icons: Locator, theme: "light" | "dark", captures: Buffer[]) {
   const neutral = theme === "light" ? "rgba(0, 0, 0, 0.65)" : "rgba(255, 255, 255, 0.65)";
   const active = theme === "light" ? "rgb(0, 0, 0)" : "rgb(255, 255, 255)";
   for (const icon of await icons.all()) {
@@ -18,22 +41,23 @@ async function expectIconLinkColors(page: Page, icons: Locator, theme: "light" |
       }
       return true;
     })).toBe(true);
-    const sample = await link.evaluate(node => node.closest("footer")
-      ? node.querySelector('[data-brand-icon="github"]') ? "footer-github" : node.getAttribute("href")?.startsWith("mailto:") ? "footer-email" : null
-      : node.querySelector('[data-brand-icon="github"]') ? "work-source" : null);
-    const capture = async (state: string) => {
-      if (sample) await page.screenshot({ path: testInfo.outputPath(`${sample}-${state}-${size}-${theme}.png`), animations: "disabled" });
+    const capture = async () => {
+      if (!await link.evaluate(node => node.querySelector('[data-brand-icon="github"]') !== null || node.getAttribute("href")?.startsWith("mailto:"))) return;
+      const box = (await link.boundingBox())!;
+      const { width, height } = page.viewportSize()!;
+      const y = Math.max(0, Math.min(height - 128, Math.round(box.y + box.height / 2) - 64));
+      captures.push(await page.screenshot({ clip: { x: 0, y, width, height: 128 }, animations: "disabled" }));
     };
     await link.hover();
     await expect(icon).toHaveCSS("color", active);
-    await capture("hover");
+    await capture();
     await page.mouse.move(0, 0);
     await page.keyboard.press("Tab");
     await link.focus();
     await expect(link).toBeFocused();
     await expect(icon).toHaveCSS("color", active);
     expect(await link.evaluate(node => node.matches(":focus-visible"))).toBe(true);
-    await capture("keyboard-focus");
+    await capture();
     await link.press("Tab");
     await page.evaluate(() => (document.activeElement as HTMLElement)?.blur());
   }
@@ -276,8 +300,9 @@ for (const mode of modes) {
       await stablePage(page);
       await expect(page.locator('[data-document-stage][aria-busy="true"]')).toHaveCount(0);
       const workGitHub = page.getByRole("link", { name: "Source code", exact: true }).locator('[data-brand-icon="github"]');
+      const links: Buffer[] = [];
       await expectDrawnIcons(workGitHub);
-      await expectIconLinkColors(page, page.getByRole("region", { name: "Resources", exact: true }).locator("a svg"), theme, testInfo, mode.name);
+      await expectIconLinkColors(page, page.getByRole("region", { name: "Resources", exact: true }).locator("a svg"), theme, links);
       await expect(workGitHub).toHaveCSS("width", "16px");
       await expect(workGitHub).toHaveCSS("height", "16px");
       const githubPaths = await workGitHub.locator("path").evaluateAll(nodes => nodes.map(node => node.getAttribute("d")));
@@ -327,7 +352,9 @@ for (const mode of modes) {
         const link = icon.locator("..");
         await expect(link).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
       }
-      await expectIconLinkColors(page, footer.locator("svg"), theme, testInfo, mode.name);
+      await expectIconLinkColors(page, footer.locator("svg"), theme, links);
+      expect(links).toHaveLength(6);
+      await saveInteractionStates(page, testInfo.outputPath(`work-footer-links-hover-keyboard-focus-${mode.name}-${theme}.png`), links);
       await writeFile(process.env.VISUAL_NOTION_FIXTURE_STATE!, "publication");
       await page.goto("/en");
       const featured = page.locator("main [data-featured-work]");
@@ -391,6 +418,7 @@ for (const mode of modes) {
       await contact.click();
       await expect(contact).toHaveAttribute("aria-expanded", "false");
       await page.goto("/en/about");
+      const navigation: Buffer[] = [];
       for (const locale of ["en", "it"] as const) {
         const menu = page.getByRole("button", { name: locale === "en" ? "Open navigation" : "Apri navigazione", exact: true });
         for (let step = 0; step < 12 && !(await menu.evaluate(node => node === document.activeElement)); step++) await page.keyboard.press("Tab");
@@ -408,11 +436,12 @@ for (const mode of modes) {
         const choice = preferences.getByRole("menuitemradio", { name: nextLocale === "it" ? "Italiano" : "English", exact: false });
         await expect(choice).toBeFocused();
         expect(await choice.evaluate(node => node.matches(":focus-visible"))).toBe(true);
-        await page.screenshot({ path: testInfo.outputPath(`navigation-keyboard-${locale}-${mode.name}-${theme}.png`), animations: "disabled" });
+        navigation.push(await page.screenshot({ animations: "disabled" }));
         await page.keyboard.press("Enter");
         await expect(page).toHaveURL(new RegExp(`/${nextLocale}/about$`));
         await stablePage(page);
       }
+      await saveInteractionStates(page, testInfo.outputPath(`navigation-keyboard-en-it-${mode.name}-${theme}.png`), navigation);
     });
   }
 }
