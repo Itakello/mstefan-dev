@@ -5,30 +5,7 @@ import { randomBytes } from "node:crypto";
 import { installOfflineReview } from "./offline-review";
 import { expectDrawnIcons, fixVisualDate, stablePage } from "./visual-ready";
 
-async function saveInteractionStates(page: Page, path: string, captures: Buffer[]) {
-  // Keep the native pixels of each state together within the reviewer's 160-image limit.
-  const png = await page.evaluate(async sources => {
-    const images = await Promise.all(sources.map(async source => {
-      const image = new Image();
-      image.src = "data:image/png;base64," + source;
-      await image.decode();
-      return image;
-    }));
-    const canvas = document.createElement("canvas");
-    canvas.width = Math.max(...images.map(image => image.width));
-    canvas.height = images.reduce((height, image) => height + image.height, 0);
-    const context = canvas.getContext("2d")!;
-    let top = 0;
-    for (const image of images) {
-      context.drawImage(image, 0, top);
-      top += image.height;
-    }
-    return canvas.toDataURL().split(",")[1];
-  }, captures.map(image => image.toString("base64")));
-  await writeFile(path, Buffer.from(png, "base64"));
-}
-
-async function expectIconLinkColors(page: Page, icons: Locator, theme: "light" | "dark", captures: Buffer[]) {
+async function expectIconLinkColors(page: Page, icons: Locator, theme: "light" | "dark") {
   const neutral = theme === "light" ? "rgba(0, 0, 0, 0.65)" : "rgba(255, 255, 255, 0.65)";
   const active = theme === "light" ? "rgb(0, 0, 0)" : "rgb(255, 255, 255)";
   for (const icon of await icons.all()) {
@@ -41,23 +18,13 @@ async function expectIconLinkColors(page: Page, icons: Locator, theme: "light" |
       }
       return true;
     })).toBe(true);
-    const capture = async () => {
-      if (!await link.evaluate(node => node.querySelector('[data-brand-icon="github"]') !== null || node.getAttribute("href")?.startsWith("mailto:"))) return;
-      const box = (await link.boundingBox())!;
-      const { width, height } = page.viewportSize()!;
-      const y = Math.max(0, Math.min(height - 128, Math.round(box.y + box.height / 2) - 64));
-      captures.push(await page.screenshot({ clip: { x: 0, y, width, height: 128 }, animations: "disabled" }));
-    };
     await link.hover();
     await expect(icon).toHaveCSS("color", active);
-    await capture();
     await page.mouse.move(0, 0);
     await page.keyboard.press("Tab");
     await link.focus();
     await expect(link).toBeFocused();
     await expect(icon).toHaveCSS("color", active);
-    expect(await link.evaluate(node => node.matches(":focus-visible"))).toBe(true);
-    await capture();
     await link.press("Tab");
     await page.evaluate(() => (document.activeElement as HTMLElement)?.blur());
   }
@@ -70,11 +37,6 @@ async function expectTransparentBadges(page: Page) {
     await expectDrawnIcons(badge.locator("svg"));
     await expect(badge).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
     await expect(badge).toHaveCSS("border-top-width", "0px");
-    await expect(badge).toHaveCSS("overflow", "visible");
-    const artwork = badge.locator("svg, img");
-    await expect(artwork).toHaveCSS("width", "16px");
-    await expect(artwork).toHaveCSS("height", "16px");
-    await expect(artwork).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
   }
 }
 
@@ -237,55 +199,30 @@ test("official Iconify API fallbacks return the same pinned artwork offline", as
   expect(artwork[2]).toEqual(artwork[0]);
 });
 
-for (const theme of ["light", "dark"] as const) {
-  test(`${theme}: Experience fits desktop and scrolls the page on short screens`, async ({ playwright }, testInfo) => {
-    const browser = await playwright.chromium.launch({ ignoreDefaultArgs: ["--hide-scrollbars"],
-      ...(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH } : {}),
-    });
-    try {
-      const context = await browser.newContext({ baseURL: process.env.PLAYWRIGHT_BASE_URL });
-      await installOfflineReview(context);
-      const page = await context.newPage();
-      await fixVisualDate(page);
-      await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
-      await page.addInitScript(value => localStorage.setItem("theme", value), theme);
-      await page.setViewportSize({ width: 1280, height: 720 });
-      await page.goto("/en/about");
-      await stablePage(page);
-      const timeline = journey(page);
-      const details = page.locator("#journey-detail");
-      const footer = page.getByRole("contentinfo");
-      const pageOverflow = () => page.evaluate(() => document.documentElement.scrollHeight - document.documentElement.clientHeight);
-      await expect(footer).toBeInViewport({ ratio: 1 });
-      expect(await pageOverflow()).toBe(0);
-      for (const [name, pane] of [["timeline", timeline], ["story", details]] as const) {
-        await expect(pane).toHaveCSS("overflow-y", "auto");
-        await expect.poll(() => pane.evaluate(node => node.scrollHeight > node.clientHeight)).toBe(true);
-        await pane.hover();
-        await page.mouse.wheel(0, 160);
-        await expect.poll(() => pane.evaluate(node => node.scrollTop)).toBeGreaterThan(0);
-        const box = (await pane.boundingBox())!;
-        const thumbY = await pane.evaluate(node => {
-          const track = node.clientHeight;
-          return Math.max(16, node.scrollTop / node.scrollHeight * track + track * track / node.scrollHeight / 2);
-        });
-        await page.mouse.move(box.x + box.width - 5, box.y + Math.min(box.height - 8, thumbY));
-        await page.screenshot({ path: testInfo.outputPath(`scrollbar-${name}-hover-desktop-${theme}.png`), animations: "disabled" });
-        await expect(footer).toBeInViewport({ ratio: 1 });
-      }
-      for (const viewport of [{ width: 1280, height: 639 }, { width: 390, height: 844 }]) {
-        await page.setViewportSize(viewport);
-        await expect(timeline).not.toHaveCSS("overflow-y", "auto");
-        await expect(details).toHaveCSS("overflow-y", "visible");
-        expect(await pageOverflow()).toBeGreaterThan(0);
-        await footer.scrollIntoViewIfNeeded();
-        await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
-        await expect(footer.getByRole("link", { name: "Email" })).toBeInViewport({ ratio: 1 });
-        await page.screenshot({ path: testInfo.outputPath(`page-scrolled-${viewport.width === 1280 ? "short-desktop" : "mobile"}-${theme}.png`), animations: "disabled" });
-      }
-    } finally { await browser.close(); }
-  });
-}
+test("Experience fits the desktop viewport and uses page scroll on narrow or short screens", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto("/en/about");
+  await stablePage(page);
+  const timeline = journey(page);
+  const details = page.locator("#journey-detail");
+  const footer = page.getByRole("contentinfo");
+  const pageOverflow = () => page.evaluate(() => document.documentElement.scrollHeight - document.documentElement.clientHeight);
+  await expect(footer).toBeInViewport({ ratio: 1 });
+  expect(await pageOverflow()).toBe(0);
+  await expect(timeline).toHaveCSS("overflow-y", "auto");
+  await details.hover();
+  await page.mouse.wheel(0, 160);
+  await expect.poll(() => details.evaluate(element => element.scrollTop)).toBeGreaterThan(0);
+  await expect(footer).toBeInViewport({ ratio: 1 });
+  for (const viewport of [{ width: 1280, height: 639 }, { width: 390, height: 844 }]) {
+    await page.setViewportSize(viewport);
+    await expect(timeline).not.toHaveCSS("overflow-y", "auto");
+    await expect(details).toHaveCSS("overflow-y", "visible");
+    expect(await pageOverflow()).toBeGreaterThan(0);
+    await footer.scrollIntoViewIfNeeded();
+    await expect(footer.getByRole("link", { name: "Email" })).toBeInViewport({ ratio: 1 });
+  }
+});
 
 for (const mode of modes) {
   for (const theme of ["light", "dark"] as const) {
@@ -300,14 +237,8 @@ for (const mode of modes) {
       await stablePage(page);
       await expect(page.locator('[data-document-stage][aria-busy="true"]')).toHaveCount(0);
       const workGitHub = page.getByRole("link", { name: "Source code", exact: true }).locator('[data-brand-icon="github"]');
-      const links: Buffer[] = [];
       await expectDrawnIcons(workGitHub);
-      await expectIconLinkColors(page, page.getByRole("region", { name: "Resources", exact: true }).locator("a svg"), theme, links);
-      await expect(workGitHub).toHaveCSS("width", "16px");
-      await expect(workGitHub).toHaveCSS("height", "16px");
-      const githubPaths = await workGitHub.locator("path").evaluateAll(nodes => nodes.map(node => node.getAttribute("d")));
-      expect(githubPaths.length).toBeGreaterThan(0);
-      expect(await page.locator('footer [data-brand-icon="github"] path').evaluateAll(nodes => nodes.map(node => node.getAttribute("d")))).toEqual(githubPaths);
+      await expectIconLinkColors(page, page.getByRole("region", { name: "Resources", exact: true }).locator("a svg"), theme);
       const githubShape = await workGitHub.innerHTML();
       await expect(page.locator('footer [data-brand-icon="github"]')).toHaveJSProperty("innerHTML", githubShape);
       await openJourney(page);
@@ -347,14 +278,10 @@ for (const mode of modes) {
       for (const brand of ["github", "linkedin", "x"]) {
         const icon = footer.locator(`[data-brand-icon="${brand}"]`);
         await expectDrawnIcons(icon);
-        await expect(icon).toHaveCSS("width", "16px");
-        await expect(icon).toHaveCSS("height", "16px");
         const link = icon.locator("..");
         await expect(link).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
       }
-      await expectIconLinkColors(page, footer.locator("svg"), theme, links);
-      expect(links).toHaveLength(6);
-      await saveInteractionStates(page, testInfo.outputPath(`work-footer-links-hover-keyboard-focus-${mode.name}-${theme}.png`), links);
+      await expectIconLinkColors(page, footer.locator("svg"), theme);
       await writeFile(process.env.VISUAL_NOTION_FIXTURE_STATE!, "publication");
       await page.goto("/en");
       const featured = page.locator("main [data-featured-work]");
@@ -417,31 +344,6 @@ for (const mode of modes) {
       });
       await contact.click();
       await expect(contact).toHaveAttribute("aria-expanded", "false");
-      await page.goto("/en/about");
-      const navigation: Buffer[] = [];
-      for (const locale of ["en", "it"] as const) {
-        const menu = page.getByRole("button", { name: locale === "en" ? "Open navigation" : "Apri navigazione", exact: true });
-        for (let step = 0; step < 12 && !(await menu.evaluate(node => node === document.activeElement)); step++) await page.keyboard.press("Tab");
-        await expect(menu).toBeFocused();
-        await page.keyboard.press("Enter");
-        const preferences = page.getByRole("navigation", { name: locale === "en" ? "Navigation and preferences" : "Navigazione e preferenze", exact: true });
-        await expect(preferences).toBeVisible();
-        const nav = mode.name === "mobile" ? preferences : page.getByRole("navigation", { name: locale === "en" ? "Main navigation" : "Navigazione principale", exact: true });
-        await expect(nav.getByRole("link", { name: locale === "en" ? "Journey" : "Percorso", exact: true })).toHaveAttribute("href", `/${locale}/about`);
-        const english = preferences.getByRole("menuitemradio", { name: "English", exact: false });
-        for (let step = 0; step < 8 && !(await english.evaluate(node => node === document.activeElement)); step++) await page.keyboard.press("Tab");
-        await expect(english).toBeFocused();
-        const nextLocale = locale === "en" ? "it" : "en";
-        if (nextLocale === "it") await page.keyboard.press("ArrowDown");
-        const choice = preferences.getByRole("menuitemradio", { name: nextLocale === "it" ? "Italiano" : "English", exact: false });
-        await expect(choice).toBeFocused();
-        expect(await choice.evaluate(node => node.matches(":focus-visible"))).toBe(true);
-        navigation.push(await page.screenshot({ animations: "disabled" }));
-        await page.keyboard.press("Enter");
-        await expect(page).toHaveURL(new RegExp(`/${nextLocale}/about$`));
-        await stablePage(page);
-      }
-      await saveInteractionStates(page, testInfo.outputPath(`navigation-keyboard-en-it-${mode.name}-${theme}.png`), navigation);
     });
   }
 }

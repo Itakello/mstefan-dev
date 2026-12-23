@@ -74,6 +74,16 @@ test('trial evidence retains validated clean and rejected verdicts and refuses u
   assert.throws(()=>trialEvidence({...clean,complete:false},{...identity,headSha:'stale'}),/Unvalidated/);
   assert.throws(()=>trialEvidence(clean,{...identity,baseSha:''}),/revision identity/);
 });
+test('visual completeness includes indirect effects and keeps unrelated requests advisory', () => {
+  const { instructions } = requestBody('', []);
+  assert.match(instructions, /indirect effects through shared components, data, styles and callers/);
+  assert.match(instructions, /Set complete=false if you could not inspect all supplied evidence/);
+  assert.match(instructions, /changed file, affected behavior, applicable rule and minimum missing evidence/);
+  assert.match(instructions, /unrelated states.*non-blocking suggestions/);
+  const optional = { ...clean, suggestions: ['Additional coverage for an unrelated gallery'] };
+  assert.deepEqual(reviewResult(output(optional), REQUIRED), optional);
+  assert.throws(() => reviewResult(output({ ...optional, complete: false }), REQUIRED), /Review incomplete/);
+});
 test('malformed, truncated, refused and partial review cannot approve', () => {
   assert.deepEqual(reviewResult(output(clean),REQUIRED),clean);
   assert.throws(() => reviewResult(output({...clean,complete:false,suggestions:['Supply an expanded photo capture']}),REQUIRED),/Review incomplete; see missing evidence in run summary/);
