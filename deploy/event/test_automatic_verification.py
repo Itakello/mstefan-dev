@@ -3,7 +3,7 @@ import os
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import mock_open, patch
 
 import controller as c
 import release_observations as ledger
@@ -158,6 +158,26 @@ class VerificationTests(unittest.TestCase):
         self.assertEqual(state['phase'], 'paused')
         self.assertIn(NEW, state['failed_shas'])
         self.assertEqual(json.loads(state_path.read_text())['phase'], 'paused')
+
+    def test_controller_lock_contention_defers_only_recovery_observer(self):
+        for arguments, expected in [(['controller.py', '--observe-recovery'], 0),
+                                    (['controller.py', NEW, '5'], 1)]:
+            with self.subTest(arguments=arguments), patch('sys.argv', arguments), \
+                    patch.object(c, 'read_activation', return_value=attestation()), \
+                    patch('builtins.open', mock_open()), \
+                    patch.object(c.fcntl, 'flock', side_effect=BlockingIOError), \
+                    patch.object(c, 'observe_recovery') as observer, patch.object(c, 'run') as deploy:
+                self.assertEqual(c.main(), expected)
+                observer.assert_not_called()
+                deploy.assert_not_called()
+
+    def test_recovery_blocking_io_error_after_lock_is_failure(self):
+        with patch('sys.argv', ['controller.py', '--observe-recovery']), \
+                patch.object(c, 'read_activation', return_value=attestation()), \
+                patch('builtins.open', mock_open()), patch.object(c.fcntl, 'flock'), \
+                patch.dict(os.environ, {'OPENSHIP_TOKEN': 'synthetic-test'}), \
+                patch.object(c, 'observe_recovery', side_effect=BlockingIOError):
+            self.assertEqual(c.main(), 1)
 
 
 if __name__ == '__main__':

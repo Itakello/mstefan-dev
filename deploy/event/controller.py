@@ -599,15 +599,19 @@ def main():
     try:
         attestation = read_activation()
         with open(path.parent / 'controller.lock', 'a+') as lock:
-            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            try:
+                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError:
+                if args.observe_recovery:
+                    print('mstefan recovery observation deferred: deployment already running')
+                    return 0
+                print('mstefan deployment already running', file=sys.stderr)
+                return 1
             if args.observe_recovery:
                 observe_recovery(Client(os.environ), attestation)
                 return 0
             state = load(path)
             result = run(Client(os.environ), state, path, args.sha, args.run_id, attestation)
-    except BlockingIOError:
-        print('mstefan deployment already running', file=sys.stderr)
-        return 1
     except (Blocked, release_observations.ObservationError, KeyError, TypeError, ValueError, OSError):
         print('mstefan deployment blocked; inspect protected state and provider evidence', file=sys.stderr)
         return 1
