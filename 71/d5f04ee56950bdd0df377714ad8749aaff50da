@@ -1,0 +1,34 @@
+.github/workflows/codex-ui-exploration.yml
+  s_b8086e80b897a5::t_8d5c1c0d79a93e 31-32
+scripts/visual-review/ai-review.mjs
+  s_b8086e80b897a5::t_8d5c1c0d79a93e 286
+  s_b8086e80b897a5::t_99e8cd214c0787 278-281
+  s_b8086e80b897a5::t_115d0b7015f208 507,570
+.github/workflows/ai-visual-review.yml
+  s_b8086e80b897a5::t_8d5c1c0d79a93e 34-35
+tests/ai-visual-review.test.mjs
+  s_b8086e80b897a5::t_8d5c1c0d79a93e 1251-1256,1258-1261
+  s_b8086e80b897a5::t_6e5ce5fa904149 671,811,933,1052,1257,1337
+docs/automation/exploring-ui-review.md
+  s_b8086e80b897a5::t_6f9ab11aa2b4df 11
+docs/automation/ai-visual-review.md
+  s_b8086e80b897a5::t_6f9ab11aa2b4df 18,24
+scripts/visual-review/ci-explore.mjs
+  s_b8086e80b897a5::t_a299370c8f39ff 112
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "71d5f04ee56950bdd0df377714ad8749aaff50da",
+  "prompts": {},
+  "sessions": {
+    "s_b8086e80b897a5": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a2cb-9e39-7880-a506-7a7db63e92d6",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
