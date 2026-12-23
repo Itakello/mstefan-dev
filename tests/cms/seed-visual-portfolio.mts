@@ -5,14 +5,21 @@ import config from '../../payload.config';
 import { importedExperienceBranch, visualPortfolioRows } from '../fixtures/portfolio-visual.mjs';
 import { tmpdir } from 'node:os';
 import { dirname, basename, join } from 'node:path';
-import { realpathSync } from 'node:fs';
+import { existsSync, realpathSync, statfsSync } from 'node:fs';
 import { writeFile } from 'node:fs/promises';
 import { DatabaseSync } from 'node:sqlite';
 
 const state = process.env.VISUAL_PAYLOAD_FIXTURE_STATE;
-if (!state || !process.env.PAYLOAD_DATA_DIR || dirname(state) !== process.env.PAYLOAD_DATA_DIR ||
-    dirname(realpathSync(process.env.PAYLOAD_DATA_DIR)) !== realpathSync(tmpdir()) ||
-    !/^payload-(visual-review|http-test)-[a-zA-Z0-9]{6}$/.test(basename(realpathSync(process.env.PAYLOAD_DATA_DIR)))) {
+const dataDir = process.env.PAYLOAD_DATA_DIR;
+const resolvedDataDir = dataDir ? realpathSync(dataDir) : undefined;
+const hostedCanary = resolvedDataDir === '/data' &&
+  process.env.SITE_DEPLOYMENT === 'private' &&
+  existsSync('/run/private-start.mjs') &&
+  statfsSync('/data').type === 0x01021994; // The preview host provides a disposable tmpfs.
+const localFixture = resolvedDataDir &&
+  dirname(resolvedDataDir) === realpathSync(tmpdir()) &&
+  /^payload-(visual-review|http-test)-[a-zA-Z0-9]{6}$/.test(basename(resolvedDataDir));
+if (!state || !dataDir || dirname(state) !== dataDir || (!localFixture && !hostedCanary)) {
   throw new Error('An isolated visual Payload data directory and state file are required.');
 }
 const mode = process.argv[2] || 'multiple';
