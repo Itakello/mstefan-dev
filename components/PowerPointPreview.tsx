@@ -8,6 +8,7 @@ import type { Locale } from "@/lib/i18n/config";
 
 export function PowerPointPreview({ url, title, locale, previewUrl, enlarge, download }: { url: string; title: string; locale: Locale; previewUrl?: string; enlarge?: ReactNode; download?: ReactNode }) {
   const frame = useRef<HTMLIFrameElement>(null);
+  const readiness = useRef<MutationObserver | null>(null);
   const advance = (key: "ArrowLeft" | "ArrowRight") => {
     frame.current?.contentWindow?.document.dispatchEvent(new KeyboardEvent("keydown", { key, keyCode: key === "ArrowLeft" ? 37 : 39, shiftKey: key === "ArrowLeft", bubbles: true }));
   };
@@ -23,7 +24,10 @@ export function PowerPointPreview({ url, title, locale, previewUrl, enlarge, dow
       if (next) setProgress(next);
     };
     window.addEventListener("message", update);
-    return () => window.removeEventListener("message", update);
+    return () => {
+      window.removeEventListener("message", update);
+      readiness.current?.disconnect();
+    };
   }, [viewer]);
   const italian = locale === "it";
   return <section data-media-viewer data-powerpoint-preview aria-label={`${title}: PowerPoint`}>
@@ -37,7 +41,25 @@ export function PowerPointPreview({ url, title, locale, previewUrl, enlarge, dow
         if (dialog?.matches(":modal")) dialog.close();
       }, true);
       element.contentWindow?.postMessage({ type: "mstefan:presentation-progress-request" }, window.location.origin);
-      setLoaded(true);
+      readiness.current?.disconnect();
+      const stage = element.contentDocument?.querySelector("#stage");
+      const waiting = element.contentDocument?.querySelector<HTMLElement>("#waitingIndicator");
+      if (!stage || !waiting) {
+        setLoaded(true);
+        return;
+      }
+      const reveal = () => {
+        const bounds = waiting.getBoundingClientRect();
+        const hidden = !bounds.width || !bounds.height || element.contentWindow?.getComputedStyle(waiting).visibility === "hidden";
+        if (!hidden || !stage.querySelector("canvas")) return;
+        readiness.current?.disconnect();
+        setLoaded(true);
+      };
+      const observer = new MutationObserver(reveal);
+      readiness.current = observer;
+      observer.observe(stage, { childList: true, subtree: true });
+      observer.observe(waiting, { attributes: true });
+      reveal();
     }} title={`${title}: PowerPoint`} allow="autoplay; fullscreen" allowFullScreen loading="lazy" className="block aspect-video w-full border-0" />
       {!loaded && <MediaLoading label={italian ? "Caricamento presentazione…" : "Loading presentation…"} />}
       </div></div>

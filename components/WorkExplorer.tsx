@@ -38,15 +38,16 @@ function WorkMediaItem({ url, title, mobile, unavailable, loadingLabel, directio
   const image = useRef<HTMLImageElement>(null);
   const player = useRef<HTMLVideoElement>(null);
   const [failed, setFailed] = useState(false);
-  const [loaded, setLoaded] = useState(false);
+  const [loaded, setLoaded] = useState<boolean | null>(null);
   const reducedMotion = useReducedMotion();
   const present = useIsPresent();
   useEffect(() => {
     if (player.current?.videoWidth && player.current.videoHeight) {
       onSize(player.current.videoWidth / player.current.videoHeight);
     }
-    if (image.current?.complete) {
-      if (image.current.naturalWidth === 0) setFailed(true);
+    if (image.current) {
+      if (!image.current.complete) setLoaded(false);
+      else if (image.current.naturalWidth === 0) setFailed(true);
       else { onSize(image.current.naturalWidth / image.current.naturalHeight); setLoaded(true); }
     }
   }, []);
@@ -59,9 +60,9 @@ function WorkMediaItem({ url, title, mobile, unavailable, loadingLabel, directio
           const { videoWidth, videoHeight } = event.currentTarget;
           if (present && videoWidth && videoHeight) onSize(videoWidth / videoHeight);
         }} onError={() => setFailed(true)}>{unavailable}</video> : <img ref={image} src={url} alt={title} width={mobile ? 390 : 1280} height={mobile ? 844 : 800}
-        data-media-content data-loading={!loaded} className="h-full w-auto max-w-full object-contain"
+        data-media-content data-loading={loaded === null ? undefined : !loaded} className="h-full w-auto max-w-full object-contain"
         draggable={false} onLoad={event => { setLoaded(true); if (present) onSize(event.currentTarget.naturalWidth / event.currentTarget.naturalHeight); }} onError={() => setFailed(true)} />}
-      {!video && !failed && !loaded && <MediaLoading label={loadingLabel} />}
+      {!video && !failed && loaded === false && <MediaLoading label={loadingLabel} />}
     </motion.div>
   );
 }

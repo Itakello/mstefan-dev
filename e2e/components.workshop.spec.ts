@@ -360,7 +360,7 @@ test("switching media holds the preview height while loading and reveals the new
 
   for (const [mode, resource, label] of [
     ["Paper", "**/api/documents/file/research.pdf", "Loading document…"],
-    ["Slides", "**/presentations/physiq/index.html", "Loading presentation…"],
+    ["Slides", "**/presentations/physiq/assets/header.json", "Loading presentation…"],
   ] as const) {
     const initialHeight = await stage.evaluate(node => node.getBoundingClientRect().height);
     let release!: () => void;
@@ -368,6 +368,13 @@ test("switching media holds the preview height while loading and reveals the new
     await page.route(resource, async route => { await gate; await route.continue(); }, { times: 1 });
     try {
       await page.getByRole("button", { name: mode, exact: true }).click();
+      if (mode === "Slides") {
+        await expect.poll(() => media.locator("iframe").evaluate(node => {
+          const frame = node as HTMLIFrameElement;
+          const waiting = frame.contentDocument?.querySelector<HTMLElement>("#waitingIndicator");
+          return frame.contentDocument?.readyState === "complete" && waiting?.style.display === "block";
+        })).toBe(true);
+      }
       const loader = media.getByRole("status");
       await expect(loader).toHaveText(label);
       await expect(media.locator('[data-media-content][data-loading="true"]')).toBeHidden();
