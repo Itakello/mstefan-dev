@@ -349,7 +349,7 @@ test("long gallery captions leave the whole counter visible", async ({ page }) =
   }
 });
 
-test("switching media holds the preview height while loading and reveals the new content", async ({ page }) => {
+test("switching media holds the preview height while loading and reveals the new content", async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await story(page, "workshop-workexplorer--research-media", "light");
@@ -379,6 +379,7 @@ test("switching media holds the preview height while loading and reveals the new
       await expect(loader).toHaveText(label);
       await expect(media.locator('[data-media-content][data-loading="true"]')).toBeHidden();
       await expect.poll(async () => Math.abs(await stage.evaluate(node => node.getBoundingClientRect().height) - initialHeight)).toBeLessThan(2);
+      await media.screenshot({ path: testInfo.outputPath(`work-media-${mode.toLowerCase()}-loading-mobile-light.png`), animations: "disabled" });
     } finally {
       release();
     }
