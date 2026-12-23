@@ -22,7 +22,8 @@ from controller import CONTAINER_PREFIX, VOLUME, Blocked, read_activation, stora
 
 OUTPUT = Path('/var/backups/mstefan-payload/predeploy')
 RETAINED = 'mstefan/payload-retained'
-KEEP = 5
+BACKUP_KEEP = 5
+IMAGE_RETENTION_OWNER = 'docker-versioned-image-retention'
 ATTEMPTS = 3
 
 
@@ -73,17 +74,10 @@ def restore_proof(archive, scratch):
         return [row[0] for row in db.execute("select name from payload_migrations where name != 'dev' order by name")]
 
 
-def prune(current):
+def prune_backups():
     archives = sorted(OUTPUT.glob('payload-*.tar'), key=lambda path: path.stat().st_mtime)
-    for old in archives[:-KEEP]:
+    for old in archives[:-BACKUP_KEEP]:
         old.unlink()
-    # CreatedAt is the image build time, not the tag time, so never prune the tag just retained.
-    rows = [line.split('\t') for line in docker('images', RETAINED, '--format', '{{.CreatedAt}}\t{{.Tag}}').splitlines()]
-    for _, tag in sorted(row for row in rows if row[1] != current)[:-(KEEP - 1)]:
-        try:
-            docker('rmi', RETAINED + ':' + tag)
-        except Blocked:
-            pass  # An image still used by a container keeps its tag until a later run.
 
 
 def safeguard():
@@ -114,11 +108,11 @@ def safeguard():
         migrations = restore_proof(archive, Path(scratch))
     image = RETAINED + ':' + deployment
     docker('tag', docker('inspect', '--format', '{{.Image}}', container), image)
-    prune(deployment)
+    prune_backups()
     with archive.open('rb') as stream:
         archive_sha = hashlib.file_digest(stream, 'sha256').hexdigest()
     return {'ok': True, 'deployment': deployment, 'archive': str(archive), 'archiveSha256': archive_sha,
-            'image': image, 'migrations': migrations}
+            'image': image, 'migrations': migrations, 'imageRetentionOwner': IMAGE_RETENTION_OWNER}
 
 
 def recover():
