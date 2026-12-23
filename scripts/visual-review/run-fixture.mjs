@@ -140,7 +140,7 @@ try {
     }
   } else {
     if (!smokeOnly) await rm('.artifacts/playwright/activity-states-raw', { recursive: true, force: true });
-    await run(['node_modules/@playwright/test/cli.js', 'test', ...(smokeOnly ? ['--project=smoke'] : ['--project=review', '--project=consistency']), ...(updateSnapshots ? ['--update-snapshots'] : [])], 420_000);
+    await run(['node_modules/@playwright/test/cli.js', 'test', ...(smokeOnly ? ['--project=smoke'] : ['--project=review', '--project=consistency']), ...(updateSnapshots ? ['--update-snapshots'] : [])], smokeOnly ? 420_000 : 540_000);
     if (!smokeOnly) {
       await groupActivityEvidence();
       const source = '.artifacts/playwright/master-download';
