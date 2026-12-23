@@ -44,7 +44,7 @@ for (const root of [resultsDirectory, workshopEvidenceDirectory]) {
   const originals = join(evidenceDirectory, "originals", basename(root));
   for (const light of images) {
     const name = basename(light);
-    if (!/^(work-integrated|work-media|dense-stack|stack-journey|portfolio-selected-and-incomplete-draft)-.*-light\.png$/.test(name)) continue;
+    if (!/^(work-integrated|work-media|dense-stack|stack-journey|portfolio-selected-and-incomplete-draft|experience-child-relation|experience-parent-relation-focus|portrait-download-failed|image-download-failed)-.*-light\.png$/.test(name)) continue;
     const dark = images.find(file => basename(file) === name.replace(/-light\.png$/, "-dark.png"));
     if (!dark) continue;
     mkdirSync(originals, { recursive: true });
