@@ -71,9 +71,11 @@ export async function run({ github, context, core, observe = false }) {
   for (const [head, related] of groups) {
     if (!related.some((pr) => pr.base.ref === 'master')) continue;
     let previous;
+    let historyLoaded = false;
     let invalidated = head === affected;
     try {
       const history = await statuses(head);
+      historyLoaded = true;
       previous = history.find((status) => status.context === CONTEXT);
       let reason = null;
       for (const pr of related) {
@@ -116,7 +118,7 @@ export async function run({ github, context, core, observe = false }) {
       }
       await write(head, state, description);
     } catch (error) {
-      if (!invalidated && previous?.state === 'success') {
+      if (!invalidated && (!historyLoaded || previous?.state === 'success')) {
         try {
           await write(head, 'pending', 'Review verification failed; awaiting retry');
         } catch (writeError) {

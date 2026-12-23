@@ -98,3 +98,18 @@ test('API failure on unrelated prior green attempts pending and continues', asyn
 test('same-second retarget chooses the higher event ID', () => {
   assert.equal(latestRetarget([12, 13].map((id) => ({ event: 'base_ref_changed', id, created_at: '2026-12-23T12:00:00Z' }))).id, 13);
 });
+
+test('status history failure invalidates the known head and reports failure', async () => {
+  const f = fixture();
+  const failures = [];
+  f.core.setFailed = (message) => failures.push(message);
+  const original = f.github.paginate;
+  f.github.paginate = async (route) => {
+    if (route === 'repos.listCommitStatusesForRef') throw new Error('Status history unavailable');
+    return original(route);
+  };
+  await run(f);
+  assert.deepEqual(f.writes.map(({ sha, state }) => ({ sha, state })), [{ sha: head, state: 'pending' }]);
+  assert.equal(failures.length, 1);
+  assert.match(failures[0], /Status history unavailable/);
+});
