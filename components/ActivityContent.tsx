@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { localizedPath } from "@/lib/i18n/routing";
-import type { ActivityData, DeliveryPoint } from "@/lib/activityData";
+import type { ActivityViewData, ActivityViewPoint } from "@/lib/activityData";
 import type { Locale } from "@/lib/i18n/config";
 import { formatActivityNumber } from "@/lib/activityFormat";
 import styles from "./ActivityContent.module.css";
@@ -19,15 +19,14 @@ function Chart({
   cumulative,
   locale,
   label,
-  logarithmic = false,
 }: {
   points: Point[];
   cumulative?: boolean;
   locale: Locale;
   label: string;
-  logarithmic?: boolean;
 }) {
-  const format = (value: number) => formatActivityNumber(value, locale, true, value < 1 ? 2 : 1);
+  const format = (value: number) =>
+    formatActivityNumber(value, locale, true, value < 1 ? 2 : 1);
   const datedPoints: Point[] = [];
   for (const point of points) {
     const previous = datedPoints.at(-1);
@@ -64,12 +63,7 @@ function Chart({
   const positions = rows.map((point, index) => ({
     ...point,
     x: rows.length === 1 ? 150 : (300 * index) / (rows.length - 1),
-    y:
-      100 -
-      100 *
-        (logarithmic
-          ? Math.log1p(point.value ?? 0) / Math.log1p(max)
-          : (point.value ?? 0) / max),
+    y: 100 - 100 * ((point.value ?? 0) / max),
   }));
   const path = positions
     .map((point, index) =>
@@ -95,13 +89,6 @@ function Chart({
   }
   return (
     <div className={styles.chart}>
-      {logarithmic && (
-        <p className={styles.small}>
-          {locale === "it"
-            ? "Scala logaritmica · minuti"
-            : "Logarithmic scale · minutes"}
-        </p>
-      )}
       <div className={styles.graph}>
         <div className={styles.ticks}>
           <span>{format(max)}</span>
@@ -143,13 +130,15 @@ function Chart({
               ))}
           </svg>
           <div className={styles.axis}>
-            {rows.length > 0 && (
-              <>
-                <span>{date(rows[0].date)}</span>
-                <span>{date(rows[Math.floor(rows.length / 2)].date)}</span>
-                <span>{date(rows[rows.length - 1].date)}</span>
-              </>
-            )}
+            {[
+              ...new Set([
+                0,
+                Math.floor((rows.length - 1) / 2),
+                rows.length - 1,
+              ]),
+            ].map((index) => (
+              <span key={index}>{date(rows[index].date)}</span>
+            ))}
           </div>
         </div>
       </div>
@@ -179,7 +168,7 @@ export function ActivityContent({
   locale,
   now = data.generatedAt,
 }: {
-  data: ActivityData;
+  data: ActivityViewData;
   locale: Locale;
   now?: string;
 }) {
@@ -203,7 +192,8 @@ export function ActivityContent({
   );
   const daily = delivery.daily.filter((row) => row.date.startsWith(year));
   const current = daily.at(-1);
-  const format = (value: number | null, compact = true) => formatActivityNumber(value, locale, compact);
+  const format = (value: number | null, compact = true) =>
+    formatActivityNumber(value, locale, compact);
   const date = (value: string) =>
     new Intl.DateTimeFormat(locale, {
       year: "numeric",
@@ -217,7 +207,6 @@ export function ActivityContent({
     context: string,
     points?: Point[],
     running = cumulative,
-    logarithmic = false,
   ) => (
     <section className={styles.card}>
       <h3>{title}</h3>
@@ -229,19 +218,32 @@ export function ActivityContent({
           cumulative={running}
           locale={locale}
           label={title}
-          logarithmic={logarithmic}
         />
       )}
     </section>
   );
-  const metric = (key: keyof DeliveryPoint, divide = 1): Point[] =>
+  const metric = (key: keyof ActivityViewPoint, divide = 1): Point[] =>
     daily.map((row) => ({
       date: row.date,
       value:
         typeof row[key] === "number" ? (row[key] as number) / divide : null,
     }));
-  const lead = current?.leadTimeSeconds ?? null;
-  const coverage90 = year === data.through.slice(0, 4) ? delivery.current90 : null;
+  const coverage90 =
+    year === data.through.slice(0, 4) ? delivery.current90 : null;
+  const failureRate =
+    current?.changeFailureRate ?? current?.classifiedChangeFailureRate ?? null;
+  const failurePoints = daily.map((row) => ({
+    date: row.date,
+    value:
+      row.changeFailureRate == null && row.classifiedChangeFailureRate == null
+        ? null
+        : 100 * (row.changeFailureRate ?? row.classifiedChangeFailureRate!),
+  }));
+  const failureContext = `${format(current?.classified ?? null)} / ${format(current?.deployments ?? null)} ${t("releases classified in the 30-day window", "rilasci classificati nella finestra di 30 giorni")}${coverage90 ? ` · ${format(coverage90.classified)} / ${format(coverage90.deployments)} ${t("over 90 days", "in 90 giorni")}` : ""}`;
+  const recoveryKnown =
+    current?.classified != null &&
+    (current.deployments ?? 0) > 0 &&
+    current.classified === current.deployments;
   const duration = (seconds: number | null) => {
     if (seconds === null) return "—";
     const rounded = Math.round(seconds);
@@ -269,7 +271,7 @@ export function ActivityContent({
       </header>
       <section>
         <div className={styles.heading}>
-          <h2>{t("Engineering", "Sviluppo")}</h2>
+          <h2>{t("Engineering output", "Risultati dello sviluppo")}</h2>
           <div
             className={styles.controls}
             role="group"
@@ -324,7 +326,7 @@ export function ActivityContent({
       </section>
       <section>
         <div className={styles.heading}>
-          <h2>{t("Working with AI", "Lavorare con l’AI")}</h2>
+          <h2>{t("AI usage", "Uso dell’AI")}</h2>
         </div>
         <div className={styles.grid}>
           {card(
@@ -333,7 +335,10 @@ export function ActivityContent({
             t(
               "Recorded input and output, including cached context",
               "Input e output registrati, incluso il contesto in cache",
-            ),
+            ) +
+              (data.recentCodex
+                ? ` · ${t("Latest 24 hours", "Ultime 24 ore")}: ${format(data.recentCodex.tokens)} (${date(data.recentCodex.observedAt)})`
+                : ""),
             agents.map((row) => ({ date: row.month, value: row.codexTokens })),
           )}
           {card(
@@ -342,44 +347,11 @@ export function ActivityContent({
             `${format(total(agents.map((row) => row.mainThreads)))} ${t("main threads", "thread principali")}`,
             agents.map((row) => ({ date: row.month, value: row.agentThreads })),
           )}
-          {card(
-            t("Claude Code tokens", "Token Claude Code"),
-            format(total(agents.map((row) => row.claudeTokens))),
-            `${format(total(agents.map((row) => row.claudeSessions)))} ${t("recorded sessions", "sessioni registrate")}`,
-            agents.map((row) => ({ date: row.month, value: row.claudeTokens })),
-          )}
-          {card(
-            t("Recent Codex activity", "Attività Codex recente"),
-            format(data.recentCodex?.tokens ?? null),
-            data.recentCodex
-              ? `${t("Last 24 hours, observed", "Ultime 24 ore, osservate il")} ${date(data.recentCodex.observedAt)}`
-              : t("Telemetry unavailable", "Telemetria non disponibile"),
-            data.recentCodex?.daily
-              ?.slice(-7)
-              .map((row) => ({ date: row.date, value: row.tokens })),
-            false,
-          )}
-        </div>
-        <h3 className="mt-6 text-sm font-semibold">
-          {t("Model evolution", "Evoluzione dei modelli")}
-        </h3>
-        <div className={styles.models}>
-          {agents
-            .filter(
-              (row, index) =>
-                row.model && row.model !== agents[index - 1]?.model,
-            )
-            .map((row) => (
-              <div key={row.month} className={styles.model}>
-                <span className={styles.small}>{row.month}</span>
-                <strong>{row.model}</strong>
-              </div>
-            ))}
         </div>
       </section>
       <section>
         <div className={styles.heading}>
-          <h2>{t("Production delivery", "Rilasci in produzione")}</h2>
+          <h2>{t("Production reliability", "Affidabilità in produzione")}</h2>
           <div
             className={styles.controls}
             role="group"
@@ -408,27 +380,10 @@ export function ActivityContent({
         <div className={`${styles.grid} mt-4`}>
           {card(
             t("Deployment frequency", "Frequenza dei rilasci"),
-            current?.frequencyPerDay == null ? "—" : `${formatActivityNumber(current.frequencyPerDay, locale, false, 2)} ${t("/ day", "/ giorno")}`,
-            `${format(current?.deployments ?? null)} ${t("confirmed releases in the selected 30-day window", "rilasci confermati nella finestra di 30 giorni selezionata")}`,
+            formatActivityNumber(current?.frequencyPerDay ?? null, locale, false, 2),
+            t("Confirmed production releases per day · Rolling 30 days", "Rilasci confermati in produzione al giorno · Finestra mobile di 30 giorni") +
+              ` · ${format(total(months.map((row) => row.ready)))} ${t("OpenShip ready records this year", "tentativi OpenShip pronti quest’anno")}`,
             metric("frequencyPerDay"),
-            false,
-          )}
-          {card(
-            t("Median change lead time", "Tempo mediano commit–produzione"),
-            duration(lead),
-            `${format(current?.changes ?? null)} ${t("main-branch commits", "commit sul ramo principale")}`,
-            metric("leadTimeSeconds", 60),
-            false,
-            true,
-          )}
-          {card(
-            t("Successful deployment records", "Rilasci completati"),
-            format(total(months.map((row) => row.ready))),
-            t(
-              "OpenShip ready attempts by month",
-              "Tentativi OpenShip pronti per mese",
-            ),
-            months.map((row) => ({ date: row.month, value: row.ready })),
             false,
           )}
           {card(
@@ -454,15 +409,22 @@ export function ActivityContent({
           )}
           {card(
             t(
-              "Production change failure rate",
-              "Tasso di modifiche che causano incidenti",
+              "Observed release failure rate",
+              "Tasso di fallimento dei rilasci osservati",
             ),
-            current?.changeFailureRate == null
-              ? t("Unavailable", "Non disponibile")
-              : `${format(current.changeFailureRate * 100)}%`,
-            `${format(current?.classified ?? null)} / ${format(current?.deployments ?? null)} ${t("releases classified in the 30-day window", "rilasci classificati nella finestra di 30 giorni")}${coverage90 ? ` · ${format(coverage90.classified)} / ${format(coverage90.deployments)} ${t("over 90 days", "in 90 giorni")}` : ""}`,
-            daily.some((row) => row.changeFailureRate !== null)
-              ? metric("changeFailureRate", 0.01)
+            failureRate === null
+              ? t("Awaiting outcomes", "In attesa degli esiti")
+              : `${format(failureRate * 100)}%`,
+            (failureRate === null
+              ? ""
+              : `${t("Of classified releases", "Dei rilasci classificati")} · `) +
+              failureContext +
+              (failureRate === null &&
+              coverage90?.classifiedChangeFailureRate != null
+                ? ` · ${t("90-day classified rate", "Tasso sui classificati in 90 giorni")}: ${format(coverage90.classifiedChangeFailureRate * 100)}%`
+                : ""),
+            failurePoints.some((row) => row.value !== null)
+              ? failurePoints
               : undefined,
             false,
           )}
@@ -472,12 +434,17 @@ export function ActivityContent({
               "Tempo di ripristino dopo un rilascio fallito",
             ),
             current?.recoveryTimeSeconds == null
-              ? t("Unavailable", "Non disponibile")
+              ? recoveryKnown && failureRate === 0
+                ? t("No classified failures", "Nessun fallimento classificato")
+                : current?.recoveries === 0
+                  ? t("No observed recovery", "Nessun ripristino osservato")
+                  : t("Awaiting outcomes", "In attesa degli esiti")
               : duration(current.recoveryTimeSeconds),
-            t(
-              "Requires classified incident and recovery evidence",
-              "Richiede evidenze di incidente e ripristino classificati",
-            ),
+            `${format(current?.recoveries ?? null)} ${t("observed recoveries in the 30-day window", "ripristini osservati nella finestra di 30 giorni")} · ` +
+              t(
+                "Recovery is measured after a verified deployment-time check failure. Unclassified releases leave the outcome unknown.",
+                "Il ripristino è misurato dopo il fallimento verificato di un controllo al rilascio. Gli esiti non classificati restano sconosciuti.",
+              ),
             daily.some((row) => row.recoveryTimeSeconds !== null)
               ? metric("recoveryTimeSeconds", 60)
               : undefined,
@@ -513,8 +480,8 @@ export function ActivityContent({
         </p>
         <p>
           {t(
-            "Delivery metrics come from the production observer and OpenShip. Change lead time measures commits reaching confirmed production. Deployment attempt failures and production incidents have separate evidence. Daily snapshots preserve history beyond monitoring retention; each page load reads the latest published snapshot.",
-            "Le metriche di rilascio provengono dall’osservatore di produzione e da OpenShip. Il lead time misura il tempo dei commit fino alla produzione confermata. Tentativi di rilascio falliti e incidenti di produzione hanno evidenze distinte. Le istantanee giornaliere conservano lo storico oltre la durata della telemetria; ogni caricamento legge l’ultima istantanea pubblicata.",
+            "Production metrics use OpenShip records and verified deployment-time health checks. Change outcomes require evidence tied to the exact release. Wider production incidents require linked incident evidence. Daily snapshots preserve history beyond monitoring retention.",
+            "Le metriche di produzione usano i registri OpenShip e controlli di salute verificati al rilascio. Gli esiti richiedono evidenze associate al rilascio preciso. Gli incidenti di produzione più ampi richiedono evidenze collegate. Le istantanee giornaliere conservano lo storico oltre la durata della telemetria.",
           )}
         </p>
       </details>
@@ -526,7 +493,7 @@ export function ActivitySummary({
   data,
   locale,
 }: {
-  data: ActivityData;
+  data: ActivityViewData;
   locale: Locale;
 }) {
   const it = locale === "it";
@@ -571,7 +538,10 @@ export function ActivitySummary({
           <div key={metric.title} className={styles.card}>
             <h3>{metric.title}</h3>
             <p className={styles.value}>
-              {formatActivityNumber(total(metric.points.map((point) => point.value)), locale)}
+              {formatActivityNumber(
+                total(metric.points.map((point) => point.value)),
+                locale,
+              )}
             </p>
             <Chart
               points={metric.points}

@@ -36,10 +36,15 @@ for (const locale of ["en", "it"] as const) {
         await page.getByRole("combobox", { name: it ? "Anno" : "Year" }).selectOption("2025");
         await expect(merged).toContainText("8");
         await page.getByRole("combobox", { name: it ? "Anno" : "Year" }).selectOption("2026");
-        const incident = page.locator("section").filter({ has: page.getByRole("heading", { level: 3, name: it ? "Tasso di modifiche che causano incidenti" : "Production change failure rate", exact: true }) }).last();
-        await expect(incident).toContainText(it ? "Non disponibile" : "Unavailable");
+        const incident = page.locator("section").filter({ has: page.getByRole("heading", { level: 3, name: it ? "Tasso di fallimento dei rilasci osservati" : "Observed release failure rate", exact: true }) }).last();
+        await expect(incident).toContainText("50%");
+        await expect(incident).toContainText(/2\s*\/\s*4/);
+        await expect(incident.getByRole("img")).toHaveAttribute("aria-label", /2026-12-21 (unavailable|non disponibile)/);
+        await expect(page.getByRole("heading", { name: /Claude Code|Model evolution|Evoluzione dei modelli|Median change lead time|Tempo mediano commit/ })).toHaveCount(0);
         await page.getByRole("button", { name: "Notion OS", exact: true }).click();
         await expect(incident).toContainText("25%");
+        const recovery = page.locator("section").filter({ has: page.getByRole("heading", { level: 3, name: it ? "Tempo di ripristino dopo un rilascio fallito" : "Failed deployment recovery time", exact: true }) }).last();
+        await expect(recovery).toContainText("2m 0s");
         await page.getByRole("button", { name: it ? "Sito web" : "Website", exact: true }).click();
         const frequency = page.getByRole("img", { name: new RegExp(it ? "Frequenza dei rilasci" : "Deployment frequency") });
         await expect(frequency).toHaveAttribute("aria-label", /2026-12-21 (unavailable|non disponibile)/);

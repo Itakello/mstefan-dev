@@ -28,7 +28,9 @@ export type DeliveryPoint = {
   leadTimeSeconds: number | null;
   classified: number | null;
   changeFailureRate: number | null;
+  classifiedChangeFailureRate?: number | null;
   recoveryTimeSeconds: number | null;
+  recoveries?: number | null;
 };
 
 export type DeliveryService = {
@@ -48,6 +50,31 @@ export type ActivityData = {
   recentCodex: { tokens: number | null; observedAt: string; daily?: { date: string; tokens: number | null }[] } | null;
   services: { website: DeliveryService; notion: DeliveryService };
 };
+
+export type ActivityViewPoint = Omit<DeliveryPoint, "leadTimeSeconds" | "changes">;
+export type ActivityViewService = {
+  providerMonths: ProviderMonth[];
+  daily: ActivityViewPoint[];
+  current90: ActivityViewPoint | null;
+};
+export type ActivityViewData = Omit<ActivityData, "agents" | "services"> & {
+  agents: Pick<AgentMonth, "month" | "codexTokens" | "mainThreads" | "agentThreads">[];
+  services: { website: ActivityViewService; notion: ActivityViewService };
+};
+
+export function activityView(data: ActivityData): ActivityViewData {
+  const point = ({ leadTimeSeconds: _lead, changes: _changes, ...visible }: DeliveryPoint): ActivityViewPoint => visible;
+  const service = (value: DeliveryService): ActivityViewService => ({
+    providerMonths: value.providerMonths,
+    daily: value.daily.map(point),
+    current90: value.current90 && point(value.current90),
+  });
+  return {
+    ...data,
+    agents: data.agents.map(({ month, codexTokens, mainThreads, agentThreads }) => ({ month, codexTokens, mainThreads, agentThreads })),
+    services: { website: service(data.services.website), notion: service(data.services.notion) },
+  };
+}
 
 function record(value: unknown): Record<string, unknown> {
   if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("Invalid activity record");
@@ -100,14 +127,21 @@ function parseDeliveryPoint(value: unknown): DeliveryPoint {
   const deployments = nullableCount(row.deployments);
   const classified = nullableCount(row.classified);
   const changeFailureRate = nullableMetric(row.changeFailureRate);
+  const classifiedChangeFailureRate = row.classifiedChangeFailureRate === undefined ? undefined : nullableMetric(row.classifiedChangeFailureRate);
+  const recoveries = row.recoveries === undefined ? undefined : nullableCount(row.recoveries);
   if ((deployments !== null && classified !== null && classified > deployments) ||
-    (changeFailureRate !== null && (changeFailureRate > 1 || !deployments || classified !== deployments))) {
+    (changeFailureRate !== null && (changeFailureRate > 1 || !deployments || classified !== deployments)) ||
+    (classifiedChangeFailureRate != null && (classifiedChangeFailureRate > 1 || !classified)) ||
+    (changeFailureRate !== null && classifiedChangeFailureRate != null && classifiedChangeFailureRate !== changeFailureRate) ||
+    (recoveries != null && classified !== null && recoveries > classified)) {
     throw new Error("Invalid delivery classification");
   }
   return {
     date: day(row.date), observedDays: nullableMetric(row.observedDays), deployments, changes: nullableCount(row.changes),
     frequencyPerDay: nullableMetric(row.frequencyPerDay), leadTimeSeconds: nullableMetric(row.leadTimeSeconds), classified,
     changeFailureRate, recoveryTimeSeconds: nullableMetric(row.recoveryTimeSeconds),
+    ...(classifiedChangeFailureRate === undefined ? {} : { classifiedChangeFailureRate }),
+    ...(recoveries === undefined ? {} : { recoveries }),
   };
 }
 

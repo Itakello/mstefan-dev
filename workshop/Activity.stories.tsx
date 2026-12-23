@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { ActivityContent } from "@/components/ActivityContent";
-import type { ActivityData } from "@/lib/activityData";
+import { activityView, type ActivityData } from "@/lib/activityData";
 
 // Synthetic activity values exercise component states without personal telemetry.
 const data: ActivityData = {
@@ -68,7 +68,7 @@ const data: ActivityData = {
 const meta = {
   title: "Workshop/Activity",
   component: ActivityContent,
-  args: { data, locale: "en", now: "2026-12-23T12:00:00Z" },
+  args: { data: activityView(data), locale: "en", now: "2026-12-23T12:00:00Z" },
 } satisfies Meta<typeof ActivityContent>;
 export default meta;
 type Story = StoryObj<typeof meta>;
@@ -77,7 +77,7 @@ export const Italian: Story = { args: { locale: "it" } };
 export const MissingSources: Story = {
   args: {
     data: {
-      ...data,
+      ...activityView(data),
       recentCodex: null,
       agents: [],
       engineering: [],
@@ -91,7 +91,7 @@ export const MissingSources: Story = {
 export const MultipleYears: Story = {
   args: {
     data: {
-      ...data,
+      ...activityView(data),
       engineering: [
         ...data.engineering,
         {
@@ -104,19 +104,36 @@ export const MultipleYears: Story = {
         },
       ],
       agents: [
-        ...data.agents,
+        ...activityView(data).agents,
         {
           month: "2027-01",
           codexTokens: 3000000,
-          claudeTokens: null,
           mainThreads: 4,
           agentThreads: 6,
-          claudeSessions: null,
-          model: "Model-C",
         },
       ],
       through: "2027-01-03",
       generatedAt: "2027-01-04T06:00:00Z",
+    },
+  },
+};
+export const ClassifiedOutcomes: Story = {
+  args: {
+    data: {
+      ...activityView(data),
+      services: {
+        ...activityView(data).services,
+        website: {
+          ...activityView(data).services.website,
+          daily: activityView(data).services.website.daily.map((point) => ({
+            ...point,
+            classified: 4,
+            classifiedChangeFailureRate: 0.25,
+            recoveries: 1,
+            recoveryTimeSeconds: 180,
+          })),
+        },
+      },
     },
   },
 };

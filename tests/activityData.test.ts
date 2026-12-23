@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { parseActivityData } from "../lib/activityData";
+import { activityView, parseActivityData } from "../lib/activityData";
 import { formatActivityNumber } from "../lib/activityFormat";
 
 const fixture = () => JSON.parse(readFileSync(new URL("./fixtures/activity.json", import.meta.url), "utf8"));
@@ -12,7 +12,10 @@ test("activity preserves historical years, gaps and classified incident evidence
   assert.equal(data.agents[0].claudeTokens, null);
   assert.equal(data.recentCodex?.daily?.[1].tokens, null);
   assert.equal(data.services.website.daily[0].changeFailureRate, null);
+  assert.equal(data.services.website.daily[0].classifiedChangeFailureRate, 0);
+  assert.equal(data.services.website.daily[1].classifiedChangeFailureRate, .5);
   assert.equal(data.services.notion.daily[0].changeFailureRate, .25);
+  assert.equal(data.services.notion.daily[0].recoveries, 1);
 });
 
 test("activity projects public aggregates without leaking provider fields", () => {
@@ -23,6 +26,10 @@ test("activity projects public aggregates without leaking provider fields", () =
   const output = JSON.stringify(parseActivityData(data));
   assert.equal(output.includes("synthetic-private-value"), false);
   assert.equal(output.includes("private-repository"), false);
+  const visible = JSON.stringify(activityView(parseActivityData(data)));
+  for (const excluded of ["claudeTokens", "claudeSessions", "model", "leadTimeSeconds", "changes"]) {
+    assert.equal(visible.includes(`\"${excluded}\":`), false);
+  }
 });
 
 test("activity rejects invalid counts, missing fields, periods and coverage", () => {
@@ -37,6 +44,10 @@ test("activity rejects invalid counts, missing fields, periods and coverage", ()
     (data: any) => { data.engineering.at(-1).month = "2027-01"; },
     (data: any) => { data.services.website.daily[0].changeFailureRate = 0; },
     (data: any) => { data.services.notion.daily[0].changeFailureRate = 1.1; },
+    (data: any) => { data.services.website.daily[0].classified = 0; },
+    (data: any) => { data.services.website.daily[0].classifiedChangeFailureRate = 2; },
+    (data: any) => { data.services.notion.daily[0].classifiedChangeFailureRate = .5; },
+    (data: any) => { data.services.notion.daily[0].recoveries = 5; },
   ];
   for (const mutate of mutations) {
     const data = fixture();

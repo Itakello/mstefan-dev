@@ -157,6 +157,20 @@ class ArchiveTests(unittest.TestCase):
                          previous['services']['website']['daily'])
         self.assertEqual(current['services']['website']['daily'], point('2026-12-23'))
 
+    def test_partial_classification_and_legacy_points(self):
+        legacy = point('2026-12-22')
+        for key in refresh.OPTIONAL_FIELDS:
+            del legacy[key]
+        refresh.validate_point(legacy)
+        partial = point('2026-12-23')
+        partial.update(deployments=4, classified=2, classifiedChangeFailureRate=0.5, recoveries=1)
+        refresh.validate_point(partial)
+        self.assertIsNone(partial['changeFailureRate'])
+        with self.assertRaises(refresh.SourceError):
+            refresh.validate_point(dict(partial, classified=0))
+        with self.assertRaises(refresh.SourceError):
+            refresh.validate_point(dict(partial, recoveries=3))
+
     def test_seed_sensitive_fields_and_invalid_classification_rejected(self):
         baseline = seed()
         baseline['envVars'] = {'SECRET': 'private'}

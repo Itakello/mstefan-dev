@@ -19,8 +19,10 @@ SERVICES = {'website': 'mstefan-dev', 'notion': 'notion-os'}
 FIELDS = {'observedDays': 'observed_days', 'deployments': 'deployments', 'changes': 'changes',
           'frequencyPerDay': 'frequency_per_day', 'leadTimeSeconds': 'change_lead_time_seconds',
           'classified': 'classified_deployments', 'changeFailureRate': 'change_fail_ratio',
-          'recoveryTimeSeconds': 'recovery_time_seconds'}
-AVAILABLE = {'frequencyPerDay', 'leadTimeSeconds', 'changeFailureRate', 'recoveryTimeSeconds'}
+          'recoveryTimeSeconds': 'recovery_time_seconds',
+          'classifiedChangeFailureRate': 'classified_change_fail_ratio', 'recoveries': 'recoveries'}
+OPTIONAL_FIELDS = {'classifiedChangeFailureRate', 'recoveries'}
+AVAILABLE = {'frequencyPerDay', 'leadTimeSeconds', 'changeFailureRate', 'classifiedChangeFailureRate', 'recoveryTimeSeconds'}
 
 class SourceError(Exception):
     pass
@@ -259,14 +261,15 @@ def instant(value):
 
 
 def validate_point(point):
-    if not isinstance(point, dict) or set(point) != {'date', *FIELDS}:
+    required = {'date', *(FIELDS.keys() - OPTIONAL_FIELDS)}
+    if not isinstance(point, dict) or not required <= set(point) <= {'date', *FIELDS}:
         raise SourceError('invalid delivery observation fields')
     date_string(point['date'])
     for key in FIELDS:
-        value = point[key]
+        value = point.get(key)
         if value is None:
             continue
-        if key in {'deployments', 'changes', 'classified'}:
+        if key in {'deployments', 'changes', 'classified', 'recoveries'}:
             count(value)
         elif type(value) not in (int, float) or number(value) != value:
             raise SourceError('invalid delivery metric')
@@ -276,6 +279,12 @@ def validate_point(point):
     ratio = point['changeFailureRate']
     if ratio is not None and (ratio > 1 or not deployments or classified != deployments):
         raise SourceError('incomplete failure classification')
+    partial_ratio = point.get('classifiedChangeFailureRate')
+    if partial_ratio is not None and (partial_ratio > 1 or not classified or (ratio is not None and partial_ratio != ratio)):
+        raise SourceError('invalid classified failure ratio')
+    recoveries = point.get('recoveries')
+    if recoveries is not None and classified is not None and recoveries > classified:
+        raise SourceError('invalid recovery evidence count')
 
 
 def ordered(rows, key):
@@ -407,7 +416,7 @@ def preserve_observed(previous, current):
     for name in SERVICES:
         for period in ('daily', 'current90'):
             point = current['services'][name][period]
-            if all(point[key] is None for key in FIELDS):
+            if all(point.get(key) is None for key in FIELDS):
                 result['services'][name][period] = copy.deepcopy(previous['services'][name][period])
     return result
 

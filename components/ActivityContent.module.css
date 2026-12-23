@@ -128,22 +128,6 @@
   text-align: left;
   font-weight: 400;
 }
-.models {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 1rem;
-  margin-top: 1rem;
-}
-.model {
-  min-width: 5rem;
-  padding-top: 0.5rem;
-  border-top: 2px solid var(--surface-border);
-}
-.model strong {
-  display: block;
-  font-size: 0.75rem;
-  font-weight: 600;
-}
 .methods {
   border-top: 1px solid var(--surface-border);
   padding-top: 1rem;

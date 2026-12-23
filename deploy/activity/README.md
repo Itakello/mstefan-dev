@@ -67,5 +67,8 @@ the latest observed dominant daily main-thread model.
 Delivery observations preserve rolling 30-day and 90-day snapshots. A metric
 without its availability flag stays unknown. Provider attempt failure rates
 use failed and partial-failure outcomes, with canceled attempts excluded.
-DORA incident rates depend on operator classification of confirmed releases.
+Incident rates use verified or operator-classified confirmed releases. The
+classified-only rate is shown with its coverage when outcomes are incomplete.
+Recovery observations count verified or operator-recorded recovery timestamps.
+Older archive points without these fields retain their original observations.
 The collector grants no authority to classify incidents or alter deployments.

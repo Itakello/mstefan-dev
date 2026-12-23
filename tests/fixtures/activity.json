@@ -118,9 +118,11 @@
           "changes": 6,
           "frequencyPerDay": 0.13333333333333333,
           "leadTimeSeconds": 480,
-          "classified": 0,
+          "classified": 2,
           "changeFailureRate": null,
-          "recoveryTimeSeconds": null
+          "classifiedChangeFailureRate": 0,
+          "recoveryTimeSeconds": null,
+          "recoveries": 0
         },
         {
           "date": "2026-12-22",
@@ -129,9 +131,11 @@
           "changes": 6,
           "frequencyPerDay": 0.13333333333333333,
           "leadTimeSeconds": 480,
-          "classified": 0,
+          "classified": 2,
           "changeFailureRate": null,
-          "recoveryTimeSeconds": null
+          "classifiedChangeFailureRate": 0.5,
+          "recoveryTimeSeconds": null,
+          "recoveries": 0
         }
       ],
       "current90": null
@@ -161,7 +165,9 @@
           "leadTimeSeconds": 480,
           "classified": 4,
           "changeFailureRate": 0.25,
-          "recoveryTimeSeconds": 120
+          "classifiedChangeFailureRate": 0.25,
+          "recoveryTimeSeconds": 120,
+          "recoveries": 1
         },
         {
           "date": "2026-12-22",
@@ -172,7 +178,9 @@
           "leadTimeSeconds": 480,
           "classified": 4,
           "changeFailureRate": 0.25,
-          "recoveryTimeSeconds": 120
+          "classifiedChangeFailureRate": 0.25,
+          "recoveryTimeSeconds": 120,
+          "recoveries": 1
         }
       ],
       "current90": null

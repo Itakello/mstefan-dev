@@ -44,6 +44,10 @@ class Blocked(Exception):
     pass
 
 
+class VerifiedApplicationFailure(Blocked):
+    pass
+
+
 class Refused(Blocked):
     pass
 
@@ -118,8 +122,8 @@ class Client:
                     raise Blocked('API response too large')
                 return json.loads(raw)
         except urllib.error.HTTPError as error:
-            if status_only and error.code == 404:
-                return 404
+            if status_only:
+                return error.code
             raise Blocked('HTTP request failed: ' + method + ' status ' + str(error.code)) from None
         except (urllib.error.URLError, ValueError, TimeoutError):
             raise Blocked('HTTP request failed: ' + method) from None
@@ -223,7 +227,7 @@ class Client:
             raise Blocked('pre-deploy backup, restore proof or retained image failed')
         return {key: result[key] for key in ('archive', 'archiveSha256', 'image', 'migrations')}
 
-    def volume_writer(self, deployment_id, attestation):
+    def volume_writer(self, deployment_id, attestation, expected_container=None):
         storage_config(attestation)
         response = self.probe()
         if not isinstance(response, dict) or set(response) != {'ok', 'volume', 'count', 'users', 'containerd_free_bytes', 'openship_api_image'} or response['ok'] is not True or response['volume'] != VOLUME or type(response['count']) is not int or response['count'] != 1 or not isinstance(response['users'], list) or len(response['users']) != 1:
@@ -236,6 +240,8 @@ class Client:
         user = response['users'][0]
         if not isinstance(user, dict) or set(user) != {'id', 'name', 'status', 'destination', 'rw', 'mount_type'} or not re.fullmatch('[0-9a-f]{64}', str(user['id'])) or user['name'] != CONTAINER_PREFIX + deployment_id or user['status'] != 'running' or user['destination'] != '/data' or user['rw'] is not True or user['mount_type'] != 'volume':
             raise Blocked('volume writer identity or mount mismatch')
+        if expected_container is not None and user['id'] != expected_container:
+            raise Blocked('runtime container and volume writer differ')
         available = response['containerd_free_bytes']
         if type(available) is not int or available < 0:
             raise Blocked('Docker free-space observation invalid')
@@ -269,6 +275,51 @@ class Client:
         if self.baseline() != {'id': deployment_id, 'sha': sha}:
             raise Blocked('active deployment changed during health checks')
         self.volume_writer(deployment_id, attestation)
+
+    def runtime_identity(self, deployment_id, sha, attestation):
+        self.project_config()
+        project = field(self.ship('GET', '/api/projects/' + PROJECT), 'data')
+        if (project.get('serverId') is not None or project.get('port') != 3000
+                or project.get('runtimeMode') not in {None, 'docker'}
+                or project.get('activeDeploymentId') != deployment_id):
+            raise Blocked('local production runtime unavailable')
+        record = self.record(deployment_id, sha)
+        if (field(record, 'id') != deployment_id or field(record, 'environment') != 'production'
+                or field(record, 'status') != 'ready'):
+            raise Blocked('active deployment not ready')
+        raw = self.ship('GET', '/api/deployments/' + deployment_id + '/info')
+        info = raw.get('data', raw) if isinstance(raw, dict) else None
+        if not isinstance(info, dict):
+            raise Blocked('runtime info unavailable')
+        container = info.get('containerId')
+        bindings = info.get('hostPortByContainerPort')
+        port = bindings.get('3000') if isinstance(bindings, dict) else None
+        if (not isinstance(container, str) or not re.fullmatch('[0-9a-f]{64}', container)
+                or field(record, 'containerId') != container
+                or info.get('status') != 'running' or type(port) is not int or not 1 <= port <= 65535):
+            raise Blocked('runtime binding unavailable')
+        self.volume_writer(deployment_id, attestation, expected_container=container)
+        updated = field(record, 'updatedAt')
+        try:
+            release_observations.timestamp(updated)
+        except release_observations.ObservationError:
+            raise Blocked('active deployment timestamp invalid') from None
+        return container, port, updated
+
+    def verification(self, deployment_id, sha, attestation):
+        identity = self.runtime_identity(deployment_id, sha, attestation)
+        public = [self.request('GET', 'https://www.mstefan.dev' + path, status_only=True) for path in PUBLIC]
+        # A privacy/configuration mismatch needs attended diagnosis.
+        if any(self.request('GET', 'https://www.mstefan.dev' + path, status_only=True) != 404 for path in PRIVATE):
+            raise Blocked('privacy verification uncertain')
+        local = self.request('GET', f'http://127.0.0.1:{identity[1]}/en/about', status_only=True)
+        if self.runtime_identity(deployment_id, sha, attestation) != identity:
+            raise Blocked('runtime changed during verification')
+        if all(status == 200 for status in public) and local == 200:
+            return True
+        if public[PUBLIC.index('/en/about')] != 200 and local != 200:
+            raise VerifiedApplicationFailure('active release failed public and local application verification')
+        raise Blocked('public and local application health disagree')
 
 
 def storage_config(attestation):
@@ -408,6 +459,35 @@ def require_containerd_space(available):
         raise Blocked(f'Docker volume has {available} bytes available; at least {MIN_CONTAINERD_FREE} bytes (15 GiB) required before image pull')
 
 
+def verify_release(client, deployment_id, sha, attestation, classify_release):
+    if os.environ.get('MSTEFAN_AUTO_RELEASE_CLASSIFICATION') != '1':
+        client.smoke(deployment_id, sha, attestation)
+        return
+    ledger = release_ledger()
+    if not ledger:
+        raise Blocked('automatic verification requires release capture')
+    try:
+        client.verification(deployment_id, sha, attestation)
+    except VerifiedApplicationFailure:
+        if classify_release:
+            release_observations.record_verification(ledger, deployment_id, sha, False,
+                                                    release_observations.now_utc())
+        raise
+    release_observations.record_verification(ledger, deployment_id, sha, True,
+                                            release_observations.now_utc(), classify_release)
+
+
+def observe_recovery(client, attestation):
+    if os.environ.get('MSTEFAN_AUTO_RELEASE_CLASSIFICATION') != '1':
+        return
+    ledger = release_ledger()
+    if not ledger or not release_observations.has_open_verified_incident(ledger):
+        return
+    storage_config(attestation)
+    baseline = client.baseline()
+    verify_release(client, baseline['id'], baseline['sha'], attestation, False)
+
+
 def tick(client, state, path, sha, run_id, attestation, now):
     register_release_ledger(state, path)
     if state['phase'] == 'paused':
@@ -424,7 +504,7 @@ def tick(client, state, path, sha, run_id, attestation, now):
         baseline = client.baseline()
         available = client.volume_writer(baseline['id'], attestation)
         if baseline['sha'] == sha:
-            client.smoke(baseline['id'], sha, attestation)
+            verify_release(client, baseline['id'], sha, attestation, False)
             state.update(last_success=sha, last_deployment=baseline['id'])
             save(path, state)
             return
@@ -467,7 +547,7 @@ def tick(client, state, path, sha, run_id, attestation, now):
             save(path, state)
     elif state['phase'] == 'smoke':
         capture_release(client, state, path)
-        client.smoke(state['deployment_id'], sha, attestation)
+        verify_release(client, state['deployment_id'], sha, attestation, True)
         state.update(phase='idle', last_success=sha, last_deployment=state['deployment_id'])
         save(path, state)
 
@@ -493,7 +573,7 @@ def run(client, state, path, sha, run_id, attestation, clock=time.time, sleep=ti
         return 'superseded'
     except Refused:
         raise
-    except (Blocked, KeyError, TypeError, ValueError, OSError) as error:
+    except (Blocked, release_observations.ObservationError, KeyError, TypeError, ValueError, OSError) as error:
         reason = str(error) if isinstance(error, Blocked) else 'invalid configuration, state or local persistence'
         if state['phase'] in {'idle', 'prepared'}:
             # Nothing was submitted, so the live release is untouched and the next event may retry.
@@ -509,22 +589,26 @@ def run(client, state, path, sha, run_id, attestation, clock=time.time, sleep=ti
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument('sha')
-    parser.add_argument('run_id', type=int)
+    parser.add_argument('sha', nargs='?')
+    parser.add_argument('run_id', type=int, nargs='?')
+    parser.add_argument('--observe-recovery', action='store_true')
     args = parser.parse_args()
-    if not SHA.fullmatch(args.sha) or args.run_id <= 0:
+    if (args.observe_recovery and (args.sha is not None or args.run_id is not None)) or (not args.observe_recovery and (not args.sha or not SHA.fullmatch(args.sha) or args.run_id is None or args.run_id <= 0)):
         parser.error('invalid event identity')
     path = Path('/var/lib/mstefan-event-deploy/state.json')
     try:
         attestation = read_activation()
         with open(path.parent / 'controller.lock', 'a+') as lock:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            if args.observe_recovery:
+                observe_recovery(Client(os.environ), attestation)
+                return 0
             state = load(path)
             result = run(Client(os.environ), state, path, args.sha, args.run_id, attestation)
     except BlockingIOError:
         print('mstefan deployment already running', file=sys.stderr)
         return 1
-    except (Blocked, KeyError, TypeError, ValueError, OSError):
+    except (Blocked, release_observations.ObservationError, KeyError, TypeError, ValueError, OSError):
         print('mstefan deployment blocked; inspect protected state and provider evidence', file=sys.stderr)
         return 1
     print(('mstefan event skipped: superseded ' if result == 'superseded' else 'mstefan deployment verified: ') + args.sha)
