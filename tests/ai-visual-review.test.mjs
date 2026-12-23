@@ -737,7 +737,7 @@ with zipfile.ZipFile(sys.argv[1]+'/fixture.zip','w') as z:
     await assert.rejects(main({env,fetcher,gitDiff,request:true}),/Revisions changed during review/);
     assert.equal(existsSync(resultPath),false);
     stale=false;staleAfterModel=false;
-    explorationCount=5;calls.length=0;writes.length=0;
+    explorationCount=10;calls.length=0;writes.length=0;
     await assert.rejects(main({env,fetcher,gitDiff,request:true}),/dollar cap/);
     assert.equal(calls.some(url=>new URL(url).origin === 'https://api.openai.com'),false);
     assert.equal(writes.some(write=>write.description.includes('request claimed')),false);
@@ -745,8 +745,8 @@ with zipfile.ZipFile(sys.argv[1]+'/fixture.zip','w') as z:
     reservations=6;calls.length=0;
     await main({gitDiff,env:{...env,GITHUB_RUN_ID:'7'},fetcher,request:true});
     assert.equal(calls.filter(url=>new URL(url).origin === 'https://api.openai.com').length,2);
-    historyAmount=2000000;reservations=5;calls.length=0;writes.length=0;
-    await assert.rejects(main({gitDiff,env:{...env,GITHUB_RUN_ID:'6'},fetcher,request:true}),/dollar cap/);
+    historyAmount=2000000;reservations=10;calls.length=0;writes.length=0;
+    await assert.rejects(main({gitDiff,env:{...env,GITHUB_RUN_ID:'11'},fetcher,request:true}),/dollar cap/);
     assert.equal(calls.some(url=>new URL(url).origin === 'https://api.openai.com'),false);
     assert.equal(writes.some(write=>write.description.includes('request claimed')),false);
     requestPhase=false;calls.length=0;writeFileSync(output,'');
@@ -1212,18 +1212,18 @@ test('rolling dollar cap gates dynamic reservations independently of attempt cou
   checkBudget(history,180050);
   amounts.push(180050);history=await paidAttempts(github,now);
   assert.deepEqual(history,{count:21,microUsd:3781050});checkBudget(history,2000000);
-  checkBudget({count:100,microUsd:8000000},2000000);
-  assert.throws(()=>checkBudget({count:100,microUsd:8000001},2000000),/dollar cap/);
+  checkBudget({count:100,microUsd:18000000},2000000);
+  assert.throws(()=>checkBudget({count:100,microUsd:18000001},2000000),/dollar cap/);
   amounts=Array(6).fill(180050); checkBudget(await paidAttempts(github,now),180050);
-  amounts=Array(5).fill(2000000);history=await paidAttempts(github,now);checkBudget(history);
-  amounts=[2000000,2000000,2000000,2000000,2000000,2000000];
+  amounts=Array(10).fill(2000000);history=await paidAttempts(github,now);checkBudget(history);
+  amounts=Array(11).fill(2000000);
   history=await paidAttempts(github,now);
-  assert.equal(history.microUsd,12000000);
+  assert.equal(history.microUsd,22000000);
   assert.throws(()=>checkBudget(history),/dollar cap/);
   assert.throws(()=>checkBudget(history,180050),/dollar cap/);
   amounts=['legacy','legacy','legacy','legacy','legacy'];
   assert.deepEqual(await paidAttempts(github,now),{count:5,microUsd:10000000});
-  assert.throws(()=>checkBudget({count:5,microUsd:10000000},180050),/dollar cap/);
+  checkBudget({count:5,microUsd:10000000},180050);
   amounts=['legacy',180050];assert.deepEqual(await paidAttempts(github,now),{count:2,microUsd:2180050});
   await assert.rejects(paidAttempts(github,now,2,180055),/amount mismatch/);
   await assert.rejects(paidAttempts(github,now,1,2000000),/amount mismatch/);
@@ -1234,11 +1234,11 @@ test('rolling dollar cap gates dynamic reservations independently of attempt cou
 
 
 test('rolling dollar cap admits its exact boundary and rejects malformed totals or plans', () => {
-  checkBudget({count:5,microUsd:10000000});
-  checkBudget({count:4,microUsd:8000000},2000000);
-  checkBudget({count:19,microUsd:9819950},180050);
-  assert.throws(()=>checkBudget({count:19,microUsd:9819951},180050),/dollar cap/);
-  assert.throws(()=>checkBudget({count:5,microUsd:10000001}),/dollar cap/);
+  checkBudget({count:10,microUsd:20000000});
+  checkBudget({count:9,microUsd:18000000},2000000);
+  checkBudget({count:29,microUsd:19819950},180050);
+  assert.throws(()=>checkBudget({count:29,microUsd:19819951},180050),/dollar cap/);
+  assert.throws(()=>checkBudget({count:10,microUsd:20000001}),/dollar cap/);
   for (const microUsd of [undefined,-1,1.5,'100',NaN,Number.MAX_SAFE_INTEGER+1]) assert.throws(()=>checkBudget({count:1,microUsd}),/reservation total/);
   for (const count of [-1,1.5,'1',NaN]) assert.throws(()=>checkBudget({count,microUsd:0}),/attempt count/);
   for (const planned of [-1,1.5,'1',NaN]) assert.throws(()=>checkBudget({count:0,microUsd:0},planned),/planned reservation/);
@@ -1282,7 +1282,7 @@ test('only exact completed legacy identities retain their verified bounds withou
   assert.deepEqual(history,{count:3,microUsd:1031600});
   checkBudget(history,2000000);
   checkBudget({...history,count:20},2000000);
-  assert.throws(()=>checkBudget({...history,microUsd:8000001},2000000),/dollar cap/);
+  assert.throws(()=>checkBudget({...history,microUsd:18000001},2000000),/dollar cap/);
 });
 
 test('429 waits once within the original deadline and checks the revision before retrying', async () => {

@@ -45,7 +45,7 @@ for (const width of [1280, 390]) {
       await page.getByRole("button", { name: locale === "it" ? "Apri navigazione" : "Open navigation" }).click();
       await expect(page.getByRole("link", { name: locale === "it" ? "Percorso" : "Journey", exact: true })).toHaveAttribute("href", `/${locale}/about`);
       await expect(page.getByRole("button", { name: locale === "it" ? "Cambia tema" : "Toggle theme" })).toBeVisible();
-      await expect(page.getByRole("menuitemradio", { name: /English/ })).toBeVisible();
+      await expect(page.getByRole("button", { name: locale === "it" ? "English" : "Italiano", exact: true })).toBeVisible();
     });
   }
 }
@@ -59,7 +59,7 @@ for (const width of [1280, 390]) {
     await page.getByRole("button", { name: "Toggle theme" }).click();
     await expect(page.locator("html")).toHaveClass(/dark/);
     expect(await page.evaluate(() => localStorage.getItem("theme"))).toBe("dark");
-    await page.getByRole("menuitemradio", { name: "Italiano" }).click();
+    await page.getByRole("button", { name: "Italiano", exact: true }).click();
     await expect(page).toHaveURL(/\/it$/);
     await expect(page.locator("html")).toHaveAttribute("lang", "it");
     await expect(page.locator("html")).toHaveClass(/dark/);
