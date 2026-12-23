@@ -1,0 +1,158 @@
+"""Publish verified PR artifacts without loading or running their image contents."""
+import argparse
+import gzip
+import hashlib
+import io
+import json
+import os
+from pathlib import Path
+import subprocess
+import tarfile
+import urllib.error
+import urllib.parse
+import urllib.request
+import zipfile
+
+from preview_image import archive_bytes, archive_image_id, MAX_IMAGE_BYTES
+
+REPO = 'Itakello/mstefan-dev'
+PACKAGE = 'ghcr.io/mstefan-dev/mstefan-dev-preview'
+SCRIPT = Path(__file__).with_name('private-artifact.mjs')
+
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *_args, **_kwargs):
+        return None
+
+
+def github(path):
+    request = urllib.request.Request('https://api.github.com/repos/' + REPO + path,
+        headers={'Authorization': 'Bearer ' + os.environ['GITHUB_TOKEN'], 'Accept': 'application/vnd.github+json'})
+    with urllib.request.build_opener(NoRedirect()).open(request, timeout=30) as response:
+        return json.load(response)
+
+
+def resolve(event):
+    source = event['workflow_run']
+    run = github('/actions/runs/' + str(source['id']))
+    if (run['id'] != source['id'] or run['head_sha'] != source['head_sha']
+        or run['event'] != 'pull_request' or run['conclusion'] != 'success'
+        or run['status'] != 'completed' or run['repository']['full_name'] != REPO
+        or run['head_repository']['full_name'] != REPO
+        or run['path'] != '.github/workflows/private-preview-image.yml'
+        or len(run['pull_requests']) != 1):
+        raise ValueError('Untrusted preview build run')
+    number = run['pull_requests'][0]['number']
+    if type(number) is not int or number < 1:
+        raise ValueError('Invalid associated PR')
+    result = subprocess.run(['node', str(SCRIPT), str(number), str(run['id'])],
+        check=True, capture_output=True, text=True, timeout=120)
+    artifact = json.loads(result.stdout)
+    if artifact.get('state') != 'ready' or artifact.get('head') != run['head_sha']:
+        raise ValueError('Preview artifact is no longer eligible')
+    return artifact
+
+
+def download(artifact, destination):
+    try:
+        github('/actions/artifacts/' + str(artifact['id']) + '/zip')
+        raise ValueError('Missing artifact redirect')
+    except urllib.error.HTTPError as error:
+        if error.code != 302:
+            raise
+        url = error.headers['Location']
+    parsed = urllib.parse.urlsplit(url)
+    if parsed.scheme != 'https' or not (parsed.hostname or '').endswith('.blob.core.windows.net'):
+        raise ValueError('Unexpected artifact storage')
+    checksum = hashlib.sha256()
+    count = 0
+    with urllib.request.build_opener(NoRedirect()).open(url, timeout=60) as source, destination.open('wb') as output:
+        while chunk := source.read(1024**2):
+            count += len(chunk)
+            if count > artifact['size']:
+                raise ValueError('Artifact too large')
+            checksum.update(chunk)
+            output.write(chunk)
+    if count != artifact['size'] or 'sha256:' + checksum.hexdigest() != artifact['digest']:
+        raise ValueError('Artifact checksum mismatch')
+
+
+def unpack(archive, destination):
+    with zipfile.ZipFile(archive) as zipped:
+        if zipped.namelist() != ['preview-image.tar.gz']:
+            raise ValueError('Unexpected artifact entries')
+        with zipped.open('preview-image.tar.gz') as stream, gzip.GzipFile(fileobj=stream) as source, destination.open('wb') as output:
+            count = 0
+            while chunk := source.read(1024**2):
+                count += len(chunk)
+                if count > MAX_IMAGE_BYTES:
+                    raise ValueError('Image archive too large')
+                output.write(chunk)
+
+
+def prepare_oci(source, destination, head):
+    with tarfile.open(source) as archive:
+        entries = json.loads(archive_bytes(archive, 'manifest.json'))
+        if (len(entries) != 1 or entries[0].get('RepoTags') != ['mstefan-dev-preview:' + head]):
+            raise ValueError('Unexpected Docker image tag')
+        digest, config, _allocation = archive_image_id(archive, entries[0], head)
+        if (config.get('Labels', {}).get('org.opencontainers.image.revision') != head
+            or config.get('User') not in {'node', '1000'} or config.get('Volumes')):
+            raise ValueError('Unsafe preview image configuration')
+        with tarfile.open(destination, 'w') as output:
+            layout = b'{"imageLayoutVersion":"1.0.0"}'
+            member = tarfile.TarInfo('oci-layout')
+            member.size = len(layout)
+            output.addfile(member, io.BytesIO(layout))
+            for member in archive.getmembers():
+                if member.name == 'index.json' or member.name.startswith('blobs/sha256/'):
+                    if not member.isfile():
+                        raise ValueError('Unexpected OCI member')
+                    output.addfile(member, archive.extractfile(member))
+    return digest
+
+
+def publish(receipt, directory):
+    # Serialized by the workflow. A known tag is never overwritten with other contents.
+    ref = receipt['image']
+    probe = subprocess.run(['skopeo', 'inspect', '--raw', 'docker://' + ref], capture_output=True, timeout=60)
+    if probe.returncode:
+        # Authentication and transient errors must never be treated as an absent tag.
+        if b'manifest unknown' not in probe.stderr.lower():
+            raise ValueError('Unable to establish registry tag absence')
+        subprocess.run(['skopeo', 'copy', '--all', '--preserve-digests',
+            'oci-archive:' + str(directory / 'preview.oci.tar'), 'docker://' + ref], check=True,
+            stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, timeout=900)
+    actual = subprocess.run(['skopeo', 'inspect', '--raw', 'docker://' + ref],
+        check=True, capture_output=True, timeout=60).stdout
+    if 'sha256:' + hashlib.sha256(actual).hexdigest() != receipt['imageDigest']:
+        raise ValueError('Registry image identity mismatch')
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument('mode', choices=['prepare', 'publish'])
+    args = parser.parse_args()
+    directory = Path(os.environ['RUNNER_TEMP']) / 'private-preview-publish'
+    event = json.loads(Path(os.environ['GITHUB_EVENT_PATH']).read_text())
+    artifact = resolve(event)
+    if args.mode == 'prepare':
+        directory.mkdir(mode=0o700)
+        download(artifact, directory / 'image.zip')
+        unpack(directory / 'image.zip', directory / 'preview.tar')
+        image_digest = prepare_oci(directory / 'preview.tar', directory / 'preview.oci.tar', artifact['head'])
+        receipt = {'repository': REPO, **artifact, 'imageDigest': image_digest,
+            'image': PACKAGE + ':pr-' + str(artifact['pr']) + '-' + artifact['head']}
+        (directory / 'receipt.json').write_text(json.dumps(receipt))
+    else:
+        receipt = json.loads((directory / 'receipt.json').read_text())
+        if any(receipt.get(key) != value for key, value in artifact.items()):
+            raise ValueError('Preview provenance changed before publication')
+        publish(receipt, directory)
+
+
+if __name__ == '__main__':
+    try:
+        main()
+    except Exception:
+        raise SystemExit('Private preview publication refused; verify build provenance and registry state') from None
