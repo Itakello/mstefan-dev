@@ -68,7 +68,7 @@ jobs:
           autoAcceptChanges: false
           exitZeroOnChanges: false
           exitOnceUploaded: false
-          ignoreLastBuildOnBranch: true
+          ignoreLastBuildOnBranch: ${{ steps.source.outputs.reuse_branch_baseline != 'true' }}
           forceRebuild: ${{ github.run_attempt > 1 || github.event_name == 'workflow_dispatch' }}
           junitReport: ${{ runner.temp }}/chromatic-results.xml
           skipUpdateCheck: true

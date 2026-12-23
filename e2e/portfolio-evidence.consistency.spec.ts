@@ -1,18 +1,19 @@
 import { expect, test } from "@playwright/test";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile } from "node:fs/promises";
 import { execFileSync } from "node:child_process";
+import { seedPortfolio } from "./portfolio-fixture";
 import { installOfflineReview } from "./offline-review";
 
 let previousFixtureState: string;
-test.beforeEach(async () => { previousFixtureState = await readFile(process.env.VISUAL_NOTION_FIXTURE_STATE!, "utf8"); });
-test.afterEach(async () => { await writeFile(process.env.VISUAL_NOTION_FIXTURE_STATE!, previousFixtureState); });
+test.beforeEach(async () => { previousFixtureState = await readFile(process.env.VISUAL_PAYLOAD_FIXTURE_STATE!, "utf8"); });
+test.afterEach(async () => { await seedPortfolio(previousFixtureState.trim()); });
 
 for (const size of ["desktop", "mobile"] as const) {
   for (const theme of ["light", "dark"] as const) {
     test(`${size} ${theme}: academic projects and expanded portraits`, async ({ page, context, request }, testInfo) => {
       test.setTimeout(120_000);
       await installOfflineReview(context);
-      await writeFile(process.env.VISUAL_NOTION_FIXTURE_STATE!, "academic-projects");
+      await seedPortfolio("academic-projects");
       const credentials = { email: "visual-career@example.invalid", password: process.env.VISUAL_CAREER_PASSWORD! };
       if (!(await request.post("/api/users/login", { data: credentials })).ok()) {
         expect((await request.post("/api/users/first-register", { data: credentials })).status()).toBe(200);
@@ -93,7 +94,7 @@ for (const size of ["desktop", "mobile"] as const) {
 
 test("image download focus, busy and failure feedback", async ({ page, context }, testInfo) => {
   await installOfflineReview(context);
-  await writeFile(process.env.VISUAL_NOTION_FIXTURE_STATE!, "academic-projects");
+  await seedPortfolio("academic-projects");
   await page.goto("/en/about?project=explainable-ai");
   const button = page.locator("[data-media-download]");
   await expect.poll(() => page.locator("[data-media-preview] img").first().evaluate(image => (image as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);

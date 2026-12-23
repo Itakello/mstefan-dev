@@ -1,12 +1,20 @@
-// Test preload only: no production fallback or provider access.
-import './offline-fetch.mjs';
 import { readFileSync } from 'node:fs';
-import http from 'node:http';
-import https from 'node:https';
-import { syncBuiltinESMExports } from 'node:module';
-import { once } from 'node:events';
-import { urlToHttpOptions } from 'node:url';
 
+export function importedExperienceBranch(url, slug) {
+  if (slug === "explainable-ai") return "education/trento-bachelor";
+  switch (url?.trim().toLowerCase().replace(/\/$/, "")) {
+    case "https://github.com/itakello/physiq": return "research/amsterdam";
+    case "https://github.com/mobs-fbk/llm_interaction_simulator": return "research/mobs-fbk";
+    case "https://github.com/itakello/co-voyager":
+    case "https://github.com/itakello/rec":
+    case "https://github.com/itakello/prune_on_tom": return "education/trento-master";
+    case "https://github.com/itakello/lecture_summarizer": return "education/trento-master";
+    case "https://github.com/itakello/plantalot": return "education/trento-bachelor";
+    case "https://github.com/davideberga/nevegapp": return "education/segato";
+  }
+}
+
+// Test-only project and technology samples for the isolated Payload database.
 const fixtureRows = [
   ['mstefan.dev', 'https://www.mstefan.dev', 'Personal website fixture.', 'Sito personale di prova.'],
   ['The Karakal Times', 'https://www.thekarakaltimes.com', 'Client website fixture.', 'Sito cliente di prova.'],
@@ -88,13 +96,22 @@ const featuredMediaRow = { ...mediaRow, properties: { ...mediaRow.properties,
   ),
 } };
 const stackRows = [['TypeScript', 'Language', 'logos:typescript-icon'], ['Python', 'Language', 'logos:python'], ['Next.js', 'Framework', 'logos:nextjs-icon'], ['React', 'Library', 'logos:react'], ['React · DOM', 'Library', 'logos:react-router'], ['Node.js', 'Runtime', 'logos:nodejs-icon'], ['GitHub Actions', 'Infrastructure', 'logos:github-actions'], ['Notion', 'Integration', 'logos:notion-icon'], ['pnpm', 'CLI', 'logos:pnpm'], ['Tailwind CSS', 'Framework', 'logos:tailwindcss-icon'], ['MongoDB', 'Database', 'logos:mongodb-icon'], ['AWS', 'Cloud', 'logos:aws'], ['Docker', 'Infrastructure', 'logos:docker-icon']].map(([name, category, iconKey], index) => ({ id: `visual-stack-${index}`, properties: {
-  Name: { title: [{ plain_text: name }] }, Category: { select: { name: category } }, 'Icon key': { rich_text: [{ plain_text: process.env.VISUAL_NOTION_FIXTURE_TOKEN ? `fixture:icon-${index}` : iconKey }] },
+  Name: { title: [{ plain_text: name }] }, Category: { select: { name: category } }, 'Icon key': { rich_text: [{ plain_text: iconKey }] },
 } }));
-function fixturePayload() {
-  const mode = readFileSync(process.env.VISUAL_NOTION_FIXTURE_STATE, 'utf8').trim();
-  if (mode === 'error') return { status: 503, body: { object: 'error', code: 'service_unavailable', message: 'Synthetic publication outage' } };
+export function visualPortfolioRows(mode) {
+  if (mode === 'error') return { projects: fixtureRows, stack: [] };
   if (!['multiple', 'one', 'empty', 'dense', 'publication', 'changedsummary', 'changedicon', 'recovered', 'pages', 'media', 'featured-media', 'journey', 'rec-comparison', 'academic-projects'].includes(mode)) throw new Error('Unexpected publication fixture state');
-  const denseRow = { ...fixtureRows[0], properties: { ...fixtureRows[0].properties, Tags: { multi_select: stackRows.map(row => ({ name: row.properties.Name.title[0].plain_text })) } } };
+  const denseStack = [...stackRows,
+    ...Array.from({ length: 7 }, (_, index) => ({ id: `dense-library-${index}`, properties: {
+      Name: { title: [{ plain_text: `React sample ${index + 1}` }] }, Category: { select: { name: 'Library' } },
+      'Icon key': { rich_text: [{ plain_text: 'logos:react' }] },
+    } })),
+    ...Array.from({ length: 2 }, (_, index) => ({ id: `dense-framework-${index}`, properties: {
+      Name: { title: [{ plain_text: `Framework sample ${index + 1}` }] }, Category: { select: { name: 'Framework' } },
+      'Icon key': { rich_text: [{ plain_text: 'logos:nextjs-icon' }] },
+    } })),
+  ];
+  const denseRow = { ...fixtureRows[0], properties: { ...fixtureRows[0].properties, Tags: { multi_select: denseStack.map(row => ({ name: row.properties.Name.title[0].plain_text })) } } };
   const publicationRows = [...fixtureRows, plantalotRow].map(row => row === plantalotRow ? { ...row, properties: { ...row.properties,
     Name: mode === 'changedsummary' ? { title: [{ plain_text: 'Renamed portfolio' }] } : row.properties.Name,
     ...(mode === 'changedsummary' || mode === 'recovered' ? {
@@ -103,67 +120,8 @@ function fixturePayload() {
     } : {}),
   } } : row);
   const pageRow = { ...fixtureRows[0], properties: { ...fixtureRows[0].properties, 'Preview URLs': { type: 'rich_text', rich_text: [{ plain_text: 'https://www.mstefan.dev/en/about\nhttps://www.mstefan.dev/en/projects' }] } } };
-  const rows = mode === 'academic-projects' ? [fixtureRows[0], fixtureRows[1], simulatorRow, ...JSON.parse(readFileSync(new URL('../fixtures/academic-projects.json', import.meta.url), 'utf8'))] : mode === 'rec-comparison' ? [...fixtureRows, recRow] : mode === 'journey' ? journeyRows : mode === 'featured-media' ? [...fixtureRows, featuredMediaRow] : mode === 'media' ? [fixtureRows[0], fixtureRows[1], simulatorRow, mediaRow] : mode === 'pages' ? [pageRow, fixtureRows[1]] : mode === 'dense' ? [denseRow] : mode === 'empty' ? [] : mode === 'one' ? fixtureRows.slice(0, 1)
+  const academicStack = { id: 'visual-openai', properties: { Name: { title: [{ plain_text: 'OpenAI' }] }, Category: { select: { name: 'Integration' } }, 'Icon key': { rich_text: [{ plain_text: 'simple-icons:openai' }] } } };
+  const rows = mode === 'academic-projects' ? [fixtureRows[0], fixtureRows[1], simulatorRow, ...JSON.parse(readFileSync(new URL('./academic-projects.json', import.meta.url), 'utf8')).map(row => ({ ...row, properties: { ...row.properties, Tags: { multi_select: [...row.properties.Tags.multi_select, ...row.properties.Language.multi_select] } } }))] : mode === 'rec-comparison' ? [...fixtureRows, recRow] : mode === 'journey' ? journeyRows : mode === 'featured-media' ? [...fixtureRows, featuredMediaRow] : mode === 'media' ? [fixtureRows[0], fixtureRows[1], simulatorRow, mediaRow] : mode === 'pages' ? [pageRow, fixtureRows[1]] : mode === 'dense' ? [denseRow] : mode === 'empty' ? [] : mode === 'one' ? fixtureRows.slice(0, 1)
     : ['publication', 'changedsummary', 'changedicon', 'recovered'].includes(mode) ? publicationRows : fixtureRows;
-  return { status: 200, body: { object: 'list', results: rows, has_more: false, next_cursor: null } };
+  return { projects: rows, stack: mode === 'academic-projects' ? [...stackRows, academicStack] : mode === 'dense' ? denseStack : stackRows };
 }
-const provider = http.createServer((request, response) => {
-  if (request.headers.authorization !== `Bearer ${process.env.VISUAL_NOTION_FIXTURE_TOKEN || 'visual-review-fixture'}`
-      || request.method !== 'POST' || !['/v1/databases/visual-review-fixture/query', '/v1/databases/visual-stack-fixture/query'].includes(request.url)) {
-    response.writeHead(400).end('Unexpected fixture request');
-    return;
-  }
-  let query = '';
-  request.on('data', chunk => { query += chunk; });
-  request.on('end', () => {
-    const parsed = JSON.parse(query);
-    if (request.url === '/v1/databases/visual-stack-fixture/query') {
-      if (parsed.filter || parsed.start_cursor) { response.writeHead(400).end('Unexpected Stack query'); return; }
-      const changedIcon = readFileSync(process.env.VISUAL_NOTION_FIXTURE_STATE, 'utf8').trim() === 'changedicon';
-      const academicStack = { id: 'visual-openai', properties: { Name: { title: [{ plain_text: 'OpenAI' }] }, Category: { select: { name: 'Platform' } }, 'Icon key': { rich_text: [{ plain_text: 'simple-icons:openai' }] } } };
-      const sourceRows = readFileSync(process.env.VISUAL_NOTION_FIXTURE_STATE, 'utf8').trim() === 'academic-projects' ? [...stackRows, academicStack] : process.env.WORK_CONTENT_REVIEW_FIXTURE ? JSON.parse(readFileSync(process.env.WORK_CONTENT_REVIEW_FIXTURE, 'utf8')).stack : stackRows;
-      const rows = sourceRows.map((row, index) => changedIcon && index === 0 ? { ...row, properties: { ...row.properties,
-        'Icon key': { rich_text: [{ plain_text: 'logos:typescript' }] },
-      } } : row);
-      response.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ object: 'list', results: rows, has_more: false, next_cursor: null }));
-      return;
-    }
-    if (parsed.filter?.property !== 'Status' || parsed.filter?.status?.equals !== 'Added' || parsed.start_cursor) {
-      response.writeHead(400).end('Unexpected publication query');
-      return;
-    }
-    const review = process.env.WORK_CONTENT_REVIEW_FIXTURE;
-    const { status, body } = review
-      ? { status: 200, body: { object: 'list', results: JSON.parse(readFileSync(review, 'utf8')).projects.filter(row => row.properties.Status?.status?.name === 'Added'), has_more: false, next_cursor: null } }
-      : fixturePayload();
-    response.writeHead(status, { 'content-type': 'application/json' }).end(JSON.stringify(body));
-  });
-});
-provider.listen(0, '127.0.0.1');
-await once(provider, 'listening');
-provider.unref();
-// Intercept the native boundary as Next bundles the SDK's node-fetch implementation.
-const localRequest = http.request;
-function normalizeRequest(input, args) {
-  if (typeof input === 'string' || input instanceof URL) {
-    const overrides = args[0] && typeof args[0] === 'object' ? args.shift() : {};
-    return { options: { ...urlToHttpOptions(new URL(input)), ...overrides }, args };
-  }
-  return { options: input, args };
-}
-https.request = function fixtureRequest(input, ...args) {
-  const request = normalizeRequest(input, args);
-  const options = request.options;
-  if (options.hostname !== 'api.notion.com' || options.socketPath) throw new Error(`Unexpected HTTPS request in visual fixture: ${options.hostname}`);
-  return localRequest({ ...options, protocol: 'http:', hostname: '127.0.0.1', host: '127.0.0.1', port: provider.address().port }, ...request.args);
-};
-http.request = function offlineRequest(input, ...args) {
-  const request = normalizeRequest(input, args);
-  const hostname = request.options.hostname || request.options.host;
-  if (!['127.0.0.1', 'localhost'].includes(hostname) || request.options.socketPath) throw new Error(`Unexpected HTTP request in visual fixture: ${hostname}`);
-  return localRequest(request.options, ...request.args);
-};
-for (const transport of [http, https]) {
-  transport.get = (...args) => { const request = transport.request(...args); request.end(); return request; };
-}
-syncBuiltinESMExports();

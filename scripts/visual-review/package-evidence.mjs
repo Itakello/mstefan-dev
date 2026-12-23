@@ -1,5 +1,5 @@
+import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 
 function findFiles(root, extension) {
@@ -37,25 +37,26 @@ metadata.workshopStoryIds = existsSync(workshopIndex)
   ? Object.values(JSON.parse(readFileSync(workshopIndex, "utf8")).entries).filter(entry => entry.type === "story").map(entry => entry.id).sort()
   : [];
 const workshopEvidenceDirectory = resolve(dirname(resultsDirectory), "workshop");
+// Keep each supplemental theme pair at native resolution and the originals in the artifact.
+for (const root of [resultsDirectory, workshopEvidenceDirectory]) {
+  if (!existsSync(root)) continue;
+  const images = findFiles(root, ".png");
+  const originals = join(evidenceDirectory, "originals", basename(root));
+  for (const light of images) {
+    const name = basename(light);
+    if (!/^(work-integrated|work-media|dense-stack|stack-journey|portfolio-selected-and-incomplete-draft)-.*-light\.png$/.test(name)) continue;
+    const dark = images.find(file => basename(file) === name.replace(/-light\.png$/, "-dark.png"));
+    if (!dark) continue;
+    mkdirSync(originals, { recursive: true });
+    const output = light.replace(/-light\.png$/, "-light-dark.png");
+    execFileSync("ffmpeg", ["-loglevel", "error", "-n", "-i", light, "-i", dark,
+      "-filter_complex", name.startsWith("portfolio-") ? "vstack" : "hstack", "-frames:v", "1", "-threads", "1", output]);
+    renameSync(light, join(originals, name));
+    renameSync(dark, join(originals, basename(dark)));
+  }
+}
 metadata.captures = [...findFiles(resultsDirectory, ".png"), ...(existsSync(workshopEvidenceDirectory) ? findFiles(workshopEvidenceDirectory, ".png") : [])].map(path => basename(path)).filter(name => !/-(actual|expected|diff)\.png$/.test(name) && !name.startsWith("test-failed-")).sort();
 const nativeFaviconProof = join(resultsDirectory, "native-favicon", "proof.json");
 if (existsSync(nativeFaviconProof)) metadata.nativeFavicon = JSON.parse(readFileSync(nativeFaviconProof, "utf8"));
 
-const videos = findFiles(resultsDirectory, ".webm").sort();
-const expectedRecordings = 5;
-if (videos.length !== expectedRecordings) {
-  throw new Error(`Expected ${expectedRecordings} review videos, received ${videos.length}.`);
-}
-metadata.recordings = videos.map((video, index) => ({
-  test: basename(dirname(video)),
-  file: `mstefan-site-review-${index + 1}.mp4`,
-}));
 writeFileSync(join(evidenceDirectory, "metadata.json"), `${JSON.stringify(metadata, null, 2)}\n`);
-for (const [index, video] of videos.entries()) {
-  if (statSync(video).size === 0) throw new Error(`Playwright produced an empty video: ${video}`);
-  const reviewVideo = join(evidenceDirectory, metadata.recordings[index].file);
-  execFileSync("ffmpeg", [
-    "-y", "-i", video, "-an", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-movflags", "+faststart", reviewVideo,
-  ], { stdio: "inherit" });
-  if (statSync(reviewVideo).size === 0) throw new Error("Evidence packaging produced an empty MP4.");
-}

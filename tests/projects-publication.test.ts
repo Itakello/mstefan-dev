@@ -12,7 +12,7 @@ import { assertProjectStackCoverage } from "../lib/stack";
 
 const githubRepo = {
   name: "unapproved-repository",
-  description: "Must not bypass Notion approval.",
+  description: "Must not bypass Payload approval.",
   html_url: "https://github.com/Itakello/unapproved-repository",
   language: "TypeScript",
   archived: false,
@@ -26,8 +26,8 @@ test("repository identity matches GitHub case and trailing slash without changin
   for (const url of [canonical, "https://GitHub.com/Itakello/MSTEFAN-DEV/", "https://github.com/ITAKELLO/mstefan-dev"]) assert.equal(repositoryUrlKey(url), canonical);
   for (const url of ["https://example.com/CaseSensitive/", "https://github.com/owner/repo/blob/Main/File", "https://github.com/owner/repo?token=CaseSensitive", "https://github.com.evil.test/Owner/Repo/"]) assert.equal(repositoryUrlKey(url), url);
   const result = mergeAndEnrichProjects([{ title: "Approved", summary: "Approved.", url: `${githubRepo.html_url.toUpperCase()}/` }], [githubRepo]);
-  assert.equal(result.groups["2024"][0].language, "TypeScript");
-  assert.equal(result.groups["2024"][0].url, `${githubRepo.html_url.toUpperCase()}/`);
+  assert.equal(result.groups["Unknown"][0].language, undefined);
+  assert.equal(result.groups["Unknown"][0].url, `${githubRepo.html_url.toUpperCase()}/`);
 });
 
 test("never appends GitHub repositories that are absent from the approved source", () => {
@@ -35,7 +35,7 @@ test("never appends GitHub repositories that are absent from the approved source
   assert.deepEqual(result, { groups: {}, orderedYears: [] });
 });
 
-test("keeps every Notion-approved project regardless of GitHub repository state", () => {
+test("keeps every Payload-approved project regardless of GitHub repository state", () => {
   const approved = [
     { title: "active", summary: "Active.", url: githubRepo.html_url },
     { title: "archived", summary: "Archived.", url: `${githubRepo.html_url}-archived` },
@@ -58,24 +58,24 @@ test("keeps every Notion-approved project regardless of GitHub repository state"
 });
 
 test("does not let GitHub language make an approved project fail Stack coverage", () => {
-  const approved = [{ title: "Approved", summary: "Approved by Notion.", url: githubRepo.html_url }];
+  const approved = [{ title: "Approved", summary: "Approved by Payload.", url: githubRepo.html_url }];
   const result = mergeAndEnrichProjects(approved, [{ ...githubRepo, language: "Haskell" }]);
   const projects = Object.values(result.groups).flat();
 
-  assert.equal(projects[0].language, "Haskell");
+  assert.equal(projects[0].language, undefined);
   assert.doesNotThrow(() => assertProjectStackCoverage(approved, []));
 });
 
-test("preserves optional GitHub language for display when its Stack entry exists", () => {
-  const approved = [{ title: "Approved", summary: "Approved by Notion.", url: githubRepo.html_url }];
+test("preserves blank editorial language despite GitHub metadata", () => {
+  const approved = [{ title: "Approved", summary: "Approved by Payload.", url: githubRepo.html_url }];
   const result = mergeAndEnrichProjects(approved, [githubRepo]);
 
-  assert.equal(result.groups["2024"][0].language, "TypeScript");
+  assert.equal(result.groups["Unknown"][0].language, undefined);
   assert.doesNotThrow(() => assertProjectStackCoverage(approved, []));
 });
 
 test("ignores malformed GitHub enrichment without dropping approved projects", () => {
-  const approved = [{ title: "Approved", summary: "Approved by Notion.", url: githubRepo.html_url }];
+  const approved = [{ title: "Approved", summary: "Approved by Payload.", url: githubRepo.html_url }];
 
   for (const repos of [{ message: "unexpected 200 body" }, [null, {}, { html_url: 123 }]]) {
     const result = mergeAndEnrichProjects(approved, repos);
@@ -83,20 +83,20 @@ test("ignores malformed GitHub enrichment without dropping approved projects", (
   }
 });
 
-test("uses the Notion year when optional GitHub creation metadata is absent", () => {
+test("uses the Payload year when optional GitHub creation metadata is absent", () => {
   for (const { url, repos } of [
     { url: "https://example.com/project", repos: [] },
     { url: githubRepo.html_url, repos: [{ ...githubRepo, created_at: "invalid" }] },
   ]) {
     const result = mergeAndEnrichProjects([
-      { title: "Approved", summary: "Approved by Notion.", year: "2023", url },
+      { title: "Approved", summary: "Approved by Payload.", year: "2023", url },
     ], repos);
     assert.deepEqual(result.orderedYears, ["2023"]);
     assert.equal(result.groups["2023"][0].title, "Approved");
   }
 });
 
-test("uses curated project years while retaining repository metadata and copy", () => {
+test("preserves editorial years and copy despite repository creation dates", () => {
   const newerRepo = {
     ...githubRepo,
     name: "newer",
@@ -156,7 +156,7 @@ test("orders projects within a year by creation date, not last push date", () =>
     { title: "newest creation", summary: "Newer creation.", url: newestCreation.html_url },
   ], [newestPush, newestCreation]);
 
-  assert.deepEqual(result.groups["2024"].map((project) => project.title), [
+  assert.deepEqual(result.groups["Unknown"].map((project) => project.title), [
     "newest creation",
     "newest push",
   ]);

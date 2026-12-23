@@ -4,7 +4,7 @@ import { readFileSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { main, verifyMatrix, workshopStoryIds } from '../scripts/visual-review/chromatic.mjs';
+import { main, verifyMatrix, workshopStoryIds, reuseBranchBaseline } from '../scripts/visual-review/chromatic.mjs';
 
 const repository = 'Itakello/mstefan-dev';
 const head = 'a'.repeat(40), base = 'b'.repeat(40);
@@ -12,6 +12,16 @@ const pr = {number:12,state:'open',head:{sha:head,ref:'feature',repo:{full_name:
 const run = {id:123,repository:{full_name:repository},name:'Visual review',path:'.github/workflows/visual-review.yml',event:'pull_request',status:'completed',conclusion:'success',head_sha:head,pull_requests:[{number:12,head:{sha:head},base:{sha:base}}]};
 const statusMarker = `PR12 ${base}: `;
 const matrix = {outcome:'success',code:'0',specCount:'15',testCount:'60',captureCount:'60',errorCount:'0',ignoredCount:'0',pendingCount:'0'};
+
+test('only an owner-requested retry with provider evidence for the current revision reuses the branch baseline', () => {
+  const previous = {state:'failure',description:`${statusMarker}visual changes or incomplete matrix; review Chromatic and rerun`,target_url:'https://www.chromatic.com/build?appId=example&number=11'};
+  assert.equal(reuseBranchBaseline(pr,previous,true),true);
+  assert.equal(reuseBranchBaseline(pr,{...previous,state:'success'},true),true);
+  assert.equal(reuseBranchBaseline(pr,previous,false),false);
+  for (const candidate of [undefined,{...previous,state:'pending'},{...previous,description:'PR12 oldbase: visual changes or incomplete matrix'},{...previous,target_url:'https://github.com/actions/runs/123'}]) {
+    assert.equal(Boolean(reuseBranchBaseline(pr,candidate,true)),false);
+  }
+});
 
 test('Chromatic needs every current story in all four modes and no ignored, pending or failed results', () => {
   assert.doesNotThrow(()=>verifyMatrix(matrix,15));
@@ -118,5 +128,7 @@ test('trusted workflow uses the prebuilt artifact, pinned action and no auto acc
   assert.match(workflow,/storybookBuildDir: \$\{\{ steps.source.outputs.build_dir \}\}/);
   for(const option of ['onlyChanged','autoAcceptChanges','exitZeroOnChanges','exitOnceUploaded']) assert.match(workflow,new RegExp(`${option}: false`));
   assert.match(workflow,/persist-credentials: false/);
+  assert.match(workflow,/ignoreLastBuildOnBranch: \$\{\{ steps.source.outputs.reuse_branch_baseline != 'true' \}\}/);
+  assert.match(workflow,/forceRebuild: \$\{\{ github.run_attempt > 1 \|\| github.event_name == 'workflow_dispatch' \}\}/);
   assert.doesNotMatch(workflow,/ref:.*(?:source.outputs.head|workflow_run.head_sha)/);
 });

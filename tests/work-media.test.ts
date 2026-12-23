@@ -11,7 +11,13 @@ test("Work labels image-only previews neutrally in both languages and keeps rese
     assert.match(render(), new RegExp(`<section aria-label="${media}"`));
     assert.match(render({ previewImages: undefined, screenshotPages: [{ url: "https://example.com", label: "Homepage", screenshots: { desktop: "/desktop.png", mobile: "/mobile.png" } }] }), new RegExp(`<section aria-label="${media}"`));
     assert.doesNotMatch(render(), new RegExp(`<section aria-label="${research}"`));
-    for (const resources of [{ paperUrl: "https://example.com/paper.pdf" }, { slidesUrl: "https://example.com/slides.pdf" }]) assert.match(render(resources), new RegExp(`<section aria-label="${research}"`));
+    for (const resources of [{ paperUrl: "https://example.com/paper.pdf" }, { slidesUrl: "https://example.com/slides.pdf" }]) {
+      const gallery = render(resources);
+      assert.match(gallery, new RegExp(`<section aria-label="${research}"`));
+      assert.match(gallery, /<span>Media<\/span>/);
+      const video = render({ ...resources, previewImages: [{ url: "/demo.mp4", label: "Demo" }] });
+      assert.match(video, /<span>Media<\/span>/);
+    }
   }
 });
 

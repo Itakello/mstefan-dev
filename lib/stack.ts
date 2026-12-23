@@ -19,38 +19,14 @@ export type ProjectStackInput = {
   language?: string;
 };
 
-const STACK_CATEGORY_ORDER = [
-  "Language",
-  "Framework",
-  "Library",
-  "Runtime",
-  "Database",
-  "Cloud",
-  "Platform",
-  "SaaS",
-  "CLI",
+export const STACK_CATEGORY_ORDER = [
+  "Languages & Markup", "Frameworks & Runtimes", "Libraries", "Databases & Storage",
+  "Cloud & Infrastructure", "APIs & Protocols", "Development & CI/CD", "Monitoring & Analytics", "Platforms & Applications",
 ] as const;
 
 const ICONIFY_KEY = /^[a-z0-9][a-z0-9-]*:[a-z0-9][a-z0-9._-]*$/i;
 const NOTION_ICON_ORIGIN = "https://s3-us-west-2.amazonaws.com";
 const NOTION_ICON_PATH = "/public.notion-static.com/";
-
-const KNOWN_LANGUAGES = new Set([
-  "JavaScript",
-  "TypeScript",
-  "Python",
-  "Java",
-  "C++",
-  "C#",
-  "Go",
-  "Rust",
-  "Ruby",
-  "PHP",
-  "Kotlin",
-  "Swift",
-  "Scala",
-  "Dart",
-]);
 
 export function isIconifyKey(value: string) {
   return ICONIFY_KEY.test(value);
@@ -118,12 +94,7 @@ export function resolveProjectStack(
 }
 
 export function projectStackLabels({ language, tags }: Pick<ProjectStackInput, "language" | "tags">) {
-  const detectedLanguage = language || tags?.find((tag) => KNOWN_LANGUAGES.has(tag));
-  const nonLanguageTags = (tags ?? []).filter((tag) => !KNOWN_LANGUAGES.has(tag));
-
-  return [detectedLanguage, ...nonLanguageTags].filter(
-    (label): label is string => Boolean(label),
-  );
+  return [...new Set([language, ...(tags ?? [])].filter((label): label is string => Boolean(label)))];
 }
 
 export function assertProjectStackCoverage(

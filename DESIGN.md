@@ -15,7 +15,7 @@ Use the existing system sans font for content and monospace for Career's branch 
 - Interface controls use the existing Lucide outline family. Career's branch glyph belongs to its graph representation.
 - Brand marks retain their actual silhouettes; do not substitute a generic control icon or redraw a logo.
 - `components/BrandIcon.tsx` owns repeated GitHub, LinkedIn, and X marks. Use it for those brand links everywhere. Their monochrome SVGs inherit text color so the same mark stays legible in both themes.
-- Technology artwork comes from the canonical Notion Stack `Icon key`, rendered by `StackBadge`. Notion remains the publication source; do not add a production fallback catalog.
+- Technology artwork comes from the canonical Payload Stack `Icon key`, rendered by `StackBadge`. Payload remains the publication source; do not add a production fallback catalog.
 - Artwork and its layout wrapper are transparent: no decorative background tile, border, or clipping mask around a logo. Preserve intrinsic brand geometry such as TypeScript's square.
 - Comparable marks render at 16px through `BRAND_ICON_CLASS`. Layout and interaction targets may be larger; a small glyph must not shrink the clickable target.
 - Contact and repository buttons may retain their shared interactive surface and hover feedback. Those are button boundaries, not baked-in logo backgrounds.
@@ -25,7 +25,7 @@ Use the existing system sans font for content and monospace for Career's branch 
 
 Use semantic page/surface tokens for component surfaces. Stack category headings and logo wrappers remain transparent. Keep visible focus indicators, readable labels, and theme-aware hover/selection states.
 
-Native scrollbars use the global track, thumb, width, and accent-hover rules. Do not override their appearance per component. Work and Experience share one layout: the list on the left and the selected item inside a surface panel headed by the shared `mstefan / …` toolbar. The Work stack pane contains its overscroll; the Career graph uses a calendar scale. On desktop, Experience fits the header, panes, and footer in the viewport. The timeline and story panes share a height and scroll independently when their content overflows. On narrow or short screens both scroll with the page. Profile and role photos are centered above the story, with shared size limits and their original proportions. Preserve keyboard access and selection visibility in both.
+Native scrollbars use the global track, thumb, width, and accent-hover rules. Do not override their appearance per component. Work and Experience share one layout: the list on the left and the selected item inside a surface panel headed by the shared `mstefan / …` toolbar. Work shows every technology without internal scrolling, with up to four logos per column and categories wrapping as units; the Career graph uses a calendar scale. On desktop, Experience fits the header, panes, and footer in the viewport. The timeline and story panes share a height and scroll independently when their content overflows. On narrow or short screens both scroll with the page. Profile and role photos are centered above the story, with shared size limits and their original proportions. Preserve keyboard access and selection visibility in both.
 
 Experience timeline rows use a colored text label for the branch. The role or qualification is the title, with separate lines for the company or school and the month-and-year date range. The selected story also shows the location and metadata icons.
 

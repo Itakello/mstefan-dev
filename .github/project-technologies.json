@@ -6,8 +6,11 @@
     "TypeScript",
     "Tailwind CSS",
     "Iconify",
-    "Notion",
-    "Vercel",
+    "Payload",
+    "SQLite",
+    "PostHog",
+    "Sentry",
+    "Storybook",
     "GitHub Actions",
     "pnpm",
     "Node.js"

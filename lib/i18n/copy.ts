@@ -31,8 +31,7 @@ type SiteCopy = {
   language: {
     label: string;
     select: string;
-    English: string;
-    Italiano: string;
+    names: Record<Locale, string>;
     selected: string;
   };
   projectCard: {
@@ -60,7 +59,7 @@ type SiteCopy = {
   };
   projects: { title: string; description: string };
   notFound: { title: string; description: string; home: string; projects: string };
-  work: { types: { Website: string; App: string; Tool: string; Research: string }; previewSize: string; previewPage: string; previousPreview: string; nextPreview: string; homepage: string; selectorLabel: string; undated: string; desktop: string; mobile: string; source: string; visit: string; research: string; media: string; accomplishments: string; photos: string; paper: string; slides: string };
+  work: { types: { Website: string; App: string; Tool: string; Research: string }; previewSize: string; previewPage: string; previousPreview: string; nextPreview: string; homepage: string; selectorLabel: string; undated: string; desktop: string; mobile: string; source: string; visit: string; research: string; media: string; accomplishments: string; paper: string; slides: string };
   websites: {
     selectSite: (title: string) => string;
     previewTitle: (title: string) => string;
@@ -101,12 +100,22 @@ export const copy = {
       lightMode: "Light mode",
       darkMode: "Dark mode",
     },
-    language: { label: "Language", select: "Select language", English: "English", Italiano: "Italiano", selected: "Selected" },
+    language: { label: "Language", select: "Select language", names: { en: "English", it: "Italiano" }, selected: "Selected" },
     projectCard: {
       technologiesByCategory: (title) => `${title} technologies grouped by category`,
     },
     stack: {
       categories: {
+        'languages & markup': 'Languages & Markup',
+        'frameworks & runtimes': 'Frameworks & Runtimes',
+        'libraries': 'Libraries',
+        'databases & storage': 'Databases & Storage',
+        'cloud & infrastructure': 'Cloud & Infrastructure',
+        'apis & protocols': 'APIs & Protocols',
+        'development & ci/cd': 'Development & CI/CD',
+        'monitoring & analytics': 'Monitoring & Analytics',
+        'platforms & applications': 'Platforms & Applications',
+
         language: "Language",
         framework: "Framework",
         library: "Library",
@@ -147,7 +156,7 @@ export const copy = {
     },
     projects: { title: "My work", description: "Explore the projects, websites and tools I build." },
     notFound: { title: "This page isn't here.", description: "The link may be broken, or the page may have moved. You can head back home or explore my work.", home: "Go home", projects: "Explore projects" },
-    work: { types: { Website: "Website", App: "App", Tool: "Tool", Research: "Research" }, previewSize: "Preview size", previewPage: "Preview page", previousPreview: "Previous preview", nextPreview: "Next preview", homepage: "Homepage", selectorLabel: "Choose a project", undated: "Undated", desktop: "Desktop", mobile: "Mobile", source: "Source code", visit: "Visit website", research: "Research & materials", media: "Media preview", accomplishments: "Accomplishments", photos: "Photos", paper: "Paper", slides: "Slides" },
+    work: { types: { Website: "Website", App: "App", Tool: "Tool", Research: "Research" }, previewSize: "Preview size", previewPage: "Preview page", previousPreview: "Previous preview", nextPreview: "Next preview", homepage: "Homepage", selectorLabel: "Choose a project", undated: "Undated", desktop: "Desktop", mobile: "Mobile", source: "Source code", visit: "Visit website", research: "Research & materials", media: "Media preview", accomplishments: "Accomplishments", paper: "Paper", slides: "Slides" },
     websites: {
       selectSite: (title) => `Select ${title}`,
       previewTitle: (title) => `Screenshot of ${title}`,
@@ -192,12 +201,22 @@ export const copy = {
       lightMode: "Tema chiaro",
       darkMode: "Tema scuro",
     },
-    language: { label: "Lingua", select: "Seleziona lingua", English: "English", Italiano: "Italiano", selected: "Selezionata" },
+    language: { label: "Lingua", select: "Seleziona lingua", names: { en: "English", it: "Italiano" }, selected: "Selezionata" },
     projectCard: {
       technologiesByCategory: (title) => `Tecnologie di ${title} raggruppate per categoria`,
     },
     stack: {
       categories: {
+        'languages & markup': 'Linguaggi e markup',
+        'frameworks & runtimes': 'Framework e runtime',
+        'libraries': 'Librerie',
+        'databases & storage': 'Dati e storage',
+        'cloud & infrastructure': 'Cloud e infrastruttura',
+        'apis & protocols': 'API e protocolli',
+        'development & ci/cd': 'Sviluppo, test e CI',
+        'monitoring & analytics': 'Monitoraggio e analytics',
+        'platforms & applications': 'Piattaforme e applicazioni',
+
         language: "Linguaggio",
         framework: "Framework",
         library: "Libreria",
@@ -238,7 +257,7 @@ export const copy = {
     },
     projects: { title: "I miei lavori", description: "Esplora i progetti, i siti web e gli strumenti che realizzo." },
     notFound: { title: "Questa pagina non c’è.", description: "Il link potrebbe essere errato o la pagina potrebbe essere stata spostata. Puoi tornare alla home o esplorare i miei lavori.", home: "Torna alla home", projects: "Esplora i progetti" },
-    work: { types: { Website: "Sito web", App: "App", Tool: "Strumento", Research: "Ricerca" }, previewSize: "Dimensione anteprima", previewPage: "Pagina anteprima", previousPreview: "Anteprima precedente", nextPreview: "Anteprima successiva", homepage: "Pagina iniziale", selectorLabel: "Scegli un progetto", undated: "Senza data", desktop: "Desktop", mobile: "Mobile", source: "Codice sorgente", visit: "Visita il sito", research: "Ricerca e materiali", media: "Anteprima multimediale", accomplishments: "Risultati", photos: "Foto", paper: "Paper", slides: "Slide" },
+    work: { types: { Website: "Sito web", App: "App", Tool: "Strumento", Research: "Ricerca" }, previewSize: "Dimensione anteprima", previewPage: "Pagina anteprima", previousPreview: "Anteprima precedente", nextPreview: "Anteprima successiva", homepage: "Pagina iniziale", selectorLabel: "Scegli un progetto", undated: "Senza data", desktop: "Desktop", mobile: "Mobile", source: "Codice sorgente", visit: "Visita il sito", research: "Ricerca e materiali", media: "Anteprima multimediale", accomplishments: "Risultati", paper: "Paper", slides: "Slide" },
     websites: {
       selectSite: (title) => `Seleziona ${title}`,
       previewTitle: (title) => `Screenshot di ${title}`,

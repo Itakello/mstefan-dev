@@ -11,7 +11,20 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const PopulatedSelection: Story = {};
+const denseEntries = [
+  ...readyStack.entries,
+  ...["React Native", "React Native Web"].map(name => ({ name, category: "Frameworks & Runtimes", iconKey: "logos:react" })),
+  ...["React Is", "React Refresh", "React Reconciler", "React Server DOM", "React Compiler Runtime"].map(name => ({
+    name, category: "Libraries", iconKey: "logos:react",
+  })),
+];
+
+export const PopulatedSelection: Story = {
+  argTypes: {
+    items: { mapping: { dense: [{ ...sampleWork[0], tags: denseEntries.map(entry => entry.name) }] } },
+    stackCatalog: { mapping: { dense: { ...readyStack, entries: denseEntries } } },
+  },
+};
 export const MissingStack: Story = { args: { stackCatalog: missingStack } };
 export const ResearchMedia: Story = {
   args: { items: sampleMediaWork },

@@ -1,12 +1,13 @@
+import { seedPortfolio } from "./portfolio-fixture";
 import { expect, test } from "@playwright/test";
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir } from "node:fs/promises";
 import { execFileSync } from "node:child_process";
 import { installOfflineReview } from "./offline-review";
 import { expectMediaLayout } from "./visual-ready";
 
 test.beforeEach(async ({ context }) => {
   await installOfflineReview(context);
-  await writeFile(process.env.VISUAL_NOTION_FIXTURE_STATE!, "media");
+  await seedPortfolio("media");
 });
 
 for (const size of ["desktop", "mobile"] as const) {
@@ -31,7 +32,7 @@ for (const size of ["desktop", "mobile"] as const) {
     });
 
     test("Home uses the first image when a project starts with video", async ({ page }, testInfo) => {
-      await writeFile(process.env.VISUAL_NOTION_FIXTURE_STATE!, "featured-media");
+      await seedPortfolio("featured-media");
       await page.goto("/en");
       const project = page.getByRole("link", { name: /^Job Application Toolkit\b/ });
       const image = project.locator("img");
@@ -47,7 +48,7 @@ for (const size of ["desktop", "mobile"] as const) {
     });
     for (const theme of ["light", "dark"] as const) {
       test(`${theme}: integrated REC comparison`, async ({ page }, testInfo) => {
-        await writeFile(process.env.VISUAL_NOTION_FIXTURE_STATE!, "rec-comparison");
+        await seedPortfolio("rec-comparison");
         await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
         await page.addInitScript(value => localStorage.setItem("theme", value), theme);
         const locale = (size === "desktop") === (theme === "light") ? "en" : "it";
@@ -99,7 +100,7 @@ for (const size of ["desktop", "mobile"] as const) {
         const enlarge = media.getByRole("button", { name: "Enlarge preview" });
         const close = media.getByRole("button", { name: "Close preview" });
         for (const kind of ["Photos", "Paper", "Slides"] as const) {
-          const control = page.getByRole("button", { name: kind, exact: true });
+          const control = page.getByRole("button", { name: kind === "Photos" ? "Media" : kind, exact: true });
           if (size === "mobile") {
             await control.evaluate(node => node.addEventListener("touchstart", event => node.setAttribute("data-review-touch-points", String((event as TouchEvent).touches.length)), { once: true }));
             await control.tap();

@@ -7,13 +7,14 @@ import { AcademicMaterials, projectAcademicDocumentUrls, projectMaterialsScope }
 import { JourneyRelationLink } from "./JourneyRelationLink";
 
 import { useSelectionQuery } from "./useSelectionQuery";
-import { BookOpen, Images, Presentation, ChevronDown, ChevronLeft, ChevronRight, ExternalLink, Monitor, Smartphone, Trophy, Building2, MapPin, CalendarDays } from "lucide-react";
+import { BookOpen, Images, Presentation, ExternalLink, Monitor, Smartphone, Trophy, Building2, MapPin, CalendarDays } from "lucide-react";
 import { AnimatePresence, motion, useIsPresent, useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { DocumentPreview } from "@/components/DocumentPreview";
 import { ImageDownload } from "./ImageDownload";
 import { MediaToolbar } from "@/components/MediaToolbar";
+import { MediaLoading } from "@/components/MediaLoading";
 import { MediaPreview } from "@/components/MediaPreview";
 import { PreviewArrows } from "@/components/PreviewArrows";
 import { StackBadge } from "@/components/StackBadge";
@@ -33,20 +34,22 @@ function galleryLabel(label: string) {
   return label.split("·").map(part => part.trim()).find(Boolean) ?? "";
 }
 
-function WorkMediaItem({ url, title, mobile, unavailable, direction, onSize }: { url: string; title: string; mobile: boolean; unavailable: string; direction: number; onSize: (ratio: number) => void }) {
+function WorkMediaItem({ url, title, mobile, unavailable, loadingLabel, direction, onSize }: { url: string; title: string; mobile: boolean; unavailable: string; loadingLabel: string; direction: number; onSize: (ratio: number) => void }) {
   const video = isWorkVideo(url);
   const image = useRef<HTMLImageElement>(null);
   const player = useRef<HTMLVideoElement>(null);
   const [failed, setFailed] = useState(false);
+  const [loaded, setLoaded] = useState<boolean | null>(null);
   const reducedMotion = useReducedMotion();
   const present = useIsPresent();
   useEffect(() => {
     if (player.current?.videoWidth && player.current.videoHeight) {
       onSize(player.current.videoWidth / player.current.videoHeight);
     }
-    if (image.current?.complete) {
-      if (image.current.naturalWidth === 0) setFailed(true);
-      else onSize(image.current.naturalWidth / image.current.naturalHeight);
+    if (image.current) {
+      if (!image.current.complete) setLoaded(false);
+      else if (image.current.naturalWidth === 0) setFailed(true);
+      else { onSize(image.current.naturalWidth / image.current.naturalHeight); setLoaded(true); }
     }
   }, []);
   return (
@@ -54,12 +57,13 @@ function WorkMediaItem({ url, title, mobile, unavailable, direction, onSize }: {
       variants={{ enter: (step: number) => ({ x: reducedMotion ? 0 : `${step * 100}%` }), exit: (step: number) => ({ x: reducedMotion ? 0 : `${step * -100}%` }) }}
       initial="enter" animate={{ x: 0 }} exit="exit" transition={{ duration: reducedMotion ? 0 : 0.26, ease: [0.22, 0.61, 0.36, 1] }}>
       {failed ? <p role="status" className="text-sm text-black/60 dark:text-white/60">{unavailable}</p> : video ? <video ref={player} src={url} poster={url.replace(/\.mp4$/, ".png")} aria-label={title} controls playsInline preload="metadata"
-        className="h-full w-full object-contain" onLoadedMetadata={event => {
+        data-media-content data-loading="false" className="h-full w-full object-contain" onLoadedMetadata={event => {
           const { videoWidth, videoHeight } = event.currentTarget;
           if (present && videoWidth && videoHeight) onSize(videoWidth / videoHeight);
         }} onError={() => setFailed(true)}>{unavailable}</video> : <img ref={image} src={url} alt={title} width={mobile ? 390 : 1280} height={mobile ? 844 : 800}
-        className="h-full w-auto max-w-full object-contain"
-        draggable={false} onLoad={event => { if (present) onSize(event.currentTarget.naturalWidth / event.currentTarget.naturalHeight); }} onError={() => setFailed(true)} />}
+        data-media-content data-loading={loaded === null ? undefined : !loaded} className="h-full w-auto max-w-full object-contain"
+        draggable={false} onLoad={event => { setLoaded(true); if (present) onSize(event.currentTarget.naturalWidth / event.currentTarget.naturalHeight); }} onError={() => setFailed(true)} />}
+      {!video && !failed && loaded === false && <MediaLoading label={loadingLabel} />}
     </motion.div>
   );
 }
@@ -72,21 +76,18 @@ export function WorkExplorer({ locale, items, stackCatalog, detail, experience, 
   const [pageDirection, setPageDirection] = useState(1);
   const swipeStart = useRef<{ x: number; y: number } | null>(null);
   const [mobile, setMobile] = useState(false);
-  const stackScroll = useRef<HTMLDivElement>(null);
-  const [moreStack, setMoreStack] = useState(false);
-  const [moreStackColumns, setMoreStackColumns] = useState(false);
-  const [stackScrollable, setStackScrollable] = useState(false);
+  const stackRef = useRef<HTMLDivElement>(null);
   const [stackLabel, setStackLabel] = useState<{ name: string; category: string; right: number; top: number } | null>(null);
   const dismissStackLabel = () => {
     setStackLabel(null);
-    stackScroll.current?.querySelectorAll<HTMLDetailsElement>("details[open]").forEach(detail => { detail.open = false; });
+    stackRef.current?.querySelectorAll<HTMLDetailsElement>("details[open]").forEach(detail => { detail.open = false; });
   };
   const updateStackLabel = () => {
-    const scroller = stackScroll.current;
+    const stackRoot = stackRef.current;
     const focused = document.activeElement;
-    if (scroller && focused instanceof HTMLElement && focused.matches("summary") && scroller.contains(focused)) {
+    if (stackRoot && focused instanceof HTMLElement && focused.matches("summary") && stackRoot.contains(focused)) {
       const rect = focused.getBoundingClientRect();
-      const viewport = scroller.getBoundingClientRect();
+      const viewport = stackRoot.getBoundingClientRect();
       if (rect.bottom > Math.max(0, viewport.top) && rect.top < Math.min(window.innerHeight, viewport.bottom) && rect.right > Math.max(0, viewport.left) && rect.left < Math.min(window.innerWidth, viewport.right)) {
         showStackLabel(focused, focused.dataset.stackName!, focused.dataset.stackCategory ?? "");
       } else dismissStackLabel();
@@ -94,21 +95,15 @@ export function WorkExplorer({ locale, items, stackCatalog, detail, experience, 
   };
   useEffect(() => {
     window.addEventListener("scroll", updateStackLabel, true);
-    window.addEventListener("resize", dismissStackLabel);
+    window.addEventListener("resize", updateStackLabel);
     return () => {
       window.removeEventListener("scroll", updateStackLabel, true);
-      window.removeEventListener("resize", dismissStackLabel);
+      window.removeEventListener("resize", updateStackLabel);
     };
   }, []);
   const showStackLabel = (element: HTMLElement, name: string, category: string) => {
     const rect = element.getBoundingClientRect();
     setStackLabel({ name, category, right: Math.min(window.innerWidth - 168, Math.max(8, window.innerWidth - rect.right)), top: Math.min(rect.bottom + 6, window.innerHeight - 60) });
-  };
-  const updateStackOverflow = () => {
-    const element = stackScroll.current;
-    setStackScrollable(Boolean(element && (element.scrollHeight > element.clientHeight + 1 || element.scrollWidth > element.clientWidth + 1)));
-    setMoreStack(Boolean(element && element.scrollHeight > element.clientHeight + element.scrollTop + 1));
-    setMoreStackColumns(Boolean(element && element.scrollWidth > element.clientWidth + element.scrollLeft + 1));
   };
   const [requested, selectSlug] = useSelectionQuery("project");
   const selected = detail ?? items.find(item => item.slug === requested)
@@ -118,16 +113,7 @@ export function WorkExplorer({ locale, items, stackCatalog, detail, experience, 
     setPageIndex(0);
   }, [selected?.id]);
   useEffect(() => {
-    const element = stackScroll.current;
-    if (!element) return;
-    element.scrollTop = 0;
-    element.scrollLeft = 0;
     setStackLabel(null);
-    const observer = new ResizeObserver(updateStackOverflow);
-    observer.observe(element);
-    if (element.firstElementChild) observer.observe(element.firstElementChild);
-    updateStackOverflow();
-    return () => observer.disconnect();
   }, [selected?.id, stackCatalog]);
   if (!selected) return null;
   const itemsByYear = new Map<string | undefined, ShowcaseWebsite[]>();
@@ -143,8 +129,8 @@ export function WorkExplorer({ locale, items, stackCatalog, detail, experience, 
   const label = selectedPage && galleryLabel(selectedPage.label);
   const caption = selectedPage && previewPages && (
     <span className="media-caption gallery-caption" aria-live="polite" aria-atomic="true">
-      <span className="gallery-label" title={label}>{label}</span>{" "}
-      <span className="shrink-0 whitespace-nowrap text-[var(--page-muted)]">· {pageIndex + 1} / {previewPages.length}</span>
+      {label && <><span className="gallery-label" title={label}>{label}</span>{" "}</>}
+      <span className="shrink-0 whitespace-nowrap text-[var(--page-muted)]">{label && "· "}{pageIndex + 1} / {previewPages.length}</span>
     </span>
   );
   const screenshotUrl = selectedPage?.screenshots[mobile ? "mobile" : "desktop"];
@@ -155,7 +141,6 @@ export function WorkExplorer({ locale, items, stackCatalog, detail, experience, 
   const initialRatio = mobileCapture ? 1080 / 2400 : screenshotUrl === "/work-previews/plantalot-design.png" ? 388 / 840 : 8 / 5;
   const imageRatio = imageSize && imageSize.url === screenshotUrl ? imageSize.ratio : initialRatio;
   const activeVideo = Boolean(screenshotUrl && isWorkVideo(screenshotUrl));
-  const hasVideo = selected.previewImages?.some(item => isWorkVideo(item.url));
   const activeKind = documentKind === "photos" && screenshotUrl ? "photos" : documentKind === "slides" && selected.slidesUrl ? "slides" : selected.paperUrl ? "paper" : selected.slidesUrl ? "slides" : "photos";
   const visitUrl = websitePreviewUrl(selected, locale);
   const groups = groupStackEntries(resolveProjectStack(projectStackLabels(selected), stackCatalog.entries));
@@ -176,7 +161,7 @@ export function WorkExplorer({ locale, items, stackCatalog, detail, experience, 
     setPageIndex(index => (index + direction + count) % count);
   };
   const mediaControls = [screenshotUrl, selected.paperUrl, selected.slidesUrl].filter(Boolean).length > 1 && <div role="group" aria-label={copy.work.research} className="media-type-selector flex w-fit gap-1 rounded-lg border border-[var(--surface-border)] p-1">
-          {([{ kind: "photos", url: screenshotUrl, label: hasVideo || hasConversations ? "Media" : copy.work.photos, Icon: Images }, { kind: "paper", url: selected.paperUrl, label: copy.work.paper, Icon: BookOpen }, { kind: "slides", url: selected.slidesUrl, label: copy.work.slides, Icon: Presentation }] as const).filter(resource => resource.url).map(resource => (
+          {([{ kind: "photos", url: screenshotUrl, label: "Media", Icon: Images }, { kind: "paper", url: selected.paperUrl, label: copy.work.paper, Icon: BookOpen }, { kind: "slides", url: selected.slidesUrl, label: copy.work.slides, Icon: Presentation }] as const).filter(resource => resource.url).map(resource => (
             <button key={resource.kind} type="button" aria-pressed={activeKind === resource.kind} onClick={() => setDocumentKind(resource.kind)} className={`inline-flex items-center gap-1 rounded-md px-2 py-2 text-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-[hsl(var(--accent))] ${activeKind === resource.kind ? "bg-[hsl(var(--accent))] text-white forced-colors:outline forced-colors:outline-2 forced-colors:outline-[Highlight] forced-colors:outline-offset-[-2px]" : "hover:bg-black/5 dark:hover:bg-white/5"}`}><resource.Icon size={16} aria-hidden /><span>{resource.label}</span></button>
           ))}
         </div>;
@@ -225,9 +210,9 @@ export function WorkExplorer({ locale, items, stackCatalog, detail, experience, 
               {selected.type && <span className="work-category" data-category={selected.type}>{copy.work.types[selected.type]}</span>}
             </div>}
             {(screenshotUrl || selected.paperUrl || selected.slidesUrl) && <section aria-label={selected.paperUrl || selected.slidesUrl ? copy.work.research : copy.work.media} className="my-4">
-            <MediaPreview key={selected.id} title={selected.name} locale={locale} controls={mediaControls}>{enlarge => <>
+            <MediaPreview mediaKind={activeKind} key={selected.id} title={selected.name} locale={locale} controls={mediaControls}>{enlarge => <>
             {activeKind === "photos" && screenshotUrl && <div data-media-viewer data-media-photos className="mx-auto" style={{ width: conversation || comparison ? "100%" : `min(100%, calc(min(620px, 70svh) * ${imageRatio} + 24px))`, "--preview-ratio": imageRatio } as CSSProperties}>
-                <div data-work-preview data-preview-stage data-comparison={comparison || undefined} className="media-frame" style={{ touchAction: activeVideo ? undefined : "pan-y pinch-zoom" }}
+                <div className="media-stage-window"><div data-work-preview data-preview-stage data-comparison={comparison || undefined} className="media-frame" style={{ touchAction: activeVideo ? undefined : "pan-y pinch-zoom" }}
                   onTouchStart={event => { swipeStart.current = !activeVideo && event.touches.length === 1 && window.matchMedia("(max-width: 639px)").matches ? { x: event.touches[0].clientX, y: event.touches[0].clientY } : null; }}
                   onTouchCancel={() => { swipeStart.current = null; }}
                   onTouchEnd={event => {
@@ -240,10 +225,10 @@ export function WorkExplorer({ locale, items, stackCatalog, detail, experience, 
                   }}>
                   {comparison ? <HighlightingComparison url={screenshotUrl} locale={locale} unavailable={copy.websites.unavailable} /> : conversation ? <ConversationPreview conversation={conversation} /> : <div className="relative overflow-hidden" style={{ aspectRatio: imageRatio }}>
                   <AnimatePresence key={`${selected.id}-${mobile}`} initial={false} custom={pageDirection}>
-                    <WorkMediaItem key={screenshotUrl} url={screenshotUrl} title={selected.previewImages?.length ? `${selected.name}: ${selectedPage.label}` : `${mobile ? copy.work.mobile : copy.work.desktop}: ${copy.websites.previewTitle(selected.name)}`} mobile={mobile && !selected.previewImages?.length} unavailable={copy.websites.unavailable} direction={pageDirection} onSize={ratio => setImageSize({ url: screenshotUrl, ratio })} />
+                    <WorkMediaItem key={screenshotUrl} url={screenshotUrl} title={selected.previewImages?.length ? `${selected.name}: ${selectedPage.label}` : `${mobile ? copy.work.mobile : copy.work.desktop}: ${copy.websites.previewTitle(selected.name)}`} mobile={mobile && !selected.previewImages?.length} unavailable={copy.websites.unavailable} loadingLabel={locale === "it" ? "Caricamento anteprima…" : "Loading preview…"} direction={pageDirection} onSize={ratio => setImageSize({ url: screenshotUrl, ratio })} />
                   </AnimatePresence>
                   </div>}
-                </div>
+                </div></div>
                 <div className="media-details">
                 <MediaToolbar actions={<>{screenshotUrl && !activeVideo && !conversation && <ImageDownload key={screenshotUrl} url={screenshotUrl} title={`${selected.name} · ${label ?? selected.name}`} locale={locale} />}{enlarge}</>} settings={!selected.previewImages?.length && <div data-media-size role="group" aria-label={copy.work.previewSize} className="flex w-fit max-w-full flex-wrap gap-1 rounded-lg border border-[var(--surface-border)] p-1">
                   {([{ mobile: false, label: copy.work.desktop, Icon: Monitor }, { mobile: true, label: copy.work.mobile, Icon: Smartphone }]).map(mode => (
@@ -253,7 +238,7 @@ export function WorkExplorer({ locale, items, stackCatalog, detail, experience, 
                     </button>
                   ))}
                 </div>}
-                  navigation={previewPages && (previewPages.length > 1 || selected.previewImages?.length) && <div role="group" aria-label={copy.work.previewPage} className="flex min-w-0 items-center">
+                  navigation={previewPages && (previewPages.length > 1 || Boolean(selected.previewImages?.length)) && <div role="group" aria-label={copy.work.previewPage} className="flex min-w-0 items-center">
                   {previewPages.length > 1 ? <PreviewArrows previous={copy.work.previousPreview} next={copy.work.nextPreview} onPrevious={() => changePreview(-1)} onNext={() => changePreview(1)}>
                     {caption}
                   </PreviewArrows> : caption}
@@ -282,8 +267,8 @@ export function WorkExplorer({ locale, items, stackCatalog, detail, experience, 
           {groups.length > 0 ? <aside aria-label={copy.projectCard.technologiesByCategory(selected.name)} className="relative w-full max-w-full self-start min-h-0 min-w-0">
             <div className="flex flex-col">
             <h3 className="text-left text-xs font-semibold uppercase tracking-wider text-[var(--page-muted)]">Stack</h3>
-            <div ref={stackScroll} data-work-stack-scroll tabIndex={stackScrollable ? 0 : undefined} className="mt-3 overflow-visible overscroll-contain sm:max-h-[158px] sm:overflow-auto sm:pr-1" onScroll={updateStackOverflow}>
-            <ul className="grid grid-cols-[repeat(auto-fill,28px)] items-start gap-2 sm:min-w-max sm:grid-flow-col sm:auto-cols-[28px] sm:grid-cols-none">
+            <div ref={stackRef} data-work-stack className="mt-3">
+            <ul className="flex flex-wrap items-start gap-x-4 gap-y-5">
               {groups.map(group => <li key={group.category} aria-label={displayStackCategory(group.category, locale)}>
                 <details className="mb-3 border-b border-black/10 pb-2 dark:border-white/10" onToggle={event => {
                   if (event.currentTarget.open) showStackLabel(event.currentTarget, displayStackCategory(group.category, locale), "");
@@ -291,11 +276,11 @@ export function WorkExplorer({ locale, items, stackCatalog, detail, experience, 
                 }} onMouseLeave={event => { if (!event.currentTarget.open) updateStackLabel(); }}>
                   <summary data-stack-name={displayStackCategory(group.category, locale)} aria-label={displayStackCategory(group.category, locale)} onMouseEnter={event => showStackLabel(event.currentTarget, displayStackCategory(group.category, locale), "")}
                     onFocus={event => showStackLabel(event.currentTarget, displayStackCategory(group.category, locale), "")}
-                    onBlur={() => setStackLabel(null)} className="grid size-7 cursor-pointer list-none place-items-center rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-[hsl(var(--accent))] [&::-webkit-details-marker]:hidden">
+                    onBlur={() => setStackLabel(null)} className="grid h-7 w-full cursor-pointer list-none place-items-center rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-[hsl(var(--accent))] [&::-webkit-details-marker]:hidden">
                     <StackCategoryIcon category={group.category} className="size-5 opacity-80" />
                   </summary>
                 </details>
-                <ul className="flex flex-col gap-2">
+                <ul className="grid grid-flow-col auto-cols-[28px] gap-2" style={{ gridTemplateRows: `repeat(${Math.ceil(group.entries.length / Math.ceil(group.entries.length / 4))}, 28px)` }}>
               {group.entries.map(entry => <li key={entry.name}>
                 <details className="group relative" onToggle={event => {
                   if (event.currentTarget.open) showStackLabel(event.currentTarget, entry.name, displayStackCategory(group.category, locale));
@@ -312,8 +297,6 @@ export function WorkExplorer({ locale, items, stackCatalog, detail, experience, 
               </li>)}
             </ul>
             </div>
-            {moreStackColumns && <div aria-hidden className="pointer-events-none absolute bottom-0 right-0 top-7 flex w-5 items-center justify-end bg-gradient-to-l from-[var(--surface-bg)] to-transparent"><ChevronRight size={14} /></div>}
-            {moreStack && <div aria-hidden className="pointer-events-none absolute bottom-0 left-3 right-0 flex h-6 items-end justify-center bg-gradient-to-t from-[var(--surface-bg)] to-transparent"><ChevronDown size={14} /></div>}
             </div>
           </aside> : stackCatalog.message && <p role="status" className="text-xs leading-5 text-black/55 dark:text-white/55">{copy.publication.stack[stackCatalog.message]}</p>}
         </div>
