@@ -186,6 +186,11 @@
   .controls button[aria-pressed="true"] {
     outline: 2px solid Highlight;
   }
+  .controls button:focus-visible,
+  .year select:focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 3px;
+  }
   .graph svg {
     color: LinkText;
   }
