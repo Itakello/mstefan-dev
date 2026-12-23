@@ -1,0 +1,19 @@
+tests/cms/seed-visual-portfolio.mts
+  s_9053399764e832::t_e263299682a378 43
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "604606f4af61e0f5017d526af08aebbd6f4c26d6",
+  "prompts": {},
+  "sessions": {
+    "s_9053399764e832": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28f74-69ad-73d0-9f9f-332d11703b53",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
