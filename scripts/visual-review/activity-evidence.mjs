@@ -11,13 +11,15 @@ export async function groupActivityEvidence(root = '.artifacts/playwright') {
   const themes = ['light', 'dark'];
   const groups = [
     ...modes.map(width => ({ name: `activity-home-focus-${width}-light-dark.png`, raw: themes.map(theme => `activity-home-focus-${theme}-${width}.png`) })),
+    ...modes.map(width => ({ name: `activity-home-italian-focus-${width}-light-dark.png`, raw: themes.map(theme => `activity-home-italian-focus-${theme}-${width}.png`) })),
+    ...['en', 'it'].flatMap(locale => modes.map(width => ({ name: `activity-home-unavailable-${locale}-${width}-light-dark.png`, raw: themes.map(theme => `activity-home-unavailable-${locale}-${theme}-${width}.png`) }))),
     ...['en', 'it'].flatMap(locale => modes.map(width => ({ name: `activity-expanded-${locale}-${width}-light-dark.png`, raw: themes.map(theme => `activity-expanded-${locale}-${theme}-${width}.png`) }))),
     { name: 'activity-forced-chart-focus.png', raw: ['activity-forced-chart-focus.png'] },
     { name: 'activity-forced-monthly-and-year-focus.png', raw: ['activity-forced-control-focus.png', 'activity-forced-year-focus.png'] },
     ...['en', 'it'].flatMap(locale => modes.map(width => ({ name: `activity-unavailable-${locale}-${width}-light-dark.png`, raw: themes.map(theme => `activity-unavailable-${locale}-${theme}-${width}.png`) }))),
   ];
   const expected = groups.flatMap(group => group.raw).sort();
-  assert.equal(expected.length, 23);
+  assert.equal(expected.length, 35);
   assert.deepEqual((await readdir(raw)).filter(name => name.endsWith('.png')).sort(), expected);
   await mkdir(target, { recursive: true });
   const manifest = [];
@@ -31,10 +33,10 @@ export async function groupActivityEvidence(root = '.artifacts/playwright') {
       const token = name === 'activity-expanded-en-dark-1280.png';
       const state = name.includes('-expanded-')
         ? { disclosure: 'keyboard expanded', series: selected ? 'cumulative' : 'monthly', service: selected ? 'Notion OS' : 'Website', focus: selected ? 'recovery chart' : token ? 'token chart' : 'disclosure summary', tooltip: selected ? '2 min' : token ? '4M' : null }
-        : name.includes('-unavailable-') ? { snapshot: 'missing', route: 'Activity' }
+        : name.includes('-unavailable-') ? { snapshot: 'missing', route: name.includes('-home-') ? 'Home without Activity summary' : 'Activity' }
           : name.includes('-home-') ? { focus: 'Home summary chart', tooltip: '38' }
             : { forcedColors: true, focus: name.includes('-year-') ? 'Year selector' : name.includes('-control-') ? 'unselected Monthly; selected Cumulative' : 'token chart', tooltip: name.includes('-chart-') ? '4M' : null };
-      panels.push({ name, locale: mode?.[1] ?? 'en', theme: mode?.[2] ?? (name.includes('-dark-') ? 'dark' : 'light'),
+      panels.push({ name, locale: mode?.[1] ?? (name.includes('-italian-') ? 'it' : 'en'), theme: mode?.[2] ?? (name.includes('-dark-') ? 'dark' : 'light'),
         viewportWidth: Number(mode?.[3] ?? name.match(/-(1280|390)\.png$/)?.[1] ?? 1280),
         state,
         width: probe.width, height: probe.height, sha256: createHash('sha256').update(await readFile(file)).digest('hex') });
@@ -52,6 +54,8 @@ export async function groupActivityEvidence(root = '.artifacts/playwright') {
     }
     manifest.push({ name: group.name, width: x, height, panels });
   }
-  assert.equal(manifest.length, 12);
-  await writeFile(path.join(raw, 'manifest.json'), JSON.stringify({ composition: 'native RGBA panels, top-aligned, transparent padding only; ordered left to right', groups: manifest }, null, 2));
+  assert.equal(manifest.length, 18);
+  const evidenceBytes = (await Promise.all([...expected.map(name => path.join(raw, name)), ...groups.map(group => path.join(target, group.name))].map(file => readFile(file)))).reduce((total, data) => total + data.length, 0);
+  assert(evidenceBytes <= 60 * 1024 * 1024, 'Activity raw and grouped evidence exceeds 60MiB');
+  await writeFile(path.join(raw, 'manifest.json'), JSON.stringify({ evidenceBytes, composition: 'native RGBA panels, top-aligned, transparent padding only; ordered left to right', groups: manifest }, null, 2));
 }

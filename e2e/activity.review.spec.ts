@@ -29,9 +29,11 @@ for (const locale of ["en", "it"] as const) {
         await page.goto(`/${locale}`);
         await stablePage(page);
         await expect(page.getByRole("heading", { name: it ? "Sviluppo in pubblico" : "Building in public" })).toBeVisible();
-        if (locale === "en") {
-          const summary = page.locator("section").filter({ has: page.getByRole("heading", { name: "Building in public", exact: true }) }).last();
-          const summaryPlot = summary.getByRole("group", { name: /Use arrow keys/ }).first();
+        {
+          const summary = page.locator("section").filter({ has: page.getByRole("heading", { name: it ? "Sviluppo in pubblico" : "Building in public", exact: true }) }).last();
+          await expect(summary.getByRole("heading", { level: 3 })).toHaveText(it ? ["Pull request integrate", "Righe modificate", "Token Codex"] : ["Pull requests merged", "Lines changed", "Codex tokens"]);
+          await expect(summary.getByRole("link", { name: it ? "Esplora l’attività" : "Explore my activity" })).toHaveAttribute("href", `/${locale}/activity`);
+          const summaryPlot = summary.getByRole("group", { name: /Use arrow keys|Usa le frecce/ }).first();
           await summaryPlot.focus();
           await summaryPlot.press("End");
           await expect(summaryPlot).toBeFocused();
@@ -40,7 +42,8 @@ for (const locale of ["en", "it"] as const) {
           const summaryBox = await summary.boundingBox();
           expect(tooltipBox!.x).toBeGreaterThanOrEqual(summaryBox!.x);
           expect(tooltipBox!.x + tooltipBox!.width).toBeLessThanOrEqual(summaryBox!.x + summaryBox!.width);
-          await summary.screenshot({ path: rawPath(testInfo, `activity-home-focus-${theme}-${width}.png`) });
+          if (it) await page.screenshot({ path: rawPath(testInfo, `activity-home-italian-focus-${theme}-${width}.png`), fullPage: true });
+          else await summary.screenshot({ path: rawPath(testInfo, `activity-home-focus-${theme}-${width}.png`) });
         }
         await page.getByRole("link", { name: it ? "Esplora l’attività" : "Explore my activity" }).click();
         await expect(page).toHaveURL(new RegExp(`/${locale}/activity$`));
@@ -209,6 +212,19 @@ test("activity unavailable routes use a missing isolated snapshot and restore it
         await page.addInitScript(value => localStorage.setItem("theme", value), theme);
         const errors: string[] = [];
         page.on("pageerror", error => errors.push(error.message));
+        const homeResponse = await page.goto(`/${locale}`);
+        expect(homeResponse?.status()).toBe(200);
+        await stablePage(page);
+        await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+        await expect(page.getByRole("heading", { level: 1 })).not.toHaveText("");
+        await expect(page.locator(".home-portrait img")).toBeVisible();
+        await expect(page.locator("main [data-featured-work]").first()).toBeVisible();
+        await expect(page.getByRole("heading", { name: /^(Building in public|Sviluppo in pubblico)$/ })).toHaveCount(0);
+        await expect(page.getByRole("link", { name: /Explore my activity|Esplora l’attività/ })).toHaveCount(0);
+        await expect(page.locator("html")).toHaveClass(theme === "dark" ? /dark/ : /^$/);
+        await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+        await page.screenshot({ path: rawPath(testInfo, `activity-home-unavailable-${locale}-${theme}-${width}.png`), fullPage: true });
+        await expectAccessible(page, testInfo, `activity-home-unavailable-${locale}-${theme}-${width}`);
         const response = await page.goto(`/${locale}/activity`);
         expect(response?.status()).toBe(200);
         await stablePage(page);
