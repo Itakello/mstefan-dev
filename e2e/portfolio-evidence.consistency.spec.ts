@@ -112,13 +112,14 @@ for (const size of ["desktop", "mobile"] as const) {
             const fallback = status.getByRole("link", { name: "Open image" });
             await expect(status).toContainText("Download failed.");
             await expect(download).toBeEnabled();
-            await portrait.scrollIntoViewIfNeeded();
+            await status.evaluate(node => node.scrollIntoView({ block: "center", inline: "nearest" }));
             for (const control of [download, status, fallback]) {
-              await expect(control).toBeInViewport({ ratio: 1 });
+              await expect(control).toBeInViewport({ ratio: 0.98 });
               expect(await control.evaluate(node => {
                 const bounds = node.getBoundingClientRect();
                 const frame = node.closest("figure")!.getBoundingClientRect();
-                return bounds.left >= frame.left && bounds.right <= frame.right && bounds.bottom <= frame.bottom;
+                return bounds.left >= frame.left && bounds.right <= frame.right && bounds.bottom <= frame.bottom
+                  && bounds.left >= -1 && bounds.top >= -1 && bounds.right <= window.innerWidth + 1 && bounds.bottom <= window.innerHeight + 1;
               })).toBe(true);
             }
             await page.screenshot({ path: testInfo.outputPath(`portrait-download-failed-${size}-${theme}.png`), animations: "disabled" });
