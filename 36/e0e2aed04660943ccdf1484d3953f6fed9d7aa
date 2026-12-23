@@ -1,0 +1,19 @@
+.github/PR_POLICY.md
+  s_9d6fac281f6827::t_8b312115d0d993 23
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "36e0e2aed04660943ccdf1484d3953f6fed9d7aa",
+  "prompts": {},
+  "sessions": {
+    "s_9d6fac281f6827": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a012-586b-7531-9e81-6a03a49b785c",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
