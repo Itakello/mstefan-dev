@@ -15,7 +15,7 @@
     "import:portfolio": "node --import tsx scripts/import-portfolio.mjs",
     "propose:repository-sync": "node scripts/repository-sync/run.mjs",
     "dev:payload": "next dev --hostname 127.0.0.1 --port 3000",
-    "migrate": "payload migrate",
+    "migrate": "payload migrate && if [ \"$SITE_DEPLOYMENT\" = private ] && [ -f /run/private-start.mjs ] && [ \"${PAYLOAD_DATA_DIR:-}\" = /data ] && [ \"$(stat -f -c %T /data)\" = tmpfs ]; then VISUAL_PAYLOAD_FIXTURE_STATE=/data/portfolio-state node --import ./tests/cms/offline-fetch.mjs --import tsx tests/cms/seed-visual-portfolio.mts multiple; fi",
     "migrate:baseline-preview": "node scripts/baseline-payload-preview.mjs",
     "test:cms": "node --test --import tsx tests/cms/*.test.mts",
     "workshop": "storybook dev --host 127.0.0.1 --port 3000 --exact-port --no-open --disable-telemetry",
