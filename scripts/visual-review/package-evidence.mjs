@@ -1,5 +1,4 @@
-import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 
 function findFiles(root, extension) {
@@ -41,21 +40,4 @@ metadata.captures = [...findFiles(resultsDirectory, ".png"), ...(existsSync(work
 const nativeFaviconProof = join(resultsDirectory, "native-favicon", "proof.json");
 if (existsSync(nativeFaviconProof)) metadata.nativeFavicon = JSON.parse(readFileSync(nativeFaviconProof, "utf8"));
 
-const videos = findFiles(resultsDirectory, ".webm").sort();
-const expectedRecordings = 5;
-if (videos.length !== expectedRecordings) {
-  throw new Error(`Expected ${expectedRecordings} review videos, received ${videos.length}.`);
-}
-metadata.recordings = videos.map((video, index) => ({
-  test: basename(dirname(video)),
-  file: `mstefan-site-review-${index + 1}.mp4`,
-}));
 writeFileSync(join(evidenceDirectory, "metadata.json"), `${JSON.stringify(metadata, null, 2)}\n`);
-for (const [index, video] of videos.entries()) {
-  if (statSync(video).size === 0) throw new Error(`Playwright produced an empty video: ${video}`);
-  const reviewVideo = join(evidenceDirectory, metadata.recordings[index].file);
-  execFileSync("ffmpeg", [
-    "-y", "-i", video, "-an", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-movflags", "+faststart", reviewVideo,
-  ], { stdio: "inherit" });
-  if (statSync(reviewVideo).size === 0) throw new Error("Evidence packaging produced an empty MP4.");
-}

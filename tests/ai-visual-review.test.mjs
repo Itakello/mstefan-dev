@@ -253,19 +253,16 @@ test('producer manifest includes nested results and sibling Workshop PNGs', asyn
   const directory = mkdtempSync(join(tmpdir(),'visual-producer-test-'));
   try {
     const results=join(directory,'test-results'), evidence=join(directory,'evidence');
-    for(let index=0;index<5;index++) {
-      const path=join(results,`journey-${index}`); mkdirSync(path,{recursive:true}); writeFileSync(join(path,'video.webm'),'');
-    }
+    mkdirSync(join(results,'journey-0'),{recursive:true});
     const workshop=join(directory,'workshop','nested'); mkdirSync(workshop,{recursive:true});
     writeFileSync(join(results,'journey-0','home-desktop-light.png'),'png');
     writeFileSync(join(workshop,'workshop-example-desktop-dark.png'),'png');
     writeFileSync(join(workshop,'test-failed-1.png'),'png');
     const result=spawnSync(process.execPath,['scripts/visual-review/package-evidence.mjs',results,evidence]);
-    // Stop after metadata is written; this fixture intentionally has no encoded video.
-    assert.notEqual(result.status,0);
-    assert.match(result.stderr.toString(),/empty video/);
+    assert.equal(result.status,0,result.stderr.toString());
     const manifest=JSON.parse(readFileSync(join(evidence,'metadata.json'),'utf8'));
     assert.deepEqual(manifest.captures,['home-desktop-light.png','workshop-example-desktop-dark.png']);
+    assert.equal(Object.hasOwn(manifest,'recordings'),false);
   } finally { rmSync(directory,{recursive:true,force:true}); }
 });
 
