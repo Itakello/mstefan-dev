@@ -1,0 +1,23 @@
+AGENTS.md
+  s_9d6fac281f6827::t_6b3b0e1e0d88b0 5,20
+.github/PR_POLICY.md
+  s_9d6fac281f6827::t_6b3b0e1e0d88b0 23-27,33-35,37,47
+.github/pull_request_template.md
+  s_9d6fac281f6827::t_6b3b0e1e0d88b0 10
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "fe7cf0f19ff896ad131018f53b8da594938b8a0c",
+  "prompts": {},
+  "sessions": {
+    "s_9d6fac281f6827": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a012-586b-7531-9e81-6a03a49b785c",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
