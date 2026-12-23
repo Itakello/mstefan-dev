@@ -430,7 +430,7 @@ class PersistentTests(unittest.TestCase):
 
     def test_compressed_layer_expansion_is_bounded_before_load(self):
         archive, descriptor = self.layer_archive(b'0' * (256 * 1024))
-        with archive, patch.object(host, 'MAX_IMAGE_ALLOCATION', 128 * 1024):
+        with archive, patch.object(host._validation, 'MAX_IMAGE_ALLOCATION', 128 * 1024):
             with self.assertRaises(ValueError):
                 host.image_allocation(archive, {'layers': [descriptor]})
 

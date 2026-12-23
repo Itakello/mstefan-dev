@@ -78,3 +78,26 @@ and run the reconcile service once. An attended pilot uses a past `expires_at`
 instead. Verify the owned deployment is inactive and the preview image and
 container are gone before stopping the proxy. Remove the dedicated preview
 gateway route and wildcard DNS record through the private HTTPS rollback.
+
+## Optional registry publication
+
+`publish-private-preview-image.yml` adds a trusted publisher after the existing
+PR image build. Enable `MSTEFAN_PRIVATE_PREVIEW_GHCR_PUBLISH_ENABLED=true` only
+after verifying the private `ghcr.io/mstefan-dev/mstefan-dev-preview` package,
+publisher permissions and a real Docker 29 archive copy with identical root OCI
+digest. While the source repository belongs to `Itakello`, configure
+`GHCR_PUBLISH_TOKEN` and `GHCR_PUBLISH_USERNAME` as for production publication.
+The publisher checks the current labeled PR, exact build run, unchanged build
+workflow, artifact checksum and bounded OCI metadata. It copies all manifests
+with `skopeo --preserve-digests` and refuses a conflicting existing tag.
+
+Successful publication emits a seven-day `private-preview-registry-receipt-<run>`
+artifact binding PR, head, build run, source artifact identity and registry root
+digest. The source artifact checksum and OCI image digest are distinct values.
+The host continues to deploy through the existing artifact path. Registry-based
+host consumption requires a separately verified receipt and reader integration.
+
+When installing the extracted validator, install `preview_image.py` beside
+`private-host.py` before updating the host script. Update both from the same
+reviewed revision. The publisher activation variable does not change host
+routing, artifact expiry or preview access policy.
