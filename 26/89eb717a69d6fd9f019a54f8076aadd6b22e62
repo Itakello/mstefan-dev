@@ -1,0 +1,55 @@
+.github/workflows/ci.yml
+  s_b8086e80b897a5::t_700fdfd642a7c4 153
+.github/workflows/publish-private-preview-image.yml
+  s_b8086e80b897a5::t_2e7e4678a26a95 30
+deploy/private-pr-previews/README.md
+  s_ceca5dcd434a69::t_de8002cca0063a 104-138
+scripts/pr-preview/private-artifact.mjs
+  s_ceca5dcd434a69::t_5a74dcdfe55ca9 14,76
+scripts/pr-preview/private-host.py
+  s_ceca5dcd434a69::t_5e6cb79f7d8768 142-144,147,149-150,172-182,192-215,228-229,270-273,279-283,540-543,569-570
+scripts/pr-preview/private-registry.mjs
+  s_ceca5dcd434a69::t_6d17adabbc37be 1-59
+scripts/pr-preview/private-registry.test.mjs
+  s_ceca5dcd434a69::t_985bf0c5f442a6 1-55
+scripts/pr-preview/registry_image.py
+  s_b8086e80b897a5::t_de3c6631892b2d 1-184
+scripts/pr-preview/test_publish_private_image.py
+  s_b8086e80b897a5::t_25df31b3c15aa7 24-28
+scripts/pr-preview/test_registry_image.py
+  s_ceca5dcd434a69::t_dee81b50c606ec 1-195
+deploy/private-pr-previews/mstefan-private-preview-registry.conf
+  s_a48abd565b86ed::t_0f1b47a4b90ddb 1-5
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "2689eb717a69d6fd9f019a54f8076aadd6b22e62",
+  "prompts": {},
+  "sessions": {
+    "s_a48abd565b86ed": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a38c-8472-7e42-af8c-b4354d5dd2d0",
+        "model": "unknown"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    },
+    "s_b8086e80b897a5": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a2cb-9e39-7880-a506-7a7db63e92d6",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    },
+    "s_ceca5dcd434a69": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a3b8-629c-79c0-ba0f-7d247fca20d6",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
