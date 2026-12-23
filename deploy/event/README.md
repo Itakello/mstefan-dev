@@ -64,9 +64,10 @@ With capture enabled, the ledger must durably enter `pending` before the
 production POST. A missing, paused, malformed or unwritable ledger blocks the
 POST. Once the exact submitted deployment is confirmed active with its SHA, the
 controller saves its deployment ID and observation time, then writes the release
-before public smoke. A smoke failure therefore leaves that release counted with
-classification `unknown`; an operator may later classify failure and recovery
-only from verified incident evidence. A crash after ledger write replays the
+before public smoke. A smoke failure leaves that release counted, with
+classification `unknown` unless the optional automatic verifier establishes
+the corroborated application failure described below. An operator may classify
+failure and recovery from verified incident evidence. A crash after ledger write replays the
 same ID and timestamp without adding another release. An unresolved pending
 capture blocks the next production POST; reconcile the original deployment and
 ledger before clearing it. The controller never backfills previous or manually
@@ -93,6 +94,31 @@ blocks further deployment and leaves the old ledger paused or pending until
 attended reconciliation.
 
 ## Manual proof, replay and pause
+
+Automatic release classification is staged behind
+`MSTEFAN_AUTO_RELEASE_CLASSIFICATION=1`. Deploy readers that accept
+`verified-normal` and `verified-failed` before enabling this writer. A verified
+normal release passes the existing public/private checks and an exact active
+local application probe, with matching project, deployment, runtime container,
+port and single-volume-writer observations before and after the probes. A
+verified failure requires both an unexpected public response and an unexpected
+local application response for that same active release. Transport errors,
+privacy mismatches, changing identities and failed builds retain unknown
+classification. These classifications describe observed release verification;
+they do not infer later unrelated production incidents or backfill old releases.
+
+`mstefan-release-recovery.timer` checks once a minute while a verified incident
+remains open, using the existing controller lock and protected environment. It
+submits no deployments and changes no controller state. A healthy exact active
+release closes open automatically classified incidents, preserving their first
+failure and recovery times. It may observe a replacement or rollback, including
+one installed through attended recovery. Historical unknown releases and manual
+classifications are preserved. Missing or uncertain evidence exits unsuccessfully
+and stays visible in the service journal. Install and test the observer before
+enabling the timer, then check its first scheduled execution. Disable it with
+`systemctl disable --now mstefan-release-recovery.timer`; removing the classification
+flag also disables automatic writes. Preserve the release ledger and its reader
+compatibility through rollback. The timer never repairs deployments.
 
 Run `python3 -m unittest discover -s deploy/event -p 'test_*.py'` and workflow lint before installation. With automation still disabled, use a known current successful master push run and invoke the forced-command entrypoint manually. A fresh state may deploy; only an already-active matching SHA produces a health-checked no-op. Inspect the exact project, commit, deployment ID, active ID, public/private probes, native writer transition and service result. Replay the same SHA/run and verify zero new POSTs. Prove failure/pause and unknown-submission handling safely before enabling; offline tests alone do not establish installed behavior.
 
