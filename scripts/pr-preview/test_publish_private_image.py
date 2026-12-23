@@ -15,6 +15,12 @@ SPEC.loader.exec_module(publisher)
 
 
 class PublisherTests(unittest.TestCase):
+    def test_publisher_concurrency_is_scoped_to_its_destination_pr_and_head(self):
+        workflow = (Path(__file__).resolve().parents[2] / '.github/workflows/publish-private-preview-image.yml').read_text()
+        group = next(line.strip() for line in workflow.splitlines() if line.strip().startswith('group:'))
+        self.assertEqual(group, 'group: private-preview-ghcr-publisher-${{ github.event.workflow_run.pull_requests[0].number }}-${{ github.event.workflow_run.head_sha }}')
+        self.assertIn('cancel-in-progress: false', workflow)
+
     def test_exact_image_and_remote_digest_proof_without_execution(self):
         manifest = b'{"schemaVersion":2}'
         receipt = {'image': publisher.PACKAGE + ':pr-173-' + 'a' * 40,
