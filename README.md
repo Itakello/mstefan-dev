@@ -74,7 +74,7 @@ For animated slides, retain the original public `.pptx` in `Slides URL` and set 
 
 ## GitHub suggestions
 
-Run `pnpm sync:payload` to inspect public repository suggestions without sending them. Scheduled delivery requires the repository variable `PAYLOAD_SUGGESTIONS_URL` set to `https://www.mstefan.dev/api/webhooks/github` and a matching `GITHUB_WEBHOOK_SECRET` on both sides. Enable it only after the new endpoint is live. The signed webhook never changes published projects. Set `GITHUB_TOKEN` to increase the GitHub request limit.
+Run `pnpm sync:payload` to inspect public repository suggestions without sending them. Scheduled delivery requires the repository variable `PAYLOAD_SUGGESTIONS_URL` set to `https://www.mstefan.dev/api/webhooks/github` and the Actions secret `PAYLOAD_WEBHOOK_SECRET` matching `GITHUB_WEBHOOK_SECRET` in OpenShip. Enable it only after the new endpoint is live. The signed webhook never changes published projects. Set `GITHUB_TOKEN` to increase the GitHub request limit.
 
 ```bash
 pnpm extract:repository-technologies -- --repository Itakello/mstefan-dev
