@@ -72,12 +72,18 @@ for (const locale of ["en", "it"] as const) {
       try {
         const nav = page.getByRole("navigation", { name: locale === "it" ? "Esperienze e progetti" : "Experience and projects", exact: true });
         await page.goto(`/${locale}/about`);
+        await expandJourney(page, locale);
+        const graph = nav.locator('[data-career-graph="desktop"]');
+        const fullHeight = Number(await graph.getAttribute("height"));
         const search = page.getByRole("searchbox", { name: locale === "it" ? "Cerca nel percorso" : "Search journey" });
         await search.fill("Python");
         await expect(nav.getByRole("button", { name: /LLM Interaction Simulator/ })).toBeVisible();
         await search.fill("universita di trento");
         await expect(nav.getByRole("button", { name: /Master’s in AI/ })).toBeVisible();
         await search.fill("Internship fixture");
+        await expect(nav.locator("li[data-entry]")).toHaveCount(1);
+        await expect(nav.locator('[data-career-branch][data-career-selectable="false"]')).toHaveCount(1);
+        await expect.poll(async () => Number(await graph.getAttribute("height"))).toBeLessThan(fullHeight);
         await nav.getByRole("button", { name: /LLM Interaction Simulator/ }).click();
         await expect(page.getByRole("heading", { name: "LLM Interaction Simulator", exact: true })).toBeVisible();
         if (width === 390) await expect(nav.getByRole("status")).toBeHidden();
