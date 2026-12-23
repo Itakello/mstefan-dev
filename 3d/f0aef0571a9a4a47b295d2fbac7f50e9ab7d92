@@ -1,0 +1,19 @@
+scripts/visual-review/run-fixture.mjs
+  s_9053399764e832::t_f668b0571894d4 4,153-176
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "3df0aef0571a9a4a47b295d2fbac7f50e9ab7d92",
+  "prompts": {},
+  "sessions": {
+    "s_9053399764e832": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28f74-69ad-73d0-9f9f-332d11703b53",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
