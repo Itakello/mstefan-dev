@@ -1,0 +1,21 @@
+.github/pull_request_template.md
+  s_058d2f40f0f8db::t_4e7e342f0faf85 10
+.github/PR_POLICY.md
+  s_058d2f40f0f8db::t_4e7e342f0faf85 23-27,33,47
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "44059faafde42c2c1ef174bb24f60a78a5f99e95",
+  "prompts": {},
+  "sessions": {
+    "s_058d2f40f0f8db": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a241-616d-7940-88c1-a9d019395e0a",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
