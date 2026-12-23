@@ -3,6 +3,7 @@ import { mkdir, readFile } from "node:fs/promises";
 import { execFileSync } from "node:child_process";
 import { seedPortfolio } from "./portfolio-fixture";
 import { installOfflineReview } from "./offline-review";
+import { websiteScreenshotPaths } from "../lib/websiteScreenshots";
 
 let previousFixtureState: string;
 test.beforeEach(async () => { previousFixtureState = await readFile(process.env.VISUAL_PAYLOAD_FIXTURE_STATE!, "utf8"); });
@@ -105,6 +106,26 @@ for (const size of ["desktop", "mobile"] as const) {
             if (size === "mobile") await page.setViewportSize({ width: 320, height: 844 });
             else await portrait.locator("[data-media-enlarge]").click();
             const download = portrait.locator("[data-media-download]");
+            const focusControls = size === "mobile"
+              ? [["inline-download", download], ["inline-enlarge", portrait.locator("[data-media-enlarge]")]] as const
+              : [["expanded-download", download]] as const;
+            for (const forcedColors of theme === "light" ? ["none", "active"] as const : ["none"] as const) {
+              await page.emulateMedia({ forcedColors });
+              for (const [label, control] of focusControls) {
+                await page.keyboard.press("Tab");
+                await control.focus();
+                await control.evaluate(node => node.scrollIntoView({ block: "center", inline: "nearest" }));
+                await expect(control).toBeFocused();
+                await expect.poll(() => control.evaluate(node => node.matches(":focus-visible"))).toBe(true);
+                await expect(control).toHaveCSS("outline-style", "solid");
+                await expect(control).toHaveCSS("outline-width", "2px");
+                await expect(control).toHaveCSS("outline-offset", "-2px");
+                await expect(control).toBeInViewport({ ratio: 0.98 });
+                const suffix = forcedColors === "active" ? "forced-colors" : theme;
+                await page.screenshot({ path: testInfo.outputPath(`work-media-portrait-${label}-focus-${size}-${suffix}.png`), animations: "disabled" });
+              }
+            }
+            await page.emulateMedia({ forcedColors: "none" });
             const source = await download.getAttribute("data-download-url");
             await page.route(`**${source}`, route => route.fulfill({ status: 503, body: "Synthetic download failure" }));
             await download.click();
@@ -112,6 +133,11 @@ for (const size of ["desktop", "mobile"] as const) {
             const fallback = status.getByRole("link", { name: "Open image" });
             await expect(status).toContainText("Download failed.");
             await expect(download).toBeEnabled();
+            await page.keyboard.press("Tab");
+            await fallback.focus();
+            await expect.poll(() => fallback.evaluate(node => node.matches(":focus-visible"))).toBe(true);
+            await expect(fallback).toHaveCSS("outline-style", "solid");
+            await expect(fallback).toHaveCSS("outline-offset", "-2px");
             await status.evaluate(node => node.scrollIntoView({ block: "center", inline: "nearest" }));
             for (const control of [download, status, fallback]) {
               await expect(control).toBeInViewport({ ratio: 0.98 });
@@ -123,6 +149,13 @@ for (const size of ["desktop", "mobile"] as const) {
               })).toBe(true);
             }
             await page.screenshot({ path: testInfo.outputPath(`portrait-download-failed-${size}-${theme}.png`), animations: "disabled" });
+            if (theme === "light") {
+              await page.emulateMedia({ forcedColors: "active" });
+              await expect(fallback).toBeFocused();
+              await expect(fallback).toHaveCSS("outline-style", "solid");
+              await page.screenshot({ path: testInfo.outputPath(`work-media-portrait-recovery-link-focus-${size}-forced-colors.png`), animations: "disabled" });
+              await page.emulateMedia({ forcedColors: "none" });
+            }
             await page.unroute(`**${source}`);
             if (size === "desktop") await page.keyboard.press("Escape");
           }
@@ -180,5 +213,57 @@ for (const theme of ["light", "dark"] as const) {
     await toolbar.scrollIntoViewIfNeeded();
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
     await page.screenshot({ path: testInfo.outputPath(`image-download-failed-320-${theme}.png`), animations: "disabled" });
+
+    await seedPortfolio("publication");
+    await page.goto("/it/about?project=plantalot");
+    const single = page.locator("[data-media-preview] .media-toolbar");
+    const caption = single.locator(".gallery-caption:only-child");
+    await expect(caption).toBeVisible();
+    await expect.poll(() => page.locator("[data-media-preview] img").first().evaluate(image => (image as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+    const singleDownload = single.locator("[data-media-download]");
+    const singleSource = await singleDownload.getAttribute("data-download-url");
+    await page.route(`**${singleSource}`, route => route.fulfill({ status: 503, body: "Synthetic download failure" }));
+    await singleDownload.click();
+    await expect(single.getByRole("status")).toContainText("Download non riuscito.");
+    await expect(single.getByRole("link", { name: "Apri immagine" })).toBeVisible();
+    await expect(singleDownload).toBeEnabled();
+    await expect(single.locator("[data-media-enlarge]")).toBeVisible();
+    await single.evaluate(node => node.scrollIntoView({ block: "center", inline: "nearest" }));
+    await expect(caption).toBeInViewport({ ratio: 0.98 });
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+    await page.screenshot({ path: testInfo.outputPath(`work-media-single-image-download-failed-320-${theme}.png`), animations: "disabled" });
+  });
+
+  test(`320px ${theme}: website viewport controls and download recovery remain readable`, async ({ page, context }, testInfo) => {
+    await installOfflineReview(context);
+    await page.setViewportSize({ width: 320, height: 844 });
+    await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
+    await page.addInitScript(value => localStorage.setItem("theme", value), theme);
+    const screenshots = websiteScreenshotPaths("https://www.thekarakaltimes.com", "it");
+    await page.route("**/website-previews/**", route => route.fulfill({ path: `public${route.request().url().includes("-mobile.png") ? screenshots.mobile : screenshots.desktop}`, contentType: "image/png" }));
+    await page.goto("/it/about?project=the-karakal-times");
+    const toolbar = page.locator("[data-media-preview] .media-toolbar");
+    const viewport = toolbar.locator("[data-media-size]");
+    await expect(viewport.getByRole("button")).toHaveCount(2);
+    await expect(toolbar.locator(".media-toolbar-navigation")).toHaveCount(0);
+    await expect.poll(() => page.locator("[data-media-preview] img").first().evaluate(image => (image as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+    const download = toolbar.locator("[data-media-download]");
+    const source = await download.getAttribute("data-download-url");
+    await page.route(`**${source}`, route => route.fulfill({ status: 503, body: "Synthetic download failure" }));
+    await download.click();
+    const status = toolbar.getByRole("status");
+    await expect(status).toContainText("Download non riuscito.");
+    await expect(download).toBeEnabled();
+    await toolbar.evaluate(node => node.scrollIntoView({ block: "center", inline: "nearest" }));
+    for (const control of [viewport, download, status, status.getByRole("link", { name: "Apri immagine" }), toolbar.locator("[data-media-enlarge]")]) {
+      await expect(control).toBeInViewport({ ratio: 0.98 });
+      expect(await control.evaluate(node => {
+        const bounds = node.getBoundingClientRect();
+        const frame = node.closest(".media-toolbar")!.getBoundingClientRect();
+        return bounds.left >= frame.left - 1 && bounds.right <= frame.right + 1 && bounds.top >= frame.top - 1 && bounds.bottom <= frame.bottom + 1;
+      })).toBe(true);
+    }
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+    await page.screenshot({ path: testInfo.outputPath(`work-media-website-download-failed-320-${theme}.png`), animations: "disabled" });
   });
 }

@@ -50,6 +50,64 @@ async function draft(request: APIRequestContext) {
   return { project, technology, unrelated: (await unrelated.json()).doc };
 }
 
+test('single-image caption keeps keyboard focus visible below the 260px container breakpoint', async ({ context }, testInfo) => {
+  await installOfflineReview(context);
+  await login(context.request);
+  const { project, technology, unrelated } = await draft(context.request);
+  const captures = await mkdtemp(join(tmpdir(), 'portfolio-gallery-focus-'));
+  const images: string[] = [];
+  try {
+    for (const forcedColors of ['none', 'active'] as const) {
+      for (const theme of ['light', 'dark'] as const) {
+        const page = await context.newPage();
+        try {
+          await page.setViewportSize({ width: 320, height: 900 });
+          await fixVisualDate(page);
+          await page.addInitScript(value => localStorage.setItem('theme', value), theme);
+          await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce', forcedColors });
+          expect((await page.goto('/en/about?preview=1&previewSource=portfolio&project=selected-draft-study'))?.status()).toBe(200);
+          const caption = page.locator('.gallery-caption');
+          const expand = page.locator('[data-media-enlarge]:visible');
+          await expect(caption).toContainText('Draft experiment design');
+          await expect(expand).toHaveCount(1);
+          await stablePage(page);
+          for (let step = 0; step < 40 && !(await expand.evaluate(el => el === document.activeElement)); step++) {
+            await page.keyboard.press('Tab');
+          }
+          await expect(expand).toBeFocused();
+          expect(await expand.evaluate(el => el.matches(':focus-visible'))).toBe(true);
+          await expect(expand).toHaveCSS('outline-style', 'solid');
+          await expect(expand).toHaveCSS('outline-width', '2px');
+          const container = page.locator('.media-details');
+          await expect(container).toHaveCSS('container-type', 'inline-size');
+          expect((await container.boundingBox())!.width).toBeLessThanOrEqual(260);
+          const toolbar = (await page.locator('.media-toolbar').boundingBox())!;
+          const text = (await caption.boundingBox())!;
+          const action = (await expand.boundingBox())!;
+          expect(toolbar.width).toBeLessThanOrEqual(260);
+          expect(text.x).toBeGreaterThanOrEqual(toolbar.x);
+          expect(text.x + text.width).toBeLessThanOrEqual(action.x - 4);
+          expect(action.x + action.width).toBeLessThanOrEqual(toolbar.x + toolbar.width);
+          expect(Math.abs(text.y + text.height / 2 - action.y - action.height / 2)).toBeLessThan(1);
+          await expect(expand).toBeInViewport();
+          const capture = join(captures, `${theme}-${forcedColors}.png`);
+          await page.screenshot({ path: capture, animations: 'disabled' });
+          images.push(capture);
+        } finally {
+          await page.close();
+        }
+      }
+    }
+    execFileSync('ffmpeg', ['-loglevel', 'error', '-y', ...images.flatMap(path => ['-i', path]),
+      '-filter_complex', 'hstack=inputs=4', '-frames:v', '1', '-threads', '1',
+      testInfo.outputPath('portfolio-single-image-keyboard-focus-320-light-dark-forced-colors.png')]);
+  } finally {
+    for (const id of [project.id, unrelated.id]) expect((await context.request.delete(`/api/projects/${id}`)).ok()).toBeTruthy();
+    expect((await context.request.delete(`/api/technologies/${technology.id}`)).ok()).toBeTruthy();
+    await rm(captures, { recursive: true, force: true });
+  }
+});
+
 for (const locale of ['en', 'it'] as const) {
   for (const width of [1280, 390]) {
     for (const theme of ['light', 'dark'] as const) {
@@ -74,6 +132,12 @@ for (const locale of ['en', 'it'] as const) {
             ? 'I compared two layouts' : 'Ho confrontato due layout');
           const caption = page.locator('.gallery-caption');
           await expect(caption).toContainText(locale === 'en' ? 'Draft experiment design' : 'Schema sperimentale in bozza');
+          const expand = page.locator('[data-media-enlarge]:visible');
+          await expect(expand).toHaveCount(1);
+          const action = (await expand.boundingBox())!;
+          const text = (await caption.boundingBox())!;
+          expect(text.x + text.width).toBeLessThanOrEqual(action.x);
+          expect(Math.abs(text.y + text.height / 2 - action.y - action.height / 2)).toBeLessThan(1);
           const stack = page.locator('summary[data-stack-name="Preview library"]');
           await expect(stack).toBeVisible();
           await page.getByRole('heading', { name: 'Selected draft study', exact: true }).scrollIntoViewIfNeeded();

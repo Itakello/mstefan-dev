@@ -351,6 +351,10 @@ a {
   .media-toolbar:has(.gallery-caption):has(button[data-media-download]):has(.media-toolbar-settings) {
     grid-template-areas: "navigation" "actions" "settings";
   }
+  .media-toolbar:has(.gallery-caption:only-child):has([data-media-enlarge]:not([hidden])):not(:has([role="status"])) {
+    grid-template-columns: minmax(0, 1fr) max-content;
+    grid-template-areas: "navigation actions";
+  }
 }
 @container (max-width: 260px) {
   .media-toolbar { grid-template-columns: minmax(0, 1fr); grid-template-areas: "navigation" "actions"; }
