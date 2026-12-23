@@ -1,0 +1,19 @@
+.github/workflows/visual-review.yml
+  s_f6b1dadeaed249::t_161710745b98bb 54
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "cec561a4c3a32232a11373ba15f73383d02f7d75",
+  "prompts": {},
+  "sessions": {
+    "s_f6b1dadeaed249": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a032-b309-7fc0-8acf-01f4f146965a",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
