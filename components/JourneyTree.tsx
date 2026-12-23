@@ -76,13 +76,12 @@ export function JourneyTree({ locale, jobs, projects, home, selected, onSelect, 
   const profile = getCopy(locale).career;
   const profileMatches = !searching || matchesJourneySearch(search, [profile.mainTitle, profile.mainSubtitle, ...profileSearchText]);
   const profileVisible = filter !== "work" && profileMatches;
-  const matchingKeys = new Set(rows.filter(({ job, project }) => !searching || matchesJourneySearch(search, [
+  const visible = (row: typeof rows[number]) => Boolean(row.job && row.project) || (row.job ? filter !== "work" : filter !== "experience");
+  const matchingRows = searching ? rows.filter(visible).filter(({ job, project }) => matchesJourneySearch(search, [
     job?.role, project?.name, job?.company, job?.positionTitle, job?.place, job && formatCareerPeriod(job, locale, now),
     project?.year, project?.type && categories[project.type], project?.language, ...(project?.tags ?? []),
     job?.summary, project?.shortDescription, project?.description,
-  ])).map(row => row.key));
-  const visible = (row: typeof rows[number]) => matchingKeys.has(row.key) && (Boolean(row.job && row.project) || (row.job ? filter !== "work" : filter !== "experience"));
-  const matchingRows = rows.filter(visible);
+  ])) : [];
   const renderedRows = searching ? matchingRows : rows;
   const resultCount = matchingRows.length + Number(profileVisible);
   const emptySearch = searching && resultCount === 0;
@@ -180,7 +179,7 @@ export function JourneyTree({ locale, jobs, projects, home, selected, onSelect, 
   renderedRows.forEach((row, i) => {
     if (Number.isFinite(row.time)) return;
     const {center, height} = metrics[i + 1] ?? {center: 36, height: 86};
-    if (row.job && graphJobs.includes(row.job)) undated.set(graphJobs.indexOf(row.job), end + center);
+    if (row.job) undated.set(graphJobs.indexOf(row.job), end + center);
     else undatedProjects.set(row.key, end + center);
     if (visible(row)) end += height;
   });
