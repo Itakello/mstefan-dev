@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type PointerEvent } from "react";
 import Link from "next/link";
 import { localizedPath } from "@/lib/i18n/routing";
 import type { ActivityViewData, ActivityViewPoint } from "@/lib/activityData";
@@ -19,12 +19,15 @@ function Chart({
   cumulative,
   locale,
   label,
+  unit = "",
 }: {
   points: Point[];
   cumulative?: boolean;
   locale: Locale;
   label: string;
+  unit?: string;
 }) {
+  const [selected, setSelected] = useState<number | null>(null);
   const format = (value: number) =>
     formatActivityNumber(value, locale, true, value < 1 ? 2 : 1);
   const datedPoints: Point[] = [];
@@ -65,6 +68,13 @@ function Chart({
     x: rows.length === 1 ? 150 : (300 * index) / (rows.length - 1),
     y: 100 - 100 * ((point.value ?? 0) / max),
   }));
+  const known = positions.flatMap((point, index) => point.value === null ? [] : [index]);
+  const active = selected === null ? undefined : positions[selected];
+  const selectAtPointer = (event: PointerEvent<HTMLDivElement>) => {
+    const rect = event.currentTarget.getBoundingClientRect();
+    const index = Math.round(((event.clientX - rect.left) / rect.width) * (positions.length - 1));
+    setSelected(positions[index]?.value != null ? index : null);
+  };
   const path = positions
     .map((point, index) =>
       point.value === null
@@ -95,40 +105,82 @@ function Chart({
           <span>0</span>
         </div>
         <div>
-          <svg
-            viewBox="0 0 300 100"
-            preserveAspectRatio="none"
-            role="img"
-            aria-label={`${label}. ${rows.map((point) => `${point.date} ${point.value === null ? (locale === "it" ? "non disponibile" : "unavailable") : format(point.value)}`).join(", ")}`}
+          <div
+            className={styles.plot}
+            role="group"
+            tabIndex={0}
+            aria-label={`${label}. ${locale === "it" ? "Usa le frecce per esplorare i valori" : "Use arrow keys to explore values"}`}
+            onFocus={() => setSelected(index => index ?? known[0])}
+            onBlur={() => setSelected(null)}
+            onPointerMove={selectAtPointer}
+            onPointerLeave={(event) => { if (event.pointerType !== "touch") setSelected(null); }}
+            onPointerDown={selectAtPointer}
+            onKeyDown={(event) => {
+              if (event.key === "Escape") {
+                setSelected(null);
+                return;
+              }
+              if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+              event.preventDefault();
+              const offset = selected === null ? -1 : known.indexOf(selected);
+              if (event.key === "Home") setSelected(known[0]);
+              else if (event.key === "End") setSelected(known.at(-1)!);
+              else if (event.key === "ArrowLeft") setSelected(known[Math.max(0, offset - 1)]);
+              else setSelected(known[Math.min(known.length - 1, offset + 1)]);
+            }}
           >
-            <path
-              d="M0 0H300 M0 50H300 M0 100H300"
-              stroke="var(--surface-border)"
-              fill="none"
-              vectorEffect="non-scaling-stroke"
-            />
-            <path
-              d={path}
-              stroke="currentColor"
-              className="text-accent"
-              strokeWidth="2"
-              fill="none"
-              strokeLinejoin="round"
-              vectorEffect="non-scaling-stroke"
-            />
-            {positions
-              .filter((point) => point.value !== null)
-              .map((point) => (
-                <circle
-                  key={point.date}
-                  cx={point.x}
-                  cy={point.y}
-                  r="2"
-                  fill="currentColor"
-                  className="text-accent"
-                />
-              ))}
-          </svg>
+            <svg
+              viewBox="0 0 300 100"
+              preserveAspectRatio="none"
+              role="img"
+              aria-label={`${label}. ${rows.map((point) => `${point.date} ${point.value === null ? (locale === "it" ? "non disponibile" : "unavailable") : format(point.value)}`).join(", ")}`}
+            >
+              <path
+                d="M0 0H300 M0 50H300 M0 100H300"
+                stroke="var(--surface-border)"
+                fill="none"
+                vectorEffect="non-scaling-stroke"
+              />
+              <path
+                d={path}
+                stroke="currentColor"
+                className="text-accent"
+                strokeWidth="2"
+                fill="none"
+                strokeLinejoin="round"
+                vectorEffect="non-scaling-stroke"
+              />
+              {positions
+                .filter((point) => point.value !== null)
+                .map((point) => (
+                  <circle
+                    key={point.date}
+                    cx={point.x}
+                    cy={point.y}
+                    r="2"
+                    fill="currentColor"
+                    className="text-accent"
+                  />
+                ))}
+              {active?.value != null && (
+                <>
+                  <path d={`M${active.x} 0V100`} stroke="currentColor" strokeDasharray="3 3" className={styles.guide} vectorEffect="non-scaling-stroke" />
+                  <circle cx={active.x} cy={active.y} r="4" fill="currentColor" className="text-accent" />
+                </>
+              )}
+            </svg>
+            {active?.value != null && (
+              <div
+                role="status"
+                className={styles.tooltip}
+                style={{ left: `clamp(2.8rem, ${active.x / 3}%, calc(100% - 2.8rem))`, top: `${active.y}%` }}
+                data-below={active.y < 35}
+              >
+                <span>{date(active.date)}</span>
+                <strong>{format(active.value)}{unit}</strong>
+              </div>
+            )}
+          </div>
           <div className={styles.axis}>
             {[
               ...new Set([
@@ -142,23 +194,6 @@ function Chart({
           </div>
         </div>
       </div>
-      <details>
-        <summary>{locale === "it" ? "Mostra i valori" : "Show values"}</summary>
-        <table>
-          <tbody>
-            {rows.map((point) => (
-              <tr key={point.date}>
-                <th scope="row">{point.date}</th>
-                <td>
-                  {point.value === null
-                    ? "—"
-                    : formatActivityNumber(point.value, locale, false, 2)}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </details>
     </div>
   );
 }
@@ -207,6 +242,7 @@ export function ActivityContent({
     context: string,
     points?: Point[],
     running = cumulative,
+    unit = "",
   ) => (
     <section className={styles.card}>
       <h3>{title}</h3>
@@ -218,6 +254,7 @@ export function ActivityContent({
           cumulative={running}
           locale={locale}
           label={title}
+          unit={unit}
         />
       )}
     </section>
@@ -385,6 +422,7 @@ export function ActivityContent({
               ` · ${format(total(months.map((row) => row.ready)))} ${t("OpenShip ready records this year", "tentativi OpenShip pronti quest’anno")}`,
             metric("frequencyPerDay"),
             false,
+            t("/day", "/giorno"),
           )}
           {card(
             t(
@@ -406,6 +444,7 @@ export function ActivityContent({
                   : null,
             })),
             false,
+            "%",
           )}
           {card(
             t(
@@ -427,6 +466,7 @@ export function ActivityContent({
               ? failurePoints
               : undefined,
             false,
+            "%",
           )}
           {card(
             t(
@@ -449,6 +489,7 @@ export function ActivityContent({
               ? metric("recoveryTimeSeconds", 60)
               : undefined,
             false,
+            " min",
           )}
         </div>
       </section>
