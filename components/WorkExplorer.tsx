@@ -13,6 +13,7 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import { createPortal } from "react-dom";
 import { DocumentPreview } from "@/components/DocumentPreview";
 import { MediaToolbar } from "@/components/MediaToolbar";
+import { MediaLoading } from "@/components/MediaLoading";
 import { MediaPreview } from "@/components/MediaPreview";
 import { PreviewArrows } from "@/components/PreviewArrows";
 import { StackBadge } from "@/components/StackBadge";
@@ -32,11 +33,12 @@ function galleryLabel(label: string) {
   return label.split("·").map(part => part.trim()).find(Boolean) ?? "";
 }
 
-function WorkMediaItem({ url, title, mobile, unavailable, direction, onSize }: { url: string; title: string; mobile: boolean; unavailable: string; direction: number; onSize: (ratio: number) => void }) {
+function WorkMediaItem({ url, title, mobile, unavailable, loadingLabel, direction, onSize }: { url: string; title: string; mobile: boolean; unavailable: string; loadingLabel: string; direction: number; onSize: (ratio: number) => void }) {
   const video = isWorkVideo(url);
   const image = useRef<HTMLImageElement>(null);
   const player = useRef<HTMLVideoElement>(null);
   const [failed, setFailed] = useState(false);
+  const [loaded, setLoaded] = useState(false);
   const reducedMotion = useReducedMotion();
   const present = useIsPresent();
   useEffect(() => {
@@ -45,7 +47,7 @@ function WorkMediaItem({ url, title, mobile, unavailable, direction, onSize }: {
     }
     if (image.current?.complete) {
       if (image.current.naturalWidth === 0) setFailed(true);
-      else onSize(image.current.naturalWidth / image.current.naturalHeight);
+      else { onSize(image.current.naturalWidth / image.current.naturalHeight); setLoaded(true); }
     }
   }, []);
   return (
@@ -53,12 +55,13 @@ function WorkMediaItem({ url, title, mobile, unavailable, direction, onSize }: {
       variants={{ enter: (step: number) => ({ x: reducedMotion ? 0 : `${step * 100}%` }), exit: (step: number) => ({ x: reducedMotion ? 0 : `${step * -100}%` }) }}
       initial="enter" animate={{ x: 0 }} exit="exit" transition={{ duration: reducedMotion ? 0 : 0.26, ease: [0.22, 0.61, 0.36, 1] }}>
       {failed ? <p role="status" className="text-sm text-black/60 dark:text-white/60">{unavailable}</p> : video ? <video ref={player} src={url} poster={url.replace(/\.mp4$/, ".png")} aria-label={title} controls playsInline preload="metadata"
-        className="h-full w-full object-contain" onLoadedMetadata={event => {
+        data-media-content data-loading="false" className="h-full w-full object-contain" onLoadedMetadata={event => {
           const { videoWidth, videoHeight } = event.currentTarget;
           if (present && videoWidth && videoHeight) onSize(videoWidth / videoHeight);
         }} onError={() => setFailed(true)}>{unavailable}</video> : <img ref={image} src={url} alt={title} width={mobile ? 390 : 1280} height={mobile ? 844 : 800}
-        className="h-full w-auto max-w-full object-contain"
-        draggable={false} onLoad={event => { if (present) onSize(event.currentTarget.naturalWidth / event.currentTarget.naturalHeight); }} onError={() => setFailed(true)} />}
+        data-media-content data-loading={!loaded} className="h-full w-auto max-w-full object-contain"
+        draggable={false} onLoad={event => { setLoaded(true); if (present) onSize(event.currentTarget.naturalWidth / event.currentTarget.naturalHeight); }} onError={() => setFailed(true)} />}
+      {!video && !failed && !loaded && <MediaLoading label={loadingLabel} />}
     </motion.div>
   );
 }
@@ -235,7 +238,7 @@ export function WorkExplorer({ locale, items, stackCatalog, detail, experience, 
                   }}>
                   {comparison ? <HighlightingComparison url={screenshotUrl} locale={locale} unavailable={copy.websites.unavailable} /> : conversation ? <ConversationPreview conversation={conversation} /> : <div className="relative overflow-hidden" style={{ aspectRatio: imageRatio }}>
                   <AnimatePresence key={`${selected.id}-${mobile}`} initial={false} custom={pageDirection}>
-                    <WorkMediaItem key={screenshotUrl} url={screenshotUrl} title={selected.previewImages?.length ? `${selected.name}: ${selectedPage.label}` : `${mobile ? copy.work.mobile : copy.work.desktop}: ${copy.websites.previewTitle(selected.name)}`} mobile={mobile && !selected.previewImages?.length} unavailable={copy.websites.unavailable} direction={pageDirection} onSize={ratio => setImageSize({ url: screenshotUrl, ratio })} />
+                    <WorkMediaItem key={screenshotUrl} url={screenshotUrl} title={selected.previewImages?.length ? `${selected.name}: ${selectedPage.label}` : `${mobile ? copy.work.mobile : copy.work.desktop}: ${copy.websites.previewTitle(selected.name)}`} mobile={mobile && !selected.previewImages?.length} unavailable={copy.websites.unavailable} loadingLabel={locale === "it" ? "Caricamento anteprima…" : "Loading preview…"} direction={pageDirection} onSize={ratio => setImageSize({ url: screenshotUrl, ratio })} />
                   </AnimatePresence>
                   </div>}
                 </div></div>

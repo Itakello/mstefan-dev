@@ -6,6 +6,7 @@ import type { Locale } from "@/lib/i18n/config";
 import { documentMediaUrl } from "@/lib/documentMedia";
 import { presentationPreviewUrl } from "@/lib/powerPointPreview";
 import { MediaToolbar } from "./MediaToolbar";
+import { MediaLoading } from "./MediaLoading";
 import { PreviewArrows } from "./PreviewArrows";
 import { PowerPointPreview } from "./PowerPointPreview";
 
@@ -135,9 +136,9 @@ function PdfDocumentPreview({ url, title, locale, filename, presentation = false
       }}>
     <div ref={host} aria-busy={status === "loading"} data-document-stage style={{ height: pageHeight ?? (presentation ? "min(480px,55svh)" : "min(640px,70svh)") }} className={`relative ${presentation ? "max-h-[min(480px,55svh)]" : "max-h-[min(640px,70svh)]"} overflow-auto bg-[var(--surface-bg)]`}>
       {status === "error" && <p role="status" className="text-sm">{italian ? "Anteprima non disponibile. Usa Scarica PDF per leggere il documento." : "Preview unavailable. Use Download PDF to read the document."}</p>}
-      <div ref={pageHost} className={`relative mx-auto ${status === "error" ? "hidden" : status === "loading" ? "invisible" : ""}`}><canvas ref={canvas} role="img" aria-label={`${title} · ${italian ? "pagina" : "page"} ${page}`} className="bg-white shadow-sm" /><div ref={text} data-document-text /></div>
+      <div ref={pageHost} data-media-content data-loading={status === "loading"} className={`relative mx-auto ${status === "error" ? "hidden" : ""}`}><canvas ref={canvas} role="img" aria-label={`${title} · ${italian ? "pagina" : "page"} ${page}`} className="bg-white shadow-sm" /><div ref={text} data-document-text /></div>
     </div>
-    {status === "loading" && <p role="status" className="absolute inset-0 z-10 flex items-center justify-center text-sm text-[var(--page-muted)]">{italian ? "Caricamento documento…" : "Loading document…"}</p>}
+    {status === "loading" && <MediaLoading label={italian ? "Caricamento documento…" : "Loading document…"} />}
     </div></div>
     <div className="media-details">
     <MediaToolbar settings={!presentation && <div data-media-zoom role="group" aria-label={italian ? "Zoom documento" : "Document zoom"} className="flex items-center gap-1 text-xs">

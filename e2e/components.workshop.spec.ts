@@ -9,6 +9,7 @@ async function story(page: Page, id: string, theme: string) {
   await expect(page.locator("main")).toBeVisible();
   await expect(page.locator("html")).toHaveClass(theme === "dark" ? /dark/ : /^$/);
   await page.evaluate(() => document.fonts.ready);
+  await expect(page.locator('main [data-media-content][data-loading="true"]:not([hidden])')).toHaveCount(0);
   for (const image of await page.locator("main img:visible").all()) {
     await expect.poll(() => image.evaluate(node => (node as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
   }
@@ -345,5 +346,38 @@ test("long gallery captions leave the whole counter visible", async ({ page }) =
       };
     });
     expect(dimensions).toEqual({ labelLines: width === 1280 ? 1 : 2, counterLines: 1, fits: true });
+  }
+});
+
+test("switching media holds the preview height while loading and reveals the new content", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await story(page, "workshop-workexplorer--research-media", "light");
+  const media = page.locator("[data-media-preview]");
+  const stage = media.locator(".media-stage-window");
+  await media.getByRole("img").waitFor();
+  await expectMediaLayout(media, "mobile");
+
+  for (const [mode, resource, label] of [
+    ["Paper", "**/api/documents/file/research.pdf", "Loading document…"],
+    ["Slides", "**/presentations/physiq/index.html", "Loading presentation…"],
+  ] as const) {
+    const initialHeight = await stage.evaluate(node => node.getBoundingClientRect().height);
+    let release!: () => void;
+    const gate = new Promise<void>(resolve => { release = resolve; });
+    await page.route(resource, async route => { await gate; await route.continue(); }, { times: 1 });
+    try {
+      await page.getByRole("button", { name: mode, exact: true }).click();
+      const loader = media.getByRole("status");
+      await expect(loader).toHaveText(label);
+      await expect(media.locator('[data-media-content][data-loading="true"]')).toBeHidden();
+      await expect.poll(async () => Math.abs(await stage.evaluate(node => node.getBoundingClientRect().height) - initialHeight)).toBeLessThan(2);
+    } finally {
+      release();
+    }
+    await expect(media.getByRole("status")).toHaveCount(0);
+    await expect(media.locator('[data-media-content][data-loading="false"]')).toBeVisible();
+    await expectMediaLayout(media, "mobile");
+    await expect.poll(async () => Math.abs(await stage.evaluate(node => node.getBoundingClientRect().height) - initialHeight)).toBeGreaterThan(5);
   }
 });
