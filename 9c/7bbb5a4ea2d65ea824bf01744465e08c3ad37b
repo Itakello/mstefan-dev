@@ -1,0 +1,31 @@
+deploy/event/README.md
+  s_ec0a7736361792::t_2ee05581ce329f 7
+deploy/event/safeguard.py
+  s_ec0a7736361792::t_8e1ae39453584c 25-26,77,79,111,115
+deploy/event/test_safeguard.py
+  s_d77874c6342bf4::t_9d32e4f4ceba5f 1,8,46-90
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "9c7bbb5a4ea2d65ea824bf01744465e08c3ad37b",
+  "prompts": {},
+  "sessions": {
+    "s_d77874c6342bf4": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a3ba-592e-7861-85d9-83e6725e3a26",
+        "model": "unknown"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    },
+    "s_ec0a7736361792": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a3ba-67ad-7511-a1b3-d1dd93e29579",
+        "model": "unknown"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
