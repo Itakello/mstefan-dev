@@ -1,0 +1,31 @@
+lib/journeySearch.ts
+  s_ad91ba7753f08f::t_3366780d525b83 5,7-8
+components/JourneyTree.tsx
+  s_ad91ba7753f08f::t_f96b5c7f4fab69 11,77-85,87,89-100,102-107,140,183,191-197,199,226,229,240,244,249,258
+  s_ad91ba7753f08f::t_732861033e9ec5 88,101,110,122,179,190,227,233
+  s_ad91ba7753f08f::t_cab5d1f320f502 86,108,128,130,147,151,180,198,247,261
+components/JourneyTree.module.css
+  s_ad91ba7753f08f::t_3366780d525b83 20,51-53
+tests/journey-search.test.ts
+  s_ad91ba7753f08f::t_3a5d849784236b 3,5-8,12-14
+e2e/journey.review.spec.ts
+  s_ad91ba7753f08f::t_030a6847ef7cc1 75-77,84-86
+app/globals.css
+  s_ad91ba7753f08f::t_d3ef3fb5042cb8 405
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "57c6208449ee7c26b2d5833a032a392fec71091c",
+  "prompts": {},
+  "sessions": {
+    "s_ad91ba7753f08f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a02e-33f8-7e91-90dc-1719b00243f0",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
