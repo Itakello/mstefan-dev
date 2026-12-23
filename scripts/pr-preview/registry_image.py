@@ -150,7 +150,9 @@ def download_registry_image(receipt, destination, registry=None):
             if runtime is not None or platform not in (None, {'architecture': 'amd64', 'os': 'linux'}):
                 raise ValueError('Ambiguous registry runtime')
             runtime = manifest
-    if runtime is None or sum(blobs.values()) + sum(map(len, metadata.values())) + (len(blobs) + len(metadata) + 10) * 1024 > MAX_IMAGE_BYTES:
+    # Include generated Docker metadata and tar padding before transferring layers.
+    archive_budget = sum(blobs.values()) + sum(map(len, metadata.values())) + (len(blobs) + len(metadata)) * 1024 + 65536
+    if runtime is None or archive_budget > MAX_IMAGE_BYTES:
         raise ValueError('Registry image exceeds total byte budget')
     tag = 'mstefan-dev-preview:' + receipt['head']
     descriptor = {'digest': receipt['imageDigest'], 'size': len(metadata[receipt['imageDigest']]), 'mediaType': media,
