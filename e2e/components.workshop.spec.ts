@@ -268,7 +268,7 @@ for (const theme of ["light", "dark"] as const) {
   }
 }
 
-test("PDF remains visible when a taller mobile viewport does not change its rendered size", async ({ page }) => {
+test("PDF remains visible when a taller mobile viewport does not change its rendered size", async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await story(page, "workshop-aboutcontent--experience-media", "dark");
   const stage = page.locator("[data-document-stage]");
@@ -289,6 +289,9 @@ test("PDF remains visible when a taller mobile viewport does not change its rend
   await expect(stage).not.toHaveAttribute("data-unexpected-redraw", "true");
   await expect(stage).toHaveAttribute("aria-busy", "false");
   await expect(content).toHaveCSS("opacity", "1");
+  await expect(stage.locator("[data-document-text]")).toContainText("Research paper first page");
+  await stage.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: testInfo.outputPath("pdf-same-size-after-taller-mobile-resize.png"), animations: "disabled" });
 });
 
 test("PDF redraw keeps its loading message in the scrolled viewport", async ({ page }, testInfo) => {

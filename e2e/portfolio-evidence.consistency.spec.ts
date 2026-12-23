@@ -101,6 +101,30 @@ for (const size of ["desktop", "mobile"] as const) {
           await page.screenshot({ path: testInfo.outputPath(`portrait-${name}-expanded-${size}-${theme}.png`), animations: "disabled" });
           await page.keyboard.press("Escape");
           await expect(portrait.locator("[data-media-enlarge]")).toBeFocused();
+          if (name === "role") {
+            if (size === "mobile") await page.setViewportSize({ width: 320, height: 844 });
+            else await portrait.locator("[data-media-enlarge]").click();
+            const download = portrait.locator("[data-media-download]");
+            const source = await download.getAttribute("data-download-url");
+            await page.route(`**${source}`, route => route.fulfill({ status: 503, body: "Synthetic download failure" }));
+            await download.click();
+            const status = portrait.getByRole("status");
+            const fallback = status.getByRole("link", { name: "Open image" });
+            await expect(status).toContainText("Download failed.");
+            await expect(download).toBeEnabled();
+            await portrait.scrollIntoViewIfNeeded();
+            for (const control of [download, status, fallback]) {
+              await expect(control).toBeInViewport({ ratio: 1 });
+              expect(await control.evaluate(node => {
+                const bounds = node.getBoundingClientRect();
+                const frame = node.closest("figure")!.getBoundingClientRect();
+                return bounds.left >= frame.left && bounds.right <= frame.right && bounds.bottom <= frame.bottom;
+              })).toBe(true);
+            }
+            await page.screenshot({ path: testInfo.outputPath(`portrait-download-failed-${size}-${theme}.png`), animations: "disabled" });
+            await page.unroute(`**${source}`);
+            if (size === "desktop") await page.keyboard.press("Escape");
+          }
         }
       } finally {
         expect((await publish(original.jobs, original.assets)).status()).toBe(200);
