@@ -1,0 +1,31 @@
+e2e/portfolio-preview.review.spec.ts
+  s_9053399764e832::t_7f2e9091bdee65 53-110,135-140
+e2e/portfolio-evidence.consistency.spec.ts
+  s_9053399764e832::t_14b18130d0e032 216,218-234
+  s_9053399764e832::t_ea94bde2bdc88b 217
+  s_9053399764e832::t_71d82dd29279c3 6,235-241,243-267
+  s_9053399764e832::t_631713442a1379 242
+  s_9053399764e832::t_d92cb3bce6f32f 136-140,152-158
+  s_9053399764e832::t_213eba719151f4 109-128
+components/cms/AboutContent.module.css
+  s_9053399764e832::t_826ce42c84f25b 21
+app/globals.css
+  s_9053399764e832::t_be1196e3fc8121 354
+  s_9053399764e832::t_7f2e9091bdee65 355-357
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "20c44010e0f4d58cfbdd951bf3f1ae0984b724c1",
+  "prompts": {},
+  "sessions": {
+    "s_9053399764e832": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28f74-69ad-73d0-9f9f-332d11703b53",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
