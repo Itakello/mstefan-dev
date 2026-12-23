@@ -90,28 +90,31 @@ export const MissingSources: Story = {
 };
 export const MultipleYears: Story = {
   args: {
+    now: "2027-01-04T12:00:00Z",
     data: {
       ...activityView(data),
-      engineering: [
-        ...data.engineering,
-        {
-          month: "2027-01",
-          opened: 4,
-          merged: 3,
-          publicMerged: 1,
-          additions: 700,
-          deletions: 100,
+      services: {
+        ...activityView(data).services,
+        website: {
+          ...activityView(data).services.website,
+          providerMonths: [
+            ...data.services.website.providerMonths,
+            { month: "2027-01", ready: 4, failed: 1, canceled: 0 },
+          ],
+          daily: [
+            ...activityView(data).services.website.daily,
+            {
+              date: "2027-01-03",
+              observedDays: 30,
+              deployments: 4,
+              frequencyPerDay: 4 / 30,
+              classified: 4,
+              changeFailureRate: 0,
+              recoveryTimeSeconds: null,
+            },
+          ],
         },
-      ],
-      agents: [
-        ...activityView(data).agents,
-        {
-          month: "2027-01",
-          codexTokens: 3000000,
-          mainThreads: 4,
-          agentThreads: 6,
-        },
-      ],
+      },
       through: "2027-01-03",
       generatedAt: "2027-01-04T06:00:00Z",
     },

@@ -62,6 +62,17 @@ export type ActivityViewData = Omit<ActivityData, "agents" | "services"> & {
   services: { website: ActivityViewService; notion: ActivityViewService };
 };
 
+export function activityYears(data: ActivityViewData): string[] {
+  return [...new Set([
+    ...data.engineering.map(row => row.month.slice(0, 4)),
+    ...data.agents.map(row => row.month.slice(0, 4)),
+    ...Object.values(data.services).flatMap(service => [
+      ...service.providerMonths.map(row => row.month.slice(0, 4)),
+      ...service.daily.map(row => row.date.slice(0, 4)),
+    ]),
+  ])].sort();
+}
+
 export function activityView(data: ActivityData): ActivityViewData {
   const point = ({ leadTimeSeconds: _lead, changes: _changes, ...visible }: DeliveryPoint): ActivityViewPoint => visible;
   const service = (value: DeliveryService): ActivityViewService => ({

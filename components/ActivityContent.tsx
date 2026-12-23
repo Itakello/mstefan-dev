@@ -3,7 +3,7 @@
 import { useState, type PointerEvent } from "react";
 import Link from "next/link";
 import { localizedPath } from "@/lib/i18n/routing";
-import type { ActivityViewData, ActivityViewPoint } from "@/lib/activityData";
+import { activityYears, type ActivityViewData, type ActivityViewPoint } from "@/lib/activityData";
 import type { Locale } from "@/lib/i18n/config";
 import { formatActivityNumber } from "@/lib/activityFormat";
 import styles from "./ActivityContent.module.css";
@@ -209,11 +209,7 @@ export function ActivityContent({
 }) {
   const it = locale === "it";
   const t = (en: string, italian: string) => (it ? italian : en);
-  const years = [
-    ...new Set(
-      [...data.engineering, ...data.agents].map((row) => row.month.slice(0, 4)),
-    ),
-  ].sort();
+  const years = activityYears(data);
   const [year, setYear] = useState(years.at(-1) ?? data.through.slice(0, 4));
   const [cumulative, setCumulative] = useState(false);
   const [service, setService] = useState<"website" | "notion">("website");

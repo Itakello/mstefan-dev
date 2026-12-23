@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { activityView, parseActivityData } from "../lib/activityData";
+import { activityView, activityYears, parseActivityData } from "../lib/activityData";
 import { formatActivityNumber } from "../lib/activityFormat";
 
 const fixture = () => JSON.parse(readFileSync(new URL("./fixtures/activity.json", import.meta.url), "utf8"));
@@ -16,6 +16,17 @@ test("activity preserves historical years, gaps and classified incident evidence
   assert.equal(data.services.website.daily[1].classifiedChangeFailureRate, .5);
   assert.equal(data.services.notion.daily[0].changeFailureRate, .25);
   assert.equal(data.services.notion.daily[0].recoveries, 1);
+});
+
+test("the activity year selector includes production-only years from both services", () => {
+  const data = activityView(parseActivityData(fixture()));
+  data.engineering = data.engineering.filter(row => row.month.startsWith("2025"));
+  data.agents = data.agents.filter(row => row.month.startsWith("2025"));
+  data.services.website.providerMonths = [{ month: "2023-12", ready: 1, failed: 0, canceled: 0 }];
+  data.services.website.daily = [{ ...data.services.website.daily[0], date: "2024-12-31" }];
+  data.services.notion.providerMonths = [{ month: "2022-12", ready: 1, failed: 0, canceled: 0 }];
+  data.services.notion.daily = [{ ...data.services.notion.daily[0], date: "2026-12-22" }];
+  assert.deepEqual(activityYears(data), ["2022", "2023", "2024", "2025", "2026"]);
 });
 
 test("activity projects public aggregates without leaking provider fields", () => {
