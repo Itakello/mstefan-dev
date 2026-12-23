@@ -13,7 +13,7 @@ test('first import publishes linked technologies and a repeat keeps both project
   const input = join(dir, 'input.json');
   try {
     await writeFile(input, JSON.stringify({
-      projects: ['Added', 'To Add'].map((Status, i) => ({ Name: 'Project ' + i, Status, url: 'row' + i, Summary: 'One', 'Summary IT': 'Uno', 'Website URL': 'https://example.org/' })),
+      projects: ['Added', 'To Add'].map((Status, i) => ({ Name: 'Project ' + i, Status, Year: i === 0 ? 2024 : null, url: 'row' + i, Summary: 'One', 'Summary IT': 'Uno', 'Website URL': 'https://example.org/' })),
       stack: [{ Name: 'Python' }],
       mapping: {
         technologies: [{ name: 'Python', slug: 'python', category: 'Languages & Markup', iconKey: 'simple-icons:python' }],

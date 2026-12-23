@@ -80,7 +80,11 @@ export const Projects: CollectionConfig = {
   fields: [
     { name: 'title', type: 'text', required: true }, ...identity,
     { name: 'type', type: 'select', options: [...PROJECT_TYPES] },
-    { name: 'year', type: 'text' },
+    {
+      name: 'year', type: 'text',
+      validate: (value: string | null | undefined, { data }: { data?: { _status?: string } }) => data?._status !== 'published' ||
+        (typeof value === 'string' && /^\d{4}$/.test(value)) || 'Enter a four-digit year to publish.',
+    },
     {
       name: 'timelineDate', type: 'text', admin: { placeholder: 'YYYY-MM-DD' },
       validate: (value: string | null | undefined) => {

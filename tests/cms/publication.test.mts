@@ -65,13 +65,19 @@ test('Payload publishes bilingual projects while keeping drafts private and appl
   const anonymousImage = () => fetch(new URL(gallery, base));
   assert.equal((await request(gallery)).status, 200);
   const tech = (await mutate('/api/technologies', { name: 'Python', slug: 'python', category: 'Languages & Markup', iconKey: 'simple-icons:python', _status: 'published' })).doc;
-  const project = (await mutate('/api/projects?locale=en&draft=true', { title: 'Publication fixture', slug: 'publication-fixture', type: 'Research', year: '2024', summary: 'English published narrative',
+  const project = (await mutate('/api/projects?locale=en&draft=true', { title: 'Publication fixture', slug: 'publication-fixture', type: 'Research', summary: 'English published narrative',
     previewImages: [{ url: gallery, label: 'Experiment' }],
     technologies: [{ technology: tech.id, importance: 'primary' }] })).doc;
   await mutate(`/api/projects/${project.id}?locale=it&draft=true`, { summary: 'Racconto italiano pubblicato', previewImages: [{ id: project.previewImages[0].id, url: gallery, label: 'Esperimento' }] }, 'PATCH');
   assert.ok(!(await content()).text.includes('English published narrative'));
   assert.ok([401, 403, 404].includes((await anonymousImage()).status));
-  await mutate(`/api/projects/${project.id}?locale=en&publishSpecificLocale=en`, { _status: 'published' }, 'PATCH');
+  const publishUrl = `/api/projects/${project.id}?locale=en&publishSpecificLocale=en`;
+  for (const year of [undefined, '24', '202x']) {
+    const rejected = await request(publishUrl, 'PATCH', { _status: 'published', year });
+    assert.equal(rejected.status, 400);
+    assert.match(await rejected.text(), /four-digit year/);
+  }
+  await mutate(publishUrl, { _status: 'published', year: '2024' }, 'PATCH');
   await mutate(`/api/projects/${project.id}?locale=it&publishSpecificLocale=it`, { _status: 'published' }, 'PATCH');
   let page = await content();
   assert.equal(page.status, 200, log);
@@ -94,7 +100,7 @@ test('technology icons reject invalid input and unpublished relationships cannot
   const invalidIcon = await request('/api/technologies', 'POST', { name: 'Invalid icon', slug: 'invalid-icon', category: 'Libraries', iconKey: 'not-an-icon', _status: 'published' });
   assert.equal(invalidIcon.status, 400);
   const technology = (await mutate('/api/technologies?draft=true', { name: 'Private library', slug: 'private-library', category: 'Libraries', iconKey: 'simple-icons:python' })).doc;
-  const created = (await mutate('/api/projects?locale=en&draft=true', { title: 'Unresolved stack fixture', slug: 'unresolved-stack', summary: 'Never show incomplete English copy', previewImages: [{ url: '/work-previews/llm-experiment.png', label: 'Experiment' }], technologies: [{ technology: technology.id, importance: 'primary' }] })).doc;
+  const created = (await mutate('/api/projects?locale=en&draft=true', { title: 'Unresolved stack fixture', slug: 'unresolved-stack', year: '2024', summary: 'Never show incomplete English copy', previewImages: [{ url: '/work-previews/llm-experiment.png', label: 'Experiment' }], technologies: [{ technology: technology.id, importance: 'primary' }] })).doc;
   await mutate(`/api/projects/${created.id}?locale=it&draft=true`, { summary: 'Descrizione incompleta', previewImages: [{ id: created.previewImages[0].id, url: '/work-previews/llm-experiment.png', label: 'Esperimento' }] }, 'PATCH');
   const publish = await request(`/api/projects/${created.id}?locale=en&publishSpecificLocale=en`, 'PATCH', { _status: 'published' });
   if (publish.ok) {
