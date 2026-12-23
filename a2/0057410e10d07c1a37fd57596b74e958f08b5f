@@ -1,0 +1,57 @@
+scripts/pr-preview/preview_image.py
+  s_f6b1dadeaed249::t_507f28859c2d08 1-178
+scripts/pr-preview/private-artifact.mjs
+  s_f6b1dadeaed249::t_d8e5bdfe7e46d2 39,62,71,92
+.github/workflows/ci.yml
+  s_c4f6f42021e3e3::t_b2e19086bf8785 152
+.github/workflows/publish-private-preview-image.yml
+  s_696f80ab31533f::t_1cea4fd761406c 1-61
+deploy/private-pr-previews/README.md
+  s_21480507930fba::t_0f4b2db828d2eb 81-103
+scripts/pr-preview/private-artifact.test.mjs
+  s_c4f6f42021e3e3::t_9bb2e4478fa721 86-96
+scripts/pr-preview/test_private_host.py
+  s_c4f6f42021e3e3::t_388fffa75a26dd 433
+scripts/pr-preview/test_publish_private_image.py
+  s_c4f6f42021e3e3::t_d82718d38e6f35 1-74
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a20057410e10d07c1a37fd57596b74e958f08b5f",
+  "prompts": {},
+  "sessions": {
+    "s_21480507930fba": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29ea9-bca0-7173-9b82-8d1ffa731518",
+        "model": "unknown"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    },
+    "s_696f80ab31533f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a203-7bd3-7c72-ab00-bcc6c4dd4d15",
+        "model": "unknown"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    },
+    "s_c4f6f42021e3e3": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a3af-def1-7222-8de4-001eb970c132",
+        "model": "unknown"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    },
+    "s_f6b1dadeaed249": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a032-b309-7fc0-8acf-01f4f146965a",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
