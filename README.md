@@ -58,6 +58,7 @@ These are optional unless you use the Notion and repository proposal scripts.
 - `NOTION_WEBHOOK_VERIFICATION_TOKEN`: signing token issued while verifying the Notion publication webhook
 - `GITHUB_TOKEN` (optional): increases GitHub API rate limit for server-side fetching
 - `GITHUB_USER` (optional for scripts): defaults to `Itakello`
+- `ACTIVITY_DATA_PATH` (optional): path to the Activity aggregate snapshot, defaulting to `$PAYLOAD_DATA_DIR/activity/activity.json`. The [daily infrastructure collector](https://github.com/Itakello/infra/blob/master/deploy/activity/README.md) maintains the production snapshot independently of website deployments.
 
 Notion database expected properties (create these columns):
 - `Name` (title)
