@@ -175,4 +175,3 @@ def archive_image_id(exported, entry, head):
     if runtime_config != archive_bytes(exported, entry["Config"]):
         raise ValueError("Docker and OCI image configurations differ")
     return root["digest"], json.loads(runtime_config).get("config", {}), allocation
-
