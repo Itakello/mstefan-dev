@@ -16,6 +16,19 @@ for (const locale of ["en", "it"] as const) {
         await page.goto(`/${locale}`);
         await stablePage(page);
         await expect(page.getByRole("heading", { name: it ? "Sviluppo in pubblico" : "Building in public" })).toBeVisible();
+        if (locale === "en") {
+          const summary = page.locator("section").filter({ has: page.getByRole("heading", { name: "Building in public", exact: true }) }).last();
+          const summaryPlot = summary.getByRole("group", { name: /Use arrow keys/ }).first();
+          await summaryPlot.focus();
+          await summaryPlot.press("End");
+          await expect(summaryPlot).toBeFocused();
+          await expect(summaryPlot.getByRole("status")).toContainText("38");
+          const tooltipBox = await summaryPlot.getByRole("status").boundingBox();
+          const summaryBox = await summary.boundingBox();
+          expect(tooltipBox!.x).toBeGreaterThanOrEqual(summaryBox!.x);
+          expect(tooltipBox!.x + tooltipBox!.width).toBeLessThanOrEqual(summaryBox!.x + summaryBox!.width);
+          await summary.screenshot({ path: testInfo.outputPath(`activity-home-focus-${theme}-${width}.png`) });
+        }
         await page.getByRole("link", { name: it ? "Esplora l’attività" : "Explore my activity" }).click();
         await expect(page).toHaveURL(new RegExp(`/${locale}/activity$`));
         await stablePage(page);
@@ -45,8 +58,28 @@ for (const locale of ["en", "it"] as const) {
         await tokenPlot.focus();
         await tokenPlot.press("End");
         await expect(tokenPlot.getByRole("status")).toContainText(it ? "4 Mln" : "4M");
-        if ((locale === "en" && theme === "dark") || (locale === "it" && theme === "light")) {
+        if (locale === "en" && theme === "dark" && width === 1280) {
           await page.screenshot({ path: testInfo.outputPath(`activity-tooltip-${locale}-${theme}-${width}.png`), fullPage: true });
+        }
+        if (locale === "en" && theme === "light" && width === 1280) {
+          await page.emulateMedia({ forcedColors: "active" });
+          await tokenPlot.focus();
+          await tokenPlot.press("End");
+          await expect(tokenPlot).toBeFocused();
+          await expect(tokenPlot.getByRole("status")).toBeVisible();
+          await tokens.screenshot({ path: testInfo.outputPath("activity-forced-chart-focus.png") });
+          const cumulative = page.getByRole("button", { name: "Cumulative", exact: true });
+          await cumulative.focus();
+          await cumulative.press("Enter");
+          await expect(cumulative).toBeFocused();
+          await expect(cumulative).toHaveAttribute("aria-pressed", "true");
+          await page.locator("section").filter({ has: page.getByRole("heading", { level: 2, name: "Engineering output", exact: true }) }).last().screenshot({ path: testInfo.outputPath("activity-forced-control-focus.png") });
+          const year = page.getByRole("combobox", { name: "Year", exact: true });
+          await year.focus();
+          await expect(year).toBeFocused();
+          await page.locator("section").filter({ has: page.getByRole("heading", { level: 2, name: "Engineering output", exact: true }) }).last().screenshot({ path: testInfo.outputPath("activity-forced-year-focus.png") });
+          await page.emulateMedia({ forcedColors: "none" });
+          await page.getByRole("button", { name: "Monthly", exact: true }).click();
         }
         await tokenPlot.press("Escape");
         await page.getByRole("combobox", { name: it ? "Anno" : "Year" }).selectOption("2025");
@@ -61,11 +94,23 @@ for (const locale of ["en", "it"] as const) {
         await expect(incident).toContainText("25%");
         const recovery = page.locator("section").filter({ has: page.getByRole("heading", { level: 3, name: it ? "Tempo di ripristino dopo un rilascio fallito" : "Failed deployment recovery time", exact: true }) }).last();
         await expect(recovery).toContainText("2m 0s");
+        if ((locale === "en" && theme === "light") || (locale === "it" && theme === "dark")) {
+          await page.getByRole("button", { name: it ? "Cumulativa" : "Cumulative", exact: true }).click();
+          await expect(page.getByRole("button", { name: "Notion OS", exact: true })).toHaveAttribute("aria-pressed", "true");
+          await expect(page.getByRole("button", { name: it ? "Cumulativa" : "Cumulative", exact: true })).toHaveAttribute("aria-pressed", "true");
+          const recoveryPlot = recovery.getByRole("group", { name: /Use arrow keys|Usa le frecce/ });
+          await recoveryPlot.focus();
+          await recoveryPlot.press("End");
+          await expect(recoveryPlot).toBeFocused();
+          await expect(recoveryPlot.getByRole("status")).toContainText(/2\s*min/);
+          await page.screenshot({ path: testInfo.outputPath(`activity-selected-${locale}-${theme}-${width}.png`), fullPage: true });
+          await recoveryPlot.press("Escape");
+          await page.getByRole("button", { name: it ? "Mensile" : "Monthly", exact: true }).click();
+        }
         await page.getByRole("button", { name: it ? "Sito web" : "Website", exact: true }).click();
         const frequency = page.getByRole("img", { name: new RegExp(it ? "Frequenza dei rilasci" : "Deployment frequency") });
         await expect(frequency).toHaveAttribute("aria-label", /2026-12-21 (unavailable|non disponibile)/);
         await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
-        await page.screenshot({ path: testInfo.outputPath(`activity-${locale}-${theme}-${width}.png`), fullPage: true });
         await expectAccessible(page, testInfo, `activity-${locale}-${theme}-${width}`);
         expect(errors).toEqual([]);
       });
