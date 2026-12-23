@@ -3,8 +3,6 @@ import { expectAccessible } from "./accessibility";
 import { installOfflineReview } from "./offline-review";
 import { stablePage } from "./visual-ready";
 
-test.use({ video: "off" });
-
 for (const locale of ["en", "it"] as const) {
   for (const theme of ["light", "dark"] as const) {
     for (const width of [1280, 390]) {
