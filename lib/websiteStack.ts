@@ -1,9 +1,9 @@
 import { unstable_cache } from "next/cache";
 
 import { publicationEnvironment } from "@/lib/publicationEnvironment";
-import { fetchStackFromNotion } from "@/lib/notion";
+import { fetchStackFromPayload } from "@/lib/payloadPortfolio";
 import { PUBLICATION_REVALIDATE_SECONDS } from "@/lib/publicationCache";
-import { isTrustedExternalIcon, stackIconUrl, type StackEntry } from "@/lib/stack";
+import { isIconifyKey, isTrustedExternalIcon, stackIconUrl, type StackEntry } from "@/lib/stack";
 
 const MAX_STACK_ICON_WIDTH_RATIO = 2.5;
 const ICON_REQUEST_ATTEMPTS = 3;
@@ -80,7 +80,7 @@ const cachedIconValidation: CacheIconValidation = async (source, rules, validate
 };
 
 export async function loadWebsiteStack({
-  fetchStack = fetchStackFromNotion,
+  fetchStack = fetchStackFromPayload,
   vercelEnv = publicationEnvironment(),
   validateStack = validateStackIcons
 }: WebsiteStackOptions = {}): Promise<WebsiteStackState> {
@@ -106,7 +106,7 @@ export async function loadWebsiteStack({
     return { status: "ready", entries: stack, message: null };
   } catch (error) {
     if (vercelEnv === "production") {
-      throw new Error("Cannot publish without valid Notion Stack data", { cause: error });
+      throw new Error("Cannot publish without valid Payload Stack data", { cause: error });
     }
     return {
       status: "error",
@@ -125,11 +125,20 @@ export async function validateStackIcons(
 ) {
   let nextEntry = 0;
   let failed = false;
-  async function requestIcon(entry: StackEntry, externalIcon: boolean) {
+  const groups = new Map<string, Set<string>>();
+  for (const { iconKey } of entries) {
+    if (!isIconifyKey(iconKey)) continue;
+    const [prefix, name] = iconKey.split(":");
+    if (!groups.has(prefix)) groups.set(prefix, new Set());
+    groups.get(prefix)!.add(name);
+  }
+  type IconSet = { prefix: string; width?: number; height?: number; icons: Record<string, { body: string; width?: number; height?: number }>; aliases?: Record<string, unknown> };
+  const batches = new Map<string, Promise<IconSet>>();
+  async function requestIcon(entry: StackEntry, externalIcon: boolean, source = stackIconUrl(entry.iconKey)) {
     for (let attempt = 0; attempt < ICON_REQUEST_ATTEMPTS; attempt++) {
       let response: Response;
       try {
-        response = await fetchIcon(stackIconUrl(entry.iconKey), {
+        response = await fetchIcon(source, {
           method: externalIcon ? "HEAD" : "GET",
           cache: "no-store",
         });
@@ -155,13 +164,31 @@ export async function validateStackIcons(
     }
     throw new Error(`Invalid Stack data: icon unavailable for ${entry.name}`);
   }
+  async function artwork(entry: StackEntry) {
+    if (isTrustedExternalIcon(entry.iconKey)) return requestIcon(entry, true);
+    const [prefix, name] = entry.iconKey.split(":");
+    const names = [...(groups.get(prefix) ?? [])].sort();
+    if (names.length < 2) return requestIcon(entry, false);
+    const start = Math.floor(names.indexOf(name) / 50) * 50;
+    const source = `https://api.iconify.design/${prefix}.json?icons=${names.slice(start, start + 50).join(",")}`;
+    let batch = batches.get(source);
+    if (!batch) {
+      batch = requestIcon(entry, false, source).then(body => JSON.parse(body!) as IconSet);
+      batches.set(source, batch);
+    }
+    const set = await batch;
+    if (set.prefix !== prefix) throw new Error(`Invalid icon collection for ${entry.name}`);
+    if (set.aliases?.[name]) return requestIcon(entry, false);
+    const icon = set.icons?.[name];
+    if (!icon?.body || typeof icon.body !== "string") throw new Error(`Invalid Stack data: icon not found for ${entry.name}`);
+    return `<svg viewBox="0 0 ${icon.width ?? set.width ?? 16} ${icon.height ?? set.height ?? 16}">${icon.body}</svg>`;
+  }
   async function validateEntry(entry: StackEntry) {
     if (entry.iconKey.startsWith("skill-icons:")) {
       throw new Error(`Invalid Stack data: unsupported icon collection for ${entry.name}`);
     }
 
-    const externalIcon = isTrustedExternalIcon(entry.iconKey);
-    const svg = await requestIcon(entry, externalIcon);
+    const svg = await artwork(entry);
 
     if (svg !== null) {
       if (!/^\s*(?:<\?xml[^>]*\?>\s*)?<svg\b[\s\S]*<\/svg>\s*$/i.test(svg)) {
@@ -178,6 +205,7 @@ export async function validateStackIcons(
   }
   const validationRules = [
     validateEntry.toString(),
+    artwork.toString(),
     requestIcon.toString(),
     iconRetryWait.toString(),
     svgWidthRatio.toString(),

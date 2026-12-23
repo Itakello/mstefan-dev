@@ -17,7 +17,7 @@ test('dirty and untracked source is rejected before build; legacy build stamps c
     writeFileSync(path.join(root, '.gitignore'), 'node_modules/\n.next/\n.artifacts/\n');
     writeFileSync(path.join(root, 'page.js'), 'original');
     mkdirSync(path.join(root, 'tests/cms'), { recursive: true });
-    writeFileSync(path.join(root, 'tests/cms/notion-publication-fixture.mjs'), '');
+    writeFileSync(path.join(root, 'tests/cms/offline-fetch.mjs'), '');
     git(['add', '.']);
     git(['-c', 'user.name=Test', '-c', 'user.email=test@example.invalid', 'commit', '-qm', 'fixture']);
     writeFileSync(path.join(root, 'page.js'), 'edited');

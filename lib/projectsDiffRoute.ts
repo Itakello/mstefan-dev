@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import { GITHUB_USER } from "@/lib/github";
-import { fetchProjectInventoryFromNotion } from "@/lib/notion";
+import { fetchProjectInventoryFromPayload } from "@/lib/repositorySuggestions";
 import { findMissingInventoryRepositories } from "@/lib/projectInventory";
 
 type GitHubRepo = {
@@ -53,18 +53,18 @@ export async function fetchGitHubRepos(fetchImpl: typeof fetch = fetch): Promise
 }
 
 type ProjectsDiffDependencies = {
-  fetchNotionInventory: typeof fetchProjectInventoryFromNotion;
+  fetchInventory: typeof fetchProjectInventoryFromPayload;
   fetchRepos: typeof fetchGitHubRepos;
 };
 
 export function createProjectsDiffRoute({
-  fetchNotionInventory = fetchProjectInventoryFromNotion,
+  fetchInventory = fetchProjectInventoryFromPayload,
   fetchRepos = fetchGitHubRepos,
 }: Partial<ProjectsDiffDependencies> = {}) {
   return async function GET(_req: NextRequest) {
-    let notion;
+    let inventory;
     try {
-      notion = await fetchNotionInventory();
+      inventory = await fetchInventory();
     } catch {
       return Response.json(
         { status: "error", count: 0, missing: [] },
@@ -72,7 +72,7 @@ export function createProjectsDiffRoute({
       );
     }
 
-    if (notion === null) {
+    if (inventory === null) {
       return Response.json(
         { status: "unconfigured", count: 0, missing: [] },
         { status: 503 },
@@ -89,7 +89,7 @@ export function createProjectsDiffRoute({
       );
     }
 
-    const missing = findMissingInventoryRepositories(notion, repos, GITHUB_USER);
+    const missing = findMissingInventoryRepositories(inventory, repos, GITHUB_USER);
 
     return Response.json({ status: "ready", count: missing.length, missing });
   };

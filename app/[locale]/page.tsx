@@ -8,7 +8,7 @@ import { getLocalizedMetadata } from "@/lib/i18n/metadata";
 import { publicationEnvironment } from "@/lib/publicationEnvironment";
 import { isSupportedLocale } from "@/lib/i18n/routing";
 import { loadPublicProjects } from "@/lib/publicProjects";
-import { getNotionPublicationSnapshot } from "@/lib/notionPublicationSnapshot";
+import { getPayloadPublicationSnapshot } from "@/lib/payloadPublicationSnapshot";
 import { projectPublicationView } from "@/lib/publicationPresentation";
 import { repositoryUrlKey } from "@/lib/projectPublication";
 import { isGitHubRepositoryUrl } from "@/lib/projectPresentation";
@@ -43,7 +43,7 @@ export default async function Home({ params, searchParams }: { params: Promise<{
   if (careerPreview) redirect(`/${locale}/about?preview=1&previewSource=career`);
   const { getCareerContent, careerNow } = await import("@/lib/cms/career");
   const loadProjects = async () => {
-    const snapshot = publicationEnvironment() === "production" ? await getNotionPublicationSnapshot() : null;
+    const snapshot = publicationEnvironment() === "production" ? await getPayloadPublicationSnapshot() : null;
     return { snapshot, ...await loadPublicProjects(locale, snapshot ? { fetchProjects: async () => snapshot.projects } : undefined) };
   };
   const [content, career, { snapshot, projects, publication }, activity] = await Promise.all([getPageContent("home", locale, preview), getCareerContent(locale, false), loadProjects(), readActivityData()]);

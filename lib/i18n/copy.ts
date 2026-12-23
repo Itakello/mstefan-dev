@@ -111,6 +111,16 @@ export const copy = {
     },
     stack: {
       categories: {
+        'languages & markup': 'Languages & Markup',
+        'frameworks & runtimes': 'Frameworks & Runtimes',
+        'libraries': 'Libraries',
+        'databases & storage': 'Databases & Storage',
+        'cloud & infrastructure': 'Cloud & Infrastructure',
+        'apis & protocols': 'APIs & Protocols',
+        'development & ci/cd': 'Development & CI/CD',
+        'monitoring & analytics': 'Monitoring & Analytics',
+        'platforms & applications': 'Platforms & Applications',
+
         language: "Language",
         framework: "Framework",
         library: "Library",
@@ -206,6 +216,16 @@ export const copy = {
     },
     stack: {
       categories: {
+        'languages & markup': 'Linguaggi e markup',
+        'frameworks & runtimes': 'Framework e runtime',
+        'libraries': 'Librerie',
+        'databases & storage': 'Dati e storage',
+        'cloud & infrastructure': 'Cloud e infrastruttura',
+        'apis & protocols': 'API e protocolli',
+        'development & ci/cd': 'Sviluppo, test e CI',
+        'monitoring & analytics': 'Monitoraggio e analytics',
+        'platforms & applications': 'Piattaforme e applicazioni',
+
         language: "Linguaggio",
         framework: "Framework",
         library: "Libreria",

@@ -117,7 +117,7 @@ export async function explore(argv = process.argv.slice(2), env = process.env) {
   const authoredBase = remote ? git(['merge-base', base, head]).trim() : base;
   if (!remote && (head !== git(['rev-parse', 'HEAD']).trim() || env.VISUAL_REVIEW_HEAD_SHA !== head)) throw new Error('Fixture build and working checkout must match the exact requested head');
   assertCleanCheckout();
-  if (!remote && !env.VISUAL_NOTION_FIXTURE_STATE) throw new Error('VISUAL_NOTION_FIXTURE_STATE is required');
+  if (!remote && !env.VISUAL_PAYLOAD_FIXTURE_STATE) throw new Error('VISUAL_PAYLOAD_FIXTURE_STATE is required');
   const mcpRoot = path.join(implementationRoot, 'node_modules/@playwright/mcp');
   if (JSON.parse(await readFile(path.join(mcpRoot, 'package.json'), 'utf8')).version !== '0.0.83') throw new Error('Expected pinned @playwright/mcp 0.0.83');
   const output = path.resolve(options['--output-dir'] || '.artifacts/exploring-ui-review');
@@ -146,7 +146,7 @@ export async function explore(argv = process.argv.slice(2), env = process.env) {
   const browserOutput = path.join(output, 'browser');
   await mkdir(browserOutput, { recursive: true });
   await writeFile(path.join(packet, 'init-page.ts'), remote ? remoteBrowserInit(origin) : `import { installOfflineReview } from './e2e/offline-review.ts';\nconst installed = new WeakSet();\nexport default async ({ page }) => {\n  const context = page.context();\n  if (installed.has(context)) return;\n  installed.add(context);\n  process.chdir(${JSON.stringify(packet)});\n  await installOfflineReview(context);\n  await context.routeWebSocket('**/*', socket => socket.close());\n};\n`);
-  const mcpEnv = remote ? {} : { PLAYWRIGHT_BASE_URL: origin, VISUAL_NOTION_FIXTURE_STATE: path.resolve(env.VISUAL_NOTION_FIXTURE_STATE) };
+  const mcpEnv = remote ? {} : { PLAYWRIGHT_BASE_URL: origin, VISUAL_NOTION_FIXTURE_STATE: path.resolve(env.VISUAL_PAYLOAD_FIXTURE_STATE) };
   const remoteHome = remote ? path.join(packet, 'home') : undefined;
   if (remoteHome) await mkdir(path.join(remoteHome, '.codex'), { recursive: true });
   const mcpArgs = [path.join(mcpRoot, 'cli.js'), '--isolated', '--headless', '--caps', 'devtools', '--block-service-workers', '--no-webmcp', '--init-page', path.join(packet, 'init-page.ts'), '--save-session', '--output-dir', browserOutput, '--file-paths', 'absolute', '--image-responses', 'allow', '--codegen', 'none'];

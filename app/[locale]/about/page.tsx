@@ -1,6 +1,7 @@
 import { projectPublicationView } from "@/lib/publicationPresentation";
 import { journeyProjects } from "@/lib/journeyProjects";
 import { Journey } from "@/components/Journey";
+import { PortfolioPreviewRefresh } from "@/components/cms/PortfolioPreviewRefresh";
 import { assertProjectStackCoverage } from "@/lib/stack";
 import { loadWebsiteStack } from "@/lib/websiteStack";
 import { withScreenshotPages } from "@/lib/workItems";
@@ -40,18 +41,19 @@ export async function generateMetadata({ params, searchParams }: {
   };
 }
 
-export default async function AboutPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ preview?: string; previewSource?: string }> }) {
+export default async function AboutPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ preview?: string; previewSource?: string; project?: string }>  }) {
   const { locale } = await params;
   if (!isSupportedLocale(locale)) notFound();
   const { getPageContent } = await import("@/lib/cms/pageContent");
   const query = await searchParams;
   const preview = query.preview === "1";
+  const portfolioPreview = preview && query.previewSource === "portfolio";
   const careerPreview = preview && query.previewSource === "career";
   const { getCareerContent, careerNow } = await import("@/lib/cms/career");
-  const [content, career] = await Promise.all([getPageContent("about", locale, preview && !careerPreview), getCareerContent(locale, careerPreview)]);
+  const [content, career] = await Promise.all([getPageContent("about", locale, preview && !careerPreview && !portfolioPreview), getCareerContent(locale, careerPreview)]);
 
-  if (!preview) {
-    const { snapshot, publication, items: projects } = await journeyProjects(locale);
+  if (!preview || portfolioPreview) {
+    const { snapshot, publication, items: projects } = await journeyProjects(locale, portfolioPreview, query.project);
     const stackCatalog = snapshot
       ? { status: "ready" as const, entries: snapshot.stack, message: null }
       : await loadWebsiteStack();
@@ -61,6 +63,7 @@ export default async function AboutPage({ params, searchParams }: { params: Prom
     return (
       <div className="journey-page" data-publication-digest={snapshot?.digest} data-publication-checked-at={snapshot?.checkedAt}>
         {notice && <p role={notice.role} data-project-publication-status={publication.status} className="mb-4 text-sm">{notice.message}</p>}
+        {portfolioPreview && <PortfolioPreviewRefresh />}
         <Journey content={content} career={career} locale={locale} now={careerNow()} items={items} stackCatalog={stackCatalog} />
       </div>
     );
