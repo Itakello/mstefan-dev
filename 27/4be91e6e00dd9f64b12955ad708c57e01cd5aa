@@ -1,0 +1,39 @@
+components/JourneyNav.tsx
+  s_ad91ba7753f08f::t_8cae9edda70adc 14,16,40
+components/JourneyTree.tsx
+  s_ad91ba7753f08f::t_8cae9edda70adc 11,17,46,76-81,83-87,90,102,177,185-188,205,212,214-224
+  s_ad91ba7753f08f::t_ae30369814e52e 82
+  s_ad91ba7753f08f::t_c5e559b300292c 213
+app/globals.css
+  s_ad91ba7753f08f::t_c5e559b300292c 408
+  s_ad91ba7753f08f::t_edea3a092a7a00 405,410-411,413
+  s_ad91ba7753f08f::t_71108b71fd2e1d 406-407
+lib/journeySearch.ts
+  s_ad91ba7753f08f::t_6f3b96a143920a 1-23
+components/JourneyTree.module.css
+  s_ad91ba7753f08f::t_edea3a092a7a00 20-22,53-55
+tests/journey-search.test.ts
+  s_ad91ba7753f08f::t_83f8667f43960b 1-20
+e2e/journey.review.spec.ts
+  s_ad91ba7753f08f::t_f6f2089b503e9f 74-88
+components/Journey.tsx
+  s_ad91ba7753f08f::t_71108b71fd2e1d 93
+  s_ad91ba7753f08f::t_c5e559b300292c 3,5,23,95,99
+  s_ad91ba7753f08f::t_ddd1c583b564b8 22,94,96-98,100,103
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "274be91e6e00dd9f64b12955ad708c57e01cd5aa",
+  "prompts": {},
+  "sessions": {
+    "s_ad91ba7753f08f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a02e-33f8-7e91-90dc-1719b00243f0",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
