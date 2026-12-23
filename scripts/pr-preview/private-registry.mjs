@@ -31,14 +31,15 @@ export async function resolveRegistryReceipt(number, gh) {
       || !Number.isSafeInteger(run.id) || run.id < 1) continue;
     const artifacts = await gh(`${prefix}/actions/runs/${run.id}/artifacts?per_page=10`);
     if (!Array.isArray(artifacts.artifacts) || artifacts.total_count !== artifacts.artifacts.length || artifacts.total_count > 10) throw new Error('Unbounded publisher artifacts');
-    if (!artifacts.artifacts.some(item => runs.some(source => item.name === `private-preview-registry-receipt-${source.id}`))) continue;
+    const activeArtifacts = artifacts.artifacts.filter(item => item.expired !== true);
+    if (!activeArtifacts.some(item => runs.some(source => item.name === `private-preview-registry-receipt-${source.id}`))) continue;
     const definitions = await Promise.all(trustedFiles.map(async file => {
       const [current, historical] = await Promise.all([gh(`${prefix}/contents/${file}?ref=${pr.base.sha}`), gh(`${prefix}/contents/${file}?ref=${run.head_sha}`)]);
       return current.type === 'file' && historical.type === 'file' && sha.test(current.sha) && current.sha === historical.sha;
     }));
     if (!definitions.every(Boolean)) continue;
     for (const source of runs) {
-      for (const artifact of artifacts.artifacts.filter(item => item.name === `private-preview-registry-receipt-${source.id}`)) {
+      for (const artifact of activeArtifacts.filter(item => item.name === `private-preview-registry-receipt-${source.id}`)) {
         if (artifact.expired !== false || !Number.isSafeInteger(artifact.id) || artifact.id < 1 || !digest.test(artifact.digest)
           || !Number.isSafeInteger(artifact.size_in_bytes) || artifact.size_in_bytes < 1 || artifact.size_in_bytes > 65536) throw new Error('Invalid registry receipt artifact');
         candidates.push({ state: 'ready', head: pr.head.sha, pr: number, runId: source.id,
