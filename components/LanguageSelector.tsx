@@ -32,7 +32,7 @@ function Flag({ locale }: { locale: Locale }) {
   return null;
 }
 
-const optionClass = "flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm transition-colors hover:bg-black/5 dark:hover:bg-white/10";
+const optionClass = "flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm transition-colors hover:bg-black/5 dark:hover:bg-white/10 forced-colors:focus-visible:outline forced-colors:focus-visible:outline-2 forced-colors:focus-visible:outline-offset-2";
 
 export function LanguageSelector({ locale }: { locale: Locale }) {
   const pathname = usePathname();
