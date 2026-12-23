@@ -248,6 +248,7 @@ a {
   grid-template-rows: subgrid;
 }
 .media-stage-window { overflow: clip; min-width: 0; min-height: 0; }
+[data-document-stage]:focus-visible { outline: 2px solid hsl(var(--accent)); outline-offset: -2px; }
 .media-loading {
   position: absolute;
   inset: 0;

@@ -272,6 +272,12 @@ test("PDF redraw keeps its loading message in the scrolled viewport", async ({ p
     await expect(host).toHaveAttribute("aria-busy", "false");
   }
   await expect(reader.getByText("200%", { exact: true })).toBeVisible();
+  await expect(host).toHaveAccessibleName("Document page");
+  await host.focus();
+  await expect(host).toBeFocused();
+  await host.press("End");
+  await expect.poll(() => host.evaluate(node => Math.abs(node.scrollHeight - node.clientHeight - node.scrollTop))).toBeLessThan(1);
+  await host.evaluate(node => node.blur());
   const scrollTop = await host.evaluate(node => {
     node.scrollTop = Math.min(node.scrollHeight - node.clientHeight, node.clientHeight * 0.6);
     return node.scrollTop;
@@ -291,6 +297,7 @@ test("PDF redraw keeps its loading message in the scrolled viewport", async ({ p
     await expect(host).toHaveAttribute("aria-busy", "true");
     await expect.poll(() => drawGate.evaluate(gate => gate.count())).toBeGreaterThan(0);
     await expect(reader.locator("canvas")).toBeHidden();
+    await expect(host).toHaveAttribute("tabindex", "0");
     const message = reader.getByRole("status");
     await expect(message).toHaveText("Loading document…");
     const bounds = await host.boundingBox();
