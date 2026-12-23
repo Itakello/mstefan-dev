@@ -5,7 +5,7 @@ import { randomBytes } from "node:crypto";
 import { installOfflineReview } from "./offline-review";
 import { expectDrawnIcons, fixVisualDate, stablePage } from "./visual-ready";
 
-async function expectIconLinkColors(page: Page, icons: Locator, theme: "light" | "dark") {
+async function expectIconLinkColors(page: Page, icons: Locator, theme: "light" | "dark", testInfo: TestInfo, size: string) {
   const neutral = theme === "light" ? "rgba(0, 0, 0, 0.65)" : "rgba(255, 255, 255, 0.65)";
   const active = theme === "light" ? "rgb(0, 0, 0)" : "rgb(255, 255, 255)";
   for (const icon of await icons.all()) {
@@ -18,13 +18,22 @@ async function expectIconLinkColors(page: Page, icons: Locator, theme: "light" |
       }
       return true;
     })).toBe(true);
+    const sample = await link.evaluate(node => node.closest("footer")
+      ? node.querySelector('[data-brand-icon="github"]') ? "footer-github" : node.getAttribute("href")?.startsWith("mailto:") ? "footer-email" : null
+      : node.querySelector('[data-brand-icon="github"]') ? "work-source" : null);
+    const capture = async (state: string) => {
+      if (sample) await page.screenshot({ path: testInfo.outputPath(`${sample}-${state}-${size}-${theme}.png`), animations: "disabled" });
+    };
     await link.hover();
     await expect(icon).toHaveCSS("color", active);
+    await capture("hover");
     await page.mouse.move(0, 0);
     await page.keyboard.press("Tab");
     await link.focus();
     await expect(link).toBeFocused();
     await expect(icon).toHaveCSS("color", active);
+    expect(await link.evaluate(node => node.matches(":focus-visible"))).toBe(true);
+    await capture("keyboard-focus");
     await link.press("Tab");
     await page.evaluate(() => (document.activeElement as HTMLElement)?.blur());
   }
@@ -268,7 +277,7 @@ for (const mode of modes) {
       await expect(page.locator('[data-document-stage][aria-busy="true"]')).toHaveCount(0);
       const workGitHub = page.getByRole("link", { name: "Source code", exact: true }).locator('[data-brand-icon="github"]');
       await expectDrawnIcons(workGitHub);
-      await expectIconLinkColors(page, page.getByRole("region", { name: "Resources", exact: true }).locator("a svg"), theme);
+      await expectIconLinkColors(page, page.getByRole("region", { name: "Resources", exact: true }).locator("a svg"), theme, testInfo, mode.name);
       await expect(workGitHub).toHaveCSS("width", "16px");
       await expect(workGitHub).toHaveCSS("height", "16px");
       const githubPaths = await workGitHub.locator("path").evaluateAll(nodes => nodes.map(node => node.getAttribute("d")));
@@ -318,7 +327,7 @@ for (const mode of modes) {
         const link = icon.locator("..");
         await expect(link).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
       }
-      await expectIconLinkColors(page, footer.locator("svg"), theme);
+      await expectIconLinkColors(page, footer.locator("svg"), theme, testInfo, mode.name);
       await writeFile(process.env.VISUAL_NOTION_FIXTURE_STATE!, "publication");
       await page.goto("/en");
       const featured = page.locator("main [data-featured-work]");
