@@ -24,7 +24,7 @@ test("fails closed with a generic 503 response when GitHub repository discovery 
     () => fetchGitHubRepos(async () => new Response(JSON.stringify({ message: "not a repository list" }))),
   ]) {
     const response = await createProjectsDiffRoute({
-      fetchNotionInventory: async () => [],
+      fetchInventory: async () => [],
       fetchRepos,
     })(request);
 
@@ -35,7 +35,7 @@ test("fails closed with a generic 503 response when GitHub repository discovery 
 
 test("reports a ready zero-count diff for a legitimate empty GitHub repository list", async () => {
   const response = await createProjectsDiffRoute({
-    fetchNotionInventory: async () => [],
+    fetchInventory: async () => [],
     fetchRepos: () => fetchGitHubRepos(async () => Response.json([])),
   })(request);
 
@@ -45,7 +45,7 @@ test("reports a ready zero-count diff for a legitimate empty GitHub repository l
 
 test("accepts an empty GitHub repository whose pushed_at timestamp is null", async () => {
   const response = await createProjectsDiffRoute({
-    fetchNotionInventory: async () => [],
+    fetchInventory: async () => [],
     fetchRepos: () => fetchGitHubRepos(async () => Response.json([repository])),
   })(request);
 
@@ -71,7 +71,7 @@ test("fails closed when GitHub repository identity or a string pushed_at timesta
     { ...repository, pushed_at: "not-a-timestamp" },
   ]) {
     const response = await createProjectsDiffRoute({
-      fetchNotionInventory: async () => [],
+      fetchInventory: async () => [],
       fetchRepos: () => fetchGitHubRepos(async () => Response.json([invalidRepository])),
     })(request);
 

@@ -7,7 +7,7 @@ import { AcademicMaterials, projectMaterialsScope } from "@/components/AcademicM
 import { JourneyRelationLink } from "./JourneyRelationLink";
 
 import { useSelectionQuery } from "./useSelectionQuery";
-import { BookOpen, Images, Presentation, ChevronDown, ChevronLeft, ChevronRight, ExternalLink, Monitor, Smartphone, Trophy, Building2, MapPin, CalendarDays } from "lucide-react";
+import { BookOpen, Images, Presentation, ExternalLink, Monitor, Smartphone, Trophy, Building2, MapPin, CalendarDays } from "lucide-react";
 import { AnimatePresence, motion, useIsPresent, useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
@@ -75,21 +75,18 @@ export function WorkExplorer({ locale, items, stackCatalog, detail, experience, 
   const [pageDirection, setPageDirection] = useState(1);
   const swipeStart = useRef<{ x: number; y: number } | null>(null);
   const [mobile, setMobile] = useState(false);
-  const stackScroll = useRef<HTMLDivElement>(null);
-  const [moreStack, setMoreStack] = useState(false);
-  const [moreStackColumns, setMoreStackColumns] = useState(false);
-  const [stackScrollable, setStackScrollable] = useState(false);
+  const stackRef = useRef<HTMLDivElement>(null);
   const [stackLabel, setStackLabel] = useState<{ name: string; category: string; right: number; top: number } | null>(null);
   const dismissStackLabel = () => {
     setStackLabel(null);
-    stackScroll.current?.querySelectorAll<HTMLDetailsElement>("details[open]").forEach(detail => { detail.open = false; });
+    stackRef.current?.querySelectorAll<HTMLDetailsElement>("details[open]").forEach(detail => { detail.open = false; });
   };
   const updateStackLabel = () => {
-    const scroller = stackScroll.current;
+    const stackRoot = stackRef.current;
     const focused = document.activeElement;
-    if (scroller && focused instanceof HTMLElement && focused.matches("summary") && scroller.contains(focused)) {
+    if (stackRoot && focused instanceof HTMLElement && focused.matches("summary") && stackRoot.contains(focused)) {
       const rect = focused.getBoundingClientRect();
-      const viewport = scroller.getBoundingClientRect();
+      const viewport = stackRoot.getBoundingClientRect();
       if (rect.bottom > Math.max(0, viewport.top) && rect.top < Math.min(window.innerHeight, viewport.bottom) && rect.right > Math.max(0, viewport.left) && rect.left < Math.min(window.innerWidth, viewport.right)) {
         showStackLabel(focused, focused.dataset.stackName!, focused.dataset.stackCategory ?? "");
       } else dismissStackLabel();
@@ -97,21 +94,15 @@ export function WorkExplorer({ locale, items, stackCatalog, detail, experience, 
   };
   useEffect(() => {
     window.addEventListener("scroll", updateStackLabel, true);
-    window.addEventListener("resize", dismissStackLabel);
+    window.addEventListener("resize", updateStackLabel);
     return () => {
       window.removeEventListener("scroll", updateStackLabel, true);
-      window.removeEventListener("resize", dismissStackLabel);
+      window.removeEventListener("resize", updateStackLabel);
     };
   }, []);
   const showStackLabel = (element: HTMLElement, name: string, category: string) => {
     const rect = element.getBoundingClientRect();
     setStackLabel({ name, category, right: Math.min(window.innerWidth - 168, Math.max(8, window.innerWidth - rect.right)), top: Math.min(rect.bottom + 6, window.innerHeight - 60) });
-  };
-  const updateStackOverflow = () => {
-    const element = stackScroll.current;
-    setStackScrollable(Boolean(element && (element.scrollHeight > element.clientHeight + 1 || element.scrollWidth > element.clientWidth + 1)));
-    setMoreStack(Boolean(element && element.scrollHeight > element.clientHeight + element.scrollTop + 1));
-    setMoreStackColumns(Boolean(element && element.scrollWidth > element.clientWidth + element.scrollLeft + 1));
   };
   const [requested, selectSlug] = useSelectionQuery("project");
   const selected = detail ?? items.find(item => item.slug === requested)
@@ -121,16 +112,7 @@ export function WorkExplorer({ locale, items, stackCatalog, detail, experience, 
     setPageIndex(0);
   }, [selected?.id]);
   useEffect(() => {
-    const element = stackScroll.current;
-    if (!element) return;
-    element.scrollTop = 0;
-    element.scrollLeft = 0;
     setStackLabel(null);
-    const observer = new ResizeObserver(updateStackOverflow);
-    observer.observe(element);
-    if (element.firstElementChild) observer.observe(element.firstElementChild);
-    updateStackOverflow();
-    return () => observer.disconnect();
   }, [selected?.id, stackCatalog]);
   if (!selected) return null;
   const itemsByYear = new Map<string | undefined, ShowcaseWebsite[]>();
@@ -146,8 +128,8 @@ export function WorkExplorer({ locale, items, stackCatalog, detail, experience, 
   const label = selectedPage && galleryLabel(selectedPage.label);
   const caption = selectedPage && previewPages && (
     <span className="media-caption gallery-caption" aria-live="polite" aria-atomic="true">
-      <span className="gallery-label" title={label}>{label}</span>{" "}
-      <span className="shrink-0 whitespace-nowrap text-[var(--page-muted)]">· {pageIndex + 1} / {previewPages.length}</span>
+      {label && <><span className="gallery-label" title={label}>{label}</span>{" "}</>}
+      <span className="shrink-0 whitespace-nowrap text-[var(--page-muted)]">{label && "· "}{pageIndex + 1} / {previewPages.length}</span>
     </span>
   );
   const screenshotUrl = selectedPage?.screenshots[mobile ? "mobile" : "desktop"];
@@ -252,7 +234,7 @@ export function WorkExplorer({ locale, items, stackCatalog, detail, experience, 
                     </button>
                   ))}
                 </div>}
-                  navigation={previewPages && (previewPages.length > 1 || selected.previewImages?.length) && <div role="group" aria-label={copy.work.previewPage} className="flex min-w-0 items-center">
+                  navigation={previewPages && (previewPages.length > 1 || Boolean(selected.previewImages?.length)) && <div role="group" aria-label={copy.work.previewPage} className="flex min-w-0 items-center">
                   {previewPages.length > 1 ? <PreviewArrows previous={copy.work.previousPreview} next={copy.work.nextPreview} onPrevious={() => changePreview(-1)} onNext={() => changePreview(1)}>
                     {caption}
                   </PreviewArrows> : caption}
@@ -281,8 +263,8 @@ export function WorkExplorer({ locale, items, stackCatalog, detail, experience, 
           {groups.length > 0 ? <aside aria-label={copy.projectCard.technologiesByCategory(selected.name)} className="relative w-full max-w-full self-start min-h-0 min-w-0">
             <div className="flex flex-col">
             <h3 className="text-left text-xs font-semibold uppercase tracking-wider text-[var(--page-muted)]">Stack</h3>
-            <div ref={stackScroll} data-work-stack-scroll tabIndex={stackScrollable ? 0 : undefined} className="mt-3 overflow-visible overscroll-contain sm:max-h-[158px] sm:overflow-auto sm:pr-1" onScroll={updateStackOverflow}>
-            <ul className="grid grid-cols-[repeat(auto-fill,28px)] items-start gap-2 sm:min-w-max sm:grid-flow-col sm:auto-cols-[28px] sm:grid-cols-none">
+            <div ref={stackRef} data-work-stack className="mt-3">
+            <ul className="flex flex-wrap items-start gap-x-4 gap-y-5">
               {groups.map(group => <li key={group.category} aria-label={displayStackCategory(group.category, locale)}>
                 <details className="mb-3 border-b border-black/10 pb-2 dark:border-white/10" onToggle={event => {
                   if (event.currentTarget.open) showStackLabel(event.currentTarget, displayStackCategory(group.category, locale), "");
@@ -290,11 +272,11 @@ export function WorkExplorer({ locale, items, stackCatalog, detail, experience, 
                 }} onMouseLeave={event => { if (!event.currentTarget.open) updateStackLabel(); }}>
                   <summary data-stack-name={displayStackCategory(group.category, locale)} aria-label={displayStackCategory(group.category, locale)} onMouseEnter={event => showStackLabel(event.currentTarget, displayStackCategory(group.category, locale), "")}
                     onFocus={event => showStackLabel(event.currentTarget, displayStackCategory(group.category, locale), "")}
-                    onBlur={() => setStackLabel(null)} className="grid size-7 cursor-pointer list-none place-items-center rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-[hsl(var(--accent))] [&::-webkit-details-marker]:hidden">
+                    onBlur={() => setStackLabel(null)} className="grid h-7 w-full cursor-pointer list-none place-items-center rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-[hsl(var(--accent))] [&::-webkit-details-marker]:hidden">
                     <StackCategoryIcon category={group.category} className="size-5 opacity-80" />
                   </summary>
                 </details>
-                <ul className="flex flex-col gap-2">
+                <ul className="grid grid-flow-col auto-cols-[28px] gap-2" style={{ gridTemplateRows: `repeat(${Math.ceil(group.entries.length / Math.ceil(group.entries.length / 4))}, 28px)` }}>
               {group.entries.map(entry => <li key={entry.name}>
                 <details className="group relative" onToggle={event => {
                   if (event.currentTarget.open) showStackLabel(event.currentTarget, entry.name, displayStackCategory(group.category, locale));
@@ -311,8 +293,6 @@ export function WorkExplorer({ locale, items, stackCatalog, detail, experience, 
               </li>)}
             </ul>
             </div>
-            {moreStackColumns && <div aria-hidden className="pointer-events-none absolute bottom-0 right-0 top-7 flex w-5 items-center justify-end bg-gradient-to-l from-[var(--surface-bg)] to-transparent"><ChevronRight size={14} /></div>}
-            {moreStack && <div aria-hidden className="pointer-events-none absolute bottom-0 left-3 right-0 flex h-6 items-end justify-center bg-gradient-to-t from-[var(--surface-bg)] to-transparent"><ChevronDown size={14} /></div>}
             </div>
           </aside> : stackCatalog.message && <p role="status" className="text-xs leading-5 text-black/55 dark:text-white/55">{copy.publication.stack[stackCatalog.message]}</p>}
         </div>

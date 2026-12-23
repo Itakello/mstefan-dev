@@ -1,4 +1,4 @@
-import type { NotionProjectInventory } from "@/lib/notion";
+type ProjectInventory = { title: string; url?: string };
 
 type GitHubInventoryRepository = {
   name: string;
@@ -11,7 +11,7 @@ type GitHubInventoryRepository = {
 };
 
 export function findMissingInventoryRepositories(
-  inventory: readonly NotionProjectInventory[],
+  inventory: readonly ProjectInventory[],
   repos: readonly GitHubInventoryRepository[],
   githubUser: string,
 ) {
