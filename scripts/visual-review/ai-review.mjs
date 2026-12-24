@@ -58,7 +58,7 @@ export function verifyRevision(pr, run, repository) {
 }
 export function verifyEvidence(metadata, names, pr, run, repository, {workshopRequired = false} = {}) {
   ensure(metadata.schemaVersion === 1 && metadata.repository === repository && String(metadata.pullRequest) === String(pr.number) && metadata.headSha === pr.head.sha && metadata.baseSha === pr.base.sha && metadata.workflowRun === `https://github.com/${repository}/actions/runs/${run.id}`, 'Artifact metadata mismatch');
-  ensure(names.length <= 160 && new Set(names).size === names.length, 'Image count or duplicate names');
+  ensure(names.length <= 256 && new Set(names).size === names.length, 'Image count or duplicate names');
   for (const name of REQUIRED) ensure(names.includes(name), `Missing current capture: ${name}`);
   ensure(Array.isArray(metadata.captures) && metadata.captures.length === names.length && metadata.captures.every(name => names.includes(name)), 'Incomplete capture manifest');
   for (const name of names) ensure(/^[a-z0-9-]+\.png$/.test(name), 'Invalid capture name');
@@ -216,7 +216,7 @@ export function trialEvidence(result, identity, selection) {
   return {schemaVersion:1,repository:identity.repository,pullRequest:identity.pullRequest,sourceRunId:identity.sourceRunId,reviewRunId:identity.reviewRunId,attempt:identity.attempt,headSha:identity.headSha,baseSha:identity.baseSha,complete:true,coverage:result.coverage,findings:result.findings,suggestions:result.suggestions,verdict:result.findings.length ? 'rejected' : 'clean',...(selection ? {selection} : {})};
 }
 export function requestBody(text, images) {
-  ensure(Buffer.byteLength(text) <= 500000 && images.length <= 320, 'Review input limit');
+  ensure(Buffer.byteLength(text) <= 500000 && images.length <= 320 && images.filter(image => !image.name.startsWith('base/')).length <= 160, 'Review input limit');
   let bytes = 0;
   const content = [{type:'input_text',text}];
   for (const {name,data} of images) {
@@ -275,12 +275,15 @@ export async function reviewBudget(body, key, fetcher = fetch) {
 function validReservation(microUsd) {
   ensure(Number.isSafeInteger(microUsd) && microUsd > MAX_OUTPUT*15 && microUsd <= MAX_REVIEW_MICRO_USD, 'Invalid paid reservation amount');
 }
-export function checkBudget(history, plannedMicroUsd = 0) {
+export function checkBudget(history, plannedMicroUsd = 0, configuredMicroUsd = '20000000') {
+  ensure(typeof configuredMicroUsd === 'string' && /^(0|[1-9]\d*)$/.test(configuredMicroUsd), 'Invalid shared daily budget');
+  const budget = Number(configuredMicroUsd);
+  ensure(Number.isSafeInteger(budget), 'Invalid shared daily budget');
   ensure(Number.isSafeInteger(history.microUsd) && history.microUsd >= 0, 'Invalid paid reservation total');
   ensure(Number.isSafeInteger(history.count) && history.count >= 0, 'Invalid paid attempt count');
   ensure(Number.isSafeInteger(plannedMicroUsd) && plannedMicroUsd >= 0, 'Invalid planned reservation');
   if (plannedMicroUsd) validReservation(plannedMicroUsd);
-  ensure(history.microUsd + plannedMicroUsd <= 10000000, 'Rolling 24h dollar cap reached');
+  ensure(history.microUsd <= budget - plannedMicroUsd, 'Rolling 24h dollar cap reached');
 }
 export async function modelReview(body, key, fetcher = fetch, reservedMicroUsd = MAX_REVIEW_MICRO_USD) {
   validReservation(reservedMicroUsd);
@@ -501,7 +504,7 @@ export async function main({env = process.env, fetcher = fetch, wait = delay, gi
       ensure(env.ENABLED === 'true' || env.GITHUB_EVENT_NAME === 'workflow_dispatch','Automatic AI review disabled; activation proof required');
       ensure(env.GITHUB_RUN_ATTEMPT === '1','Reruns do not issue another model request');
       validReservation(prepared.reservedMicroUsd);
-      checkBudget(await sharedBudget(env.GITHUB_RUN_ID, prepared.reservedMicroUsd));
+      checkBudget(await sharedBudget(env.GITHUB_RUN_ID, prepared.reservedMicroUsd), 0, env.MSTEFAN_VISUAL_REVIEW_DAILY_BUDGET_MICRO_USD ?? '');
       if (event.inputs?.recovery === true || event.inputs?.recovery === 'true') {
         const {main: validateRecovery} = await import('./recovery.mjs');
         await validateRecovery({env,fetcher});
@@ -564,7 +567,7 @@ export async function main({env = process.env, fetcher = fetch, wait = delay, gi
       const body = requestBody(`Base DESIGN.md:\n${design}\nBase AGENTS.md:\n${agents}\nBase .github/PR_POLICY.md:\n${policy}\nValidated exact diff ${base}...${sha} for visual review:\n${context}\nValidated evidence selection:\n${JSON.stringify(selection)}\nCurrent captures for model review:\n${selection.selected.join('\n')}`,selectedImages);
       pr = await github(`/pulls/${pr.number}`); ensure(currentRevision(pr,repository,sha,base),'Revisions changed before request');
       const reservedMicroUsd = await reviewBudget(body,env.OPENAI_API_KEY,provider);
-      checkBudget(await sharedBudget(),reservedMicroUsd);
+      checkBudget(await sharedBudget(),reservedMicroUsd,env.MSTEFAN_VISUAL_REVIEW_DAILY_BUDGET_MICRO_USD ?? '');
       pr = await github(`/pulls/${pr.number}`); ensure(currentRevision(pr,repository,sha,base),'Revisions changed before preparation');
       writeFileSync(join(env.RUNNER_TEMP,'ai-visual-request.json'),JSON.stringify({sha,base,sourceRun:run.id,names:selection.selected,selection,body,reservedMicroUsd}),{mode:0o600});
       appendFileSync(env.GITHUB_OUTPUT,`reserved_micro_usd=${reservedMicroUsd}\nready=true\n`);

@@ -11,7 +11,7 @@ import type { Locale } from "@/lib/i18n/config";
 import { localizedPath } from "@/lib/i18n/routing";
 import clsx from "clsx";
 
-const pages: PublicPage[] = ["home", "about"];
+const pages: PublicPage[] = ["home", "about", "activity"];
 
 export function Header({ locale }: { locale: Locale }) {
   const pathname = usePathname();

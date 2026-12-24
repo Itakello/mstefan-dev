@@ -9,6 +9,7 @@ import { parseArgs } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import { existsSync } from 'node:fs';
 import { assertCleanCheckout } from './explore.mjs';
+import { groupActivityEvidence } from './activity-evidence.mjs';
 
 const { values } = parseArgs({ options: {
   smoke: { type: 'boolean' }, 'reuse-build': { type: 'boolean' },
@@ -31,15 +32,17 @@ const dataDir = await mkdtemp(path.join(tmpdir(), 'payload-visual-review-'));
 const headSha = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
 const environment = {
   ...(explore ? Object.fromEntries(['PATH', 'HOME', 'CODEX_HOME', 'TMPDIR', 'LANG', 'PLAYWRIGHT_BROWSERS_PATH', 'PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH'].filter(key => process.env[key]).map(key => [key, process.env[key]])) : process.env), NODE_ENV: 'production', PAYLOAD_DATA_DIR: dataDir,
-  VISUAL_NOTION_FIXTURE_STATE: path.join(dataDir, 'notion-state'),
+  VISUAL_PAYLOAD_FIXTURE_STATE: path.join(dataDir, 'portfolio-state'),
   VISUAL_CAREER_TIME: '2026-12-19T03:00:00Z',
+  VISUAL_ACTIVITY_TIME: '2026-12-23T06:00:00Z',
+  ACTIVITY_DATA_PATH: path.join(dataDir, 'activity-fixture.json'),
   VISUAL_CAREER_PASSWORD: randomBytes(24).toString('base64url'),
   CONTACT_CF_ACCOUNT_ID: 'visual-review', CONTACT_CF_TOKEN: 'visual-review',
   VISUAL_CONTACT_OUTBOX: path.join(dataDir, 'contact-outbox.json'),
   PAYLOAD_SECRET: randomBytes(32).toString('hex'), NEXT_TELEMETRY_DISABLED: '1',
-  NOTION_TOKEN: 'visual-review-fixture', NOTION_DATABASE_ID: 'visual-review-fixture', NOTION_STACK_DATABASE_ID: 'visual-stack-fixture', GITHUB_TOKEN: '', POSTHOG_PROJECT_TOKEN: '',
+  GITHUB_TOKEN: '', POSTHOG_PROJECT_TOKEN: '',
   VERCEL: '', VERCEL_ENV: '', VERCEL_GITHUB_OIDC_TOKEN: '', SITE_DEPLOYMENT: 'private',
-  NODE_OPTIONS: `--import=${path.resolve('tests/cms/notion-publication-fixture.mjs')}`,
+  NODE_OPTIONS: `--import=${path.resolve('tests/cms/offline-fetch.mjs')}`,
   VISUAL_REVIEW_HEAD_SHA: headSha,
 };
 let server;
@@ -68,11 +71,17 @@ async function run(args, timeout = 600_000) {
   if (code !== 0) throw new Error(`${args[0]} failed (${signal ?? code}).`);
 }
 try {
+  if (explore && reuseBuild) {
+    const build = JSON.parse(await readFile('.next/visual-review-build.json', 'utf8'));
+    if (build.explorationVersion !== 1 || build.headSha !== headSha || build.buildId !== (await readFile('.next/BUILD_ID', 'utf8')).trim()) throw new Error('Exploration requires a clean-source exact-head fixture build.');
+  }
   await rm('.next/cache/fetch-cache', { recursive: true, force: true });
-  await writeFile(environment.VISUAL_NOTION_FIXTURE_STATE, 'multiple');
+  await cp('tests/fixtures/activity.json', environment.ACTIVITY_DATA_PATH);
+  await writeFile(environment.VISUAL_PAYLOAD_FIXTURE_STATE, 'multiple');
   // Payload's onInit seeds the checked-in bilingual copy after migrations.
   await run(['node_modules/payload/bin.js', 'migrate']);
   await run(['node_modules/payload/bin.js', 'generate:types']);
+  await run(['--import', 'tsx', 'tests/cms/seed-visual-portfolio.mts', 'multiple']);
   if (!reuseBuild) {
     if (explore) await rm('.next/visual-review-build.json', { force: true });
     await run(['node_modules/next/dist/bin/next', 'build', '--webpack']);
@@ -84,10 +93,6 @@ try {
     }
     if (nativeFavicon && headSha !== process.env.VISUAL_REVIEW_HEAD_SHA) throw new Error('Native favicon source head differs from the requested review');
     await writeFile('.next/visual-review-build.json', JSON.stringify({ headSha, buildId: (await readFile('.next/BUILD_ID', 'utf8')).trim(), ...(explore ? { explorationVersion: 1 } : {}) }));
-  }
-  if (explore && reuseBuild) {
-    const build = JSON.parse(await readFile('.next/visual-review-build.json', 'utf8'));
-    if (build.explorationVersion !== 1 || build.headSha !== headSha || build.buildId !== (await readFile('.next/BUILD_ID', 'utf8')).trim()) throw new Error('Exploration requires a clean-source exact-head fixture build.');
   }
   const probe = createServer();
   probe.listen(0, '127.0.0.1');
@@ -125,7 +130,7 @@ try {
     const output = path.resolve(values['output-dir'] || '.artifacts/exploring-ui-review');
     await run([fileURLToPath(new URL('./explore.mjs', import.meta.url)), '--base-ref', values['base-ref'], '--output-dir', output, ...(values.desktop ? ['--prepare-only'] : [])], 660_000);
     if (values.desktop) {
-      await writeFile(path.join(output, 'fixture.json'), JSON.stringify({ pid: process.pid, origin: base, head: headSha, state: environment.VISUAL_NOTION_FIXTURE_STATE, expiresAt: new Date(Date.now() + 600_000).toISOString() }, null, 2));
+      await writeFile(path.join(output, 'fixture.json'), JSON.stringify({ pid: process.pid, origin: base, head: headSha, state: environment.VISUAL_PAYLOAD_FIXTURE_STATE, expiresAt: new Date(Date.now() + 600_000).toISOString() }, null, 2));
       console.log(`Desktop fixture ready: ${output}. Stop with SIGINT after the attended review.`);
       await new Promise((resolve, reject) => {
         const timer = setTimeout(() => reject(new Error('Desktop fixture review window expired.')), 600_000);
@@ -134,8 +139,10 @@ try {
       });
     }
   } else {
-    await run(['node_modules/@playwright/test/cli.js', 'test', ...(smokeOnly ? ['--project=smoke'] : ['--project=review', '--project=consistency']), ...(updateSnapshots ? ['--update-snapshots'] : [])], 300_000);
+    if (!smokeOnly) await rm('.artifacts/playwright/activity-states-raw', { recursive: true, force: true });
+    await run(['node_modules/@playwright/test/cli.js', 'test', ...(smokeOnly ? ['--project=smoke'] : ['--project=review', '--project=consistency']), ...(updateSnapshots ? ['--update-snapshots'] : [])], smokeOnly ? 420_000 : 540_000);
     if (!smokeOnly) {
+      await groupActivityEvidence();
       const source = '.artifacts/playwright/master-download';
       const target = '.artifacts/playwright/test-results/degree-results';
       await mkdir(target, { recursive: true });

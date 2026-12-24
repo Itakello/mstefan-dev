@@ -7,17 +7,17 @@ export const sampleNow = Date.parse("2026-10-10T12:00:00Z");
 
 // Workshop-only samples; never a publication source or a production fallback.
 export const sampleStack: StackEntry[] = [
-  { name: "TypeScript", category: "Language", iconKey: "logos:typescript-icon" },
-  { name: "Python", category: "Language", iconKey: "logos:python" },
-  { name: "Next.js", category: "Framework", iconKey: "logos:nextjs-icon" },
-  { name: "React", category: "Library", iconKey: "logos:react" },
-  { name: "React DOM", category: "Library", iconKey: "logos:react" },
-  { name: "React Router", category: "Library", iconKey: "logos:react-router" },
-  { name: "React Test Renderer", category: "Library", iconKey: "logos:react" },
-  { name: "Tailwind CSS", category: "Library", iconKey: "logos:tailwindcss-icon" },
-  { name: "Node.js", category: "Runtime", iconKey: "logos:nodejs-icon" },
-  { name: "MongoDB", category: "Database", iconKey: "logos:mongodb-icon" },
-  { name: "Docker", category: "Platform", iconKey: "logos:docker-icon" },
+  { name: "TypeScript", category: "Languages & Markup", iconKey: "logos:typescript-icon" },
+  { name: "Python", category: "Languages & Markup", iconKey: "logos:python" },
+  { name: "Next.js", category: "Frameworks & Runtimes", iconKey: "logos:nextjs-icon" },
+  { name: "React", category: "Libraries", iconKey: "logos:react" },
+  { name: "React DOM", category: "Libraries", iconKey: "logos:react" },
+  { name: "React Router", category: "Libraries", iconKey: "logos:react-router" },
+  { name: "React Test Renderer", category: "Libraries", iconKey: "logos:react" },
+  { name: "Tailwind CSS", category: "Frameworks & Runtimes", iconKey: "logos:tailwindcss-icon" },
+  { name: "Node.js", category: "Frameworks & Runtimes", iconKey: "logos:nodejs-icon" },
+  { name: "MongoDB", category: "Databases & Storage", iconKey: "logos:mongodb-icon" },
+  { name: "Docker", category: "Cloud & Infrastructure", iconKey: "logos:docker-icon" },
 ];
 
 export const readyStack: WebsiteStackState = { status: "ready", entries: sampleStack, message: null };

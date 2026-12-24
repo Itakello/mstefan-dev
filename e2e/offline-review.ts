@@ -1,4 +1,5 @@
-import { readFile, writeFile } from "node:fs/promises";
+import { seedPortfolio } from "./portfolio-fixture";
+import { readFile } from "node:fs/promises";
 import type { BrowserContext } from "@playwright/test";
 import { REC_COMPARISON_URL } from "../components/HighlightingComparison";
 
@@ -30,9 +31,9 @@ export async function iconFixtureResponse(url: URL) {
 
 export async function installOfflineReview(context: BrowserContext) {
   const base = process.env.PLAYWRIGHT_BASE_URL;
-  const state = process.env.VISUAL_NOTION_FIXTURE_STATE;
+  const state = process.env.VISUAL_PAYLOAD_FIXTURE_STATE;
   if (!base || !state) throw new Error("The isolated offline publication fixture is required");
-  await writeFile(state, "multiple");
+  await seedPortfolio("multiple");
   await context.route("**/*", async route => {
     const url = new URL(route.request().url());
     if ((url.hostname === "example.com" && url.pathname.endsWith(".pdf")) || url.href === "https://arxiv.org/pdf/2410.07109") {

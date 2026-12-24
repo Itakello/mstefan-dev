@@ -239,10 +239,59 @@ a {
 [data-media-viewer] { min-width: 0; }
 [data-media-controls] { justify-self: center; margin-bottom: 12px; max-width: 100%; }
 .media-type-selector { max-width: 100%; flex-wrap: wrap; justify-content: center; }
+.media-preview-layout:has(> [data-media-controls]) {
+  grid-template-rows: auto var(--stage-height, auto) auto;
+}
+.media-preview-layout:has(> [data-media-controls]) > [data-media-viewer] {
+  grid-row: 2 / span 2;
+  display: grid;
+  grid-template-rows: subgrid;
+}
+.media-stage-window { overflow: clip; min-width: 0; min-height: 0; }
+[data-document-stage]:focus-visible { outline: 2px solid hsl(var(--accent)); outline-offset: 2px; }
+.media-loading {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 8px;
+  color: var(--page-muted);
+  font-size: 0.875rem;
+  pointer-events: none;
+}
+.media-loading::before {
+  content: "";
+  width: 18px;
+  height: 18px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+}
+@media (forced-colors: active) {
+  [data-document-stage]:focus-visible { outline-color: Highlight; }
+  .media-loading::before { forced-color-adjust: none; border-color: CanvasText; border-right-color: transparent; }
+}
+[data-media-content][data-loading="true"] { visibility: hidden; }
+@keyframes media-appear {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes media-spinner { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: no-preference) {
+  .media-preview-layout:has(> [data-media-controls]) {
+    transition: grid-template-rows 360ms cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  .media-loading { animation: media-appear 160ms ease-out 100ms both; }
+  .media-loading::before { animation: media-spinner 1s linear infinite; }
+  [data-media-content][data-loading="false"] { animation: media-appear 240ms ease-out; }
+}
 @container (min-width: 520px) {
   .media-preview-layout:has(> [data-media-controls]) {
     grid-template-columns: minmax(0, 1fr) max-content;
-    grid-template-rows: auto auto;
+    grid-template-rows: var(--stage-height, auto) auto;
     column-gap: 12px;
   }
   .media-preview-layout > [data-media-controls] { grid-column: 2; grid-row: 1; align-self: center; margin-bottom: 0; }
@@ -250,8 +299,6 @@ a {
   .media-preview-layout:has(> [data-media-controls]) > [data-media-viewer] {
     grid-column: 1;
     grid-row: 1 / span 2;
-    display: grid;
-    grid-template-rows: subgrid;
   }
 }
 .media-details { container-type: inline-size; min-width: 0; }
@@ -296,6 +343,19 @@ a {
   }
   .media-toolbar:has([data-media-size]) .media-toolbar-settings { justify-self: center; }
 }
+@container (max-width: 360px) {
+  .media-toolbar:has(.gallery-caption):has(button[data-media-download]) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "navigation" "actions";
+  }
+  .media-toolbar:has(.gallery-caption):has(button[data-media-download]):has(.media-toolbar-settings) {
+    grid-template-areas: "navigation" "actions" "settings";
+  }
+  .media-toolbar:has(.gallery-caption:only-child):has([data-media-enlarge]:not([hidden])):not(:has([role="status"])) {
+    grid-template-columns: minmax(0, 1fr) max-content;
+    grid-template-areas: "navigation actions";
+  }
+}
 @container (max-width: 260px) {
   .media-toolbar { grid-template-columns: minmax(0, 1fr); grid-template-areas: "navigation" "actions"; }
   .media-toolbar:has(.media-toolbar-settings) { grid-template-columns: minmax(0, 1fr); grid-template-areas: "navigation" "actions" "settings"; }
@@ -303,6 +363,13 @@ a {
 .media-toolbar:has(.media-toolbar-settings):not(:has(.media-toolbar-navigation)) {
   grid-template-columns: minmax(0, 1fr) max-content;
   grid-template-areas: "settings actions";
+}
+@container (max-width: 360px) {
+  .media-toolbar:has([data-media-size]):has(button[data-media-download]):not(:has(.media-toolbar-navigation)) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "settings" "actions";
+  }
+  .media-toolbar:has([data-media-size]):has(button[data-media-download]):not(:has(.media-toolbar-navigation)) .media-toolbar-settings { justify-self: center; }
 }
 .media-toolbar:has(.media-toolbar-settings):not(:has(.media-toolbar-navigation)) .media-toolbar-settings { justify-self: start; }
 @container (max-width: 230px) {

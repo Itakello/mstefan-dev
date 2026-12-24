@@ -24,15 +24,15 @@ test("returns valid live data in production", async () => {
 test("blocks production publication when Stack data is unavailable", async () => {
   await assert.rejects(
     loadWebsiteStack({ fetchStack: async () => null, vercelEnv: "production" }),
-    /Cannot publish without valid Notion Stack data/
+    /Cannot publish without valid Payload Stack data/
   );
   await assert.rejects(
     loadWebsiteStack({ fetchStack: async () => [], vercelEnv: "production" }),
-    /Cannot publish without valid Notion Stack data/
+    /Cannot publish without valid Payload Stack data/
   );
   await assert.rejects(
     loadWebsiteStack({ fetchStack: async () => { throw new Error("Notion unavailable"); }, vercelEnv: "production" }),
-    /Cannot publish without valid Notion Stack data/
+    /Cannot publish without valid Payload Stack data/
   );
 });
 
@@ -274,7 +274,7 @@ test("validates a trusted external icon at its source URL", async () => {
 
 test("bounds cold Stack icon validation while checking every entry", async () => {
   const entries = Array.from({ length: 46 }, (_, index) => ({
-    ...liveStack[0], iconKey: `logos:icon-${index}`,
+    ...liveStack[0], iconKey: `collection-${index}:icon`,
   }));
   let inFlight = 0;
   let maximum = 0;
@@ -307,7 +307,7 @@ test("icon validation makes uncached source requests", async () => {
 
 test("stops scheduling icons after an unrecoverable response", async () => {
   const entries = Array.from({ length: 46 }, (_, index) => ({
-    ...liveStack[0], iconKey: `logos:icon-${index}`,
+    ...liveStack[0], iconKey: `collection-${index}:icon`,
   }));
   const responses: Array<(response: Response) => void> = [];
   const validation = validateStackIcons(entries, async () =>
@@ -320,4 +320,17 @@ test("stops scheduling icons after an unrecoverable response", async () => {
   for (const resolve of responses.slice(1)) resolve(new Response('<svg viewBox="0 0 24 24"></svg>'));
   await new Promise((resolve) => setImmediate(resolve));
   assert.equal(responses.length, 4);
+});
+
+test("validates every icon in bounded Iconify collections and rejects missing artwork", async () => {
+  const entries = Array.from({length: 56}, (_, index) => ({...liveStack[0], iconKey: `logos:icon-${index}`}));
+  let calls = 0;
+  await validateStackIcons(entries, async input => {
+    calls++;
+    const names = new URL(String(input)).searchParams.get("icons")!.split(",");
+    assert.ok(names.length <= 50);
+    return Response.json({prefix: "logos", icons: Object.fromEntries(names.map(name => [name, {body: '<path fill="currentColor"/>'}]))});
+  });
+  assert.equal(calls, 2);
+  await assert.rejects(validateStackIcons(entries, async () => Response.json({prefix: "logos", icons: {}})), /icon not found/);
 });

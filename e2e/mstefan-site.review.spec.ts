@@ -1,9 +1,10 @@
+import { seedPortfolio } from "./portfolio-fixture";
 // spec: specs/mstefan-site-review.md
 // seed: e2e/seed.ts
 
 import type { Page } from "@playwright/test";
 
-import { readFile, writeFile } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import { installOfflineReview } from "./offline-review";
 import { fixVisualDate } from "./visual-ready";
 
@@ -22,7 +23,7 @@ test.describe("Public website review", () => {
     await installOfflineReview(context);
     await fixVisualDate(page);
   });
-  test("Review the primary bilingual visitor journey", async ({ page }) => {
+  test("Review the primary bilingual visitor journey", async ({ page }, testInfo) => {
     const errors: string[] = [];
     page.on("pageerror", error => errors.push(error.message));
     page.on("console", message => { if (message.type() === "error") errors.push(message.text()); });
@@ -96,15 +97,55 @@ test.describe("Public website review", () => {
     await page.goto("/en");
     await toggleTheme(page);
     await expect(page.locator("html")).toHaveClass(/dark/);
+    await page.goto("/en/about?project=mstefan-dev");
     await page.getByRole("button", { name: "Open navigation", exact: true }).click();
-    await page.getByRole("menuitemradio", { name: /Italiano/ }).click();
-    await expect(page).toHaveURL(/\/it$/);
+    const italian = page.getByRole("button", { name: "Italiano", exact: true });
+    await expect(italian).toBeVisible();
+    await expect(page.getByRole("button", { name: "English", exact: true })).toHaveCount(0);
+    await page.screenshot({ path: testInfo.outputPath("language-switch-en-desktop-dark.png") });
+    await italian.hover();
+    await expect(italian).toHaveCSS("background-color", "rgba(255, 255, 255, 0.1)");
+    await page.screenshot({ path: testInfo.outputPath("language-switch-en-desktop-dark-hover.png") });
+    await page.mouse.move(0, 0);
+    await page.getByRole("button", { name: "Close navigation", exact: true }).press("Tab");
+    await expect(italian).toBeFocused();
+    await expect(italian).toHaveCSS("box-shadow", /rgb\(/);
+    await page.screenshot({ path: testInfo.outputPath("language-switch-en-desktop-dark-focus.png") });
+    await italian.click();
+    await expect(page).toHaveURL(/\/it\/about\?project=mstefan-dev$/);
     await expect(page.locator("html")).toHaveClass(/dark/);
+    await expect(page.locator("#selected-work-title")).toHaveText("mstefan.dev");
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.getByRole("button", { name: "Apri navigazione", exact: true }).click();
+    const english = page.getByRole("button", { name: "English", exact: true });
+    await expect(english).toBeVisible();
+    await expect(italian).toHaveCount(0);
+    await page.screenshot({ path: testInfo.outputPath("language-switch-it-mobile-dark.png") });
+    await english.click();
+    await expect(page).toHaveURL(/\/en\/about\?project=mstefan-dev$/);
+    await expect(page.locator("#selected-work-title")).toHaveText("mstefan.dev");
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await toggleTheme(page);
+    await expect(page.locator("html")).not.toHaveClass(/dark/);
+    await page.getByRole("button", { name: "Open navigation", exact: true }).click();
+    await italian.hover();
+    await expect(italian).toHaveCSS("background-color", "rgba(0, 0, 0, 0.05)");
+    await page.screenshot({ path: testInfo.outputPath("language-switch-en-desktop-light-hover.png") });
+    await page.mouse.move(0, 0);
+    await page.getByRole("button", { name: "Close navigation", exact: true }).press("Tab");
+    await expect(italian).toBeFocused();
+    await expect(italian).toHaveCSS("box-shadow", /rgb\(/);
+    await page.screenshot({ path: testInfo.outputPath("language-switch-en-desktop-light-focus.png") });
+    await page.emulateMedia({ forcedColors: "active" });
+    await expect(italian).toBeFocused();
+    await expect(italian).toHaveCSS("outline-style", "solid");
+    await expect(italian).toHaveCSS("outline-width", "2px");
+    await page.screenshot({ path: testInfo.outputPath("language-switch-en-desktop-forced-colors-focus.png") });
     expect(errors).toEqual([]);
   });
 
   test("Preview arrows, mobile swipe, size changes, and localized labels", async ({ page, context }) => {
-    await writeFile(process.env.VISUAL_NOTION_FIXTURE_STATE!, "pages");
+    await seedPortfolio("pages");
     await page.route("**/website-previews/**", async route => {
       const mobile = route.request().url().includes("-mobile.png");
       const paths = websiteScreenshotPaths("https://www.mstefan.dev", "en");
@@ -199,7 +240,7 @@ test.describe("Public website review", () => {
   });
 
   test("Screenshot failures before hydration show the unavailable message", async ({ page }) => {
-    await writeFile(process.env.VISUAL_NOTION_FIXTURE_STATE!, "one");
+    await seedPortfolio("one");
     const scripts: import("@playwright/test").Route[] = [];
     const deferScript = (route: import("@playwright/test").Route) => { scripts.push(route); };
     await page.route("**/*.js", deferScript);
@@ -217,9 +258,9 @@ test.describe("Public website review", () => {
   });
 
   test("Gallery handles one, empty, and unavailable publication states", async ({ page }) => {
-    const state = process.env.VISUAL_NOTION_FIXTURE_STATE;
+    const state = process.env.VISUAL_PAYLOAD_FIXTURE_STATE;
     if (!state) throw new Error("Missing publication fixture state");
-    await writeFile(state, "one");
+    await seedPortfolio("one");
     await page.goto("/it/about?project=mstefan-dev");
     await expect(page.locator("#selected-work-title")).toHaveText("mstefan.dev");
     const stack = page.getByRole("complementary", { name: "Tecnologie di mstefan.dev raggruppate per categoria" });
@@ -227,11 +268,7 @@ test.describe("Public website review", () => {
       await page.setViewportSize({ width, height: 800 });
       const details = await page.locator("#selected-work-title").boundingBox();
       const panel = await stack.boundingBox();
-      if (width >= 640) {
-        const height = (await stack.locator("[data-work-stack-scroll]").boundingBox())!.height;
-        expect(height).toBeGreaterThan(0);
-        expect(height).toBeLessThanOrEqual(158);
-      }
+      await expect(stack.locator("[data-work-stack]")).toHaveCSS("overflow", "visible");
       const section = await page.locator("[data-work-content]").evaluate(node => { const box = node.getBoundingClientRect(), style = getComputedStyle(node); return { x: box.x + parseFloat(style.paddingLeft), width: box.width - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight) }; });
       expect(panel && section && Math.abs(panel.x + panel.width - section.x - section.width) < 2).toBeTruthy();
       await expect(stack.getByRole("heading", { name: "Stack", exact: true })).toHaveCSS("text-align", "left");
@@ -244,68 +281,75 @@ test.describe("Public website review", () => {
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
     await page.screenshot({ path: ".artifacts/playwright/gallery-mobile.png", fullPage: true });
     await page.setViewportSize({ width: 900, height: 800 });
-    await writeFile(state, "dense");
+    await seedPortfolio("dense");
     await page.reload();
-    const scroller = stack.locator("[data-work-stack-scroll]");
+    const scroller = stack.locator("[data-work-stack]");
     const columns = scroller.locator(":scope > ul > li");
-    await expect(columns.first()).toHaveAttribute("aria-label", "Linguaggio");
-    await expect(columns.filter({ has: page.locator('summary[aria-label="Infrastruttura"]') })).toHaveCount(1);
-    await expect(columns.last()).toHaveAttribute("aria-label", "Integrazione");
-    await expect(columns.last().locator(":scope > details > summary")).toHaveAttribute("aria-label", "Integrazione");
+    await expect(columns.first()).toHaveAttribute("aria-label", "Linguaggi e markup");
+    await expect(columns.filter({ has: page.locator('summary[aria-label="Cloud e infrastruttura"]') })).toHaveCount(1);
+    await expect(columns.last()).toHaveAttribute("aria-label", "Sviluppo, test e CI");
+    await expect(columns.last().locator(":scope > details > summary")).toHaveAttribute("aria-label", "Sviluppo, test e CI");
+    for (const [category, expectedColumns] of [["Framework e runtime", [3, 2]], ["Librerie", [3, 3, 3]]] as const) {
+      const positions = await columns.filter({ has: page.locator(`summary[aria-label="${category}"]`) }).locator(":scope > ul > li").evaluateAll(nodes => {
+        const counts = new Map<number, number>();
+        for (const node of nodes) {
+          const box = node.getBoundingClientRect();
+          counts.set(box.x, (counts.get(box.x) || 0) + 1);
+        }
+        return [...counts.values()];
+      });
+      expect(positions).toEqual(expectedColumns);
+    }
     const language = columns.first().locator(":scope > details > summary");
     await language.scrollIntoViewIfNeeded();
     await language.focus();
-    await expect(page.locator("[data-work-stack-label]")).toHaveText("Linguaggio");
+    await expect(page.locator("[data-work-stack-label]")).toHaveText("Linguaggi e markup");
     await language.hover();
-    await expect(page.locator("[data-work-stack-label]")).toHaveText("Linguaggio");
+    await expect(page.locator("[data-work-stack-label]")).toHaveText("Linguaggi e markup");
     await language.click();
     await expect(columns.first().locator(":scope > details")).toHaveAttribute("open", "");
-    await expect(page.locator("[data-work-stack-label]")).toHaveText("Linguaggio");
+    await expect(page.locator("[data-work-stack-label]")).toHaveText("Linguaggi e markup");
     const frameworkItems = columns.nth(1).locator(":scope > ul summary");
-    await frameworkItems.first().click();
-    await frameworkItems.nth(1).click();
+    await frameworkItems.filter({ hasText: "Next.js" }).click();
+    await frameworkItems.filter({ hasText: "Tailwind CSS" }).click();
     await expect(page.locator("[data-work-stack-label]")).toContainText("Tailwind CSS");
-    const separatedName = stack.locator('summary[aria-label="React · DOM · Libreria"]');
+    const separatedName = stack.locator('summary[aria-label="React · DOM · Librerie"]');
     await separatedName.evaluate(async node => {
-      node.closest("[data-work-stack-scroll]")!.querySelectorAll<HTMLDetailsElement>("details[open]").forEach(detail => { detail.open = false; });
+      node.closest("[data-work-stack]")!.querySelectorAll<HTMLDetailsElement>("details[open]").forEach(detail => { detail.open = false; });
       (node as HTMLElement).focus();
       await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
     });
     await expect(page.locator("[data-work-stack-label]")).toContainText("React · DOM");
     await page.evaluate(() => window.scrollBy(0, 10));
     await expect(page.locator("[data-work-stack-label]")).toContainText("React · DOM");
-    await expect(page.locator("[data-work-stack-label]")).toContainText("Libreria");
+    await expect(page.locator("[data-work-stack-label]")).toContainText("Librerie");
     await page.evaluate(() => window.scrollTo(0, 0));
     await language.focus();
     const languageItems = columns.first().locator(":scope > ul summary");
-    await expect(languageItems).toHaveCount(1);
+    await expect(languageItems).toHaveCount(2);
     const headerBox = await language.boundingBox();
     const itemBox = await languageItems.first().boundingBox();
     expect(headerBox && itemBox && itemBox.y > headerBox.y && Math.abs(itemBox.x - headerBox.x) < 1).toBeTruthy();
-    await page.setViewportSize({ width: 640, height: 800 });
-    const narrowStack = await page.addStyleTag({ content: "[data-work-stack-scroll] { max-width: 200px; }" });
-    await expect.poll(() => scroller.evaluate(node => node.scrollWidth > node.clientWidth)).toBe(true);
-    await expect(scroller).toHaveAttribute("tabindex", "0");
-    const lastIcon = stack.locator("summary").last();
-    await lastIcon.focus();
-    await expect(lastIcon).toBeVisible();
-    const lastName = (await lastIcon.getAttribute("aria-label"))!.split(" · ")[0];
-    await expect(page.locator("[data-work-stack-label]")).toContainText(lastName);
-    await expect.poll(() => scroller.evaluate(node => node.scrollLeft > 0)).toBe(true);
-    await scroller.evaluate(node => { node.scrollLeft = 0; });
-    await expect(page.locator("[data-work-stack-label]")).toHaveCount(0);
-    await narrowStack.evaluate(node => node.parentNode?.removeChild(node));
-    await page.setViewportSize({ width: 320, height: 800 });
-    await expect.poll(() => scroller.evaluate(node => node.scrollWidth <= node.clientWidth + 1 && node.scrollHeight <= node.clientHeight + 1)).toBe(true);
-    await expect(scroller).toHaveJSProperty("tabIndex", -1);
+    for (const width of [640, 320]) {
+      await page.setViewportSize({ width, height: 800 });
+      await expect.poll(() => scroller.evaluate(node => node.scrollWidth <= node.clientWidth + 1 && node.scrollHeight <= node.clientHeight + 1)).toBe(true);
+      await expect(scroller).not.toHaveAttribute("tabindex", "0");
+      await expect(scroller.locator(":scope > ul")).toHaveCSS("flex-wrap", "wrap");
+      const lastIcon = stack.locator("summary").last();
+      await lastIcon.focus();
+      const lastName = (await lastIcon.getAttribute("aria-label"))!.split(" · ")[0];
+      await expect(page.locator("[data-work-stack-label]")).toContainText(lastName);
+      await expect(lastIcon).toBeVisible();
+      await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    }
     const firstCategory = await columns.first().boundingBox();
     const lastCategory = await columns.last().boundingBox();
     expect(firstCategory && lastCategory && lastCategory.y > firstCategory.y).toBeTruthy();
-    await writeFile(state, "empty");
+    await seedPortfolio("empty");
     await page.reload();
     await expect(page.locator('[data-project-publication-status="empty"]')).toBeVisible();
     await expect(page.locator("iframe")).toHaveCount(0);
-    await writeFile(state, "error");
+    await seedPortfolio("error");
     await page.reload();
     await expect(page.locator('[data-project-publication-status="error"]')).toBeVisible();
     await expect(page.locator("iframe")).toHaveCount(0);

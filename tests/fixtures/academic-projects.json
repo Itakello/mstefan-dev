@@ -1,0 +1,259 @@
+[
+  {
+    "id": "local-project-10",
+    "properties": {
+      "Name": {
+        "type": "title",
+        "title": [
+          {
+            "plain_text": "Explainable AI"
+          }
+        ]
+      },
+      "Status": {
+        "type": "status",
+        "status": {
+          "name": "Added"
+        }
+      },
+      "Type": {
+        "type": "select",
+        "select": {
+          "name": "Research"
+        }
+      },
+      "Year": {
+        "type": "number",
+        "number": 2022
+      },
+      "Tags": {
+        "type": "multi_select",
+        "multi_select": []
+      },
+      "Language": {
+        "type": "multi_select",
+        "multi_select": [
+          {
+            "name": "Python"
+          }
+        ]
+      },
+      "URL": {
+        "type": "url",
+        "url": null
+      },
+      "Short summary": {
+        "type": "rich_text",
+        "rich_text": [
+          {
+            "plain_text": "A user study on explanation-based debugging of neural networks."
+          }
+        ]
+      },
+      "Short summary IT": {
+        "type": "rich_text",
+        "rich_text": [
+          {
+            "plain_text": "Uno studio con utenti reali sulle spiegazioni dei modelli di IA."
+          }
+        ]
+      },
+      "Summary": {
+        "type": "rich_text",
+        "rich_text": [
+          {
+            "plain_text": "Towards the end of my bachelor’s degree, I wanted to get into artificial intelligence. I asked Professor Alberto Montresor, one of the lecturers I had enjoyed most, for advice. He referred me to Andrea Passerini.\n\nFor my thesis, I developed an experimental environment to evaluate CINCER, an explainable AI algorithm that helps identify errors in training data through counterexamples. I compared it with two other methods, 1-NN and Influence Functions, in a study involving 100 participants. I handled the automatic generation of questionnaires using Google Apps Script and the analysis of the results.\n\nThe main challenge was designing an experiment that reduced participant bias by randomising the presentation of examples while preserving the information needed to trace each answer back to the corresponding algorithm. I had a good degree of autonomy in developing the experimental environment."
+          }
+        ]
+      },
+      "Summary IT": {
+        "type": "rich_text",
+        "rich_text": [
+          {
+            "plain_text": "Verso la fine della triennale volevo avvicinarmi al mondo dell'intelligenza artificiale. Chiesi consiglio al professor Alberto Montresor, uno dei docenti che avevo maggiormente apprezzato, che mi indirizzò verso Andrea Passerini.\n\nPer la mia tesi ho sviluppato un ambiente sperimentale per valutare CINCER, un algoritmo di Explainable AI che aiuta a individuare errori nei dati di addestramento attraverso dei controesempi. L'ho confrontato con due altri metodi, 1-NN e Influence Functions, in uno studio con 100 partecipanti. Mi sono occupato della generazione automatica dei questionari tramite Google Apps Script e dell'analisi dei risultati.\n\nLa sfida principale era progettare un esperimento che limitasse i bias dei partecipanti, randomizzando la presentazione degli esempi e mantenendo la possibilità di ricondurre ogni risposta al rispettivo algoritmo. Ho avuto una buona autonomia nello sviluppo dell'ambiente sperimentale."
+          }
+        ]
+      },
+      "Preview URLs": {
+        "type": "rich_text",
+        "rich_text": []
+      },
+      "Preview images": {
+        "type": "rich_text",
+        "rich_text": [
+          {
+            "plain_text": "[{\"url\":\"/work-previews/explainable-ai-survey.png\",\"label\":\"Survey question\",\"labelIT\":\"Questionario\"},{\"url\":\"/work-previews/explainable-ai-workflow.png\",\"label\":\"Evaluation workflow\",\"labelIT\":\"Flusso di valutazione\"},{\"url\":\"/work-previews/explainable-ai-results.png\",\"label\":\"Correct vs. incorrect predictions\",\"labelIT\":\"Predizioni corrette ed errate\"}]"
+          }
+        ]
+      },
+      "Publication": {
+        "type": "rich_text",
+        "rich_text": []
+      },
+      "Publication IT": {
+        "type": "rich_text",
+        "rich_text": []
+      },
+      "Website URL": {
+        "type": "url",
+        "url": null
+      },
+      "Paper URL": {
+        "type": "url",
+        "url": "https://www.mstefan.dev/academic/trento-bachelor/bachelor-thesis.pdf"
+      },
+      "Slides URL": {
+        "type": "url",
+        "url": "https://www.mstefan.dev/academic/trento-bachelor/bachelor.pdf"
+      },
+      "Slides preview URL": {
+        "type": "url",
+        "url": null
+      },
+      "Publication URL": {
+        "type": "url",
+        "url": null
+      },
+      "Article URL": {
+        "type": "url",
+        "url": null
+      },
+      "Article URL IT": {
+        "type": "url",
+        "url": null
+      }
+    }
+  },
+  {
+    "id": "local-project-11",
+    "properties": {
+      "Name": {
+        "type": "title",
+        "title": [
+          {
+            "plain_text": "Co-Voyager"
+          }
+        ]
+      },
+      "Status": {
+        "type": "status",
+        "status": {
+          "name": "Added"
+        }
+      },
+      "Type": {
+        "type": "select",
+        "select": {
+          "name": "Research"
+        }
+      },
+      "Year": {
+        "type": "number",
+        "number": 2024
+      },
+      "Tags": {
+        "type": "multi_select",
+        "multi_select": [
+          {
+            "name": "Node.js"
+          },
+          {
+            "name": "OpenAI"
+          }
+        ]
+      },
+      "Language": {
+        "type": "multi_select",
+        "multi_select": [
+          {
+            "name": "Python"
+          }
+        ]
+      },
+      "URL": {
+        "type": "url",
+        "url": "https://github.com/Itakello/Co-voyager"
+      },
+      "Short summary": {
+        "type": "rich_text",
+        "rich_text": [
+          {
+            "plain_text": "Exploring human–AI cooperation through embodied agents in Minecraft."
+          }
+        ]
+      },
+      "Short summary IT": {
+        "type": "rich_text",
+        "rich_text": [
+          {
+            "plain_text": "Studiare la collaborazione tra persone e agenti IA in Minecraft."
+          }
+        ]
+      },
+      "Summary": {
+        "type": "rich_text",
+        "rich_text": [
+          {
+            "plain_text": "During the Grounded Language Processing course, I was fascinated by Voyager, an LLM-based agent capable of learning and acting autonomously in Minecraft. I wanted to explore how an agent like this could work alongside a human.\n\nTogether with Alberto Spolverato, a fellow student, I developed Co-Voyager. I designed an architecture in which different agents were responsible for planning, checking and executing the tasks needed to achieve a shared goal.\n\nOne of the biggest challenges was extending the original research code. Its organisation and limited modularity made changes difficult. We managed to improve the system’s stability and its ability to tackle complex tasks, although we did not complete the experiments on simultaneous human–AI collaboration."
+          }
+        ]
+      },
+      "Summary IT": {
+        "type": "rich_text",
+        "rich_text": [
+          {
+            "plain_text": "Durante il corso di Grounded Language Processing sono rimasto affascinato da Voyager, un agente basato su LLM capace di apprendere e agire autonomamente in Minecraft. Mi interessava esplorare come un agente simile potesse collaborare con un essere umano.\n\nInsieme ad Alberto Spolverato, un collega del corso, ho sviluppato Co-Voyager. Ho ideato un'architettura in cui diversi agenti si occupavano della pianificazione, della verifica e dell'esecuzione delle attività necessarie per raggiungere un obiettivo comune.\n\nUna delle difficoltà maggiori è stata estendere il codice di ricerca originale, la cui organizzazione e limitata modularità rendevano complesse le modifiche. Siamo riusciti a migliorare la stabilità del sistema e la sua capacità di affrontare task complessi, pur senza completare la sperimentazione della collaborazione simultanea tra umani e agenti."
+          }
+        ]
+      },
+      "Preview URLs": {
+        "type": "rich_text",
+        "rich_text": []
+      },
+      "Preview images": {
+        "type": "rich_text",
+        "rich_text": [
+          {
+            "plain_text": "[{\"url\":\"/work-previews/co-voyager-environment.png\",\"label\":\"Minecraft test environment\",\"labelIT\":\"Ambiente Minecraft\"},{\"url\":\"/work-previews/co-voyager-architecture.png\",\"label\":\"System architectures\",\"labelIT\":\"Architetture a confronto\"},{\"url\":\"/work-previews/co-voyager-time.png\",\"label\":\"Time: AI vs. humans\",\"labelIT\":\"Tempo: IA e umani\"},{\"url\":\"/work-previews/co-voyager-distance.png\",\"label\":\"Distance: AI vs. humans\",\"labelIT\":\"Distanza: IA e umani\"}]"
+          }
+        ]
+      },
+      "Publication": {
+        "type": "rich_text",
+        "rich_text": []
+      },
+      "Publication IT": {
+        "type": "rich_text",
+        "rich_text": []
+      },
+      "Website URL": {
+        "type": "url",
+        "url": null
+      },
+      "Paper URL": {
+        "type": "url",
+        "url": "https://www.mstefan.dev/academic/trento-master/co-voyager-report.pdf"
+      },
+      "Slides URL": {
+        "type": "url",
+        "url": "https://www.mstefan.dev/academic/trento-master/co-voyager.pdf"
+      },
+      "Slides preview URL": {
+        "type": "url",
+        "url": null
+      },
+      "Publication URL": {
+        "type": "url",
+        "url": null
+      },
+      "Article URL": {
+        "type": "url",
+        "url": null
+      },
+      "Article URL IT": {
+        "type": "url",
+        "url": null
+      }
+    }
+  }
+]

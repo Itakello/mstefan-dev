@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { upsertNotionProject } from "@/lib/notion";
+import { saveRepositorySuggestion } from "@/lib/repositorySuggestions";
 
 export const dynamic = "force-dynamic";
 
@@ -42,15 +42,19 @@ async function handleRepositoryEvent(payload: any) {
   const repo = payload.repository as Repo;
   if (!repo) return;
   if (repo.private || repo.fork || repo.archived) return;
-  if (action !== "created" && action !== "publicized") return;
+  if (action !== "created" && action !== "publicized" && action !== "updated") return;
+  const owner = process.env.GITHUB_USER || "Itakello";
+  if (repo.owner?.login.toLowerCase() !== owner.toLowerCase()) return;
+  if (repo.html_url !== `https://github.com/${repo.full_name}`) return;
 
   const year = (repo.pushed_at || repo.updated_at) ? new Date((repo.pushed_at || repo.updated_at) as string).getFullYear() : undefined;
-  await upsertNotionProject({
+  const [{ getPayload }, { default: config }] = await Promise.all([import("payload"), import("@payload-config")]);
+  await saveRepositorySuggestion(await getPayload({ config }), {
     title: repo.name,
-    url: repo.html_url,
+    repository: repo.html_url,
     language: repo.language || undefined,
-    year,
-    status: "To Add",
+    year: year === undefined ? undefined : String(year),
+    evidence: { proposal: payload.evidence || null, fullName: repo.full_name, detectedLanguage: repo.language },
   });
 }
 

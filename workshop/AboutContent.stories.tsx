@@ -27,8 +27,8 @@ export const MastersResults: Story = {
       startDate: "2023-09-01", endDate: "2023-12-01",
     }] },
     relatedProjects: [
-      { id: "research-sample", slug: "research-sample", name: "Physical reasoning benchmark", description: "Research sample.", type: "Research", sourceUrl: "https://github.com/Itakello/PhysIQ", preview: false },
-      { id: "tool-sample", slug: "tool-sample", name: "Language model analysis", description: "Project sample.", type: "Tool", sourceUrl: "https://github.com/Itakello/prune_on_tom", preview: false },
+      { id: "research-sample", slug: "research-sample", name: "Physical reasoning benchmark", experienceBranch: "research/amsterdam", description: "Research sample.", type: "Research", sourceUrl: "https://github.com/Itakello/PhysIQ", preview: false },
+      { id: "tool-sample", slug: "tool-sample", name: "Language model analysis", experienceBranch: "education/trento-master", description: "Project sample.", type: "Tool", sourceUrl: "https://github.com/Itakello/prune_on_tom", preview: false },
     ],
   },
   play: ({ canvasElement }) => canvasElement.querySelector<HTMLButtonElement>("button[data-career-job]")!.click(),
@@ -47,5 +47,6 @@ export const ExperienceMedia: Story = {
     canvasElement.querySelector<HTMLButtonElement>("button[data-career-job]")!.click();
     await waitFor(() => expect(canvasElement.querySelector("[data-document-stage]")).toHaveAttribute("aria-busy", "false"));
     await waitFor(() => expect(canvasElement.querySelector("[data-document-text]")).toHaveTextContent("Research paper first page"));
+    await waitFor(() => expect(canvasElement.querySelector("[data-document-stage] [data-media-content]")).toHaveStyle({ opacity: "1" }));
   },
 };

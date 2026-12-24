@@ -119,18 +119,19 @@ before(async () => {
   await once(probe, 'listening');
   await new Promise<void>((resolve) => probe.close(() => resolve()));
   dataDir = await mkdtemp(path.join(tmpdir(), 'payload-http-test-'));
-  await writeFile(path.join(dataDir, 'notion-state'), 'multiple');
   await writeFile(path.join(dataDir, 'icon-state'), JSON.stringify({ mode: 'ok', requests: 0 }));
   environment = {
     ...process.env, NODE_ENV: 'production', PAYLOAD_DATA_DIR: dataDir,
     PAYLOAD_SECRET: randomBytes(32).toString('hex'), NEXT_TELEMETRY_DISABLED: '1',
-    NOTION_TOKEN: 'lifecycle-fixture-only', VISUAL_NOTION_FIXTURE_TOKEN: 'lifecycle-fixture-only', NOTION_DATABASE_ID: 'visual-review-fixture', NOTION_STACK_DATABASE_ID: 'visual-stack-fixture', GITHUB_TOKEN: '', VERCEL: '', VERCEL_ENV: '', SITE_DEPLOYMENT: 'public',
-    NODE_OPTIONS: `--import=${path.resolve('tests/cms/notion-publication-fixture.mjs')}`,
-    VISUAL_NOTION_FIXTURE_STATE: path.join(dataDir, 'notion-state'),
+    GITHUB_TOKEN: '', VERCEL: '', VERCEL_ENV: '', SITE_DEPLOYMENT: 'public',
+    NODE_OPTIONS: `--import=${path.resolve('tests/cms/offline-fetch.mjs')}`,
+    VISUAL_PAYLOAD_FIXTURE_STATE: path.join(dataDir, 'payload-state'),
     VISUAL_ICON_FIXTURE_STATE: path.join(dataDir, 'icon-state'),
   };
   const migration = spawnSync(process.execPath, ['node_modules/payload/bin.js', 'migrate'], { env: environment, encoding: 'utf8' });
   assert.equal(migration.status, 0, migration.stderr);
+  const seed = spawnSync(process.execPath, ['--import', 'tsx', 'tests/cms/seed-visual-portfolio.mts', 'multiple'], { env: environment, encoding: 'utf8' });
+  assert.equal(seed.status, 0, seed.stderr || seed.stdout);
   await start();
   const registered = await request('/api/users/first-register', { email, password });
   assert.equal(registered.status, 200);
@@ -597,10 +598,20 @@ test('nested career branches share junctions and synchronize graph and Experienc
       const text = article.getBoundingClientRect();
       const heading = article.querySelector('h2')!.getBoundingClientRect();
       const photo = article.querySelector('figure')!.getBoundingClientRect();
-      const introduction = article.querySelector('figure + p')!.getBoundingClientRect();
+      const introduction = article.querySelector('dialog[data-media-preview] + p')!.getBoundingClientRect();
       return photo.top >= heading.bottom && introduction.top >= photo.bottom
         && Math.abs(photo.left + photo.width / 2 - text.left - text.width / 2) < 1;
     }), 'Profile photo should be centered between the heading and introduction');
+    const profilePreview = page.locator('#career-story article dialog[data-media-preview]');
+    const enlargeProfile = profilePreview.getByRole('button', { name: 'Enlarge preview' });
+    await expect(enlargeProfile).toBeVisible();
+    const inlineProfile = await profilePreview.locator('figure').boundingBox();
+    await enlargeProfile.click();
+    await expect(profilePreview).toHaveAttribute('data-media-expanded', 'true');
+    assert.ok((await profilePreview.locator('figure').boundingBox())!.width > inlineProfile!.width, 'Expanded portrait must grow beyond its inline dimensions');
+    await page.keyboard.press('Escape');
+    await expect(profilePreview).not.toHaveAttribute('data-media-expanded', 'true');
+    await expect(enlargeProfile).toBeFocused();
     await expect(mainline).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('#career-story').getByRole('heading', { level: 2 })).toHaveText('Software engineer');
     await expect(page.locator('#career-story article > .career-tag svg[aria-hidden="true"]')).toHaveCount(1);
