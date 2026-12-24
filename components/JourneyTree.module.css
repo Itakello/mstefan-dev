@@ -71,8 +71,8 @@
 }
 @media (forced-colors: active) {
   .graph g > path:not([stroke-width]) { stroke: CanvasText; }
-  .graph g > circle[fill], .graph [data-career-today-mark] { fill: CanvasText; }
-  .graph defs, .graph path[stroke-width], .graph g > circle:not([fill]):not([data-career-today-mark]) { forced-color-adjust: none; }
+  .graph g > circle[fill], .graph [data-career-main-branch] > circle { fill: CanvasText; }
+  .graph defs, .graph path[stroke-width], .graph [data-career-branch] circle:not([fill]) { forced-color-adjust: none; }
   .dot::before { forced-color-adjust: none; background: CanvasText; box-shadow: 0 0 0 2px Canvas; }
   .row[aria-pressed="true"] { outline: 1px solid Highlight; }
   .row:focus-visible { outline-color: Highlight; }
