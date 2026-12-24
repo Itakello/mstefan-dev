@@ -12,9 +12,9 @@ const meta = {
       { id: "internship", branchName: "research/mobs-fbk", parentBranchName: "education/trento-master", role: "Tirocinio di ricerca", company: "MobS · FBK", startDate: "2024-05-01", endDate: "2024-07-31", color: "#f4a55d" },
     ],
     projects: [
-      { id: "co-voyager", name: "Co-Voyager", sourceUrl: "https://github.com/Itakello/Co-voyager", type: "Research", year: "2024", timelineDate: "2024-07-08", description: "", preview: false },
-      { id: "rec", name: "Referring Expression Comprehension", sourceUrl: "https://github.com/Itakello/REC", type: "Research", year: "2024", timelineDate: "2024-07-04", description: "", preview: false },
-      { id: "same-date", name: "Coincident project", sourceUrl: "https://github.com/Itakello/prune_on_tom", type: "Research", year: "2024", timelineDate: "2024-07-01", description: "", preview: false },
+      { id: "co-voyager", name: "Co-Voyager", experienceBranch: "education/trento-master", type: "Research", year: "2024", timelineDate: "2024-07-08", description: "", preview: false },
+      { id: "rec", name: "Referring Expression Comprehension", experienceBranch: "education/trento-master", type: "Research", year: "2024", timelineDate: "2024-07-04", description: "", preview: false },
+      { id: "same-date", name: "Coincident project", experienceBranch: "education/trento-master", type: "Research", year: "2024", timelineDate: "2024-07-01", description: "", preview: false },
     ],
   },
 } satisfies Meta<typeof JourneyTree>;
@@ -32,6 +32,12 @@ export const ResearchJunction: Story = {
       const coVoyager = center('[data-project-dot="project:co-voyager"]');
       const rec = center('[data-project-dot="project:rec"]');
       const sameDate = center('[data-project-dot="project:same-date"]');
+      const junction = canvasElement.querySelector('[data-career-branch="internship"] [data-career-head]')!.getBoundingClientRect();
+      const branchX = junction.x + junction.width / 2;
+      for (const dot of canvasElement.querySelectorAll("[data-project-dot]")) {
+        const { x, width } = dot.getBoundingClientRect();
+        expect(x + width / 2).toBeCloseTo(branchX);
+      }
       expect(coVoyager).toBeLessThan(rec);
       expect(merge - rec).toBeGreaterThan(10);
       expect(sameDate - merge).toBeGreaterThan(10);

@@ -1,7 +1,8 @@
 import { publicationEnvironment } from "@/lib/publicationEnvironment";
 import { fetchGitHubRepos } from "@/lib/github";
 import type { Locale } from "@/lib/i18n/config";
-import { fetchProjectsFromNotion, type NotionProject } from "@/lib/notion";
+import type { PortfolioProject } from "@/lib/portfolioProject";
+import { fetchProjectsFromPayload } from "@/lib/payloadPortfolio";
 import {
   mergeAndEnrichProjects,
   resolveProjectPublicationState,
@@ -9,7 +10,7 @@ import {
 import { approvedWebsiteUrls } from "@/lib/websiteShowcase";
 
 type PublicProjectsLoaderOptions = {
-  fetchProjects?: typeof fetchProjectsFromNotion;
+  fetchProjects?: () => Promise<PortfolioProject[] | null>;
   fetchRepos?: typeof fetchGitHubRepos;
   vercelEnv?: string;
 };
@@ -30,11 +31,14 @@ async function loadGitHubEnrichment(fetchRepos: typeof fetchGitHubRepos) {
   }
 }
 
-export function selectPublicProjectLocale(project: NotionProject, locale: Locale) {
+export function selectPublicProjectLocale(project: PortfolioProject, locale: Locale) {
   const localizedCopy = project.copy[locale];
 
   return {
     title: project.title,
+    slug: project.slug,
+    experienceBranch: project.experienceBranch,
+    ...(project.timelineDate ? { timelineDate: project.timelineDate } : {}),
     ...(project.type ? { type: project.type } : {}),
     summary: localizedCopy.summary,
     ...(localizedCopy.shortSummary ? { shortSummary: localizedCopy.shortSummary } : {}),
@@ -50,7 +54,6 @@ export function selectPublicProjectLocale(project: NotionProject, locale: Locale
     ...(localizedCopy.publication ? { publication: localizedCopy.publication } : {}),
     ...(project.tags ? { tags: project.tags } : {}),
     ...(project.year ? { year: project.year } : {}),
-    ...(project.timelineDate ? { timelineDate: project.timelineDate } : {}),
     ...(project.language ? { language: project.language } : {}),
   };
 }
@@ -58,12 +61,12 @@ export function selectPublicProjectLocale(project: NotionProject, locale: Locale
 export async function loadPublicProjects(
   locale: Locale,
   {
-    fetchProjects = fetchProjectsFromNotion,
+    fetchProjects = fetchProjectsFromPayload,
     fetchRepos = fetchGitHubRepos,
     vercelEnv = publicationEnvironment(),
   }: PublicProjectsLoaderOptions = {},
 ) {
-  const [repos, notionResult] = await Promise.all([
+  const [repos, payloadResult] = await Promise.all([
     loadGitHubEnrichment(fetchRepos).catch((error) => {
       console.error("Failed to load GitHub repository enrichment data.", error);
       return null;
@@ -74,21 +77,21 @@ export async function loadPublicProjects(
         return { projects, failed: false };
       })
       .catch((error) => {
-        console.error("Failed to load the Notion project publication source.", error);
+        console.error("Failed to load the Payload project publication source.", error);
         return { projects: null, failed: true };
       }),
   ]);
 
-  if (vercelEnv === "production" && (notionResult.failed || notionResult.projects === null)) {
-    throw new Error("Cannot publish without valid Notion Projects data");
+  if (vercelEnv === "production" && (payloadResult.failed || payloadResult.projects === null)) {
+    throw new Error("Cannot publish without valid Payload Projects data");
   }
 
-  const notionProjects = notionResult.projects
-    ? notionResult.projects.map((project: NotionProject) => selectPublicProjectLocale(project, locale))
+  const payloadProjects = payloadResult.projects
+    ? payloadResult.projects.map((project: PortfolioProject) => selectPublicProjectLocale(project, locale))
     : null;
   const publication = resolveProjectPublicationState(
-    notionProjects,
-    notionResult.failed,
+    payloadProjects,
+    payloadResult.failed,
   );
   const { groups, orderedYears } = mergeAndEnrichProjects(publication.projects, repos ?? []);
 

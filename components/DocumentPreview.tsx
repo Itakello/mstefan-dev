@@ -6,6 +6,7 @@ import type { Locale } from "@/lib/i18n/config";
 import { documentMediaUrl } from "@/lib/documentMedia";
 import { presentationPreviewUrl } from "@/lib/powerPointPreview";
 import { MediaToolbar } from "./MediaToolbar";
+import { MediaLoading } from "./MediaLoading";
 import { PreviewArrows } from "./PreviewArrows";
 import { PowerPointPreview } from "./PowerPointPreview";
 
@@ -35,6 +36,7 @@ function PdfDocumentPreview({ url, title, locale, filename, presentation = false
   const text = useRef<HTMLDivElement>(null);
   const pageHost = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
+  const rendered = useRef<{ document: PDFDocumentProxy; page: number; scale: number; ratio: number } | null>(null);
   const swipeStart = useRef<{ x: number; y: number } | null>(null);
   const [document, setDocument] = useState<PDFDocumentProxy | null>(null);
   const [page, setPage] = useState(1);
@@ -83,8 +85,6 @@ function PdfDocumentPreview({ url, title, locale, filename, presentation = false
     let render: ReturnType<Awaited<ReturnType<PDFDocumentProxy["getPage"]>>["render"]> | undefined;
     const element = canvas.current;
     let textLayer: InstanceType<typeof import("pdfjs-dist").TextLayer> | undefined;
-    text.current?.replaceChildren();
-    setStatus("loading");
     async function draw() {
       try {
         const pdfPage = await document!.getPage(page);
@@ -95,6 +95,11 @@ function PdfDocumentPreview({ url, title, locale, filename, presentation = false
         const fit = Math.min(width / base.width, maxHeight / base.height);
         const viewport = pdfPage.getViewport({ scale: fit * zoom });
         const ratio = Math.min(window.devicePixelRatio || 1, 2);
+        const previous = rendered.current;
+        if (previous?.document === document && previous.page === page && previous.scale === viewport.scale && previous.ratio === ratio) return;
+        rendered.current = null;
+        text.current?.replaceChildren();
+        setStatus("loading");
         element.width = Math.ceil(viewport.width * ratio);
         element.height = Math.ceil(viewport.height * ratio);
         element.style.width = `${viewport.width}px`;
@@ -114,7 +119,11 @@ function PdfDocumentPreview({ url, title, locale, filename, presentation = false
           textLayer = new TextLayer({ container: text.current, viewport, textContentSource: pdfPage.streamTextContent({ includeMarkedContent: true }) });
           await textLayer.render();
         }
-        if (!disposed) { setPageHeight(viewport.height); setStatus("ready"); }
+        if (!disposed) {
+          rendered.current = { document: document!, page, scale: viewport.scale, ratio };
+          setPageHeight(viewport.height);
+          setStatus("ready");
+        }
       } catch { if (!disposed) setStatus("error"); }
     }
     void draw();
@@ -122,7 +131,7 @@ function PdfDocumentPreview({ url, title, locale, filename, presentation = false
   }, [document, page, width, zoom, presentation, viewportHeight]);
   const control = "media-preview-control";
   return <section data-pdf-preview aria-label={`${title}: ${italian ? "Lettore documenti" : "Document reader"}`} data-media-viewer className="mx-auto" style={{ width: presentation ? "100%" : `min(100%, 640px, calc(min(616px, 70svh - 24px) * ${pageRatio} + 24px))`, "--document-ratio": pageRatio } as CSSProperties}>
-    <div data-preview-stage className="media-frame" style={{ touchAction: zoom > 1 ? "pan-x pan-y pinch-zoom" : "pan-y pinch-zoom" } as CSSProperties}
+    <div className="media-stage-window"><div data-preview-stage className="media-frame" style={{ height: pageHeight === null && status === "loading" ? "var(--stage-height, auto)" : undefined, touchAction: zoom > 1 ? "pan-x pan-y pinch-zoom" : "pan-y pinch-zoom" } as CSSProperties}
       onTouchStart={event => { swipeStart.current = zoom === 1 && event.touches.length === 1 ? { x: event.touches[0].clientX, y: event.touches[0].clientY } : null; }}
       onTouchCancel={() => { swipeStart.current = null; }}
       onTouchEnd={event => {
@@ -133,12 +142,12 @@ function PdfDocumentPreview({ url, title, locale, filename, presentation = false
         const dy = event.changedTouches[0].clientY - start.y;
         if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.5) setPage(current => Math.max(1, Math.min(document.numPages, current + (dx < 0 ? 1 : -1))));
       }}>
-    <div ref={host} aria-busy={status === "loading"} data-document-stage style={{ height: pageHeight ?? (presentation ? "min(480px,55svh)" : "min(640px,70svh)") }} className={`relative ${presentation ? "max-h-[min(480px,55svh)]" : "max-h-[min(640px,70svh)]"} overflow-auto bg-[var(--surface-bg)]`}>
+    <div ref={host} role="region" aria-label={italian ? "Pagina del documento" : "Document page"} tabIndex={0} aria-busy={status === "loading"} data-document-stage style={{ height: pageHeight ?? (presentation ? "min(480px,55svh)" : "min(640px,70svh)") }} className={`relative ${presentation ? "max-h-[min(480px,55svh)]" : "max-h-[min(640px,70svh)]"} overflow-auto bg-[var(--surface-bg)]`}>
       {status === "error" && <p role="status" className="text-sm">{italian ? "Anteprima non disponibile. Usa Scarica PDF per leggere il documento." : "Preview unavailable. Use Download PDF to read the document."}</p>}
-      <div ref={pageHost} className={`relative mx-auto ${status === "error" ? "hidden" : status === "loading" ? "invisible" : ""}`}><canvas ref={canvas} role="img" aria-label={`${title} · ${italian ? "pagina" : "page"} ${page}`} className="bg-white shadow-sm" /><div ref={text} data-document-text /></div>
+      <div ref={pageHost} data-media-content data-loading={status === "loading"} className={`relative mx-auto ${status === "error" ? "hidden" : ""}`}><canvas ref={canvas} role="img" aria-label={`${title} · ${italian ? "pagina" : "page"} ${page}`} className="bg-white shadow-sm" /><div ref={text} data-document-text /></div>
     </div>
-    {status === "loading" && <p role="status" className="absolute inset-0 z-10 flex items-center justify-center text-sm text-[var(--page-muted)]">{italian ? "Caricamento documento…" : "Loading document…"}</p>}
-    </div>
+    {status === "loading" && <MediaLoading label={italian ? "Caricamento documento…" : "Loading document…"} />}
+    </div></div>
     <div className="media-details">
     <MediaToolbar settings={!presentation && <div data-media-zoom role="group" aria-label={italian ? "Zoom documento" : "Document zoom"} className="flex items-center gap-1 text-xs">
           <button type="button" className={control} disabled={status === "loading" || !document || zoom <= 1} aria-label={italian ? "Riduci" : "Zoom out"} onClick={() => setZoom(value => Math.max(1, value - 0.25))}><Minus size={16} /></button>

@@ -4,7 +4,7 @@ import AxeBuilder from "@axe-core/playwright";
 import type { Page, TestInfo } from "@playwright/test";
 import { expectAccessible } from "../e2e/accessibility";
 
-test("accessibility debt matches only the recorded state and exact existing violation", async () => {
+test("accessibility scans reject every violation across light and dark states", async () => {
   const node = {
     target: [".JourneyTree_explore__E1rKx"],
     html: '<button class="JourneyTree_explore__E1rKx">Full journey<!-- --> ↗</button>',
@@ -17,16 +17,19 @@ test("accessibility debt matches only the recorded state and exact existing viol
   const page = { evaluate: async () => {} } as unknown as Page;
   const info = { attach: async () => { attachments++; } } as unknown as TestInfo;
   try {
-    await expectAccessible(page, info, "home-desktop-dark");
-    await assert.rejects(expectAccessible(page, info, "home-desktop-light"));
+    for (const label of ["home-desktop-dark", "contact-desktop-dark", "home-mobile-dark", "contact-mobile-dark", "home-desktop-light"]) {
+      await assert.rejects(expectAccessible(page, info, label));
+    }
     violations = [{ id: "color-contrast", nodes: [node, { ...node, target: [".another-button"] }] }];
     await assert.rejects(expectAccessible(page, info, "home-desktop-dark"));
     violations = [{ id: "color-contrast", nodes: [{ ...node, failureSummary: node.failureSummary.replace("3.8", "2.5") }] }];
     await assert.rejects(expectAccessible(page, info, "home-desktop-dark"));
+    violations = [{ id: "button-name", nodes: [node] }];
+    await assert.rejects(expectAccessible(page, info, "contact-mobile-dark"));
     violations = [];
-    await assert.rejects(expectAccessible(page, info, "home-desktop-dark"));
+    await expectAccessible(page, info, "home-desktop-dark");
     await expectAccessible(page, info, "home-desktop-light");
-    assert.equal(attachments, 6);
+    assert.equal(attachments, 10);
   } finally {
     AxeBuilder.prototype.analyze = analyze;
   }

@@ -22,7 +22,8 @@ MAX_COMMITS = 250
 MAX_RECORD_RESERVE = MAX_ID_BYTES + 32 * 1024
 MAX_ENRICH_GROWTH = 32 * 1024
 MAX_CLASSIFY_GROWTH = 128
-CLASSIFICATIONS = {"unknown", "normal", "failed", "rework", "failed-rework"}
+MANUAL_CLASSIFICATIONS = {"normal", "failed", "rework", "failed-rework"}
+CLASSIFICATIONS = {"unknown", "verified-normal", "verified-failed"} | MANUAL_CLASSIFICATIONS
 
 
 class ObservationError(Exception):
@@ -94,7 +95,7 @@ def validate(data):
         if recovered is not None:
             if incident is None or timestamp(recovered) != recovered or recovered < incident or recovered > updated:
                 raise ObservationError("invalid recovery time")
-        if row["classification"] in {"failed", "failed-rework"}:
+        if row["classification"] in {"failed", "failed-rework", "verified-failed"}:
             if incident is None:
                 raise ObservationError("failed release requires incident time")
         elif incident is not None or recovered is not None:
@@ -303,7 +304,7 @@ def record(path, client, deployment_id, sha, baseline_sha=None, deployed_at=None
 
 
 def classify(path, deployment_id, classification, incident_start=None, recovered_at=None):
-    if not valid_id(deployment_id) or classification not in CLASSIFICATIONS - {"unknown"}:
+    if not valid_id(deployment_id) or classification not in MANUAL_CLASSIFICATIONS:
         raise ObservationError("invalid classification")
     def action(p):
         data = _load(p)
@@ -319,6 +320,48 @@ def classify(path, deployment_id, classification, incident_start=None, recovered
         validate(data)
         if candidate == row:
             return False
+        _save(p, data)
+        return True
+    return _locked(path, action)
+
+
+def has_open_verified_incident(path):
+    def action(p):
+        data = _load(p)
+        if data['captureState'] != 'ready':
+            raise ObservationError('capture not ready')
+        return any(row['classification'] == 'verified-failed' and row['recoveredAt'] is None
+                   for row in data['deployments'])
+    return _locked(path, action)
+
+
+def record_verification(path, deployment_id, sha, healthy, observed_at, classify_release=True):
+    if not valid_id(deployment_id) or not valid_sha(sha) or type(healthy) is not bool:
+        raise ObservationError('invalid verification identity')
+    observed_at = timestamp(observed_at)
+    def action(p):
+        data = _load(p)
+        if data['captureState'] != 'ready' or observed_at > now_utc():
+            raise ObservationError('verification unavailable')
+        target = next((row for row in data['deployments'] if row['id'] == deployment_id), None)
+        if target is not None and (target['sha'] != sha or observed_at < target['deployedAt']):
+            raise ObservationError('verification identity or time mismatch')
+        if classify_release and target is None:
+            raise ObservationError('release not captured')
+        before = json.dumps(data, sort_keys=True)
+        if target is not None and classify_release:
+            if healthy and target['classification'] == 'unknown':
+                target['classification'] = 'verified-normal'
+            elif not healthy and target['classification'] in {'unknown', 'verified-normal'}:
+                target.update(classification='verified-failed', incidentStartedAt=observed_at, recoveredAt=None)
+        if healthy:
+            for row in data['deployments']:
+                if (row['classification'] == 'verified-failed' and row['recoveredAt'] is None
+                        and row['incidentStartedAt'] <= observed_at and row['deployedAt'] <= observed_at):
+                    row['recoveredAt'] = observed_at
+        if json.dumps(data, sort_keys=True) == before:
+            return False
+        data['updatedAt'] = max(data['updatedAt'], observed_at, now_utc())
         _save(p, data)
         return True
     return _locked(path, action)

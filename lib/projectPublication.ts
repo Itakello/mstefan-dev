@@ -3,6 +3,8 @@ export type ProjectType = (typeof PROJECT_TYPES)[number];
 
 export type Project = {
   title: string;
+  slug?: string;
+  experienceBranch?: string;
   type?: ProjectType;
   shortSummary?: string;
   summary: string;
@@ -79,7 +81,7 @@ export function mergeAndEnrichProjects(
   approved: Project[],
   repos: unknown,
 ): { groups: Record<string, EnrichedProject[]>; orderedYears: string[] } {
-  const repoByUrl = new Map<string, { year?: string; timestamp?: number; createdAt?: string; language?: string }>();
+  const repoByUrl = new Map<string, { timestamp?: number; createdAt?: string }>();
 
   for (const value of Array.isArray(repos) ? repos : []) {
     if (!value || typeof value !== "object") continue;
@@ -89,10 +91,8 @@ export function mergeAndEnrichProjects(
     const timestamp = createdAt ? Date.parse(createdAt) : Number.NaN;
     const hasCreationDate = Number.isFinite(timestamp);
     repoByUrl.set(repositoryUrlKey(repo.html_url), {
-      year: hasCreationDate ? new Date(timestamp).getUTCFullYear().toString() : undefined,
       timestamp: hasCreationDate ? timestamp : undefined,
       createdAt: hasCreationDate ? createdAt : undefined,
-      language: typeof repo.language === "string" ? repo.language : undefined,
     });
   }
 
@@ -101,16 +101,9 @@ export function mergeAndEnrichProjects(
   for (const project of approved) {
     const urlKey = repositoryUrlKey(project.url || "");
     const match = urlKey ? repoByUrl.get(urlKey) : undefined;
-    const curatedLanguageTag = (project.tags || []).find((tag) =>
-      ["JavaScript", "TypeScript", "Python", "Java", "C++", "C#", "Go", "Rust", "Ruby", "PHP", "Kotlin", "Swift"].includes(tag),
-    );
-    const filteredTags = (project.tags || []).filter((tag) => tag !== curatedLanguageTag);
 
     merged.push({
       ...project,
-      year: match?.year ?? project.year,
-      tags: filteredTags.length > 0 ? filteredTags : undefined,
-      language: project.language || curatedLanguageTag || match?.language || undefined,
       createdAt: match?.createdAt,
       sortTimestamp: match?.timestamp,
     });

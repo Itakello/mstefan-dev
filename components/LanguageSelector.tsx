@@ -4,7 +4,7 @@ import { Check } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { useRef } from "react";
 import { getCopy, type PublicPath } from "@/lib/i18n/copy";
-import type { Locale } from "@/lib/i18n/config";
+import { supportedLocales, type Locale } from "@/lib/i18n/config";
 import { getLanguageMenuFocusIndex } from "@/lib/i18n/languageMenu";
 import { getPublicPathname, localizedPath } from "@/lib/i18n/routing";
 
@@ -19,7 +19,7 @@ function Flag({ locale }: { locale: Locale }) {
     );
   }
 
-  return (
+  if (locale === "en") return (
     <svg viewBox="0 0 12 9" aria-hidden="true" className="h-[15px] w-5 shrink-0 rounded-[1px] shadow-sm">
       <path fill="#012169" d="M0 0h12v9H0z" />
       <path fill="#fff" d="M0 0h1.8l10.2 7.65V9H10.2L0 1.35zm12 0v1.35L1.8 9H0V7.65L10.2 0z" />
@@ -28,9 +28,11 @@ function Flag({ locale }: { locale: Locale }) {
       <path fill="#c8102e" d="M4.95 0h2.1v3.45H12v2.1H7.05V9h-2.1V5.55H0v-2.1h4.95z" />
     </svg>
   );
+
+  return null;
 }
 
-const localeOptions: Locale[] = ["en", "it"];
+const optionClass = "flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm transition-colors hover:bg-black/5 dark:hover:bg-white/10 forced-colors:focus-visible:outline forced-colors:focus-visible:outline-2 forced-colors:focus-visible:outline-offset-2";
 
 export function LanguageSelector({ locale }: { locale: Locale }) {
   const pathname = usePathname();
@@ -48,9 +50,22 @@ export function LanguageSelector({ locale }: { locale: Locale }) {
     window.location.assign(`${localizedPath(nextLocale, publicPath)}${query}`);
   }
 
+  const otherLocales = supportedLocales.filter((optionLocale) => optionLocale !== locale);
+  if (otherLocales.length === 0) return null;
+
+  if (otherLocales.length === 1) {
+    const [nextLocale] = otherLocales;
+    return (
+      <button type="button" className={optionClass} onClick={() => selectLocale(nextLocale)}>
+        <Flag locale={nextLocale} />
+        <span lang={nextLocale}>{copy.language.names[nextLocale]}</span>
+      </button>
+    );
+  }
+
   return (
     <div role="menu" aria-label={copy.language.label} className="grid gap-1">
-      {localeOptions.map((optionLocale, index) => (
+      {supportedLocales.map((optionLocale, index) => (
         <button
           key={optionLocale}
           ref={(element) => { itemRefs.current[index] = element; }}
@@ -59,15 +74,15 @@ export function LanguageSelector({ locale }: { locale: Locale }) {
           aria-checked={locale === optionLocale}
           onClick={() => selectLocale(optionLocale)}
           onKeyDown={(event) => {
-            const nextIndex = getLanguageMenuFocusIndex(index, event.key, localeOptions.length);
+            const nextIndex = getLanguageMenuFocusIndex(index, event.key, supportedLocales.length);
             if (nextIndex === null) return;
             event.preventDefault();
             itemRefs.current[nextIndex]?.focus();
           }}
-          className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm transition-colors hover:bg-black/5 dark:hover:bg-white/10"
+          className={optionClass}
         >
           <Flag locale={optionLocale} />
-          <span className="flex-1">{copy.language[optionLocale === "en" ? "English" : "Italiano"]}</span>
+          <span className="flex-1" lang={optionLocale}>{copy.language.names[optionLocale]}</span>
           {locale === optionLocale && <Check className="size-4" aria-label={copy.language.selected} />}
         </button>
       ))}

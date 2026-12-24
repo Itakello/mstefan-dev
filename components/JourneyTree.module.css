@@ -21,6 +21,9 @@
 .toggle { display: none; }
 .recent .body { overflow: hidden; mask-image: linear-gradient(#000 calc(100% - 28px), transparent); }
 .explore { margin-top: 14px; font-size: 12px; padding: 8px; color: hsl(var(--accent)); }
+@media (forced-colors: none) {
+  :global(.dark) .explore { color: var(--nav-accent); }
+}
 @property --lane-scale {
   syntax: "<number>";
   inherits: true;

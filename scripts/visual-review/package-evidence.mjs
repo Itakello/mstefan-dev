@@ -1,5 +1,5 @@
+import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 
 function findFiles(root, extension) {
@@ -37,25 +37,57 @@ metadata.workshopStoryIds = existsSync(workshopIndex)
   ? Object.values(JSON.parse(readFileSync(workshopIndex, "utf8")).entries).filter(entry => entry.type === "story").map(entry => entry.id).sort()
   : [];
 const workshopEvidenceDirectory = resolve(dirname(resultsDirectory), "workshop");
+metadata.composites = [];
+
+function packPngs(images, output, originals, axis) {
+  const horizontal = axis === "hstack";
+  const extent = Math.max(...images.map(file => readFileSync(file).readUInt32BE(horizontal ? 20 : 16)));
+  const filters = images.map((_, index) =>
+    `[${index}:v]format=rgba,pad=${horizontal ? `iw:${extent}` : `${extent}:ih`}:0:0:color=black@0[p${index}]`);
+  filters.push(`${images.map((_, index) => `[p${index}]`).join("")}${axis}=inputs=${images.length}`);
+  execFileSync("ffmpeg", ["-loglevel", "error", "-n", ...images.flatMap(file => ["-i", file]),
+    "-filter_complex", filters.join(";"), "-frames:v", "1", "-threads", "1", output]);
+  mkdirSync(originals, { recursive: true });
+  const panels = images.map(file => {
+    const original = join(originals, basename(file));
+    renameSync(file, original);
+    return original.slice(evidenceDirectory.length + 1);
+  });
+  metadata.composites.push({ name: basename(output), axis, panels });
+}
+
+// Keep each supplemental theme pair at native resolution and the originals in the artifact.
+for (const root of [resultsDirectory, workshopEvidenceDirectory]) {
+  if (!existsSync(root)) continue;
+  const images = findFiles(root, ".png");
+  const originals = join(evidenceDirectory, "originals", basename(root));
+  for (const light of images) {
+    const name = basename(light);
+    if (!/^(work-integrated|work-media|dense-stack|stack-journey|portfolio-selected-and-incomplete-draft|experience-child-relation|experience-parent-relation-focus|portrait-(?:download-failed|profile-expanded|role-expanded)|image-download-failed|career-completed|contact|rec-comparison)-.*-light\.png$/.test(name)) continue;
+    const dark = images.find(file => basename(file) === name.replace(/-light\.png$/, "-dark.png"));
+    if (!dark) continue;
+    const output = light.replace(/-light\.png$/, "-light-dark.png");
+    packPngs([light, dark], output, originals, name.startsWith("portfolio-") ? "vstack" : "hstack");
+  }
+}
+
+const pageImages = findFiles(resultsDirectory, ".png");
+const supplementalGroups = [
+  ["conversation-viewports", /^conversation-(?:desktop|mobile)\.png$/],
+  ["home-featured-media-viewports", /^home-featured-media-(?:desktop|mobile)\.png$/],
+  ...[320, 1280].map(width => [`academic-timeline-${width}-locales`, new RegExp(`^academic-timeline-(?:en|it)-${width}\\.png$`)]),
+  ...[390, 1280].map(width => [`portfolio-selected-and-incomplete-draft-${width}-locales`, new RegExp(`^portfolio-selected-and-incomplete-draft-(?:en|it)-${width}-light-dark\\.png$`)]),
+  ...["bachelor", "master"].flatMap(degree => ["desktop", "mobile"].map(size => [
+    `${degree}-${size}-locales`, new RegExp(`^${degree}-(?:en|it)-${size}-light-dark\\.png$`),
+  ])),
+];
+for (const [name, pattern] of supplementalGroups) {
+  const images = pageImages.filter(file => pattern.test(basename(file))).sort();
+  if (images.length < 2) continue;
+  packPngs(images, join(dirname(images[0]), `${name}.png`), join(evidenceDirectory, "originals", basename(resultsDirectory)), "vstack");
+}
 metadata.captures = [...findFiles(resultsDirectory, ".png"), ...(existsSync(workshopEvidenceDirectory) ? findFiles(workshopEvidenceDirectory, ".png") : [])].map(path => basename(path)).filter(name => !/-(actual|expected|diff)\.png$/.test(name) && !name.startsWith("test-failed-")).sort();
 const nativeFaviconProof = join(resultsDirectory, "native-favicon", "proof.json");
 if (existsSync(nativeFaviconProof)) metadata.nativeFavicon = JSON.parse(readFileSync(nativeFaviconProof, "utf8"));
 
-const videos = findFiles(resultsDirectory, ".webm").sort();
-const expectedRecordings = 5;
-if (videos.length !== expectedRecordings) {
-  throw new Error(`Expected ${expectedRecordings} review videos, received ${videos.length}.`);
-}
-metadata.recordings = videos.map((video, index) => ({
-  test: basename(dirname(video)),
-  file: `mstefan-site-review-${index + 1}.mp4`,
-}));
 writeFileSync(join(evidenceDirectory, "metadata.json"), `${JSON.stringify(metadata, null, 2)}\n`);
-for (const [index, video] of videos.entries()) {
-  if (statSync(video).size === 0) throw new Error(`Playwright produced an empty video: ${video}`);
-  const reviewVideo = join(evidenceDirectory, metadata.recordings[index].file);
-  execFileSync("ffmpeg", [
-    "-y", "-i", video, "-an", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-movflags", "+faststart", reviewVideo,
-  ], { stdio: "inherit" });
-  if (statSync(reviewVideo).size === 0) throw new Error("Evidence packaging produced an empty MP4.");
-}

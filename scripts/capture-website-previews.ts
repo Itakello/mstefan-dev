@@ -2,15 +2,22 @@ import { mkdir, rename, rm } from "node:fs/promises";
 import path from "node:path";
 import { chromium } from "@playwright/test";
 import { supportedLocales } from "../lib/i18n/config";
-import { fetchProjectsFromNotion } from "../lib/notion";
 import { approvedWebsiteUrls, websitePreviewTargets, websitePreviewUrl } from "../lib/websiteShowcase";
 import { websiteScreenshotPaths } from "../lib/websiteScreenshots";
 import { configurePreviewNetwork, configurePreviewPageNetwork } from "./website-preview-network";
 
-// Explicit URLs refresh assets only; Notion still controls gallery membership.
+async function publishedWebsites(): Promise<{ websiteUrl: string; previewUrls?: string[] }[]> {
+  const response = await fetch("https://mstefan.dev/website-previews.json", { signal: AbortSignal.timeout(15_000) });
+  if (!response.ok) throw new Error(`Cannot fetch published website targets: ${response.status}`);
+  const projects = await response.json();
+  if (!Array.isArray(projects) || !projects.length || projects.some(project =>
+    typeof project?.websiteUrl !== "string" || !Array.isArray(project.previewUrls) ||
+    project.previewUrls.some((url: unknown) => typeof url !== "string"))) throw new Error("Invalid published website targets");
+  return projects;
+}
+
 const supplied = process.argv.slice(2);
-const projects = supplied.length ? supplied.map(websiteUrl => ({ websiteUrl })) : await fetchProjectsFromNotion();
-if (!projects) throw new Error("Configure NOTION_TOKEN and NOTION_DATABASE_ID, or supply public website URLs.");
+const projects = supplied.length ? supplied.map(websiteUrl => ({ websiteUrl })) : await publishedWebsites();
 approvedWebsiteUrls(projects);
 const urls = projects.flatMap(websitePreviewTargets);
 if (urls.length > 100) throw new Error("Preview refresh exceeds the 100-page limit.");

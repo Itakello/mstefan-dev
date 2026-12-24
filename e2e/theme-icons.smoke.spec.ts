@@ -44,14 +44,18 @@ for (const locale of ["en", "it"]) {
       const open = page.getByRole("button", { name: locale === "it" ? "Apri navigazione" : "Open navigation", exact: true });
       const close = page.getByRole("button", { name: locale === "it" ? "Chiudi navigazione" : "Close navigation", exact: true });
       const toggle = page.getByRole("button", { name: locale === "it" ? "Cambia tema" : "Toggle theme", exact: true });
+      const switchLanguage = page.getByRole("button", { name: locale === "it" ? "English" : "Italiano", exact: true });
+      const currentLanguage = page.getByRole("button", { name: locale === "it" ? "Italiano" : "English", exact: true });
       await expect(icon).toHaveAttribute("src", "/icon-light.png");
       await expect.poll(() => icon.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0)).toBe(true);
       await expect(favicon).toHaveAttribute("href", "/icon-light.png");
       await expect(toggle).toBeHidden();
       await open.click();
       await expect(toggle).toHaveAttribute("aria-pressed", "false");
-      await expect(page.getByRole("menuitemradio", { name: /English/ })).toBeVisible();
-      await page.getByRole("menuitemradio", { name: /English/ }).press("Escape");
+      await expect(switchLanguage).toBeVisible();
+      await expect(currentLanguage).toHaveCount(0);
+      await expect(page.getByRole("menuitemradio")).toHaveCount(0);
+      await switchLanguage.press("Escape");
       await expect(open).toBeFocused();
       await expect(toggle).toBeHidden();
       await open.click();
@@ -78,15 +82,14 @@ for (const locale of ["en", "it"]) {
       await toggle.click();
       await expect(icon).toHaveAttribute("src", "/icon-light.png");
       await expect(favicon).toHaveAttribute("href", "/icon-light.png");
-      const english = page.getByRole("menuitemradio", { name: /English/ });
-      await english.focus();
-      await english.press("ArrowDown");
-      await expect(page.getByRole("menuitemradio", { name: /Italiano/ })).toBeFocused();
-      await page.getByRole("menuitemradio", { name: locale === "it" ? /English/ : /Italiano/ }).press("Enter");
+      await switchLanguage.press("Enter");
       const nextLocale = locale === "it" ? "en" : "it";
       await expect(page).toHaveURL(new RegExp(`/${nextLocale}/about$`));
       await expect(favicon).toHaveAttribute("href", "/icon-light.png");
-      await expect(page.getByRole("menuitemradio", { name: /English/ })).toBeHidden();
+      await expect(switchLanguage).toBeHidden();
+      await page.getByRole("button", { name: nextLocale === "it" ? "Apri navigazione" : "Open navigation", exact: true }).click();
+      await expect(currentLanguage).toBeVisible();
+      await expect(switchLanguage).toHaveCount(0);
     });
   }
 }

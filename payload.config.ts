@@ -1,8 +1,12 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { sqliteAdapter } from "@payloadcms/db-sqlite";
-import { buildConfig, type Access, type Field, type GlobalConfig } from "payload";
+import { buildConfig, type Access, type Where, type Field, type GlobalConfig } from "payload";
 
+import { repositorySuggestions } from "./collections/repositorySuggestions";
+import { Projects, Technologies } from "./collections/portfolio";
+
+import { portfolioMediaFilename } from "./lib/websiteShowcase";
 import { getCopy } from "./lib/i18n/copy";
 import { supportedLocales } from "./lib/i18n/config";
 
@@ -21,7 +25,9 @@ const mediaID = (value: number | { id: number } | null | undefined): number | nu
   typeof value === "number" ? value : value?.id ?? null;
 const publishedMedia: Access = async ({ req }) => {
   if (req.user) return true;
-  const [about, ...careers] = await Promise.all([
+  const [projects, about, ...careers] = await Promise.all([
+    req.payload.find({ collection: "projects", draft: false, overrideAccess: true, depth: 0,
+      pagination: false, where: { _status: { equals: "published" } }, select: { previewImages: true } }),
     req.payload.findGlobal({ slug: "about", draft: false, depth: 0, overrideAccess: true }),
     ...supportedLocales.map((locale) => req.payload.findGlobal({
       slug: "career", locale, fallbackLocale: false, draft: false, depth: 0, overrideAccess: true,
@@ -41,7 +47,12 @@ const publishedMedia: Access = async ({ req }) => {
       if (id !== null) ids.add(id);
     }
   }
-  return ids.size ? { id: { in: [...ids] } } : false;
+  const filenames = projects.docs.flatMap(project => (project.previewImages ?? [])
+    .map(image => portfolioMediaFilename(image.url)).filter((name): name is string => Boolean(name)));
+  const visible: Where[] = [];
+  if (ids.size) visible.push({ id: { in: [...ids] } });
+  if (filenames.length) visible.push({ filename: { in: filenames } });
+  return visible.length ? { or: visible } : false;
 };
 
 // Only successful file responses reach this hook; unpublished files may stay cached for up to a day.
@@ -76,7 +87,7 @@ function pageGlobal(slug: "home" | "about"): GlobalConfig {
     versions: { drafts: true, max: 20 },
     admin: {
       components: { elements: { beforeDocumentControls: ["./components/cms/PreviewLocaleSync#PreviewLocaleSync"] } },
-      description: "Bilingual page text and Experience photo. Project and Stack data remain in Notion.",
+      description: "Bilingual page text and Experience photo. Projects and Stack are managed in their collections.",
       livePreview: {
         url: ({ locale }) => `/${locale?.code === "it" ? "it" : "en"}${slug === "about" ? "/about" : ""}?preview=1`,
       },
@@ -207,7 +218,7 @@ export default buildConfig({
     transactionOptions: {},
   }),
   localization: { locales: [...supportedLocales], defaultLocale: "en", fallback: false, defaultLocalePublishOption: "active" },
-  collections: [{
+  collections: [Projects, Technologies, repositorySuggestions, {
     slug: "users",
     auth: true,
     admin: { useAsTitle: "email" },

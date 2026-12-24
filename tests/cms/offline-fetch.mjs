@@ -13,7 +13,7 @@ globalThis.fetch = async (input, init) => {
   }
   if (url.hostname === 'api.github.com') return Response.json(process.env.WORK_CONTENT_REVIEW_FIXTURE
     ? JSON.parse(readFileSync(process.env.WORK_CONTENT_REVIEW_FIXTURE, 'utf8')).repos ?? []
-    : process.env.VISUAL_NOTION_FIXTURE_STATE ? [{ html_url: 'https://github.com/Itakello/mstefan-dev', created_at: '2025-01-01T00:00:00Z' }] : []);
+    : process.env.VISUAL_PAYLOAD_FIXTURE_STATE ? [{ html_url: 'https://github.com/Itakello/mstefan-dev', created_at: '2025-01-01T00:00:00Z' }] : []);
   if (url.hostname === 'api.iconify.design' && process.env.WORK_CONTENT_REVIEW_FIXTURE) return realFetch(input, init);
   if (url.hostname === 'api.iconify.design') {
     const statePath = process.env.VISUAL_ICON_FIXTURE_STATE;
@@ -22,6 +22,10 @@ globalThis.fetch = async (input, init) => {
     writeFileSync(statePath, JSON.stringify(state), { mode: 0o600 });
     if (state.mode === 'error' || state.mode === 'rate-limited') {
       return new Response('Icon provider temporarily unavailable', { status: state.mode === 'rate-limited' ? 429 : 503, headers: { 'retry-after': '0' } });
+    }
+    if (url.pathname.endsWith('.json')) {
+      const names = url.searchParams.get('icons').split(',');
+      return Response.json({ prefix: url.pathname.slice(1, -5), icons: Object.fromEntries(names.map(name => [name, { body: '<path fill="currentColor"/>' }])) });
     }
     return new Response('<svg viewBox="0 0 24 24"><path fill="currentColor" d="M2 2h20v20H2z" /></svg>', {
       headers: { 'content-type': 'image/svg+xml' },

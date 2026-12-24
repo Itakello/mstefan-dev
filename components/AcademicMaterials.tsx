@@ -1,12 +1,23 @@
 import type { Locale } from "@/lib/i18n/config";
 import { repositoryUrlKey } from "@/lib/projectPublication";
 
-export function projectMaterialsScope(sourceUrl?: string) {
-  if (!sourceUrl) return;
+export function projectMaterialsScope(sourceUrl?: string, slug?: string) {
+  if (!sourceUrl) return slug === "explainable-ai" ? "explainable-ai" : undefined;
   switch (repositoryUrlKey(sourceUrl)) {
     case "https://github.com/mobs-fbk/llm_interaction_simulator": return "llm-simulator";
     case "https://github.com/itakello/physiq": return "physiq";
+    case "https://github.com/itakello/co-voyager": return "co-voyager";
   }
+}
+
+const bachelorDocuments = { folder: "trento-bachelor", paper: "bachelor-thesis", slides: "bachelor" };
+const coVoyagerDocuments = { folder: "trento-master", paper: "co-voyager-report", slides: "co-voyager" };
+
+export function projectAcademicDocumentUrls(scope?: string) {
+  const documents = scope === "explainable-ai" ? bachelorDocuments : scope === "co-voyager" ? coVoyagerDocuments : undefined;
+  if (!documents) return undefined;
+  const base = `https://www.mstefan.dev/academic/${documents.folder}`;
+  return [`${base}/${documents.paper}.pdf`, `${base}/${documents.slides}.pdf`, `${base}/${documents.slides}.pptx`];
 }
 
 type Resource = [name: string, title: string, formats: string[], folder?: string];
@@ -32,6 +43,14 @@ export function AcademicMaterials({ scope, locale, heading = true }: { scope?: s
       ["padova", "Padova · AI e modelli generativi", ["pdf"]],
       ["social-scoring", "AI and Social Scoring · Report", ["pdf"]],
       ["social-scoring", it ? "AI and Social Scoring · Presentazione" : "AI and Social Scoring · Presentation", ["pptx"]],
+    ],
+    "explainable-ai": [
+      [bachelorDocuments.paper, it ? "Tesi triennale" : "Bachelor’s thesis", ["pdf"], bachelorDocuments.folder],
+      [bachelorDocuments.slides, it ? "Discussione della tesi" : "Thesis defense", slides, bachelorDocuments.folder],
+    ],
+    "co-voyager": [
+      [coVoyagerDocuments.paper, it ? "Report del progetto" : "Project report", ["pdf"], coVoyagerDocuments.folder],
+      [coVoyagerDocuments.slides, it ? "Presentazione del progetto" : "Project presentation", slides, coVoyagerDocuments.folder],
     ],
     "llm-simulator": [
       ["llm-simulator", it ? "Presentazione del simulatore" : "Simulator presentation", slides],

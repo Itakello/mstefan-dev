@@ -1,6 +1,7 @@
+import { seedPortfolio } from "./portfolio-fixture";
 import { expectAccessible } from "./accessibility";
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { execFileSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -53,7 +54,7 @@ for (const locale of ["en", "it"] as const) {
     test(`${locale} ${width}px: research shares one detail across filters and degree links keep project and experience identities`, async ({ page, context, request }, testInfo) => {
       await page.setViewportSize({ width, height: 900 });
       await installOfflineReview(context);
-      await writeFile(process.env.VISUAL_NOTION_FIXTURE_STATE!, "journey");
+      await seedPortfolio("journey");
       const theme = width === 390 ? "dark" : "light";
       await page.addInitScript(value => localStorage.setItem("theme", value), theme);
       await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
@@ -211,7 +212,7 @@ for (const locale of ["en", "it"] as const) {
         await expect(page.locator("#career-story h2")).toHaveText("Master’s in AI");
       } finally {
         await restoreCareer();
-        await writeFile(process.env.VISUAL_NOTION_FIXTURE_STATE!, "multiple");
+        await seedPortfolio("multiple");
       }
     });
 

@@ -36,7 +36,7 @@ export function trustedPrivateArtifact(pr, number, run, artifacts, workflowFiles
   return { id: artifact.id, digest: artifact.digest, head, size: artifact.size_in_bytes };
 }
 
-export async function resolvePrivateArtifact(number, gh) {
+export async function resolvePrivateArtifact(number, gh, expectedRun = null) {
   if (!Number.isSafeInteger(number) || number < 1) throw new Error('Invalid PR number');
   const prefix = `/repos/${repo}`;
   const prPath = `${prefix}/pulls/${number}`;
@@ -59,7 +59,7 @@ export async function resolvePrivateArtifact(number, gh) {
 
   for (const run of history?.workflow_runs ?? []) {
     // Use the same checks as the artifact validator before querying the run ID.
-    if (!trustedRun(pr, run)) continue;
+    if (!trustedRun(pr, run) || (expectedRun !== null && run.id !== expectedRun)) continue;
     const result = await gh(`${prefix}/actions/runs/${run.id}/artifacts?per_page=10`);
     if (!Number.isSafeInteger(result?.total_count) || result.total_count > 10
       || result.total_count !== result.artifacts?.length) continue;
@@ -68,7 +68,7 @@ export async function resolvePrivateArtifact(number, gh) {
     const current = await gh(prPath);
     if (!hasPrivatePreview(current, number)) return { state: 'withdraw' };
     if (current.head.sha !== head || current.base.sha !== base) return { state: 'pending', head: current.head.sha };
-    return { state: 'ready', ...artifact };
+    return { state: 'ready', ...artifact, ...(expectedRun === null ? {} : { runId: run.id, pr: number }) };
   }
   return { state: 'pending', head };
 }
@@ -89,7 +89,7 @@ function githubReader(token) {
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
     const number = Number(process.argv[2]);
-    console.log(JSON.stringify(await resolvePrivateArtifact(number, githubReader(process.env.GITHUB_TOKEN))));
+    console.log(JSON.stringify(await resolvePrivateArtifact(number, githubReader(process.env.GITHUB_TOKEN), process.argv[3] ? Number(process.argv[3]) : null)));
   } catch (error) {
     console.error(error.message);
     process.exitCode = 1;

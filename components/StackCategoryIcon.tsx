@@ -3,6 +3,15 @@
 import { Icon } from "@iconify/react";
 
 const categoryIcons: Record<string, string> = {
+  "languages & markup": "lucide:code-2",
+  "frameworks & runtimes": "lucide:panels-top-left",
+  libraries: "lucide:boxes",
+  "databases & storage": "lucide:database",
+  "cloud & infrastructure": "lucide:cloud-cog",
+  "apis & protocols": "lucide:plug",
+  "development & ci/cd": "lucide:square-terminal",
+  "monitoring & analytics": "lucide:chart-no-axes-combined",
+  "platforms & applications": "lucide:app-window",
   language: "lucide:code-2",
   framework: "lucide:panels-top-left",
   library: "lucide:boxes",

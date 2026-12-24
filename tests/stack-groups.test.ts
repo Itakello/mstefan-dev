@@ -7,21 +7,10 @@ import {
   type StackEntry,
 } from "../lib/stack";
 
-test("uses locale-specific category labels without changing source categories", () => {
-  assert.equal(displayStackCategory("Platform", "en"), "Infrastructure");
-  assert.equal(displayStackCategory("SaaS", "en"), "Integration");
-  assert.equal(displayStackCategory("Platform", "it"), "Infrastruttura");
-  assert.equal(displayStackCategory("Infrastructure", "en"), "Infrastructure");
-  assert.equal(displayStackCategory("Infrastructure", "it"), "Infrastruttura");
-  assert.equal(displayStackCategory("Language", "it"), "Linguaggio");
+test("localizes portfolio categories", () => {
+  assert.equal(displayStackCategory("Languages & Markup", "it"), "Linguaggi e markup");
+  assert.equal(displayStackCategory("Platforms & Applications", "en"), "Platforms & Applications");
   assert.equal(displayStackCategory("Untranslated", "it"), "Untranslated");
-});
-
-test("labels both provider integration categories consistently", () => {
-  for (const category of ["SaaS", "Integration"]) {
-    assert.equal(displayStackCategory(category, "en"), "Integration");
-    assert.equal(displayStackCategory(category, "it"), "Integrazione");
-  }
 });
 
 function stack(name: string, category: string): StackEntry {
@@ -35,15 +24,15 @@ function stack(name: string, category: string): StackEntry {
 test("groups Stack entries by their canonical Notion category", () => {
   assert.deepEqual(
     groupStackEntries([
-      stack("React", "Framework"),
-      stack("Python", "Language"),
-      stack("TypeScript", "Language"),
-      stack("MongoDB", "Database"),
+      stack("React", "Frameworks & Runtimes"),
+      stack("Python", "Languages & Markup"),
+      stack("TypeScript", "Languages & Markup"),
+      stack("MongoDB", "Databases & Storage"),
     ]),
     [
-      { category: "Language", entries: [stack("Python", "Language"), stack("TypeScript", "Language")] },
-      { category: "Framework", entries: [stack("React", "Framework")] },
-      { category: "Database", entries: [stack("MongoDB", "Database")] },
+      { category: "Languages & Markup", entries: [stack("Python", "Languages & Markup"), stack("TypeScript", "Languages & Markup")] },
+      { category: "Frameworks & Runtimes", entries: [stack("React", "Frameworks & Runtimes")] },
+      { category: "Databases & Storage", entries: [stack("MongoDB", "Databases & Storage")] },
     ],
   );
 });

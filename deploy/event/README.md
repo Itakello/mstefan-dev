@@ -4,7 +4,7 @@ This prepares event deployment of `Itakello/mstefan-dev` master to existing Open
 
 A successful push `CI` workflow event passes its exact SHA and run ID through a dedicated forced-command SSH account. The host independently verifies current master, the exact completed push workflow, `project-technologies` and `verify` success (plus `publish-image` success once CI publishes the deploy image), and known PR-only jobs skipped with matching identity. The controller rereads current master after final activation and active-baseline checks, immediately before writing the durable submission marker and POST. Superseded events skip successfully before submission, allowing the latest passing event to proceed. After submission the controller finishes observing the exact in-flight release. GitHub concurrency serializes jobs; the host uses a nonblocking exclusive flock. The controller submits only `POST http://127.0.0.1:4000/api/deployments` with that project, `branch=master`, exact `commitSha` and `environment=production`. No environment edits or application-data writes are made by the controller. Native deployment runs the image's existing startup; it must preserve the existing volume and stop the old SQLite writer first.
 
-The active baseline and candidate recursive Git tree/blob identities must match for migrations, Payload configuration/runtime, collection/global/schema directories, dependencies/lockfile, Dockerfile, `.dockerignore`, TypeScript/Next build configuration and startup configuration. `lib/i18n/copy.ts` and locale configuration are included because Payload derives localized field names from their object keys. A change to these protected files first runs the root pre-deploy safeguard: it freezes the production container with `docker pause` for the copy (seconds at the current data size; requests wait rather than fail, and unpause is retried), backs up the volume with `backup.py`, restores the archive into an isolated directory and checks file hashes, SQLite integrity and foreign keys, and tags the running image as `mstefan/payload-retained:<deployment ID>`. The deployment is submitted only after that proof for the exact active deployment; the five newest archives (`/var/backups/mstefan-payload/predeploy`) and retained images are kept. Runtime documentation and backup tests do not trigger it. This conservative gate does not certify arbitrary application changes as migration-compatible; any new schema/startup path must enter the protected set before use.
+The active baseline and candidate recursive Git tree/blob identities must match for migrations, Payload configuration/runtime, collection/global/schema directories, dependencies/lockfile, Dockerfile, `.dockerignore`, TypeScript/Next build configuration and startup configuration. `lib/i18n/copy.ts` and locale configuration are included because Payload derives localized field names from their object keys. A change to these protected files first runs the root pre-deploy safeguard: it freezes the production container with `docker pause` for the copy (seconds at the current data size; requests wait rather than fail, and unpause is retried), backs up the volume with `backup.py`, restores the archive into an isolated directory and checks file hashes, SQLite integrity and foreign keys, and tags the running image as `mstefan/payload-retained:<deployment ID>`. The deployment is submitted only after that proof for the exact active deployment; the five newest data archives (`/var/backups/mstefan-payload/predeploy`) are kept. Image retirement belongs to Infra’s `docker-versioned-image-retention` service, which retains the active image and three rollback versions and verifies a seven-day recovery archive before removing an older image. Install that collector before relying on bounded image retention; the safeguard reports `imageRetentionOwner` and only creates the current recovery tag. Runtime documentation and backup tests do not trigger it. This conservative gate does not certify arbitrary application changes as migration-compatible; any new schema/startup path must enter the protected set before use.
 
 After deployment, provider record/build status and active deployment ID/commit must match. Read-only GETs to exact `https://www.mstefan.dev` English/Italian Home, Projects and Experience must return 200. Admin, users, draft/version APIs, GraphQL and preview probes must return 404. Redirects are rejected on these exact paths. These probes establish route status/privacy and provider commit metadata; they do not attest the public HTML's build SHA. The controller also requires one running RW mount of the approved named volume, belonging to the exact active deployment container, before submission and during smoke. Smoke and the probe must be proven on the installed host before activation. Before preparing a changed release and again immediately before submitting it to OpenShip, the same read-only probe must report at least 15 GiB available on the separate writable host mount at `/var/lib/containerd`. Missing or invalid capacity blocks submission. Low space leaves the controller idle and allows a later event to retry after recovery. Rechecking an already active SHA can still verify health below this threshold. Install the matching probe and controller together while holding the controller lock. This admission check observes available space without reserving it against unrelated concurrent pulls.
 
@@ -64,9 +64,10 @@ With capture enabled, the ledger must durably enter `pending` before the
 production POST. A missing, paused, malformed or unwritable ledger blocks the
 POST. Once the exact submitted deployment is confirmed active with its SHA, the
 controller saves its deployment ID and observation time, then writes the release
-before public smoke. A smoke failure therefore leaves that release counted with
-classification `unknown`; an operator may later classify failure and recovery
-only from verified incident evidence. A crash after ledger write replays the
+before public smoke. A smoke failure leaves that release counted, with
+classification `unknown` unless the optional automatic verifier establishes
+the corroborated application failure described below. An operator may classify
+failure and recovery from verified incident evidence. A crash after ledger write replays the
 same ID and timestamp without adding another release. An unresolved pending
 capture blocks the next production POST; reconcile the original deployment and
 ledger before clearing it. The controller never backfills previous or manually
@@ -93,6 +94,31 @@ blocks further deployment and leaves the old ledger paused or pending until
 attended reconciliation.
 
 ## Manual proof, replay and pause
+
+Automatic release classification is staged behind
+`MSTEFAN_AUTO_RELEASE_CLASSIFICATION=1`. Deploy readers that accept
+`verified-normal` and `verified-failed` before enabling this writer. A verified
+normal release passes the existing public/private checks and an exact active
+local application probe, with matching project, deployment, runtime container,
+port and single-volume-writer observations before and after the probes. A
+verified failure requires both an unexpected public response and an unexpected
+local application response for that same active release. Transport errors,
+privacy mismatches, changing identities and failed builds retain unknown
+classification. These classifications describe observed release verification;
+they do not infer later unrelated production incidents or backfill old releases.
+
+`mstefan-release-recovery.timer` checks once a minute while a verified incident
+remains open, using the existing controller lock and protected environment. It
+submits no deployments and changes no controller state. A healthy exact active
+release closes open automatically classified incidents, preserving their first
+failure and recovery times. It may observe a replacement or rollback, including
+one installed through attended recovery. Historical unknown releases and manual
+classifications are preserved. Missing or uncertain evidence exits unsuccessfully
+and stays visible in the service journal. Install and test the observer before
+enabling the timer, then check its first scheduled execution. Disable it with
+`systemctl disable --now mstefan-release-recovery.timer`; removing the classification
+flag also disables automatic writes. Preserve the release ledger and its reader
+compatibility through rollback. The timer never repairs deployments.
 
 Run `python3 -m unittest discover -s deploy/event -p 'test_*.py'` and workflow lint before installation. With automation still disabled, use a known current successful master push run and invoke the forced-command entrypoint manually. A fresh state may deploy; only an already-active matching SHA produces a health-checked no-op. Inspect the exact project, commit, deployment ID, active ID, public/private probes, native writer transition and service result. Replay the same SHA/run and verify zero new POSTs. Prove failure/pause and unknown-submission handling safely before enabling; offline tests alone do not establish installed behavior.
 

@@ -9,6 +9,7 @@ async function story(page: Page, id: string, theme: string) {
   await expect(page.locator("main")).toBeVisible();
   await expect(page.locator("html")).toHaveClass(theme === "dark" ? /dark/ : /^$/);
   await page.evaluate(() => document.fonts.ready);
+  await expect(page.locator('main [data-media-content][data-loading="true"]:not([hidden])')).toHaveCount(0);
   for (const image of await page.locator("main img:visible").all()) {
     await expect.poll(() => image.evaluate(node => (node as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
   }
@@ -156,15 +157,22 @@ for (const theme of ["light", "dark"] as const) {
       else await page.getByRole("button", { name: /select.*Workshop task board/i }).click();
       await expect(page.getByRole("link", { name: /source/i })).toHaveAttribute("href", "https://github.com/example/workshop-task-board");
 
-      const scroller = page.locator("[data-work-stack-scroll]");
-      if (size === "desktop") {
-        await expect.poll(() => scroller.evaluate(node => node.scrollHeight > node.clientHeight)).toBe(true);
-        await scroller.focus();
-        await scroller.press("End");
-        await expect.poll(() => scroller.evaluate(node => node.scrollTop)).toBeGreaterThan(0);
-      } else {
-        await expect.poll(() => scroller.evaluate(node => node.scrollHeight <= node.clientHeight)).toBe(true);
+      const scroller = page.locator("[data-work-stack]");
+      await expect(scroller).toHaveCSS("overflow", "visible");
+      await expect.poll(() => scroller.evaluate(node => node.scrollHeight <= node.clientHeight + 1 && node.scrollWidth <= node.clientWidth + 1)).toBe(true);
+      await expect(scroller.locator(":scope > ul")).toHaveCSS("flex-wrap", "wrap");
+      await expect(scroller).not.toHaveAttribute("tabindex", "0");
+
+      await story(page, "workshop-workexplorer--populated-selection&args=items:dense;stackCatalog:dense", theme);
+      for (const [category, count, columns] of [["Frameworks & Runtimes", 5, 2], ["Libraries", 9, 3]] as const) {
+        const entries = scroller.locator(`li[aria-label="${category}"] > ul > li`);
+        await expect(entries).toHaveCount(count);
+        const positions = await entries.evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().left));
+        expect(new Set(positions).size).toBe(columns);
+        for (const x of new Set(positions)) expect(positions.filter(left => left === x).length).toBeLessThanOrEqual(4);
       }
+      await expect(scroller.evaluate(node => node.scrollWidth <= node.clientWidth && node.scrollHeight <= node.clientHeight)).resolves.toBe(true);
+      await page.locator("main").screenshot({ path: testInfo.outputPath(`dense-stack-${size}-${theme}.png`), animations: "disabled" });
 
       await story(page, "workshop-workexplorer--research-media&args=items:comparison", theme);
       const media = page.locator("[data-media-preview]");
@@ -186,7 +194,7 @@ for (const theme of ["light", "dark"] as const) {
 
       await story(page, "workshop-workexplorer--research-media", theme);
       for (const mode of ["Photos", "Paper", "Slides"]) {
-        const control = page.getByRole("button", { name: mode, exact: true });
+        const control = page.getByRole("button", { name: mode === "Photos" ? "Media" : mode, exact: true });
         await control.click();
         await expect(control).toHaveAttribute("aria-pressed", "true");
         if (mode === "Photos") await expect(media.getByRole("img")).toBeVisible();
@@ -260,6 +268,32 @@ for (const theme of ["light", "dark"] as const) {
   }
 }
 
+test("PDF remains visible when a taller mobile viewport does not change its rendered size", async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await story(page, "workshop-aboutcontent--experience-media", "dark");
+  const stage = page.locator("[data-document-stage]");
+  const content = stage.locator("[data-media-content]");
+  await expect(content).toHaveCSS("opacity", "1");
+  await expect(stage.locator("[data-document-text]")).toContainText("Research paper first page");
+  const width = await stage.evaluate(node => node.clientWidth);
+  await stage.evaluate(node => {
+    new MutationObserver(records => {
+      if (records.some(record => record.oldValue === "true")) node.setAttribute("data-unexpected-redraw", "true");
+    }).observe(node, { attributeFilter: ["aria-busy"], attributeOldValue: true });
+  });
+  await page.setViewportSize({ width: 390, height: 2144 });
+  await page.evaluate(async () => {
+    for (let frame = 0; frame < 5; frame++) await new Promise(requestAnimationFrame);
+  });
+  expect(await stage.evaluate(node => node.clientWidth)).toBe(width);
+  await expect(stage).not.toHaveAttribute("data-unexpected-redraw", "true");
+  await expect(stage).toHaveAttribute("aria-busy", "false");
+  await expect(content).toHaveCSS("opacity", "1");
+  await expect(stage.locator("[data-document-text]")).toContainText("Research paper first page");
+  await stage.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: testInfo.outputPath("pdf-same-size-after-taller-mobile-resize.png"), animations: "disabled" });
+});
+
 test("PDF redraw keeps its loading message in the scrolled viewport", async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await story(page, "workshop-aboutcontent--experience-media", "light");
@@ -271,6 +305,12 @@ test("PDF redraw keeps its loading message in the scrolled viewport", async ({ p
     await expect(host).toHaveAttribute("aria-busy", "false");
   }
   await expect(reader.getByText("200%", { exact: true })).toBeVisible();
+  await expect(host).toHaveAccessibleName("Document page");
+  await host.focus();
+  await expect(host).toBeFocused();
+  await host.press("End");
+  await expect.poll(() => host.evaluate(node => Math.abs(node.scrollHeight - node.clientHeight - node.scrollTop))).toBeLessThan(1);
+  await host.evaluate(node => node.blur());
   const scrollTop = await host.evaluate(node => {
     node.scrollTop = Math.min(node.scrollHeight - node.clientHeight, node.clientHeight * 0.6);
     return node.scrollTop;
@@ -290,6 +330,7 @@ test("PDF redraw keeps its loading message in the scrolled viewport", async ({ p
     await expect(host).toHaveAttribute("aria-busy", "true");
     await expect.poll(() => drawGate.evaluate(gate => gate.count())).toBeGreaterThan(0);
     await expect(reader.locator("canvas")).toBeHidden();
+    await expect(host).toHaveAttribute("tabindex", "0");
     const message = reader.getByRole("status");
     await expect(message).toHaveText("Loading document…");
     const bounds = await host.boundingBox();
@@ -299,6 +340,7 @@ test("PDF redraw keeps its loading message in the scrolled viewport", async ({ p
     expect(text.left).toBeGreaterThanOrEqual(bounds!.x);
     expect(text.right).toBeLessThanOrEqual(bounds!.x + bounds!.width);
     expect(await host.evaluate(node => node.scrollTop)).toBe(scrollTop);
+    await reader.screenshot({ path: testInfo.outputPath("scrolled-pdf-redraw-loading.png"), animations: "disabled" });
   } finally {
     await drawGate.evaluate(gate => gate.release());
     await drawGate.dispose();
@@ -347,3 +389,74 @@ test("long gallery captions leave the whole counter visible", async ({ page }) =
     expect(dimensions).toEqual({ labelLines: width === 1280 ? 1 : 2, counterLines: 1, fits: true });
   }
 });
+
+for (const { size, theme, forcedColors, viewport } of [
+  { size: "desktop", theme: "light", forcedColors: "none", viewport: { width: 1280, height: 900 } },
+  { size: "desktop", theme: "dark", forcedColors: "none", viewport: { width: 1280, height: 900 } },
+  { size: "mobile", theme: "light", forcedColors: "none", viewport: { width: 390, height: 844 } },
+  { size: "mobile", theme: "dark", forcedColors: "none", viewport: { width: 390, height: 844 } },
+  { size: "desktop", theme: "light", forcedColors: "active", viewport: { width: 1280, height: 900 } },
+] as const) {
+  const modeName = forcedColors === "active" ? "desktop-forced-colors" : `${size}-${theme}`;
+  test(`${modeName}: switching media holds the preview height while loading and reveals the new content`, async ({ page }, testInfo) => {
+    await page.setViewportSize(viewport);
+    await page.emulateMedia({ reducedMotion: "no-preference", forcedColors });
+    const media = page.locator("[data-media-preview]");
+    const stage = media.locator(".media-stage-window");
+    let releaseImage!: () => void;
+    const imageGate = new Promise<void>(resolve => { releaseImage = resolve; });
+    await page.route(/physiq-puzzles(?:-[^/]+)?\.png(?:\?.*)?$/, async route => { await imageGate; await route.continue(); }, { times: 1 });
+    try {
+      await page.goto(`/iframe.html?id=workshop-workexplorer--research-media&viewMode=story&globals=theme:${theme}`, { waitUntil: "domcontentloaded" });
+      await expect(media.getByRole("status")).toHaveText("Loading preview…");
+      await expect(media.locator('[data-media-content][data-loading="true"]')).toBeHidden();
+      await media.screenshot({ path: testInfo.outputPath(`work-media-image-loading-${modeName}.png`), animations: "disabled" });
+    } finally {
+      releaseImage();
+    }
+    await expect(media.getByRole("status")).toHaveCount(0);
+    await expect(media.getByRole("img")).toBeVisible();
+    await expectMediaLayout(media, size);
+
+    for (const [mode, resource, label] of [
+      ["Paper", "**/api/documents/file/research.pdf", "Loading document…"],
+      ["Slides", "**/presentations/physiq/assets/header.json", "Loading presentation…"],
+    ] as const) {
+      await expect.poll(() => stage.evaluate(node => {
+        const frame = node.querySelector('[data-preview-stage]')!;
+        return Math.abs(node.getBoundingClientRect().height - frame.getBoundingClientRect().height);
+      })).toBeLessThan(2);
+      const initialHeight = await stage.evaluate(node => node.getBoundingClientRect().height);
+      let release!: () => void;
+      const gate = new Promise<void>(resolve => { release = resolve; });
+      await page.route(resource, async route => { await gate; await route.continue(); }, { times: 1 });
+      try {
+        await page.getByRole("button", { name: mode, exact: true }).click();
+        if (mode === "Slides") {
+          await expect.poll(() => media.locator("iframe").evaluate(node => {
+            const frame = node as HTMLIFrameElement;
+            const waiting = frame.contentDocument?.querySelector<HTMLElement>("#waitingIndicator");
+            return frame.contentDocument?.readyState === "complete" && waiting?.style.display === "block";
+          })).toBe(true);
+        }
+        await expect(media.getByRole("status")).toHaveText(label);
+        await expect(media.locator('[data-media-content][data-loading="true"]')).toBeHidden();
+        await expect.poll(async () => Math.abs(await stage.evaluate(node => node.getBoundingClientRect().height) - initialHeight)).toBeLessThan(2);
+        await media.screenshot({ path: testInfo.outputPath(`work-media-${mode.toLowerCase()}-loading-${modeName}.png`), animations: "disabled" });
+      } finally {
+        release();
+      }
+      await expect(media.getByRole("status")).toHaveCount(0);
+      await expect(media.locator('[data-media-content][data-loading="false"]')).toBeVisible();
+      await expectMediaLayout(media, size);
+      await expect.poll(async () => Math.abs(await stage.evaluate(node => node.getBoundingClientRect().height) - initialHeight)).toBeGreaterThan(5);
+      if (mode === "Paper") {
+        const documentPage = media.getByRole("region", { name: "Document page" });
+        await documentPage.focus();
+        await documentPage.press("Home");
+        await expect.poll(() => documentPage.evaluate(node => node.matches(":focus-visible"))).toBe(true);
+        await media.screenshot({ path: testInfo.outputPath(`work-media-paper-viewport-focus-${modeName}.png`), animations: "disabled" });
+      }
+    }
+  });
+}

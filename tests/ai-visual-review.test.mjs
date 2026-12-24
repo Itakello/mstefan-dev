@@ -74,21 +74,33 @@ test('trial evidence retains validated clean and rejected verdicts and refuses u
   assert.throws(()=>trialEvidence({...clean,complete:false},{...identity,headSha:'stale'}),/Unvalidated/);
   assert.throws(()=>trialEvidence(clean,{...identity,baseSha:''}),/revision identity/);
 });
+test('visual completeness includes indirect effects and keeps unrelated requests advisory', () => {
+  const { instructions } = requestBody('', []);
+  assert.match(instructions, /indirect effects through shared components, data, styles and callers/);
+  assert.match(instructions, /Set complete=false if you could not inspect all supplied evidence/);
+  assert.match(instructions, /changed file, affected behavior, applicable rule and minimum missing evidence/);
+  assert.match(instructions, /unrelated states.*non-blocking suggestions/);
+  const optional = { ...clean, suggestions: ['Additional coverage for an unrelated gallery'] };
+  assert.deepEqual(reviewResult(output(optional), REQUIRED), optional);
+  assert.throws(() => reviewResult(output({ ...optional, complete: false }), REQUIRED), /Review incomplete/);
+});
 test('malformed, truncated, refused and partial review cannot approve', () => {
   assert.deepEqual(reviewResult(output(clean),REQUIRED),clean);
+  assert.throws(() => reviewResult(output({...clean,complete:false,suggestions:['Supply an expanded photo capture']}),REQUIRED),/Review incomplete; see missing evidence in run summary/);
+  assert.throws(() => reviewResult(output({...clean,coverage:REQUIRED.slice(1)}),REQUIRED),/Incomplete image coverage/);
   for (const response of [{status:'incomplete'},output({...clean,coverage:REQUIRED.slice(1)}),output({...clean,complete:false}),output({...clean,findings:[{rule:'rule'}]})]) assert.throws(() => reviewResult(response,REQUIRED));
   assert.throws(() => reviewResult({status:'completed',output:[{type:'message',content:[{type:'refusal'}]}]},REQUIRED));
 });
-test('combined media evidence accepts 160 captures but rejects overflow and duplicates at both boundaries', async () => {
+test('full evidence inventory accepts 256 captures but rejects overflow and duplicates at both boundaries', async () => {
   const { mkdtempSync, rmSync } = await import('node:fs');
   const { tmpdir } = await import('node:os');
   const { join } = await import('node:path');
   const { spawnSync } = await import('node:child_process');
-  const names = [...REQUIRED, ...Array.from({length:144}, (_, index) => `media-evidence-${index}.png`)];
+  const names = [...REQUIRED, ...Array.from({length:256 - REQUIRED.length}, (_, index) => `media-evidence-${index}.png`)];
   verifyEvidence({...metadata,captures:names},names,pr,run,repository);
   assert.throws(() => verifyEvidence({...metadata,captures:[...names,'overflow.png']},[...names,'overflow.png'],pr,run,repository), /Image count/);
   assert.throws(() => verifyEvidence({...metadata,captures:[...names.slice(1),names[1]]},[...names.slice(1),names[1]],pr,run,repository), /duplicate names/);
-  for (const count of [160,161]) {
+  for (const count of [256,257]) {
     const directory = mkdtempSync(join(tmpdir(),'visual-capture-limit-'));
     try {
       const create = spawnSync('python3',['-c',`import sys,zipfile
@@ -97,9 +109,9 @@ with zipfile.ZipFile(sys.argv[1]+'/artifact.zip','w') as z:
  for index in range(int(sys.argv[2])): z.writestr(f'test-results/capture-{index}.png','png')`,directory,String(count)]);
       assert.equal(create.status,0);
       const result = spawnSync('python3',['scripts/visual-review/read-evidence.py',directory]);
-      if (count === 160) {
+      if (count === 256) {
         assert.equal(result.status,0);
-        assert.equal(JSON.parse(readFileSync(join(directory,'inventory.json'),'utf8')).captures.length,160);
+        assert.equal(JSON.parse(readFileSync(join(directory,'inventory.json'),'utf8')).captures.length,256);
       } else {
         assert.notEqual(result.status,0);
         assert.match(result.stderr.toString(),/Capture limit/);
@@ -114,6 +126,30 @@ test('all 160 current captures may retain one base reference each within the tot
   const body = requestBody('',[...images,...references]);
   assert.equal(body.input[0].content.filter(item => item.type === 'input_image').length,320);
   assert.throws(() => requestBody('',[...images,...references,{name:'overflow.png',data}]),/Review input limit/);
+});
+test('selected current evidence retains the 160 limit even with fewer than 320 images', () => {
+  const data = Buffer.from([137,80,78,71,13,10,26,10]);
+  const images = Array.from({length:161}, (_, index) => ({name:`current-${index}.png`,data}));
+  assert.throws(() => requestBody('',images),/Review input limit/);
+  assert.equal(requestBody('',images.slice(0,160)).input[0].content.filter(item => item.type === 'input_image').length,160);
+});
+test('172 validated captures can select 120 current captures after proven identical Workshop omission', () => {
+  const data = Buffer.from([137,80,78,71,13,10,26,10]);
+  const storyIds = Array.from({length:13}, (_, index) => `workshop-example-${index}--state`);
+  const matrix = storyIds.flatMap(id => ['desktop','mobile'].flatMap(size => ['light','dark'].map(theme => `${id}-${size}-${theme}.png`)));
+  const names = [...REQUIRED,...Array.from({length:120 - REQUIRED.length}, (_, index) => `page-state-${index}.png`),...matrix];
+  verifyEvidence({...metadata,captures:names,workshopIndex:'.artifacts/workshop/index.json',workshopStoryIds:storyIds},names,pr,run,repository);
+  const images = names.map(name => ({name,data}));
+  const references = images.map(image => ({...image,name:`base/${image.name}`,blobSha:'a'.repeat(40)}));
+  const selection = selectReviewEvidence([...images,...references],storyIds,WORKSHOP_SELECTION_POLICY,[]);
+  assert.equal(selection.selected.length,120);
+  assert.equal(selection.omitted.length,52);
+  const selected = new Set(selection.selected);
+  const body = requestBody('',[...images,...references].filter(image => selected.has(image.name.replace(/^base\//,''))));
+  assert.equal(body.input[0].content.filter(item => item.type === 'input_image').length,240);
+  const changed = selectReviewEvidence([...images,...references],storyIds,WORKSHOP_SELECTION_POLICY,[{filename:'DESIGN.md'}]);
+  assert.equal(changed.selected.length,172);
+  assert.throws(() => requestBody('',images),/Review input limit/);
 });
 test('findings may compare supplied baselines but require current evidence', () => {
   const finding = {rule:'Transparent artwork wrappers',location:'components/Footer.tsx',explanation:'Opaque X wrapper',evidence:['footer-desktop-light.png','base/footer-desktop-light.png']};
@@ -217,19 +253,16 @@ test('producer manifest includes nested results and sibling Workshop PNGs', asyn
   const directory = mkdtempSync(join(tmpdir(),'visual-producer-test-'));
   try {
     const results=join(directory,'test-results'), evidence=join(directory,'evidence');
-    for(let index=0;index<5;index++) {
-      const path=join(results,`journey-${index}`); mkdirSync(path,{recursive:true}); writeFileSync(join(path,'video.webm'),'');
-    }
+    mkdirSync(join(results,'journey-0'),{recursive:true});
     const workshop=join(directory,'workshop','nested'); mkdirSync(workshop,{recursive:true});
     writeFileSync(join(results,'journey-0','home-desktop-light.png'),'png');
     writeFileSync(join(workshop,'workshop-example-desktop-dark.png'),'png');
     writeFileSync(join(workshop,'test-failed-1.png'),'png');
     const result=spawnSync(process.execPath,['scripts/visual-review/package-evidence.mjs',results,evidence]);
-    // Stop after metadata is written; this fixture intentionally has no encoded video.
-    assert.notEqual(result.status,0);
-    assert.match(result.stderr.toString(),/empty video/);
+    assert.equal(result.status,0,result.stderr.toString());
     const manifest=JSON.parse(readFileSync(join(evidence,'metadata.json'),'utf8'));
     assert.deepEqual(manifest.captures,['home-desktop-light.png','workshop-example-desktop-dark.png']);
+    assert.equal(Object.hasOwn(manifest,'recordings'),false);
   } finally { rmSync(directory,{recursive:true,force:true}); }
 });
 
@@ -632,7 +665,7 @@ with zipfile.ZipFile(sys.argv[1]+'/fixture.zip','w') as z:
       assert.equal(actualRepository,repository);assert.equal(base,pr.base.sha);assert.equal(head,pr.head.sha);
       return options.consume ? options.consume(diff,()=>blob,headTree) : diff;
     };
-    const env={GITHUB_REPOSITORY:repository,GITHUB_EVENT_PATH:event,GITHUB_EVENT_NAME:'workflow_dispatch',GITHUB_RUN_ATTEMPT:'1',GITHUB_RUN_ID:'5',GITHUB_OUTPUT:output,GITHUB_STEP_SUMMARY:join(directory,'summary.md'),RUNNER_TEMP:directory,OPENAI_API_KEY:'opaque'};
+    const env={MSTEFAN_VISUAL_REVIEW_DAILY_BUDGET_MICRO_USD:'20000000',GITHUB_REPOSITORY:repository,GITHUB_EVENT_PATH:event,GITHUB_EVENT_NAME:'workflow_dispatch',GITHUB_RUN_ATTEMPT:'1',GITHUB_RUN_ID:'5',GITHUB_OUTPUT:output,GITHUB_STEP_SUMMARY:join(directory,'summary.md'),RUNNER_TEMP:directory,OPENAI_API_KEY:'opaque'};
     inventory=files.slice(0,300);
     await assert.rejects(main({env,fetcher,gitDiff}),/PR file inventory truncated/);
     assert.equal(calls.some(url=>new URL(url).origin === 'https://api.openai.com'),false);
@@ -704,7 +737,7 @@ with zipfile.ZipFile(sys.argv[1]+'/fixture.zip','w') as z:
     await assert.rejects(main({env,fetcher,gitDiff,request:true}),/Revisions changed during review/);
     assert.equal(existsSync(resultPath),false);
     stale=false;staleAfterModel=false;
-    explorationCount=5;calls.length=0;writes.length=0;
+    explorationCount=10;calls.length=0;writes.length=0;
     await assert.rejects(main({env,fetcher,gitDiff,request:true}),/dollar cap/);
     assert.equal(calls.some(url=>new URL(url).origin === 'https://api.openai.com'),false);
     assert.equal(writes.some(write=>write.description.includes('request claimed')),false);
@@ -712,8 +745,8 @@ with zipfile.ZipFile(sys.argv[1]+'/fixture.zip','w') as z:
     reservations=6;calls.length=0;
     await main({gitDiff,env:{...env,GITHUB_RUN_ID:'7'},fetcher,request:true});
     assert.equal(calls.filter(url=>new URL(url).origin === 'https://api.openai.com').length,2);
-    historyAmount=2000000;reservations=5;calls.length=0;writes.length=0;
-    await assert.rejects(main({gitDiff,env:{...env,GITHUB_RUN_ID:'6'},fetcher,request:true}),/dollar cap/);
+    historyAmount=2000000;reservations=10;calls.length=0;writes.length=0;
+    await assert.rejects(main({gitDiff,env:{...env,GITHUB_RUN_ID:'11'},fetcher,request:true}),/dollar cap/);
     assert.equal(calls.some(url=>new URL(url).origin === 'https://api.openai.com'),false);
     assert.equal(writes.some(write=>write.description.includes('request claimed')),false);
     requestPhase=false;calls.length=0;writeFileSync(output,'');
@@ -772,7 +805,7 @@ test('revision, closure or repository changes during budget lookup cannot publis
     const event=join(directory,'event.json');
     writeFileSync(event,JSON.stringify({inputs:{source_run_id:'7'}}));
     writeFileSync(join(directory,'ai-visual-request.json'),JSON.stringify({sha:'head',base:'base',sourceRun:7,reservedMicroUsd:180050,names:REQUIRED,body:requestBody('',[])}));
-    const env={GITHUB_REPOSITORY:repository,GITHUB_EVENT_PATH:event,GITHUB_EVENT_NAME:'workflow_dispatch',GITHUB_RUN_ATTEMPT:'1',GITHUB_RUN_ID:'5',RUNNER_TEMP:directory,OPENAI_API_KEY:'opaque'};
+    const env={MSTEFAN_VISUAL_REVIEW_DAILY_BUDGET_MICRO_USD:'20000000',GITHUB_REPOSITORY:repository,GITHUB_EVENT_PATH:event,GITHUB_EVENT_NAME:'workflow_dispatch',GITHUB_RUN_ATTEMPT:'1',GITHUB_RUN_ID:'5',RUNNER_TEMP:directory,OPENAI_API_KEY:'opaque'};
     for(const changed of ['head','base','state','repository']) for(const during of ['history','jobs']) {
       let retargeted=false;
       const calls=[],writes=[];
@@ -894,7 +927,7 @@ test('rejected reports remain inert diagnostics, never approve and never retry',
     const event=join(directory,'event.json'),summary=join(directory,'summary.md');
     writeFileSync(event,JSON.stringify({inputs:{source_run_id:'7'}}));
     writeFileSync(join(directory,'ai-visual-request.json'),JSON.stringify({sha:'head',base:'base',sourceRun:7,reservedMicroUsd:180050,names:REQUIRED,body:requestBody('request-only-marker',[])}));
-    const env={GITHUB_REPOSITORY:repository,GITHUB_EVENT_PATH:event,GITHUB_EVENT_NAME:'workflow_dispatch',GITHUB_RUN_ATTEMPT:'1',GITHUB_RUN_ID:'5',GITHUB_OUTPUT:join(directory,'output'),RUNNER_TEMP:directory,GITHUB_STEP_SUMMARY:summary,OPENAI_API_KEY:'credential-only-marker'};
+    const env={MSTEFAN_VISUAL_REVIEW_DAILY_BUDGET_MICRO_USD:'20000000',GITHUB_REPOSITORY:repository,GITHUB_EVENT_PATH:event,GITHUB_EVENT_NAME:'workflow_dispatch',GITHUB_RUN_ATTEMPT:'1',GITHUB_RUN_ID:'5',GITHUB_OUTPUT:join(directory,'output'),RUNNER_TEMP:directory,GITHUB_STEP_SUMMARY:summary,OPENAI_API_KEY:'credential-only-marker'};
     const rejected=[
       output({...clean,coverage:REQUIRED.slice(1)}),
       output({...clean,coverage:[...REQUIRED.slice(1),REQUIRED[1]]}),
@@ -1013,7 +1046,7 @@ test('recovery expiry blocks input counting, generation and request claims after
     else throw new Error(`Unexpected ${path}`);
     return new Response(JSON.stringify(value));
   };
-  const env={GITHUB_REPOSITORY:recoveryRepository,GITHUB_EVENT_PATH:eventPath,GITHUB_EVENT_NAME:'workflow_dispatch',GITHUB_ACTOR:'Itakello',GITHUB_TRIGGERING_ACTOR:'Itakello',GITHUB_RUN_ATTEMPT:'1',GITHUB_REF:'refs/heads/codex/restore-daily-visual-budget',GITHUB_RUN_ID:'9',GITHUB_SHA:sha,GITHUB_JOB:'review',GITHUB_TOKEN:'mock-only',OPENAI_API_KEY:'mock-only',RUNNER_TEMP:directory};
+  const env={MSTEFAN_VISUAL_REVIEW_DAILY_BUDGET_MICRO_USD:'20000000',GITHUB_REPOSITORY:recoveryRepository,GITHUB_EVENT_PATH:eventPath,GITHUB_EVENT_NAME:'workflow_dispatch',GITHUB_ACTOR:'Itakello',GITHUB_TRIGGERING_ACTOR:'Itakello',GITHUB_RUN_ATTEMPT:'1',GITHUB_REF:'refs/heads/codex/restore-daily-visual-budget',GITHUB_RUN_ID:'9',GITHUB_SHA:sha,GITHUB_JOB:'review',GITHUB_TOKEN:'mock-only',OPENAI_API_KEY:'mock-only',RUNNER_TEMP:directory};
   const originalNow=Date.now;
   try {
     Date.now=()=>now;
@@ -1179,18 +1212,18 @@ test('rolling dollar cap gates dynamic reservations independently of attempt cou
   checkBudget(history,180050);
   amounts.push(180050);history=await paidAttempts(github,now);
   assert.deepEqual(history,{count:21,microUsd:3781050});checkBudget(history,2000000);
-  checkBudget({count:100,microUsd:8000000},2000000);
-  assert.throws(()=>checkBudget({count:100,microUsd:8000001},2000000),/dollar cap/);
+  checkBudget({count:100,microUsd:18000000},2000000);
+  assert.throws(()=>checkBudget({count:100,microUsd:18000001},2000000),/dollar cap/);
   amounts=Array(6).fill(180050); checkBudget(await paidAttempts(github,now),180050);
-  amounts=Array(5).fill(2000000);history=await paidAttempts(github,now);checkBudget(history);
-  amounts=[2000000,2000000,2000000,2000000,2000000,2000000];
+  amounts=Array(10).fill(2000000);history=await paidAttempts(github,now);checkBudget(history);
+  amounts=Array(11).fill(2000000);
   history=await paidAttempts(github,now);
-  assert.equal(history.microUsd,12000000);
+  assert.equal(history.microUsd,22000000);
   assert.throws(()=>checkBudget(history),/dollar cap/);
   assert.throws(()=>checkBudget(history,180050),/dollar cap/);
   amounts=['legacy','legacy','legacy','legacy','legacy'];
   assert.deepEqual(await paidAttempts(github,now),{count:5,microUsd:10000000});
-  assert.throws(()=>checkBudget({count:5,microUsd:10000000},180050),/dollar cap/);
+  checkBudget({count:5,microUsd:10000000},180050);
   amounts=['legacy',180050];assert.deepEqual(await paidAttempts(github,now),{count:2,microUsd:2180050});
   await assert.rejects(paidAttempts(github,now,2,180055),/amount mismatch/);
   await assert.rejects(paidAttempts(github,now,1,2000000),/amount mismatch/);
@@ -1201,15 +1234,26 @@ test('rolling dollar cap gates dynamic reservations independently of attempt cou
 
 
 test('rolling dollar cap admits its exact boundary and rejects malformed totals or plans', () => {
-  checkBudget({count:5,microUsd:10000000});
-  checkBudget({count:4,microUsd:8000000},2000000);
-  checkBudget({count:19,microUsd:9819950},180050);
-  assert.throws(()=>checkBudget({count:19,microUsd:9819951},180050),/dollar cap/);
-  assert.throws(()=>checkBudget({count:5,microUsd:10000001}),/dollar cap/);
+  checkBudget({count:10,microUsd:20000000});
+  checkBudget({count:9,microUsd:18000000},2000000);
+  checkBudget({count:29,microUsd:19819950},180050);
+  assert.throws(()=>checkBudget({count:29,microUsd:19819951},180050),/dollar cap/);
+  assert.throws(()=>checkBudget({count:10,microUsd:20000001}),/dollar cap/);
   for (const microUsd of [undefined,-1,1.5,'100',NaN,Number.MAX_SAFE_INTEGER+1]) assert.throws(()=>checkBudget({count:1,microUsd}),/reservation total/);
   for (const count of [-1,1.5,'1',NaN]) assert.throws(()=>checkBudget({count,microUsd:0}),/attempt count/);
   for (const planned of [-1,1.5,'1',NaN]) assert.throws(()=>checkBudget({count:0,microUsd:0},planned),/planned reservation/);
   assert.throws(()=>checkBudget({count:0,microUsd:0},2000001),/reservation amount/);
+});
+
+test('repository budget configuration changes admission without altering reservations', () => {
+  const history = {count: 12, microUsd: 20000000};
+  checkBudget(history, 2000000, '22000000');
+  assert.throws(() => checkBudget(history, 2000000, '21999999'), /dollar cap/);
+  assert.throws(() => checkBudget(history, 2000001, '50000000'), /reservation amount/);
+  assert.throws(() => checkBudget({count: 0, microUsd: 0}, 180050, '0'), /dollar cap/);
+  for (const invalid of ['', '-1', '020000000', '20.5', '20e6', ' ', '9007199254740992', 20000000, null]) {
+    assert.throws(() => checkBudget(history, 0, invalid), /Invalid shared daily budget/);
+  }
 });
 
 test('only exact completed legacy identities retain their verified bounds without releasing attempts', async () => {
@@ -1249,7 +1293,7 @@ test('only exact completed legacy identities retain their verified bounds withou
   assert.deepEqual(history,{count:3,microUsd:1031600});
   checkBudget(history,2000000);
   checkBudget({...history,count:20},2000000);
-  assert.throws(()=>checkBudget({...history,microUsd:8000001},2000000),/dollar cap/);
+  assert.throws(()=>checkBudget({...history,microUsd:18000001},2000000),/dollar cap/);
 });
 
 test('429 waits once within the original deadline and checks the revision before retrying', async () => {
@@ -1287,7 +1331,7 @@ test('only a verified automatic run can fall back after a provider outage', asyn
   const event = join(dir,'event.json');
   writeFileSync(event,JSON.stringify({workflow_run:{id:7}}));
   writeFileSync(join(dir,'ai-visual-request.json'),JSON.stringify({sha:'head',base:'base',sourceRun:7,reservedMicroUsd:180050,names:REQUIRED,body:requestBody('',[])}));
-  const env={GITHUB_REPOSITORY:repository,GITHUB_EVENT_PATH:event,GITHUB_EVENT_NAME:'workflow_run',GITHUB_RUN_ATTEMPT:'1',GITHUB_RUN_ID:'5',RUNNER_TEMP:dir,OPENAI_API_KEY:'fixture',ENABLED:'true'};
+  const env={MSTEFAN_VISUAL_REVIEW_DAILY_BUDGET_MICRO_USD:'20000000',GITHUB_REPOSITORY:repository,GITHUB_EVENT_PATH:event,GITHUB_EVENT_NAME:'workflow_run',GITHUB_RUN_ATTEMPT:'1',GITHUB_RUN_ID:'5',RUNNER_TEMP:dir,OPENAI_API_KEY:'fixture',ENABLED:'true'};
   for (const scenario of ['429','503','401','stale','failed producer','manual','timeout']) {
     const writes=[], waits=[];
     if (scenario==='timeout') {
