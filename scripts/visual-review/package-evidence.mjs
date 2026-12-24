@@ -75,6 +75,9 @@ const pageImages = findFiles(resultsDirectory, ".png");
 const supplementalGroups = [
   ["conversation-viewports", /^conversation-(?:desktop|mobile)\.png$/],
   ["home-featured-media-viewports", /^home-featured-media-(?:desktop|mobile)\.png$/],
+  ...["activity-unavailable", "activity-home-unavailable"].flatMap(state => [390, 1280].map(width => [
+    `${state}-${width}-locales`, new RegExp(`^${state}-(?:en|it)-${width}-light-dark\\.png$`),
+  ])),
   ...[320, 1280].map(width => [`academic-timeline-${width}-locales`, new RegExp(`^academic-timeline-(?:en|it)-${width}\\.png$`)]),
   ...[390, 1280].map(width => [`portfolio-selected-and-incomplete-draft-${width}-locales`, new RegExp(`^portfolio-selected-and-incomplete-draft-(?:en|it)-${width}-light-dark\\.png$`)]),
   ...["bachelor", "master"].flatMap(degree => ["desktop", "mobile"].map(size => [
