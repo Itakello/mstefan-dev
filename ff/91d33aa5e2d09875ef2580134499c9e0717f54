@@ -1,0 +1,23 @@
+.github/workflows/ai-visual-review.yml
+  s_6a2f155ec794bd::t_06bfa51ced4f05 27-30
+scripts/visual-review/ai-review.mjs
+  s_6a2f155ec794bd::t_027aa093832d8e 474-488,511,527,554,583,586
+tests/ai-visual-review.test.mjs
+  s_6a2f155ec794bd::t_9361cbc7e3f8b4 1,390-408,579
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "ff91d33aa5e2d09875ef2580134499c9e0717f54",
+  "prompts": {},
+  "sessions": {
+    "s_6a2f155ec794bd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a833-3253-76d0-af15-2e176b875463",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
