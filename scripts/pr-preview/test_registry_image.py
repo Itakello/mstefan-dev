@@ -82,6 +82,11 @@ class RegistryTests(unittest.TestCase):
             registry.download_registry_image({'imageDigest': root['digest'], 'head': HEAD}, output, Source())
             with tarfile.open(output) as archive:
                 entries = json.loads(preview_image.archive_bytes(archive, 'manifest.json'))
+                exported_root = json.loads(preview_image.archive_bytes(archive, 'index.json'))['manifests'][0]
+                self.assertEqual(exported_root['annotations'], {
+                    'io.containerd.image.name': 'docker.io/library/mstefan-dev-preview:' + HEAD,
+                    'org.opencontainers.image.ref.name': HEAD,
+                })
                 self.assertEqual(preview_image.archive_image_id(archive, entries[0], HEAD)[0], root['digest'])
 
     def test_mismatched_metadata_or_blob_digest_is_rejected(self):

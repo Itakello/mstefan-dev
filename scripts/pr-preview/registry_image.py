@@ -156,7 +156,8 @@ def download_registry_image(receipt, destination, registry=None):
         raise ValueError('Registry image exceeds total byte budget')
     tag = 'mstefan-dev-preview:' + receipt['head']
     descriptor = {'digest': receipt['imageDigest'], 'size': len(metadata[receipt['imageDigest']]), 'mediaType': media,
-                  'annotations': {'org.opencontainers.image.ref.name': tag}}
+                  'annotations': {'io.containerd.image.name': 'docker.io/library/' + tag,
+                                  'org.opencontainers.image.ref.name': receipt['head']}}
     with tarfile.open(destination, 'w') as archive:
         _tar_bytes(archive, 'oci-layout', b'{"imageLayoutVersion":"1.0.0"}')
         _tar_bytes(archive, 'index.json', json.dumps({'schemaVersion': 2, 'manifests': [descriptor]}).encode())
