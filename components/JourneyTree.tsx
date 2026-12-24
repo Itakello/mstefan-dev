@@ -152,7 +152,7 @@ export function JourneyTree({ locale, jobs, projects, home, selected, onSelect, 
     }
     function position(time: number) {
       const base = calendar(time);
-      const exact = anchors.find(anchor => anchor.base === base);
+      const exact = anchors.find((anchor, index) => index > 0 && anchor.base === base);
       if (exact) return exact.y;
       const next = anchors.findIndex(anchor => anchor.base > base);
       if (next < 0) {
