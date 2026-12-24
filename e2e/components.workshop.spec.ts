@@ -268,6 +268,32 @@ for (const theme of ["light", "dark"] as const) {
   }
 }
 
+test("PDF remains visible when a taller mobile viewport does not change its rendered size", async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await story(page, "workshop-aboutcontent--experience-media", "dark");
+  const stage = page.locator("[data-document-stage]");
+  const content = stage.locator("[data-media-content]");
+  await expect(content).toHaveCSS("opacity", "1");
+  await expect(stage.locator("[data-document-text]")).toContainText("Research paper first page");
+  const width = await stage.evaluate(node => node.clientWidth);
+  await stage.evaluate(node => {
+    new MutationObserver(records => {
+      if (records.some(record => record.oldValue === "true")) node.setAttribute("data-unexpected-redraw", "true");
+    }).observe(node, { attributeFilter: ["aria-busy"], attributeOldValue: true });
+  });
+  await page.setViewportSize({ width: 390, height: 2144 });
+  await page.evaluate(async () => {
+    for (let frame = 0; frame < 5; frame++) await new Promise(requestAnimationFrame);
+  });
+  expect(await stage.evaluate(node => node.clientWidth)).toBe(width);
+  await expect(stage).not.toHaveAttribute("data-unexpected-redraw", "true");
+  await expect(stage).toHaveAttribute("aria-busy", "false");
+  await expect(content).toHaveCSS("opacity", "1");
+  await expect(stage.locator("[data-document-text]")).toContainText("Research paper first page");
+  await stage.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: testInfo.outputPath("pdf-same-size-after-taller-mobile-resize.png"), animations: "disabled" });
+});
+
 test("PDF redraw keeps its loading message in the scrolled viewport", async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await story(page, "workshop-aboutcontent--experience-media", "light");
@@ -396,6 +422,10 @@ for (const { size, theme, forcedColors, viewport } of [
       ["Paper", "**/api/documents/file/research.pdf", "Loading document…"],
       ["Slides", "**/presentations/physiq/assets/header.json", "Loading presentation…"],
     ] as const) {
+      await expect.poll(() => stage.evaluate(node => {
+        const frame = node.querySelector('[data-preview-stage]')!;
+        return Math.abs(node.getBoundingClientRect().height - frame.getBoundingClientRect().height);
+      })).toBeLessThan(2);
       const initialHeight = await stage.evaluate(node => node.getBoundingClientRect().height);
       let release!: () => void;
       const gate = new Promise<void>(resolve => { release = resolve; });

@@ -1,7 +1,11 @@
-export function importedExperienceBranch(url) {
+import { readFileSync } from 'node:fs';
+
+export function importedExperienceBranch(url, slug) {
+  if (slug === "explainable-ai") return "education/trento-bachelor";
   switch (url?.trim().toLowerCase().replace(/\/$/, "")) {
     case "https://github.com/itakello/physiq": return "research/amsterdam";
     case "https://github.com/mobs-fbk/llm_interaction_simulator": return "research/mobs-fbk";
+    case "https://github.com/itakello/co-voyager":
     case "https://github.com/itakello/rec":
     case "https://github.com/itakello/prune_on_tom": return "education/trento-master";
     case "https://github.com/itakello/lecture_summarizer": return "education/trento-master";
@@ -96,7 +100,7 @@ const stackRows = [['TypeScript', 'Language', 'logos:typescript-icon'], ['Python
 } }));
 export function visualPortfolioRows(mode) {
   if (mode === 'error') return { projects: fixtureRows, stack: [] };
-  if (!['multiple', 'one', 'empty', 'dense', 'publication', 'changedsummary', 'changedicon', 'recovered', 'pages', 'media', 'featured-media', 'journey', 'rec-comparison'].includes(mode)) throw new Error('Unexpected publication fixture state');
+  if (!['multiple', 'one', 'empty', 'dense', 'publication', 'changedsummary', 'changedicon', 'recovered', 'pages', 'media', 'featured-media', 'journey', 'rec-comparison', 'academic-projects'].includes(mode)) throw new Error('Unexpected publication fixture state');
   const denseStack = [...stackRows,
     ...Array.from({ length: 7 }, (_, index) => ({ id: `dense-library-${index}`, properties: {
       Name: { title: [{ plain_text: `React sample ${index + 1}` }] }, Category: { select: { name: 'Library' } },
@@ -116,7 +120,8 @@ export function visualPortfolioRows(mode) {
     } : {}),
   } } : row);
   const pageRow = { ...fixtureRows[0], properties: { ...fixtureRows[0].properties, 'Preview URLs': { type: 'rich_text', rich_text: [{ plain_text: 'https://www.mstefan.dev/en/about\nhttps://www.mstefan.dev/en/projects' }] } } };
-  const rows = mode === 'rec-comparison' ? [...fixtureRows, recRow] : mode === 'journey' ? journeyRows : mode === 'featured-media' ? [...fixtureRows, featuredMediaRow] : mode === 'media' ? [fixtureRows[0], fixtureRows[1], simulatorRow, mediaRow] : mode === 'pages' ? [pageRow, fixtureRows[1]] : mode === 'dense' ? [denseRow] : mode === 'empty' ? [] : mode === 'one' ? fixtureRows.slice(0, 1)
+  const academicStack = { id: 'visual-openai', properties: { Name: { title: [{ plain_text: 'OpenAI' }] }, Category: { select: { name: 'Integration' } }, 'Icon key': { rich_text: [{ plain_text: 'simple-icons:openai' }] } } };
+  const rows = mode === 'academic-projects' ? [fixtureRows[0], fixtureRows[1], simulatorRow, ...JSON.parse(readFileSync(new URL('./academic-projects.json', import.meta.url), 'utf8')).map(row => ({ ...row, properties: { ...row.properties, Tags: { multi_select: [...row.properties.Tags.multi_select, ...row.properties.Language.multi_select] } } }))] : mode === 'rec-comparison' ? [...fixtureRows, recRow] : mode === 'journey' ? journeyRows : mode === 'featured-media' ? [...fixtureRows, featuredMediaRow] : mode === 'media' ? [fixtureRows[0], fixtureRows[1], simulatorRow, mediaRow] : mode === 'pages' ? [pageRow, fixtureRows[1]] : mode === 'dense' ? [denseRow] : mode === 'empty' ? [] : mode === 'one' ? fixtureRows.slice(0, 1)
     : ['publication', 'changedsummary', 'changedicon', 'recovered'].includes(mode) ? publicationRows : fixtureRows;
-  return { projects: rows, stack: mode === 'dense' ? denseStack : stackRows };
+  return { projects: rows, stack: mode === 'academic-projects' ? [...stackRows, academicStack] : mode === 'dense' ? denseStack : stackRows };
 }
