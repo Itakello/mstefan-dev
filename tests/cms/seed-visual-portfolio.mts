@@ -41,7 +41,7 @@ try {
     let imageIds: (string | null | undefined)[] = [];
     for (const locale of ['en', 'it'] as const) {
       const data: any = { title: p.Name.title[0].plain_text, slug: slugs[projects.indexOf(row)], experienceBranch: importedExperienceBranch(p.URL?.url, slugs[projects.indexOf(row)]), type: p.Type.select.name, year: String(p.Year.number),
-        summary: rich(p[locale === 'it' ? 'Summary IT' : 'Summary']), publication: rich(p[locale === 'it' ? 'Publication IT' : 'Publication']),
+        timelineDate: row.timelineDate, summary: rich(p[locale === 'it' ? 'Summary IT' : 'Summary']), publication: rich(p[locale === 'it' ? 'Publication IT' : 'Publication']),
         previewImages: images.map((image: any, index: number) => ({ id: imageIds[index], url: image.url, label: locale === 'it' ? image.labelIT : image.label })),
         previewUrls: rich(p['Preview URLs']).split('\n').filter(Boolean).map((url: string) => ({url})),
         technologies: (p.Tags.multi_select || []).flatMap((t: any) => ids.has(t.name) ? [{ technology: ids.get(t.name), importance: 'primary' }] : []), _status: 'published' };

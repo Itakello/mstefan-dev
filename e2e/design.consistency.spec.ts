@@ -176,6 +176,13 @@ test("career graph captures stay identical across wall dates while timers run", 
       await fixVisualDate(page);
       await page.reload();
       await stablePage(page);
+      const centerY = (selector: string) => graph.locator(selector).evaluate(element => {
+        const { top, height } = element.getBoundingClientRect();
+        return top + height / 2;
+      });
+      const head = await centerY("[data-career-branch] [data-career-head]");
+      const title = await centerY('li[data-entry] button:has-text("work/ongoing-visual-fixture") strong');
+      expect(Math.abs(head - title)).toBeLessThan(1);
       captures.push(await graph.screenshot({ animations: "disabled" }));
       expect(await page.evaluate(() => new Promise<boolean>(resolve => setTimeout(() => resolve(true), 10)))).toBe(true);
     }
