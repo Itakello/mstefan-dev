@@ -1,0 +1,29 @@
+e2e/offline-review.ts
+  s_ad91ba7753f08f::t_93fa4afb1df7d9 32,36
+scripts/visual-review/package-evidence.mjs
+  s_ad91ba7753f08f::t_93fa4afb1df7d9 76-80
+e2e/mstefan-site.review.spec.ts
+  s_ad91ba7753f08f::t_93fa4afb1df7d9 358-402,412-459
+  s_ad91ba7753f08f::t_50cf31e66aaf28 403-411
+components/Journey.tsx
+  s_ad91ba7753f08f::t_50cf31e66aaf28 5
+  s_ad91ba7753f08f::t_93fa4afb1df7d9 78-81
+app/[locale]/about/page.tsx
+  s_ad91ba7753f08f::t_93fa4afb1df7d9 15-30,81
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b371c18d25e2f0319cefe47ff80135be24cf6c50",
+  "prompts": {},
+  "sessions": {
+    "s_ad91ba7753f08f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a02e-33f8-7e91-90dc-1719b00243f0",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
