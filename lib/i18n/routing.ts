@@ -12,6 +12,7 @@ const publicPathSet = new Set<PublicPath>([
   "/projects",
   "/websites",
   "/about",
+  "/activity",
   "/mail-rules",
   "/mail-rules/privacy",
 ]);
@@ -21,6 +22,7 @@ export type LocalizedPath =
   | `/${Locale}/projects`
   | `/${Locale}/websites`
   | `/${Locale}/about`
+  | `/${Locale}/activity`
   | `/${Locale}/mail-rules`
   | `/${Locale}/mail-rules/privacy`;
 

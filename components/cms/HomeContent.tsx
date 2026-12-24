@@ -12,6 +12,7 @@ type Props = {
   locale: Locale;
   current: React.ReactNode;
   selectedWork: React.ReactNode;
+  activity?: React.ReactNode;
 };
 
 const focus = "forced-colors:focus-visible:outline forced-colors:focus-visible:outline-2 forced-colors:focus-visible:outline-offset-2";
@@ -68,7 +69,7 @@ function ContactForm({ locale }: { locale: Locale }) {
   );
 }
 
-export function HomeContent({ content, locale, current, selectedWork }: Props) {
+export function HomeContent({ content, locale, current, selectedWork, activity }: Props) {
   const [contactOpen, setContactOpen] = useState(false);
   return (
     <div className="journey-layout home-layout">
@@ -103,6 +104,7 @@ export function HomeContent({ content, locale, current, selectedWork }: Props) {
         <h2 className="mb-4 text-xl font-semibold md:hidden">{locale === "it" ? "Percorso recente" : "Recent experience"}</h2>
         {current}
       </section>
+      {activity}
     </div>
   );
 }
