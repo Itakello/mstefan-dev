@@ -1,0 +1,21 @@
+scripts/pr-preview/publish-private-image.py
+  s_21480507930fba::t_d100af425b90e1 23-41,134-142,146,150-159,187-188
+scripts/pr-preview/test_publish_private_image.py
+  s_21480507930fba::t_d100af425b90e1 52-76
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e3d75d763f7360b215d132070fc793349db02dda",
+  "prompts": {},
+  "sessions": {
+    "s_21480507930fba": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29ea9-bca0-7173-9b82-8d1ffa731518",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
