@@ -1,0 +1,21 @@
+scripts/visual-review/package-evidence.mjs
+  s_9053399764e832::t_23d1cb1d94ccb8 76-80
+e2e/mstefan-site.review.spec.ts
+  s_9053399764e832::t_23d1cb1d94ccb8 282-320
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "7c6e9f2e6e9305432a202792351e19eeec85225c",
+  "prompts": {},
+  "sessions": {
+    "s_9053399764e832": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28f74-69ad-73d0-9f9f-332d11703b53",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
