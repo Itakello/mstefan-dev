@@ -3,12 +3,13 @@
 import { AcademicMaterials, projectMaterialsScope } from "@/components/AcademicMaterials";
 
 import { experienceDocuments } from "@/lib/experienceMedia";
+import { ImageDownload } from "@/components/ImageDownload";
 import { MediaToolbar } from "@/components/MediaToolbar";
 import { MediaPreview } from "@/components/MediaPreview";
 import { CareerPhoto } from "./CareerPhoto";
 import type { ShowcaseWebsite } from "@/lib/websiteShowcase";
 import { JourneyRelationLink } from "@/components/JourneyRelationLink";
-import { projectExperience, researchExperience } from "@/lib/journeyResearch";
+import { experienceChildren, projectExperience, researchExperience } from "@/lib/journeyResearch";
 import { useSelectionQuery } from "@/components/useSelectionQuery";
 import { selectionSlugs } from "@/lib/selectionSlugs";
 import { useEffect, useRef } from "react";
@@ -37,6 +38,8 @@ export function AboutContent({ detail, relatedProjects, className, content, care
   const requested = detail === undefined ? slug : detail;
   const index = requested ? slugs.indexOf(requested) : -1;
   const selected = jobs[index] ?? null;
+  const children = experienceChildren(selected, jobs, relatedProjects ?? []);
+  const parent = selected?.parentBranchName ? jobs.find(job => job !== selected && job.branchName === selected.parentBranchName) : undefined;
   const selectedKey = selected ? careerEntryKey(selected, index) : MAIN_KEY;
   const panel = useRef<HTMLElement>(null);
   const panelBody = useRef<HTMLDivElement>(null);
@@ -60,7 +63,7 @@ export function AboutContent({ detail, relatedProjects, className, content, care
   const photo = selected ? experiencePhoto : profilePhoto;
   const photoURL = selected ? photo?.url : photo?.url || "/profile-photo.webp";
   const imageAlt = selected ? experiencePhoto?.alt || `${selected.company} · ${selected.role}` : content.imageAlt;
-  const picture = photoURL && <CareerPhoto key={photoURL} src={photoURL} alt={imageAlt} width={photo?.width || 1530} height={photo?.height || 2054} locale={locale} />;
+  const picture = photoURL && <CareerPhoto key={photoURL} src={photoURL} alt={imageAlt} width={photo?.width || 1530} height={photo?.height || 2054} locale={locale} preview={selected?.branchName !== "work/trento-internship" || !selected.summary?.includes("pandas-profiling")} />;
   const paragraphs = selected?.summary?.split(/\r?\n\s*\r?\n/) ?? [];
   const report = selected?.branchName === "work/trento-internship" && picture
     ? paragraphs.findIndex(paragraph => paragraph.includes("pandas-profiling"))
@@ -94,7 +97,7 @@ export function AboutContent({ detail, relatedProjects, className, content, care
                   {report >= 0 ? <>
                     <p className={styles.summary}>{paragraphs.slice(0, report + 1).join("\n\n")}</p>
                     <MediaPreview title={imageAlt} locale={locale}>
-                      {enlarge => <div data-media-viewer><div data-preview-stage className={styles.chart}>{picture}</div><div className="media-details"><MediaToolbar actions={enlarge} /></div></div>}
+                      {enlarge => <div data-media-viewer><div data-preview-stage className={styles.chart}>{picture}</div><div className="media-details"><MediaToolbar actions={<>{photoURL && <ImageDownload url={photoURL} title={imageAlt} locale={locale} />}{enlarge}</>} /></div></div>}
                     </MediaPreview>
                     {report + 1 < paragraphs.length && <p className={styles.summary}>{paragraphs.slice(report + 1).join("\n\n")}</p>}
                   </> : <>
@@ -105,10 +108,16 @@ export function AboutContent({ detail, relatedProjects, className, content, care
                     </>}
                   </>}
                 </article>
-                {!!relatedProjects?.length && <section className="w-full min-w-0 text-sm" aria-label={locale === "it" ? "Progetti ed esperienze" : "Projects and experiences"}>
+                {parent && <section className="w-full min-w-0 text-sm" aria-label={locale === "it" ? "Esperienza collegata" : "Related experience"}>
+                  <h3 className="mb-1 font-semibold">{locale === "it" ? "Esperienza collegata" : "Related experience"}</h3>
+                  <JourneyRelationLink href={`/${locale}/about?${new URLSearchParams({ experience: slugs[jobs.indexOf(parent)] })}`}
+                    kind="experience" title={parent.role} context={parent.company}
+                    color={careerBranchColor(parent.branchName, parent.color)} />
+                </section>}
+                {(Boolean(relatedProjects?.length) || children.length > 0) && <section className="w-full min-w-0 text-sm" aria-label={locale === "it" ? "Progetti ed esperienze" : "Projects and experiences"}>
                   <h3 className="mb-1 font-semibold">{locale === "it" ? "Progetti ed esperienze" : "Projects and experiences"}</h3>
                   <ul className="divide-y divide-[var(--surface-border)]">
-                    {relatedProjects.map(project => {
+                    {relatedProjects?.map(project => {
                       const combined = researchExperience(project, jobs);
                       const owner = projectExperience(project, jobs);
                       return <li key={project.id}>
@@ -118,6 +127,11 @@ export function AboutContent({ detail, relatedProjects, className, content, care
                           color={careerBranchColor(owner?.branchName, owner?.color)} />
                       </li>;
                     })}
+                    {children.map(child => <li key={slugs[jobs.indexOf(child)]}>
+                      <JourneyRelationLink href={`/${locale}/about?${new URLSearchParams({ experience: slugs[jobs.indexOf(child)] })}`}
+                        kind="experience" title={child.role} context={child.company}
+                        color={careerBranchColor(child.branchName, child.color)} />
+                    </li>)}
                   </ul>
                 </section>}
                 <AcademicMaterials scope={selected?.branchName} locale={locale} />

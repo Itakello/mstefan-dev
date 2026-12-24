@@ -343,17 +343,33 @@ a {
   }
   .media-toolbar:has([data-media-size]) .media-toolbar-settings { justify-self: center; }
 }
-@container (max-width: 260px) {
-  .media-toolbar { grid-template-columns: minmax(0, 1fr); grid-template-areas: "navigation" "actions"; }
-  .media-toolbar:has(.gallery-caption:only-child) {
+@container (max-width: 360px) {
+  .media-toolbar:has(.gallery-caption):has(button[data-media-download]) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "navigation" "actions";
+  }
+  .media-toolbar:has(.gallery-caption):has(button[data-media-download]):has(.media-toolbar-settings) {
+    grid-template-areas: "navigation" "actions" "settings";
+  }
+  .media-toolbar:has(.gallery-caption:only-child):has([data-media-enlarge]:not([hidden])):not(:has([role="status"])) {
     grid-template-columns: minmax(0, 1fr) max-content;
     grid-template-areas: "navigation actions";
   }
+}
+@container (max-width: 260px) {
+  .media-toolbar { grid-template-columns: minmax(0, 1fr); grid-template-areas: "navigation" "actions"; }
   .media-toolbar:has(.media-toolbar-settings) { grid-template-columns: minmax(0, 1fr); grid-template-areas: "navigation" "actions" "settings"; }
 }
 .media-toolbar:has(.media-toolbar-settings):not(:has(.media-toolbar-navigation)) {
   grid-template-columns: minmax(0, 1fr) max-content;
   grid-template-areas: "settings actions";
+}
+@container (max-width: 360px) {
+  .media-toolbar:has([data-media-size]):has(button[data-media-download]):not(:has(.media-toolbar-navigation)) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "settings" "actions";
+  }
+  .media-toolbar:has([data-media-size]):has(button[data-media-download]):not(:has(.media-toolbar-navigation)) .media-toolbar-settings { justify-self: center; }
 }
 .media-toolbar:has(.media-toolbar-settings):not(:has(.media-toolbar-navigation)) .media-toolbar-settings { justify-self: start; }
 @container (max-width: 230px) {

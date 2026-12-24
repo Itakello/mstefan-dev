@@ -50,3 +50,9 @@ export function journeySelection(projects: ShowcaseWebsite[], jobs: JourneyExper
   const experience = jobs[slugs.indexOf(experienceSlug ?? "")];
   return { experience, project: experience?.branchName ? projects.find(item => researchBranch(item) === experience.branchName) : undefined };
 }
+
+export function experienceChildren(experience: JourneyExperience | null, jobs: JourneyExperience[], projects: ShowcaseWebsite[]) {
+  if (!experience?.branchName) return [];
+  return jobs.filter(job => job !== experience && job.parentBranchName === experience.branchName
+    && !projects.some(project => researchExperience(project, jobs) === job));
+}

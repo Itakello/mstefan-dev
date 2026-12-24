@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { workItemsFromProjects } from "../lib/websiteShowcase";
-import { AcademicMaterials, projectMaterialsScope } from "../components/AcademicMaterials";
+import { AcademicMaterials, projectAcademicDocumentUrls, projectMaterialsScope } from "../components/AcademicMaterials";
 
 test("each academic file is linked once under its owner in both languages", () => {
   for (const locale of ["it", "en"] as const) {
@@ -35,4 +35,24 @@ test("project downloads follow the repository even if the display name changes",
   ]);
   assert.deepEqual(items.map(item => projectMaterialsScope(item.sourceUrl)),
     ["llm-simulator", "llm-simulator", "physiq", undefined]);
+});
+
+test("new research details retain their complete degree materials in both languages", () => {
+  for (const locale of ["it", "en"] as const) {
+    for (const [scope, folder, files] of [
+      ["explainable-ai", "trento-bachelor", ["bachelor-thesis.pdf", "bachelor.pdf", "bachelor.pptx"]],
+      ["co-voyager", "trento-master", ["co-voyager-report.pdf", "co-voyager.pdf", "co-voyager.pptx"]],
+    ] as const) {
+      const detail = renderToStaticMarkup(createElement(AcademicMaterials, { scope, locale }));
+      const degree = renderToStaticMarkup(createElement(AcademicMaterials, { scope: `education/${folder}`, locale }));
+      const urls = Array.from(detail.matchAll(/href="([^"]+)"/g), match => match[1]);
+      assert.deepEqual(urls, files.map(file => `/academic/${folder}/${file}`));
+      assert.deepEqual(projectAcademicDocumentUrls(scope), urls.map(url => `https://www.mstefan.dev${url}`));
+      assert.ok(!projectAcademicDocumentUrls(scope)?.includes("https://example.com/new-report.pdf"));
+      assert.equal(new Set(urls).size, urls.length);
+      for (const url of urls) assert.ok(degree.includes(url));
+    }
+  }
+  assert.equal(projectMaterialsScope(undefined, "explainable-ai"), "explainable-ai");
+  assert.equal(projectMaterialsScope("https://github.com/Itakello/Co-voyager", "renamed"), "co-voyager");
 });
