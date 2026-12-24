@@ -13,6 +13,8 @@ async function story(page: Page, id: string, theme: string) {
     const language = page.getByRole("button", { name: "Italiano", exact: true });
     await expect(language).toBeFocused();
     await expect(language).toHaveCSS("outline-style", "solid");
+    await expect(language).toHaveCSS("outline-width", "2px");
+    await expect(language).toHaveCSS("outline-offset", "2px");
     expect(await language.evaluate(node => node.matches(":focus-visible"))).toBe(true);
     expect(await page.evaluate(() => matchMedia("(forced-colors: active)").matches)).toBe(true);
   }

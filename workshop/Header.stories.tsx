@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { useEffect, useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { Header } from "@/components/Header";
+import { LanguageSelector } from "@/components/LanguageSelector";
 
 function HeaderPreview() {
   const [ready, setReady] = useState(false);
@@ -30,19 +31,17 @@ export const Navigation: Story = {
 
 
 export const LanguageKeyboardFocus: Story = {
-  ...Navigation,
+  render: () => <div className="w-44 p-2"><LanguageSelector locale="en" /></div>,
   parameters: { chromatic: { forcedColors: "active" } },
   play: async (context) => {
-    await within(context.canvasElement).findByRole("banner");
-    await Promise.all([...context.canvasElement.querySelectorAll("img")].map((image) => image.decode()));
-    const menu = within(context.canvasElement).getByRole("button", { name: "Open navigation" });
-    for (let count = 0; count < 10 && menu !== document.activeElement; count += 1) await userEvent.tab();
-    await expect(menu).toHaveFocus();
-    await userEvent.keyboard("{Enter}");
-    const language = within(context.canvasElement).getByRole("button", { name: "Italiano" });
-    for (let count = 0; count < 10 && language !== document.activeElement; count += 1) await userEvent.tab();
+    const language = await within(context.canvasElement).findByRole("button", { name: "Italiano" });
+    await userEvent.tab();
     await expect(language).toHaveFocus();
     await expect(language.matches(":focus-visible")).toBe(true);
-    await waitFor(() => expect(getComputedStyle(language).outlineStyle).not.toBe("none"));
+    await waitFor(() => {
+      expect(getComputedStyle(language).outlineStyle).toBe("solid");
+      expect(getComputedStyle(language).outlineWidth).toBe("2px");
+      expect(getComputedStyle(language).outlineOffset).toBe("2px");
+    });
   },
 };
