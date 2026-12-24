@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { experienceProjects, journeySelection, projectBranch, projectExperience, projectOriginExperience, researchBranch, researchExperience, type JourneyExperience } from "../lib/journeyResearch";
+import { experienceChildren, experienceProjects, journeySelection, projectBranch, projectExperience, projectOriginExperience, researchBranch, researchExperience, type JourneyExperience } from "../lib/journeyResearch";
 import type { ShowcaseWebsite } from "../lib/websiteShowcase";
 
 const experience = { branchName: "research/amsterdam", parentBranchName: "education/trento-master", company: "University of Amsterdam", role: "Thesis research", startDate: "2024-09-01", endDate: "2024-12-31" } as JourneyExperience;
@@ -48,4 +48,27 @@ test("degree stories list their projects and research while each project links b
   assert.equal(projectBranch(nevegapp), "education/segato");
   assert.equal(projectOriginExperience(project, [experience]), undefined);
   assert.equal(projectOriginExperience(project, [master, { ...experience, parentBranchName: null }]), undefined);
+});
+
+test("new research projects belong to their degrees without creating merged experiences", () => {
+  const bachelor = { ...experience, branchName: "education/trento-bachelor" };
+  const master = { ...experience, branchName: "education/trento-master" };
+  const thesis = { ...project, id: "thesis", slug: "explainable-ai", experienceBranch: "education/trento-bachelor", sourceUrl: undefined };
+  const voyager = { ...project, id: "voyager", experienceBranch: "education/trento-master", sourceUrl: "https://github.com/Itakello/Co-voyager" };
+  const jobs = [bachelor, master];
+  assert.deepEqual(experienceProjects(bachelor, jobs, [thesis, voyager]), [thesis]);
+  assert.deepEqual(experienceProjects(master, jobs, [thesis, voyager]), [voyager]);
+  assert.equal(projectOriginExperience(thesis, jobs), bachelor);
+  assert.equal(projectOriginExperience(voyager, jobs), master);
+  assert.equal(researchExperience(thesis, jobs), undefined);
+  assert.equal(researchExperience(voyager, jobs), undefined);
+});
+
+test("child experiences stay navigable while combined research appears once", () => {
+  const master = { ...experience, branchName: "education/trento-master", parentBranchName: null };
+  const tutoring = { ...experience, branchName: "work/tutoring" };
+  const jobs = [master, experience, tutoring];
+  assert.deepEqual(experienceChildren(master, jobs, [project]), [tutoring]);
+  assert.deepEqual(experienceChildren(master, jobs, []), [experience, tutoring]);
+  assert.deepEqual(experienceChildren(null, jobs, [project]), []);
 });

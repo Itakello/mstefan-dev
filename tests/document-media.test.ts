@@ -9,6 +9,7 @@ test("PDF reader requests raw GitHub documents and preserves other secure hosts"
 
 test("PDF sources support local CMS files and retain GitHub paper URLs", () => {
   assert.equal(documentMediaUrl("/api/documents/file/grades.pdf", "http://127.0.0.1:3000"), "http://127.0.0.1:3000/api/documents/file/grades.pdf");
+  assert.equal(documentMediaUrl("/academic/trento-bachelor/bachelor-thesis.pdf", "http://127.0.0.1:3000"), "http://127.0.0.1:3000/academic/trento-bachelor/bachelor-thesis.pdf");
   assert.equal(documentMediaUrl("https://github.com/owner/repo/blob/main/paper.pdf"), "https://raw.githubusercontent.com/owner/repo/main/paper.pdf");
   assert.equal(documentMediaUrl("https://example.com/paper.pdf"), "https://example.com/paper.pdf");
 });

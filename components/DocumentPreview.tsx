@@ -36,6 +36,7 @@ function PdfDocumentPreview({ url, title, locale, filename, presentation = false
   const text = useRef<HTMLDivElement>(null);
   const pageHost = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
+  const rendered = useRef<{ document: PDFDocumentProxy; page: number; scale: number; ratio: number } | null>(null);
   const swipeStart = useRef<{ x: number; y: number } | null>(null);
   const [document, setDocument] = useState<PDFDocumentProxy | null>(null);
   const [page, setPage] = useState(1);
@@ -84,8 +85,6 @@ function PdfDocumentPreview({ url, title, locale, filename, presentation = false
     let render: ReturnType<Awaited<ReturnType<PDFDocumentProxy["getPage"]>>["render"]> | undefined;
     const element = canvas.current;
     let textLayer: InstanceType<typeof import("pdfjs-dist").TextLayer> | undefined;
-    text.current?.replaceChildren();
-    setStatus("loading");
     async function draw() {
       try {
         const pdfPage = await document!.getPage(page);
@@ -96,6 +95,11 @@ function PdfDocumentPreview({ url, title, locale, filename, presentation = false
         const fit = Math.min(width / base.width, maxHeight / base.height);
         const viewport = pdfPage.getViewport({ scale: fit * zoom });
         const ratio = Math.min(window.devicePixelRatio || 1, 2);
+        const previous = rendered.current;
+        if (previous?.document === document && previous.page === page && previous.scale === viewport.scale && previous.ratio === ratio) return;
+        rendered.current = null;
+        text.current?.replaceChildren();
+        setStatus("loading");
         element.width = Math.ceil(viewport.width * ratio);
         element.height = Math.ceil(viewport.height * ratio);
         element.style.width = `${viewport.width}px`;
@@ -115,7 +119,11 @@ function PdfDocumentPreview({ url, title, locale, filename, presentation = false
           textLayer = new TextLayer({ container: text.current, viewport, textContentSource: pdfPage.streamTextContent({ includeMarkedContent: true }) });
           await textLayer.render();
         }
-        if (!disposed) { setPageHeight(viewport.height); setStatus("ready"); }
+        if (!disposed) {
+          rendered.current = { document: document!, page, scale: viewport.scale, ratio };
+          setPageHeight(viewport.height);
+          setStatus("ready");
+        }
       } catch { if (!disposed) setStatus("error"); }
     }
     void draw();

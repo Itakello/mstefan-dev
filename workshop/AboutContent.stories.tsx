@@ -47,5 +47,6 @@ export const ExperienceMedia: Story = {
     canvasElement.querySelector<HTMLButtonElement>("button[data-career-job]")!.click();
     await waitFor(() => expect(canvasElement.querySelector("[data-document-stage]")).toHaveAttribute("aria-busy", "false"));
     await waitFor(() => expect(canvasElement.querySelector("[data-document-text]")).toHaveTextContent("Research paper first page"));
+    await waitFor(() => expect(canvasElement.querySelector("[data-document-stage] [data-media-content]")).toHaveStyle({ opacity: "1" }));
   },
 };

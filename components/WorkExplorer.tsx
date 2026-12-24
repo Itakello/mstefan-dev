@@ -3,7 +3,7 @@
 import { conversationFor } from "@/lib/conversations";
 import { HighlightingComparison, REC_COMPARISON_URL } from "./HighlightingComparison";
 import { ConversationPreview } from "./ConversationPreview";
-import { AcademicMaterials, projectMaterialsScope } from "@/components/AcademicMaterials";
+import { AcademicMaterials, projectAcademicDocumentUrls, projectMaterialsScope } from "@/components/AcademicMaterials";
 import { JourneyRelationLink } from "./JourneyRelationLink";
 
 import { useSelectionQuery } from "./useSelectionQuery";
@@ -12,6 +12,7 @@ import { AnimatePresence, motion, useIsPresent, useReducedMotion } from "motion/
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { DocumentPreview } from "@/components/DocumentPreview";
+import { ImageDownload } from "./ImageDownload";
 import { MediaToolbar } from "@/components/MediaToolbar";
 import { MediaLoading } from "@/components/MediaLoading";
 import { MediaPreview } from "@/components/MediaPreview";
@@ -145,7 +146,10 @@ export function WorkExplorer({ locale, items, stackCatalog, detail, experience, 
   const groups = groupStackEntries(resolveProjectStack(projectStackLabels(selected), stackCatalog.entries));
   const metadata = [experience ? undefined : selected.year, groups.length ? undefined : selected.language].filter(Boolean);
   const linkClass = `inline-flex items-center gap-2 py-2 text-sm font-medium ${ICON_LINK_COLOR_CLASS}`;
-  const materialsScope = projectMaterialsScope(selected.sourceUrl);
+  const materialsScope = projectMaterialsScope(selected.sourceUrl, selected.slug);
+  const academicDocumentUrls = projectAcademicDocumentUrls(materialsScope);
+  const paperAlreadyListed = selected.paperUrl && academicDocumentUrls?.includes(new URL(selected.paperUrl, "https://www.mstefan.dev").href);
+  const slidesAlreadyListed = selected.slidesUrl && academicDocumentUrls?.includes(new URL(selected.slidesUrl, "https://www.mstefan.dev").href);
   const hasResources = Boolean(visitUrl || selected.sourceUrl || selected.paperUrl || selected.publication || selected.publicationUrl || selected.articleUrl || selected.slidesUrl || materialsScope);
   const paperProvider = selected.paperUrl && new URL(selected.paperUrl, "https://www.mstefan.dev").hostname === "arxiv.org" ? "arXiv" : undefined;
   const articleProvider = selected.articleUrl ? new URL(selected.articleUrl).hostname === "magazine.fbk.eu" ? "FBK Magazine" : new URL(selected.articleUrl).hostname : undefined;
@@ -226,7 +230,7 @@ export function WorkExplorer({ locale, items, stackCatalog, detail, experience, 
                   </div>}
                 </div></div>
                 <div className="media-details">
-                <MediaToolbar actions={enlarge} settings={!selected.previewImages?.length && <div data-media-size role="group" aria-label={copy.work.previewSize} className="flex w-fit max-w-full flex-wrap gap-1 rounded-lg border border-[var(--surface-border)] p-1">
+                <MediaToolbar actions={<>{screenshotUrl && !activeVideo && !conversation && <ImageDownload key={screenshotUrl} url={screenshotUrl} title={`${selected.name} · ${label ?? selected.name}`} locale={locale} />}{enlarge}</>} settings={!selected.previewImages?.length && <div data-media-size role="group" aria-label={copy.work.previewSize} className="flex w-fit max-w-full flex-wrap gap-1 rounded-lg border border-[var(--surface-border)] p-1">
                   {([{ mobile: false, label: copy.work.desktop, Icon: Monitor }, { mobile: true, label: copy.work.mobile, Icon: Smartphone }]).map(mode => (
                     <button key={mode.label} type="button" aria-pressed={mobile === mode.mobile} onClick={() => setMobile(mode.mobile)}
                       className={`inline-flex items-center gap-1 rounded-md px-2 py-2 text-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-[hsl(var(--accent))] ${mobile === mode.mobile ? "bg-[hsl(var(--accent))] text-white" : "text-black/65 hover:bg-black/5 dark:text-white/65 dark:hover:bg-white/5"}`}>
@@ -302,8 +306,8 @@ export function WorkExplorer({ locale, items, stackCatalog, detail, experience, 
             {(selected.publication || selected.publicationUrl) && <li className="py-2">
               {selected.publicationUrl ? <a className={linkClass} href={selected.publicationUrl} target="_blank" rel="noreferrer"><Trophy size={16} aria-hidden />{selected.publication || (locale === "it" ? "Pubblicazione" : "Publication")}</a> : <span className={linkClass}><Trophy size={16} aria-hidden />{selected.publication}</span>}
             </li>}
-            {selected.paperUrl && <li><a className={linkClass} href={selected.paperUrl} target="_blank" rel="noreferrer"><BookOpen size={16} aria-hidden />{materialsScope === "physiq" ? (locale === "it" ? "Tesi magistrale" : "Master’s thesis") : (paperProvider ? `Paper · ${paperProvider}` : (locale === "it" ? "Leggi il paper" : "Read the paper"))} <span className="font-mono text-xs">PDF</span></a></li>}
-            {selected.slidesUrl && !materialsScope && <li><a className={linkClass} href={selected.slidesUrl} target="_blank" rel="noreferrer"><Presentation size={16} aria-hidden />{copy.work.slides}</a></li>}
+            {selected.paperUrl && !paperAlreadyListed && <li><a className={linkClass} href={selected.paperUrl} target="_blank" rel="noreferrer"><BookOpen size={16} aria-hidden />{materialsScope === "physiq" ? (locale === "it" ? "Tesi magistrale" : "Master’s thesis") : (paperProvider ? `Paper · ${paperProvider}` : (locale === "it" ? "Leggi il paper" : "Read the paper"))} <span className="font-mono text-xs">PDF</span></a></li>}
+            {selected.slidesUrl && (!materialsScope || (academicDocumentUrls && !slidesAlreadyListed)) && <li><a className={linkClass} href={selected.slidesUrl} target="_blank" rel="noreferrer"><Presentation size={16} aria-hidden />{copy.work.slides}</a></li>}
             {selected.articleUrl && <li><a className={linkClass} href={selected.articleUrl} target="_blank" rel="noreferrer"><ExternalLink size={16} aria-hidden />{locale === "it" ? "Articolo sulla ricerca" : "Article about the research"} · {articleProvider}</a></li>}
             {visitUrl && <li><a className={linkClass} href={visitUrl} target="_blank" rel="noreferrer"><ExternalLink size={16} aria-hidden />{copy.work.visit}</a></li>}
             {selected.sourceUrl && <li><a className={linkClass} href={selected.sourceUrl} target="_blank" rel="noreferrer"><BrandIcon brand="github" />{copy.work.source}</a></li>}

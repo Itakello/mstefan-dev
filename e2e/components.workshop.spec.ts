@@ -9,6 +9,27 @@ async function story(page: Page, id: string, theme: string) {
   await expect(page.locator("main")).toBeVisible();
   await expect(page.locator("html")).toHaveClass(theme === "dark" ? /dark/ : /^$/);
   await page.evaluate(() => document.fonts.ready);
+  if (id === "workshop-header--language-keyboard-focus") {
+    const language = page.getByRole("button", { name: "Italiano", exact: true });
+    await expect(language).toBeFocused();
+    await expect(language).toHaveCSS("outline-style", "solid");
+    await expect(language).toHaveCSS("outline-width", "2px");
+    await expect(language).toHaveCSS("outline-offset", "2px");
+    expect(await language.evaluate(node => node.matches(":focus-visible"))).toBe(true);
+    expect(await page.evaluate(() => matchMedia("(forced-colors: active)").matches)).toBe(true);
+  }
+  if (["selected-paper", "paper-second-page", "enlarged-paper"].some(state => id === `workshop-workexplorer--${state}`)) {
+    await expect(page.locator("[data-document-text]")).toContainText(id.endsWith("paper-second-page") ? "Research paper second page" : "Research paper first page");
+    await expect(page.locator("[data-document-stage]")).toHaveAttribute("aria-busy", "false");
+    const viewer = await page.locator("[data-media-viewer]").boundingBox();
+    const stage = await page.locator(".media-stage-window").boundingBox();
+    expect(stage!.width).toBeLessThanOrEqual(viewer!.width + 1);
+    if (id.endsWith("enlarged-paper")) {
+      await expect(page.locator("[data-media-preview]")).toHaveAttribute("data-media-expanded", "true");
+      await expect(page.getByRole("button", { name: "Close preview", exact: true })).toBeFocused();
+    }
+  }
+
   await expect(page.locator('main [data-media-content][data-loading="true"]:not([hidden])')).toHaveCount(0);
   for (const image of await page.locator("main img:visible").all()) {
     await expect.poll(() => image.evaluate(node => (node as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
@@ -50,6 +71,7 @@ for (const theme of ["light", "dark"] as const) {
       const ids = Object.keys(index.entries).filter(id => index.entries[id].type === "story").sort();
       expect(ids.length).toBeGreaterThanOrEqual(11);
       for (const id of ids) {
+        await page.emulateMedia({ forcedColors: id === "workshop-header--language-keyboard-focus" ? "active" : "none" });
         await story(page, id, theme);
         if (id.startsWith("workshop-careergraph--")) {
           const rail = page.getByRole("list", { name: "Calendar years", exact: true });
@@ -89,9 +111,10 @@ for (const theme of ["light", "dark"] as const) {
           expect(frame.y).toBeGreaterThan((await page.locator("#career-story header").boundingBox())!.y);
         }
         const name = `${id}-${size}-${theme}.png`;
-        await page.locator("main").screenshot({ path: testInfo.outputPath(name), animations: "disabled" });
+        const capture = id === "workshop-workexplorer--enlarged-paper" ? page : page.locator("main");
+        await capture.screenshot({ path: testInfo.outputPath(name), animations: "disabled" });
         if (process.env.WORKSHOP_DELEGATE_INDEXED_COMPARISONS !== "true") {
-          await expect.soft(page.locator("main")).toHaveScreenshot(name, { animations: "disabled", maxDiffPixels: 40 });
+          await expect.soft(capture).toHaveScreenshot(name, { animations: "disabled", maxDiffPixels: 40 });
         }
         for (const badge of await page.locator(".stack-badge-icon:visible").all()) {
           await expect(badge).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
@@ -268,6 +291,32 @@ for (const theme of ["light", "dark"] as const) {
   }
 }
 
+test("PDF remains visible when a taller mobile viewport does not change its rendered size", async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await story(page, "workshop-aboutcontent--experience-media", "dark");
+  const stage = page.locator("[data-document-stage]");
+  const content = stage.locator("[data-media-content]");
+  await expect(content).toHaveCSS("opacity", "1");
+  await expect(stage.locator("[data-document-text]")).toContainText("Research paper first page");
+  const width = await stage.evaluate(node => node.clientWidth);
+  await stage.evaluate(node => {
+    new MutationObserver(records => {
+      if (records.some(record => record.oldValue === "true")) node.setAttribute("data-unexpected-redraw", "true");
+    }).observe(node, { attributeFilter: ["aria-busy"], attributeOldValue: true });
+  });
+  await page.setViewportSize({ width: 390, height: 2144 });
+  await page.evaluate(async () => {
+    for (let frame = 0; frame < 5; frame++) await new Promise(requestAnimationFrame);
+  });
+  expect(await stage.evaluate(node => node.clientWidth)).toBe(width);
+  await expect(stage).not.toHaveAttribute("data-unexpected-redraw", "true");
+  await expect(stage).toHaveAttribute("aria-busy", "false");
+  await expect(content).toHaveCSS("opacity", "1");
+  await expect(stage.locator("[data-document-text]")).toContainText("Research paper first page");
+  await stage.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: testInfo.outputPath("pdf-same-size-after-taller-mobile-resize.png"), animations: "disabled" });
+});
+
 test("PDF redraw keeps its loading message in the scrolled viewport", async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await story(page, "workshop-aboutcontent--experience-media", "light");
@@ -396,6 +445,10 @@ for (const { size, theme, forcedColors, viewport } of [
       ["Paper", "**/api/documents/file/research.pdf", "Loading document…"],
       ["Slides", "**/presentations/physiq/assets/header.json", "Loading presentation…"],
     ] as const) {
+      await expect.poll(() => stage.evaluate(node => {
+        const frame = node.querySelector('[data-preview-stage]')!;
+        return Math.abs(node.getBoundingClientRect().height - frame.getBoundingClientRect().height);
+      })).toBeLessThan(2);
       const initialHeight = await stage.evaluate(node => node.getBoundingClientRect().height);
       let release!: () => void;
       const gate = new Promise<void>(resolve => { release = resolve; });
