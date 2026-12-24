@@ -16,11 +16,6 @@ on:
         default: false
         type: boolean
 
-# Serialize claims and the rolling paid-attempt cap; never cancel an in-flight paid request.
-concurrency:
-  group: ai-visual-review
-  cancel-in-progress: false
-
 permissions:
   contents: read
   actions: read
@@ -29,6 +24,10 @@ permissions:
 
 jobs:
   review:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion != 'cancelled'
+    concurrency:
+      group: ai-visual-review
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
