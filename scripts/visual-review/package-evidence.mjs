@@ -73,6 +73,11 @@ for (const root of [resultsDirectory, workshopEvidenceDirectory]) {
 
 const pageImages = findFiles(resultsDirectory, ".png");
 const supplementalGroups = [
+  ["first-gallery-mobile-tap-before-and-after-keyboard-replay", /^work-media-first-(?:tap-before-hydration|tap-after-replay|keyboard-after-replay)-light-dark\.png$/],
+  ["first-journey-selection-before-and-after-replay", /^stack-journey-selection-(?:before-hydration|after-replay)-light-dark\.png$/],
+  ["first-enlarge-mobile-tap-open-restored-light-dark", /^first-enlarge-mobile-tap-(?:light|dark)-(?:open|restored)\.png$/],
+  ["first-enlarge-desktop-keyboard-open-restored-light-dark", /^first-enlarge-desktop-keyboard-(?:light|dark)-(?:open|restored)\.png$/],
+  ["first-enlarge-desktop-keyboard-open-restored-forced", /^first-enlarge-desktop-keyboard-forced-(?:open|restored)\.png$/],
   ["conversation-viewports", /^conversation-(?:desktop|mobile)\.png$/],
   ["home-featured-media-viewports", /^home-featured-media-(?:desktop|mobile)\.png$/],
   ...["activity-unavailable", "activity-home-unavailable"].flatMap(state => [390, 1280].map(width => [
