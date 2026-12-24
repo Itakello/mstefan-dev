@@ -1,0 +1,25 @@
+e2e/portfolio-evidence.consistency.spec.ts
+  s_9053399764e832::t_9895490dd514c7 131-132,146-150
+  s_9053399764e832::t_7f970921029ede 28-32,38-42,84-91,109-130,133-145,151-165
+components/cms/AboutContent.module.css
+  s_9053399764e832::t_62def8a797a9b8 58
+  s_9053399764e832::t_c8f01fe5987cf7 57
+scripts/visual-review/package-evidence.mjs
+  s_9053399764e832::t_fadb961d13e03f 66
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "18db382e47803a60eb8c32e94170f44de7bb962e",
+  "prompts": {},
+  "sessions": {
+    "s_9053399764e832": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28f74-69ad-73d0-9f9f-332d11703b53",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
