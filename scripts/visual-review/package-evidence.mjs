@@ -63,7 +63,7 @@ for (const root of [resultsDirectory, workshopEvidenceDirectory]) {
   const originals = join(evidenceDirectory, "originals", basename(root));
   for (const light of images) {
     const name = basename(light);
-    if (!/^(work-integrated|work-media|dense-stack|stack-journey|portfolio-selected-and-incomplete-draft|experience-child-relation|experience-parent-relation-focus|portrait-(?:download-failed|profile-expanded|role-expanded)|image-download-failed|career-completed|contact|rec-comparison)-.*-light\.png$/.test(name)) continue;
+    if (!/^(work-integrated|work-media|dense-stack|stack-journey|journey-junction|journey-degree|portfolio-selected-and-incomplete-draft|experience-child-relation|experience-parent-relation-focus|portrait-(?:download-failed|profile-expanded|role-expanded)|image-download-failed|career-completed|contact|rec-comparison)-.*-light\.png$/.test(name)) continue;
     const dark = images.find(file => basename(file) === name.replace(/-light\.png$/, "-dark.png"));
     if (!dark) continue;
     const output = light.replace(/-light\.png$/, "-light-dark.png");
@@ -75,6 +75,9 @@ const pageImages = findFiles(resultsDirectory, ".png");
 const supplementalGroups = [
   ["conversation-viewports", /^conversation-(?:desktop|mobile)\.png$/],
   ["home-featured-media-viewports", /^home-featured-media-(?:desktop|mobile)\.png$/],
+  ...["activity-unavailable", "activity-home-unavailable"].flatMap(state => [390, 1280].map(width => [
+    `${state}-${width}-locales`, new RegExp(`^${state}-(?:en|it)-${width}-light-dark\\.png$`),
+  ])),
   ...[320, 1280].map(width => [`academic-timeline-${width}-locales`, new RegExp(`^academic-timeline-(?:en|it)-${width}\\.png$`)]),
   ...[390, 1280].map(width => [`portfolio-selected-and-incomplete-draft-${width}-locales`, new RegExp(`^portfolio-selected-and-incomplete-draft-(?:en|it)-${width}-light-dark\\.png$`)]),
   ...["bachelor", "master"].flatMap(degree => ["desktop", "mobile"].map(size => [

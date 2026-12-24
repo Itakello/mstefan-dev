@@ -55,7 +55,8 @@ for (const locale of ["en", "it"] as const) {
       await page.setViewportSize({ width, height: 900 });
       await installOfflineReview(context);
       await seedPortfolio("journey");
-      const theme = width === 390 ? "dark" : "light";
+      const theme = locale === "it" ? "dark" : "light";
+      const viewport = width === 390 ? "mobile" : "desktop";
       await page.addInitScript(value => localStorage.setItem("theme", value), theme);
       await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
       if (locale === "it" && width === 1280) {
@@ -101,6 +102,18 @@ for (const locale of ["en", "it"] as const) {
             const internshipY = await center('svg [data-career-branch][data-highlighted="true"] [data-career-head]');
             expect(coVoyagerY).toBeLessThan(recY);
             expect(internshipY - recY).toBeGreaterThan(10);
+            await coVoyager.focus();
+            await page.keyboard.press("Tab");
+            await expect(rec).toBeFocused();
+            await expect(rec).toHaveCSS("outline-width", "2px");
+            await expect(rec).toHaveCSS("outline-offset", "-2px");
+            await nav.screenshot({ path: testInfo.outputPath(`journey-junction-focus-${viewport}-${theme}.png`), animations: "disabled" });
+            if (theme === "light") {
+              await page.emulateMedia({ forcedColors: "active" });
+              await expect(rec).toHaveCSS("outline-style", "solid");
+              await nav.screenshot({ path: testInfo.outputPath(`journey-junction-focus-${viewport}-forced-colors.png`), animations: "disabled" });
+              await page.emulateMedia({ forcedColors: "none" });
+            }
           }
           for (const filter of ["experience", "work"]) {
             await page.goto(`/${locale}/about?show=${filter}&project=${slug}`);
@@ -137,6 +150,8 @@ for (const locale of ["en", "it"] as const) {
           if (legacy === "mobs-fbk") {
             await expect(nav.locator('[data-project-dot="project:co-voyager"]')).toHaveCSS("opacity", "0");
             await expect(nav.locator('[data-project-dot="project:referring-expression-comprehension"]')).toHaveCSS("opacity", "0");
+            await expect(row).toHaveAttribute("aria-pressed", "true");
+            await nav.screenshot({ path: testInfo.outputPath(`journey-junction-experience-${viewport}-${theme}.png`), animations: "disabled" });
           }
           expect(new URL(page.url()).searchParams.get("project")).toBe(slug);
           await expect(row).toHaveAttribute("aria-pressed", "true");
@@ -149,6 +164,16 @@ for (const locale of ["en", "it"] as const) {
           await expect(page.locator("#career-story h2")).toHaveText("Master’s in AI");
           const relations = page.getByRole("region", { name: locale === "it" ? "Progetti ed esperienze" : "Projects and experiences" });
           const research = relations.getByRole("link", { name: new RegExp(`^${title}`) });
+          if (legacy === "mobs-fbk") {
+            const related = await relations.getByRole("link").allTextContents();
+            const coVoyager = related.findIndex(label => label.startsWith("Co-Voyager"));
+            const rec = related.findIndex(label => label.startsWith("Referring Expression Comprehension"));
+            const internship = related.findIndex(label => label.startsWith(title));
+            expect(coVoyager).toBeGreaterThanOrEqual(0);
+            expect(rec).toBeGreaterThan(coVoyager);
+            expect(internship).toBeGreaterThan(rec);
+            await relations.screenshot({ path: testInfo.outputPath(`journey-degree-projects-${viewport}-${theme}.png`), animations: "disabled" });
+          }
           await expect(research).toHaveAttribute("data-journey-kind", "experience");
           await expect(research.locator("svg.lucide-git-branch")).toHaveCount(1);
           const pruning = relations.getByRole("link", { name: /^Pruning & ToM/ });
