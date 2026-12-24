@@ -279,6 +279,45 @@ test.describe("Public website review", () => {
     }
   });
 
+  test("Enlarge before hydration opens the dialog and restores focus on close", async ({ browser }, testInfo) => {
+    for (const mobile of [true, false]) {
+      const page = await browser.newPage({
+        baseURL: process.env.PLAYWRIGHT_BASE_URL, isMobile: mobile, hasTouch: mobile,
+        viewport: mobile ? { width: 390, height: 844 } : { width: 1280, height: 720 },
+        reducedMotion: "reduce",
+      });
+      try {
+        await installOfflineReview(page.context());
+        const enlarge = page.getByRole("button", { name: "Enlarge preview", exact: true });
+        const close = page.getByRole("button", { name: "Close preview", exact: true });
+        for (const theme of mobile ? ["light", "dark"] as const : ["light", "dark", "forced"] as const) {
+          await page.emulateMedia({ colorScheme: theme === "dark" ? "dark" : "light", forcedColors: theme === "forced" ? "active" : "none" });
+          const scripts = Promise.withResolvers<void>();
+          await page.route("**/*.js", async route => {
+            await scripts.promise;
+            await route.continue();
+          });
+          await page.goto("/en/about?project=mstefan-dev", { waitUntil: "commit" });
+          await enlarge.focus();
+          if (mobile) await enlarge.tap();
+          else await enlarge.press("Enter");
+          scripts.resolve();
+          await expect(page.locator("dialog:modal")).toBeVisible();
+          await expect(close).toBeFocused();
+          const name = `first-enlarge-${mobile ? "mobile-tap" : "desktop-keyboard"}-${theme}`;
+          await page.screenshot({ path: testInfo.outputPath(`${name}-open.png`) });
+          await page.keyboard.press("Escape");
+          await expect(page.locator("dialog:modal")).toHaveCount(0);
+          await expect(enlarge).toBeFocused();
+          await page.screenshot({ path: testInfo.outputPath(`${name}-restored.png`) });
+          await page.unroute("**/*.js");
+        }
+      } finally {
+        await page.close();
+      }
+    }
+  });
+
   test("A focused Journey selection survives hydration", async ({ page }, testInfo) => {
     for (const theme of ["light", "dark"] as const) {
       await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
