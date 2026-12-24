@@ -4,7 +4,7 @@ import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { X } from "lucide-react";
 import { BranchTag } from "./Branch";
 import { Graph, CalendarYears, careerEntryKey, MAIN_KEY, DEFAULT_MAINLINE_COLOR } from "./CareerGraph";
-import { careerSpan, layoutCareerRows, careerBranchColor, formatCareerPeriod } from "@/lib/career-timeline";
+import { careerSpan, layoutCareerRows, careerBranchColor, formatCareerMonth, formatCareerPeriod, monthStart } from "@/lib/career-timeline";
 import type { CareerContent } from "@/lib/cms/career-media";
 import { projectBranch, researchBranch, researchExperience } from "@/lib/journeyResearch";
 import { getCopy } from "@/lib/i18n/copy";
@@ -52,12 +52,24 @@ export function JourneyTree({ locale, jobs, projects, home, selected, onSelect, 
   const cutoff = home ? now - 365 * DAY : -Infinity;
   const entries = jobs.map((job, index) => {
     const project = job.branchName ? projects.find(item => researchBranch(item) === job.branchName) : undefined;
-    return { key: project ? journeyProjectKey(project) : journeyJobKey(job, index), job, project, branch: job, time: careerSpan(job, now).end ?? NaN };
+    const { end, ongoing } = careerSpan(job, now);
+    return { key: project ? journeyProjectKey(project) : journeyJobKey(job, index), job, project, branch: job, time: end === null ? NaN : ongoing ? now : monthStart(end) };
   });
   const work = projects.filter(project => !researchExperience(project, jobs)).map(project => {
-    const year = Number(project.year);
-    const branch = jobs.find(job => job.branchName === projectBranch(project) &&
-      Date.parse(job.startDate ?? "") < Date.UTC(year + 1, 0) && (job.ongoing || Date.parse(job.endDate ?? "") >= Date.UTC(year, 0)));
+    const explicitDate = Date.parse(project.timelineDate ?? "");
+    const year = Number.isFinite(explicitDate) ? new Date(explicitDate).getUTCFullYear() : Number(project.year);
+    const branch = jobs.find(job => {
+      if (job.branchName !== projectBranch(project)) return false;
+      const { start, end, ongoing } = careerSpan(job, now);
+      if (start === null || end === null) return false;
+      const first = monthStart(start), last = ongoing ? end : monthStart(end);
+      return Number.isFinite(explicitDate)
+        ? explicitDate > first && explicitDate <= last
+        : first < Date.UTC(year + 1, 0) && last >= Date.UTC(year, 0);
+    });
+    if (Number.isFinite(explicitDate)) {
+      return { key: journeyProjectKey(project), project, job: null, branch, time: Math.min(now, explicitDate) };
+    }
     if (!branch) {
       const peers = projects.filter(item => item.year === project.year && !projectBranch(item));
       const end = Math.min(now, Date.UTC(year + 1, 0));
@@ -65,12 +77,18 @@ export function JourneyTree({ locale, jobs, projects, home, selected, onSelect, 
       return { key: journeyProjectKey(project), project, job: null, branch, time };
     }
     const month = project.slug === "pruning-tom" ? 1 : 6;
-    const time = Math.min(now, Date.UTC(year, month), branch?.endDate ? Date.parse(branch.endDate) : now);
-    return { key: journeyProjectKey(project), project, job: null, branch, time: Math.max(time, branch?.startDate ? Date.parse(branch.startDate) : 0) };
+    const span = careerSpan(branch, now);
+    const time = Math.min(now, Date.UTC(year, month), span.ongoing ? now : monthStart(span.end!));
+    const first = monthStart(span.start!);
+    return { key: journeyProjectKey(project), project, job: null, branch: time > first ? branch : undefined, time: Math.max(time, first) };
   });
   const rows = [...entries, ...work]
-    .filter(r => !home || r.time >= cutoff)
-    .sort((a,b) => (b.time || -Infinity) - (a.time || -Infinity));
+    .filter(r => !home || (r.job ? careerSpan(r.job, now).end ?? -Infinity : r.time) >= cutoff)
+    .sort((a,b) => (b.time || -Infinity) - (a.time || -Infinity) || Number(Boolean(b.job)) - Number(Boolean(a.job)));
+  const junctionDates = new Set(jobs.flatMap(job => {
+    const { start, end, ongoing } = careerSpan(job, now);
+    return start === null || end === null ? [] : [monthStart(start), ongoing ? now : monthStart(end)];
+  }));
   const visible = (row: typeof rows[number]) => Boolean(row.job && row.project) || (row.job ? filter !== "work" : filter !== "experience");
   const signature = rows.map(r => r.key).join(",");
   useLayoutEffect(() => {
@@ -114,20 +132,28 @@ export function JourneyTree({ locale, jobs, projects, home, selected, onSelect, 
     const anchors = [{base: 24, y: profile.center}];
     const centers = new Map<string, number>();
     let bottom = profile.height;
-    rows.forEach((row, i) => {
-      if (!included(row) || !Number.isFinite(row.time)) return;
-      const date = new Date(row.time);
-      const base = calendar(row.job && !row.job.ongoing ? Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), 1) : row.time);
+    let occupied = bottom;
+    const events = rows.flatMap((row, i) => included(row) && Number.isFinite(row.time)
+      ? [{ time: row.time, row, i }] : []);
+    const jobDates = new Set(events.filter(({ row }) => row.job).map(({ time }) => time));
+    const markers = [...junctionDates].filter(time => !jobDates.has(time) && time < now)
+      .map(time => ({ time, row: null, i: -1 }));
+    for (const { time, row, i } of [...events, ...markers].sort((a,b) => b.time - a.time || Number(Boolean(b.row?.job || !b.row)) - Number(Boolean(a.row?.job || !a.row)))) {
+      const base = calendar(time);
       const previous = anchors[anchors.length - 1];
-      const {center, height} = metrics[i + 1] ?? (row.job ? {center: 36, height: 86} : {center: 16, height: 52});
-      const top = Math.max(bottom, previous.y + base - previous.base - center);
-      centers.set(row.key, top + center);
+      const {center, height} = row ? metrics[i + 1] ?? (row.job ? {center: 36, height: 86} : {center: 16, height: 52}) : {center: 10, height: 20};
+      const top = Math.max(occupied, previous.y + base - previous.base - center, previous.y + 20 - center);
+      if (row) {
+        centers.set(row.key, top + center);
+        bottom = top + height;
+      }
       anchors.push({base, y: top + center});
-      bottom = top + height;
-
-    });
+      occupied = top + height;
+    }
     function position(time: number) {
       const base = calendar(time);
+      const exact = anchors.find((anchor, index) => index > 0 && anchor.base === base);
+      if (exact) return exact.y;
       const next = anchors.findIndex(anchor => anchor.base > base);
       if (next < 0) {
         const last = anchors[anchors.length - 1];
@@ -204,7 +230,7 @@ export function JourneyTree({ locale, jobs, projects, home, selected, onSelect, 
           const x = layout.entries[branchIndex]?.x ?? layout.mainX;
           const color = careerBranchColor(r.branch?.branchName, r.branch?.color) ?? DEFAULT_MAINLINE_COLOR;
           return <button key={r.key} type="button" tabIndex={-1} aria-hidden="true" disabled={!visible(r)} className={styles.dot}
-            style={{left:x,top:projectY(r),color}} data-active={visible(r) && (r.key===selected || hover===r.key)}
+            style={{left:x,top:projectY(r),color}} data-project-dot={r.key} data-active={visible(r) && (r.key===selected || hover===r.key)}
             onClick={()=>choose(r.key)} />;
         })}
       </div>
@@ -222,7 +248,7 @@ export function JourneyTree({ locale, jobs, projects, home, selected, onSelect, 
             </> : r.project && <>
               <strong>{r.project.name}</strong>
               <span className="text-xs">
-                <time>{r.project.year}</time>
+                <time dateTime={r.project.timelineDate}>{r.project.timelineDate ? formatCareerMonth(r.project.timelineDate, locale) : r.project.year}</time>
                 {r.project.type && <> · {categories[r.project.type]}</>}
               </span>
             </>}
