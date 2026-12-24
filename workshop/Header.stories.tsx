@@ -33,7 +33,12 @@ export const LanguageKeyboardFocus: Story = {
   ...Navigation,
   parameters: { chromatic: { forcedColors: "active" } },
   play: async (context) => {
-    await Navigation.play!(context);
+    await within(context.canvasElement).findByRole("banner");
+    await Promise.all([...context.canvasElement.querySelectorAll("img")].map((image) => image.decode()));
+    const menu = within(context.canvasElement).getByRole("button", { name: "Open navigation" });
+    for (let count = 0; count < 10 && menu !== document.activeElement; count += 1) await userEvent.tab();
+    await expect(menu).toHaveFocus();
+    await userEvent.keyboard("{Enter}");
     const language = within(context.canvasElement).getByRole("button", { name: "Italiano" });
     for (let count = 0; count < 10 && language !== document.activeElement; count += 1) await userEvent.tab();
     await expect(language).toHaveFocus();
