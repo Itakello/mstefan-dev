@@ -1,0 +1,21 @@
+scripts/visual-review/package-evidence.mjs
+  s_9053399764e832::t_54a9e135152683 84-86
+  s_9053399764e832::t_0432a470a4c7e9 40,51-56
+  s_9053399764e832::t_e25fec5140b452 41-50,57-58,66,70,73-83,87-92
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "53a1c6f5e6b87097122f0251e40623e2c373984f",
+  "prompts": {},
+  "sessions": {
+    "s_9053399764e832": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28f74-69ad-73d0-9f9f-332d11703b53",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
