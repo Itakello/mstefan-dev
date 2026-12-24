@@ -29,11 +29,11 @@ export async function iconFixtureResponse(url: URL) {
   return { prefix, width: fixture.width, height: fixture.height, icons };
 }
 
-export async function installOfflineReview(context: BrowserContext) {
+export async function installOfflineReview(context: BrowserContext, mode: string | null = "multiple") {
   const base = process.env.PLAYWRIGHT_BASE_URL;
   const state = process.env.VISUAL_PAYLOAD_FIXTURE_STATE;
   if (!base || !state) throw new Error("The isolated offline publication fixture is required");
-  await seedPortfolio("multiple");
+  if (mode) await seedPortfolio(mode);
   await context.route("**/*", async route => {
     const url = new URL(route.request().url());
     if ((url.hostname === "example.com" && url.pathname.endsWith(".pdf")) || url.href === "https://arxiv.org/pdf/2410.07109") {
