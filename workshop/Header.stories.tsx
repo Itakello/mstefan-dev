@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { useEffect, useState } from "react";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import { Header } from "@/components/Header";
 
 function HeaderPreview() {
@@ -25,5 +25,19 @@ export const Navigation: Story = {
     await userEvent.click(await within(canvasElement).findByRole("button", { name: "Open navigation" }));
     await expect(within(canvasElement).getByRole("button", { name: "Italiano" })).toBeVisible();
     await expect(within(canvasElement).queryByRole("button", { name: "English" })).not.toBeInTheDocument();
+  },
+};
+
+
+export const LanguageKeyboardFocus: Story = {
+  ...Navigation,
+  parameters: { chromatic: { forcedColors: "active" } },
+  play: async (context) => {
+    await Navigation.play!(context);
+    const language = within(context.canvasElement).getByRole("button", { name: "Italiano" });
+    for (let count = 0; count < 10 && language !== document.activeElement; count += 1) await userEvent.tab();
+    await expect(language).toHaveFocus();
+    await expect(language.matches(":focus-visible")).toBe(true);
+    await waitFor(() => expect(getComputedStyle(language).outlineStyle).not.toBe("none"));
   },
 };
