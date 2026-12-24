@@ -49,6 +49,31 @@ class PublisherTests(unittest.TestCase):
                 publisher.publish({'image': 'registry/test:fixed'}, Path('/tmp/test'))
         run.assert_called_once()
 
+    def test_registry_failures_report_only_fixed_categories(self):
+        missing = subprocess.CompletedProcess([], 1, b'', b'manifest unknown')
+        present = subprocess.CompletedProcess([], 0, b'{}', b'')
+        for prior, stage, diagnostic, category in (
+            ([], 'Tag lookup', b'name unknown', 'unknown repository'),
+            ([missing], 'OCI copy', b'cannot preserve digest', 'digest preservation failed'),
+            ([present], 'Final digest lookup', b'authentication denied', 'authorization refused'),
+            ([missing], 'OCI copy', b'opaque response', 'unclassified registry error'),
+        ):
+            with self.subTest(stage=stage, category=category):
+                failed = subprocess.CompletedProcess([], 1, b'', diagnostic + b' sensitive-value')
+                with patch.object(publisher.subprocess, 'run', side_effect=[*prior, failed]) as run:
+                    with self.assertRaises(publisher.RegistryFailure) as result:
+                        publisher.publish({'image': 'registry/test:fixed'}, Path('/tmp/test'))
+                self.assertEqual(str(result.exception), f'{stage}: {category}')
+                self.assertEqual(run.call_count, len(prior) + 1)
+
+    def test_registry_launch_and_timeout_failures_are_sanitized(self):
+        for failure, category in ((OSError('sensitive-value'), 'could not start skopeo'),
+                                  (subprocess.TimeoutExpired('sensitive-value', 60), 'timed out')):
+            with self.subTest(category=category), patch.object(publisher.subprocess, 'run', side_effect=failure):
+                with self.assertRaises(publisher.RegistryFailure) as result:
+                    publisher.publish({'image': 'registry/test:fixed'}, Path('/tmp/test'))
+                self.assertEqual(str(result.exception), f'Tag lookup: {category}')
+
     def test_untrusted_or_ambiguous_build_run_is_rejected(self):
         run = {'id': 42, 'head_sha': 'a' * 40, 'event': 'pull_request', 'conclusion': 'success',
                'status': 'completed', 'repository': {'full_name': publisher.REPO},
@@ -58,6 +83,31 @@ class PublisherTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 publisher.resolve({'workflow_run': {'id': 42, 'head_sha': 'a' * 40}})
         execute.assert_not_called()
+
+    def test_oci_archive_creates_parents_before_blobs_without_changing_content(self):
+        head = 'a' * 40
+        blob = b'{"schemaVersion":2}'
+        digest = hashlib.sha256(blob).hexdigest()
+        path = 'blobs/sha256/' + digest
+        index = json.dumps({'manifests': [{'digest': 'sha256:' + digest}]}).encode()
+        manifest = json.dumps([{'RepoTags': ['mstefan-dev-preview:' + head]}]).encode()
+        config = {'Labels': {'org.opencontainers.image.revision': head}, 'User': 'node'}
+        with tempfile.TemporaryDirectory() as temp:
+            source = Path(temp) / 'source.tar'
+            destination = Path(temp) / 'target.tar'
+            with tarfile.open(source, 'w') as archive:
+                for name, data in [('manifest.json', manifest), (path, blob), ('index.json', index)]:
+                    member = tarfile.TarInfo(name)
+                    member.size = len(data)
+                    archive.addfile(member, io.BytesIO(data))
+            with patch.object(publisher, 'archive_image_id', return_value=('sha256:' + digest, config, 0)):
+                self.assertEqual(publisher.prepare_oci(source, destination, head), 'sha256:' + digest)
+            with tarfile.open(destination) as archive:
+                self.assertEqual(archive.getnames(), ['oci-layout', 'blobs', 'blobs/sha256', path, 'index.json'])
+                for name in ('blobs', 'blobs/sha256'):
+                    self.assertTrue(archive.getmember(name).isdir())
+                self.assertEqual(archive.extractfile(path).read(), blob)
+                self.assertEqual(archive.extractfile('index.json').read(), index)
 
     def test_image_metadata_checks_precede_writing_oci_archive(self):
         head = 'a' * 40
