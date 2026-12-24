@@ -1,0 +1,87 @@
+components/cms/HomeContent.tsx
+  s_9053399764e832::t_e4a82b44ee338e 15,72,107
+app/[locale]/page.tsx
+  s_9053399764e832::t_e4a82b44ee338e 4,17,49,69
+components/Header.tsx
+  s_9053399764e832::t_e4a82b44ee338e 14
+lib/activity.ts
+  s_9053399764e832::t_e4a82b44ee338e 1-28
+lib/activityData.ts
+  s_9053399764e832::t_e4a82b44ee338e 1-202
+next-sitemap.config.mjs
+  s_9053399764e832::t_e4a82b44ee338e 1
+lib/activityFormat.ts
+  s_9053399764e832::t_e4a82b44ee338e 1-20
+public/sitemap-0.xml
+  s_9053399764e832::t_e4a82b44ee338e 5,8
+README.md
+  s_9053399764e832::t_e4a82b44ee338e 53-54
+scripts/visual-review/activity-evidence.mjs
+  s_9053399764e832::t_e4a82b44ee338e 1-61
+scripts/visual-review/run-fixture.mjs
+  s_9053399764e832::t_e4a82b44ee338e 12,37-38,79,142-143,145
+tests/activityData.test.ts
+  s_9053399764e832::t_e4a82b44ee338e 1-75
+tests/i18n-routing.test.ts
+  s_9053399764e832::t_e4a82b44ee338e 114-118
+e2e/activity.review.spec.ts
+  s_9053399764e832::t_e4a82b44ee338e 1-262
+tests/fixtures/activity.json
+  s_9053399764e832::t_e4a82b44ee338e 1-189
+components/ActivityContent.tsx
+  s_9053399764e832::t_e4a82b44ee338e 1-598
+lib/i18n/routing.ts
+  s_9053399764e832::t_e4a82b44ee338e 15,25
+workshop/Activity.stories.tsx
+  s_9053399764e832::t_e4a82b44ee338e 1-142
+lib/i18n/copy.ts
+  s_9053399764e832::t_e4a82b44ee338e 3,9,78,92-95,183,197-200
+app/[locale]/activity/page.tsx
+  s_9053399764e832::t_e4a82b44ee338e 1-25
+.github/workflows/visual-review.yml
+  s_9053399764e832::t_e4a82b44ee338e 54
+components/ActivityContent.module.css
+  s_9053399764e832::t_e4a82b44ee338e 1-208
+.github/workflows/ci.yml
+  s_9053399764e832::t_e7a786ba0a77e8 152
+.github/workflows/managed-review.yml
+  s_9053399764e832::t_2caee4ea318271 1-56
+.github/workflows/publish-private-preview-image.yml
+  s_9053399764e832::t_0022e4d892e6b3 1-61
+deploy/private-pr-previews/README.md
+  s_9053399764e832::t_4d3af743e746a2 81-103
+scripts/managed-review/gate.mjs
+  s_9053399764e832::t_0f9eee36d4ad83 1-131
+scripts/pr-preview/preview_image.py
+  s_9053399764e832::t_9fb8ef2b273c79 1-177
+scripts/pr-preview/private-artifact.mjs
+  s_9053399764e832::t_a8396564444516 39,62,71,92
+scripts/pr-preview/private-artifact.test.mjs
+  s_9053399764e832::t_d717378132c585 86-96
+scripts/pr-preview/private-host.py
+  s_9053399764e832::t_92b795e985ac41 133-141
+scripts/pr-preview/publish-private-image.py
+  s_9053399764e832::t_58b1acec64a74a 1-158
+scripts/pr-preview/test_private_host.py
+  s_9053399764e832::t_ef8eabcd0c5059 433
+scripts/pr-preview/test_publish_private_image.py
+  s_9053399764e832::t_8569ad60447f55 1-80
+tests/managed-review.test.mjs
+  s_9053399764e832::t_1115ca449d5cd7 1-115
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "00a0b5b7dd75126e35bd6c1f5d8914a16977c49e",
+  "prompts": {},
+  "sessions": {
+    "s_9053399764e832": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28f74-69ad-73d0-9f9f-332d11703b53",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
