@@ -89,6 +89,31 @@ class PublisherTests(unittest.TestCase):
                 publisher.resolve({'workflow_run': {'id': 42, 'head_sha': 'a' * 40}})
         execute.assert_not_called()
 
+    def test_oci_archive_creates_parents_before_blobs_without_changing_content(self):
+        head = 'a' * 40
+        blob = b'{"schemaVersion":2}'
+        digest = hashlib.sha256(blob).hexdigest()
+        path = 'blobs/sha256/' + digest
+        index = json.dumps({'manifests': [{'digest': 'sha256:' + digest}]}).encode()
+        manifest = json.dumps([{'RepoTags': ['mstefan-dev-preview:' + head]}]).encode()
+        config = {'Labels': {'org.opencontainers.image.revision': head}, 'User': 'node'}
+        with tempfile.TemporaryDirectory() as temp:
+            source = Path(temp) / 'source.tar'
+            destination = Path(temp) / 'target.tar'
+            with tarfile.open(source, 'w') as archive:
+                for name, data in [('manifest.json', manifest), (path, blob), ('index.json', index)]:
+                    member = tarfile.TarInfo(name)
+                    member.size = len(data)
+                    archive.addfile(member, io.BytesIO(data))
+            with patch.object(publisher, 'archive_image_id', return_value=('sha256:' + digest, config, 0)):
+                self.assertEqual(publisher.prepare_oci(source, destination, head), 'sha256:' + digest)
+            with tarfile.open(destination) as archive:
+                self.assertEqual(archive.getnames(), ['oci-layout', 'blobs', 'blobs/sha256', path, 'index.json'])
+                for name in ('blobs', 'blobs/sha256'):
+                    self.assertTrue(archive.getmember(name).isdir())
+                self.assertEqual(archive.extractfile(path).read(), blob)
+                self.assertEqual(archive.extractfile('index.json').read(), index)
+
     def test_image_metadata_checks_precede_writing_oci_archive(self):
         head = 'a' * 40
         with tempfile.TemporaryDirectory() as temp:
