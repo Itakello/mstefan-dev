@@ -235,27 +235,71 @@ test.describe("Public website review", () => {
     await expect(page.getByRole("status")).toHaveCount(0);
   });
 
-  test("The first mobile tap before hydration advances the gallery exactly once", async ({ browser }) => {
-    const page = await browser.newPage({ baseURL: process.env.PLAYWRIGHT_BASE_URL, viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  test("The first mobile tap before hydration advances the gallery exactly once", async ({ browser }, testInfo) => {
+    const page = await browser.newPage({
+      baseURL: process.env.PLAYWRIGHT_BASE_URL, viewport: { width: 390, height: 844 },
+      isMobile: true, hasTouch: true, reducedMotion: "reduce",
+    });
     try {
       await installOfflineReview(page.context());
       await seedPortfolio("pages");
+      const next = page.getByRole("button", { name: "Next preview", exact: true });
+      const controls = page.getByRole("group", { name: "Preview page", exact: true });
+      for (const theme of ["light", "dark"] as const) {
+        await page.emulateMedia({ colorScheme: theme });
+        const capture = (state: string) => page.screenshot({ path: testInfo.outputPath(`work-media-first-${state}-${theme}.png`) });
+        for (const input of ["tap", "keyboard"] as const) {
+          const scripts = Promise.withResolvers<void>();
+          await page.route("**/*.js", async route => {
+            await scripts.promise;
+            await route.continue();
+          });
+          await page.goto("/en/about?project=mstefan-dev", { waitUntil: "commit" });
+          await expect(controls).toContainText("1 / 3");
+          await next.focus();
+          await expect(next).toBeFocused();
+          if (input === "tap") {
+            await capture("tap-before-hydration");
+            await next.tap();
+          } else {
+            await next.press("Enter");
+          }
+          scripts.resolve();
+          await expect(controls).toContainText("2 / 3");
+          await expect(next).toBeFocused();
+          await expect(page.locator("[data-media-preview] img")).toBeVisible();
+          await capture(`${input}-after-replay`);
+          await next.tap();
+          await expect(controls).toContainText("3 / 3");
+          await page.unroute("**/*.js");
+        }
+      }
+    } finally {
+      await page.close();
+    }
+  });
+
+  test("A focused Journey selection survives hydration", async ({ page }, testInfo) => {
+    for (const theme of ["light", "dark"] as const) {
+      await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
       const scripts = Promise.withResolvers<void>();
       await page.route("**/*.js", async route => {
         await scripts.promise;
         await route.continue();
       });
-      await page.goto("/en/about?project=mstefan-dev", { waitUntil: "commit" });
-      const next = page.getByRole("button", { name: "Next preview", exact: true });
-      const controls = page.getByRole("group", { name: "Preview page", exact: true });
-      await expect(controls).toContainText("1 / 3");
-      await next.tap();
+      await page.goto("/en/about", { waitUntil: "commit" });
+      const project = page.locator("nav [data-entry] button").filter({ hasText: "mstefan.dev" });
+      await project.focus();
+      await expect(project).toBeFocused();
+      await expect(project).toHaveAttribute("aria-pressed", "false");
+      await page.screenshot({ path: testInfo.outputPath(`stack-journey-selection-before-hydration-${theme}.png`) });
+      await project.press("Enter");
       scripts.resolve();
-      await expect(controls).toContainText("2 / 3");
-      await next.tap();
-      await expect(controls).toContainText("3 / 3");
-    } finally {
-      await page.close();
+      await expect(project).toHaveAttribute("aria-pressed", "true");
+      await expect(project).toBeFocused();
+      await expect(page.locator("#selected-work-title")).toHaveText("mstefan.dev");
+      await page.screenshot({ path: testInfo.outputPath(`stack-journey-selection-after-replay-${theme}.png`) });
+      await page.unroute("**/*.js");
     }
   });
 

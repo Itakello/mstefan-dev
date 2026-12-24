@@ -59,7 +59,8 @@ export function Journey({career, content, locale, now, items, stackCatalog}: Pro
     document.title = `${title} · Massimo Stefan`;
   }, [title]);
   useEffect(() => {
-    window.dispatchEvent(new Event("journey-ready"));
+    // The parent router patches history.pushState in its own effect.
+    queueMicrotask(() => window.dispatchEvent(new Event("journey-ready")));
   }, []);
   const selection = project?.id ?? query.get("experience");
   useLayoutEffect(() => {
