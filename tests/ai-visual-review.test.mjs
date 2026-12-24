@@ -1,3 +1,4 @@
+import { join } from 'node:path';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 import { createHash } from 'node:crypto';
@@ -386,6 +387,25 @@ test('stale source run exits before writing any status on the current head', asy
   } finally { rmSync(directory,{recursive:true,force:true}); }
 });
 
+test('automatic superseded heads stop before evidence, status or paid work', async t => {
+  const {mkdtempSync,writeFileSync,rmSync} = await import('node:fs');
+  const directory = mkdtempSync(join((await import('node:os')).tmpdir(),'superseded-review-'));
+  t.after(() => rmSync(directory,{recursive:true,force:true}));
+  const event = join(directory,'event.json');
+  writeFileSync(event,JSON.stringify({workflow_run:{id:7}}));
+  const env = {GITHUB_REPOSITORY:repository,GITHUB_EVENT_PATH:event,GITHUB_EVENT_NAME:'workflow_run',GITHUB_STEP_SUMMARY:join(directory,'summary')};
+  for (const request of [false,true]) {
+    const calls = [];
+    await main({env,request,fetcher:async (url,options) => {
+      assert.equal(options.method ?? 'GET','GET');
+      calls.push(new URL(url).pathname);
+      return Response.json(url.endsWith('/actions/runs/7') ? run : {...pr,head:{sha:'new-head'}});
+    }});
+    assert.deepEqual(calls,['/repos/owner/repo/actions/runs/7','/repos/owner/repo/pulls/1']);
+    assert.match(readFileSync(env.GITHUB_STEP_SUMMARY,'utf8'),/Superseded/);
+  }
+});
+
 test('queued reviews skip a closed PR without writing a status or making a model request', async () => {
   const { mkdtempSync, writeFileSync, rmSync } = await import('node:fs');
   const { tmpdir } = await import('node:os');
@@ -556,7 +576,7 @@ test('history uses reservation time across old queued runs, overlap, and all att
 
 test('only the dynamic paid step remains gated and globally serialized', () => {
   const workflow=readFileSync(new URL('../.github/workflows/ai-visual-review.yml',import.meta.url),'utf8');
-  assert.match(workflow,/group: ai-visual-review\n  cancel-in-progress: false/);
+  assert.match(workflow,/review:\n    if: github.event_name == 'workflow_dispatch' \|\| github.event.workflow_run.conclusion != 'cancelled'\n    concurrency:\n      group: ai-visual-review\n      cancel-in-progress: false/);
   assert.equal(workflow.split(`name: ${PAID_STEP}`).length,2);
   assert.match(workflow,/if: steps.prepare.outputs.ready == 'true'/);
   assert.match(workflow,/timeout-minutes: 10/);
