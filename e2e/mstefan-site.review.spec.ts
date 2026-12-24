@@ -355,3 +355,105 @@ test.describe("Public website review", () => {
     await expect(page.locator("iframe")).toHaveCount(0);
   });
 });
+
+async function holdScripts(page: Page, path: string) {
+  const scripts = Promise.withResolvers<void>();
+  await page.route("**/*.js", async route => {
+    await scripts.promise;
+    await route.continue();
+  });
+  await page.goto(path, { waitUntil: "commit" });
+  return scripts;
+}
+
+test("First activation during hydration preserves gallery, dialog and Journey focus", async ({ browser, page }, testInfo) => {
+  await installOfflineReview(page.context(), "pages");
+  await fixVisualDate(page);
+  const mobilePage = await browser.newPage({
+    baseURL: process.env.PLAYWRIGHT_BASE_URL, viewport: { width: 390, height: 844 },
+    isMobile: true, hasTouch: true, reducedMotion: "reduce",
+  });
+  try {
+    await installOfflineReview(mobilePage.context(), null);
+    await fixVisualDate(mobilePage);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    for (const mobile of [true, false]) {
+      const current = mobile ? mobilePage : page;
+      const enlarge = current.getByRole("button", { name: "Enlarge preview", exact: true });
+      const close = current.getByRole("button", { name: "Close preview", exact: true });
+      for (const theme of mobile ? ["light", "dark"] as const : ["light", "dark", "forced"] as const) {
+        await current.emulateMedia({ colorScheme: theme === "dark" ? "dark" : "light", forcedColors: theme === "forced" ? "active" : "none" });
+        const scripts = await holdScripts(current, "/en/about?project=mstefan-dev");
+        await enlarge.focus();
+        if (mobile) await enlarge.tap();
+        else await enlarge.press("Enter");
+        scripts.resolve();
+        await expect(current.locator("dialog:modal")).toBeVisible();
+        await expect(close).toBeFocused();
+        const name = `first-enlarge-${mobile ? "mobile-tap" : "desktop-keyboard"}-${theme}`;
+        await current.screenshot({ path: testInfo.outputPath(`${name}-open.png`) });
+        await current.keyboard.press("Escape");
+        await expect(current.locator("dialog:modal")).toHaveCount(0);
+        await expect(enlarge).toBeFocused();
+        await current.screenshot({ path: testInfo.outputPath(`${name}-restored.png`) });
+        await current.unroute("**/*.js");
+      }
+    }
+    await page.emulateMedia({ forcedColors: "none" });
+    for (const current of [mobilePage, page]) {
+      const scripts = await holdScripts(current, "/en/about");
+      const open = current.getByRole("button", { name: "Open search", exact: true });
+      if (current === mobilePage) await open.tap();
+      else await open.press("Enter");
+      scripts.resolve();
+      await expect(current.getByRole("searchbox", { name: "Search journey" })).toBeFocused();
+      await current.unroute("**/*.js");
+    }
+    const next = mobilePage.getByRole("button", { name: "Next preview", exact: true });
+    const controls = mobilePage.getByRole("group", { name: "Preview page", exact: true });
+
+    for (const theme of ["light", "dark"] as const) {
+      await mobilePage.emulateMedia({ colorScheme: theme });
+      const capture = (state: string) => mobilePage.screenshot({ path: testInfo.outputPath(`work-media-first-${state}-${theme}.png`) });
+      for (const input of ["tap", "keyboard"] as const) {
+        const scripts = await holdScripts(mobilePage, "/en/about?project=mstefan-dev");
+        await expect(controls).toContainText("1 / 3");
+        await next.focus();
+        await expect(next).toBeFocused();
+        if (input === "tap") {
+          await capture("tap-before-hydration");
+          await next.tap();
+        } else {
+          await next.press("Enter");
+        }
+        scripts.resolve();
+        await expect(controls).toContainText("2 / 3");
+        await expect(next).toBeFocused();
+        await expect(mobilePage.locator("[data-media-preview] img")).toBeVisible();
+        await capture(`${input}-after-replay`);
+        await next.tap();
+        await expect(controls).toContainText("3 / 3");
+        await mobilePage.unroute("**/*.js");
+      }
+    }
+
+    for (const theme of ["light", "dark"] as const) {
+      await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
+      const scripts = await holdScripts(page, "/en/about");
+      const project = page.locator("nav [data-entry] button").filter({ hasText: "mstefan.dev" });
+      await project.focus();
+      await expect(project).toBeFocused();
+      await expect(project).toHaveAttribute("aria-pressed", "false");
+      await page.screenshot({ path: testInfo.outputPath(`stack-journey-selection-before-hydration-${theme}.png`) });
+      await project.press("Enter");
+      scripts.resolve();
+      await expect(project).toHaveAttribute("aria-pressed", "true");
+      await expect(project).toBeFocused();
+      await expect(page.locator("#selected-work-title")).toHaveText("mstefan.dev");
+      await page.screenshot({ path: testInfo.outputPath(`stack-journey-selection-after-replay-${theme}.png`) });
+      await page.unroute("**/*.js");
+    }
+  } finally {
+    await mobilePage.close();
+  }
+});

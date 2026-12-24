@@ -2,7 +2,7 @@
 
 import { Search, X } from "lucide-react";
 import { useSearchParams } from "next/navigation";
-import { useLayoutEffect, useRef, useState, type ComponentProps } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ComponentProps } from "react";
 import { flushSync } from "react-dom";
 import { getCopy } from "@/lib/i18n/copy";
 import { experienceProjects, journeySelection, projectOriginExperience } from "@/lib/journeyResearch";
@@ -75,6 +75,10 @@ export function Journey({career, content, locale, now, items, stackCatalog}: Pro
   useLayoutEffect(() => {
     document.title = `${title} · Massimo Stefan`;
   }, [title]);
+  useEffect(() => {
+    // The parent router patches history.pushState in its own effect.
+    queueMicrotask(() => window.dispatchEvent(new Event("journey-ready")));
+  }, []);
   const selection = project?.id ?? query.get("experience");
   useLayoutEffect(() => {
     const detail = document.getElementById("journey-detail");
