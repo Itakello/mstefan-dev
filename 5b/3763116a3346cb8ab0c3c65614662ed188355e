@@ -1,0 +1,47 @@
+scripts/visual-review/ai-review.mjs
+  s_ad91ba7753f08f::t_ac83957f34e06f 474-488,511,527,554,583,586
+scripts/pr-preview/test_private_host.py
+  s_ad91ba7753f08f::t_ac83957f34e06f 92-105
+.github/workflows/ai-visual-review.yml
+  s_ad91ba7753f08f::t_ac83957f34e06f 27-30
+.github/workflows/ci.yml
+  s_ad91ba7753f08f::t_ac83957f34e06f 153
+scripts/pr-preview/private-artifact.mjs
+  s_ad91ba7753f08f::t_ac83957f34e06f 14,76
+scripts/pr-preview/private-registry.test.mjs
+  s_ad91ba7753f08f::t_ac83957f34e06f 1-67
+deploy/private-pr-previews/README.md
+  s_ad91ba7753f08f::t_ac83957f34e06f 104-138
+deploy/private-pr-previews/mstefan-private-preview-registry.conf
+  s_ad91ba7753f08f::t_ac83957f34e06f 1-5
+.github/workflows/publish-private-preview-image.yml
+  s_ad91ba7753f08f::t_ac83957f34e06f 30
+scripts/pr-preview/private-host.py
+  s_ad91ba7753f08f::t_ac83957f34e06f 142-144,147,149-150,172-182,192-215,228-229,270-273,279-283,540-543,569-570
+scripts/pr-preview/private-registry.mjs
+  s_ad91ba7753f08f::t_ac83957f34e06f 1-59
+scripts/pr-preview/registry_image.py
+  s_ad91ba7753f08f::t_ac83957f34e06f 1-187
+scripts/pr-preview/test_publish_private_image.py
+  s_ad91ba7753f08f::t_ac83957f34e06f 24-28
+tests/ai-visual-review.test.mjs
+  s_ad91ba7753f08f::t_ac83957f34e06f 1,390-408,579
+scripts/pr-preview/test_registry_image.py
+  s_ad91ba7753f08f::t_ac83957f34e06f 1-200
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "5b3763116a3346cb8ab0c3c65614662ed188355e",
+  "prompts": {},
+  "sessions": {
+    "s_ad91ba7753f08f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a02e-33f8-7e91-90dc-1719b00243f0",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
