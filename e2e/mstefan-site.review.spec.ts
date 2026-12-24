@@ -235,6 +235,30 @@ test.describe("Public website review", () => {
     await expect(page.getByRole("status")).toHaveCount(0);
   });
 
+  test("The first mobile tap before hydration advances the gallery exactly once", async ({ browser }) => {
+    const page = await browser.newPage({ baseURL: process.env.PLAYWRIGHT_BASE_URL, viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+    try {
+      await installOfflineReview(page.context());
+      await seedPortfolio("pages");
+      const scripts = Promise.withResolvers<void>();
+      await page.route("**/*.js", async route => {
+        await scripts.promise;
+        await route.continue();
+      });
+      await page.goto("/en/about?project=mstefan-dev", { waitUntil: "commit" });
+      const next = page.getByRole("button", { name: "Next preview", exact: true });
+      const controls = page.getByRole("group", { name: "Preview page", exact: true });
+      await expect(controls).toContainText("1 / 3");
+      await next.tap();
+      scripts.resolve();
+      await expect(controls).toContainText("2 / 3");
+      await next.tap();
+      await expect(controls).toContainText("3 / 3");
+    } finally {
+      await page.close();
+    }
+  });
+
   test("Screenshot failures before hydration show the unavailable message", async ({ page }) => {
     await seedPortfolio("one");
     const scripts: import("@playwright/test").Route[] = [];

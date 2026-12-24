@@ -12,6 +12,22 @@ import { getLocalizedMetadata } from "@/lib/i18n/metadata";
 import { isSupportedLocale } from "@/lib/i18n/routing";
 import styles from "@/components/cms/AboutContent.module.css";
 
+// The server renders the controls before React attaches their handlers.
+const captureFirstTap = `(() => {
+  let pending;
+  function capture(event) {
+    const button = event.target.closest?.(".journey-page button:enabled");
+    if (!button) return;
+    event.stopImmediatePropagation();
+    pending ??= button;
+  }
+  window.addEventListener("click", capture, true);
+  window.addEventListener("journey-ready", () => {
+    window.removeEventListener("click", capture, true);
+    if (pending?.isConnected) pending.click();
+  }, { once: true });
+})()`;
+
 export const revalidate = 86_400;
 
 export async function generateMetadata({ params, searchParams }: {
@@ -62,6 +78,7 @@ export default async function AboutPage({ params, searchParams }: { params: Prom
     const notice = publication.message && projectPublicationView(locale, publication.message);
     return (
       <div className="journey-page" data-publication-digest={snapshot?.digest} data-publication-checked-at={snapshot?.checkedAt}>
+        <script dangerouslySetInnerHTML={{ __html: captureFirstTap }} />
         {notice && <p role={notice.role} data-project-publication-status={publication.status} className="mb-4 text-sm">{notice.message}</p>}
         {portfolioPreview && <PortfolioPreviewRefresh />}
         <Journey content={content} career={career} locale={locale} now={careerNow()} items={items} stackCatalog={stackCatalog} />

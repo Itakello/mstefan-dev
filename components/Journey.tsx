@@ -2,7 +2,7 @@
 
 import { GitBranch, GitCommitHorizontal } from "lucide-react";
 import { useSearchParams } from "next/navigation";
-import { useLayoutEffect, useState, type ComponentProps } from "react";
+import { useEffect, useLayoutEffect, useState, type ComponentProps } from "react";
 import { getCopy } from "@/lib/i18n/copy";
 import { experienceProjects, journeySelection, projectOriginExperience } from "@/lib/journeyResearch";
 import { selectionSlugs } from "@/lib/selectionSlugs";
@@ -58,6 +58,9 @@ export function Journey({career, content, locale, now, items, stackCatalog}: Pro
   useLayoutEffect(() => {
     document.title = `${title} · Massimo Stefan`;
   }, [title]);
+  useEffect(() => {
+    window.dispatchEvent(new Event("journey-ready"));
+  }, []);
   const selection = project?.id ?? query.get("experience");
   useLayoutEffect(() => {
     const detail = document.getElementById("journey-detail");
