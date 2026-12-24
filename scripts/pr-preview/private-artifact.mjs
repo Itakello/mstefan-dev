@@ -11,7 +11,7 @@ export function hasPrivatePreview(pr, number) {
     && Array.isArray(pr.labels) && pr.labels.some(label => label?.name === 'preview');
 }
 
-function trustedRun(pr, run) {
+export function trustedRun(pr, run) {
   return run?.event === 'pull_request' && run.status === 'completed' && run.conclusion === 'success'
     && run.path === workflow && run.repository?.full_name === repo
     && run.head_repository?.full_name === repo && run.head_sha === pr.head.sha && run.head_branch === pr.head.ref
@@ -73,7 +73,7 @@ export async function resolvePrivateArtifact(number, gh, expectedRun = null) {
   return { state: 'pending', head };
 }
 
-function githubReader(token) {
+export function githubReader(token) {
   if (!token) throw new Error('GITHUB_TOKEN is required');
   return async (path, { missing = false } = {}) => {
     const response = await fetch(`https://api.github.com${path}`, {

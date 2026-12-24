@@ -89,6 +89,20 @@ class LifecycleTests(unittest.TestCase):
         self.effects.start.assert_called_once_with(self.artifact["head"], "image")
         self.effects.serve.assert_called_once_with(self.artifact["head"])
 
+    def test_expired_registry_receipt_reuses_only_verified_same_head_cache(self):
+        head = self.artifact["head"]
+        image = "sha256:" + "c" * 64
+        self.pilot.config["mode"] = "opt-in"
+        self.effects.resolve.return_value = {"state": "pending", "head": head}
+        self.pilot.cached_image = host.Pilot.cached_image.__get__(self.pilot)
+        with patch.object(host, "STATE", Path(self.temp.name)), patch.object(host, "command", return_value=image.encode()), \
+             patch.object(host, "download_image") as download, patch.dict(host.os.environ, {"MSTEFAN_PRIVATE_PREVIEW_IMAGE_SOURCE": "registry"}):
+            self.pilot.image_proof(head).write_text('{"image":"' + image + '","digest":"sha256:' + "b" * 64 + '"}')
+            self.assertEqual(self.pilot.reconcile(), "ready")
+            download.assert_not_called()
+        self.effects.start.assert_called_once_with(head, image)
+        self.effects.serve.assert_called_once_with(head)
+
     def test_withdraw_recovers_owned_github_link_after_local_record_loss(self):
         head = self.artifact["head"]
         row = {"id": 44, "environment": "pr-174-private-preview", "sha": head,

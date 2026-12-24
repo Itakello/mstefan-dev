@@ -139,10 +139,15 @@ runtime_child = _validation.runtime_child
 image_allocation = _validation.image_allocation
 MAX_IMAGE_BYTES = _validation.MAX_IMAGE_BYTES
 MAX_IMAGE_ALLOCATION = _validation.MAX_IMAGE_ALLOCATION
+_registry_spec = importlib.util.spec_from_file_location("registry_image", INSTALL / "registry_image.py")
+_registry = importlib.util.module_from_spec(_registry_spec)
+_registry_spec.loader.exec_module(_registry)
 
 
-def prepare_load_proof(exported, entry, head, artifact_digest, proof_path):
+def prepare_load_proof(exported, entry, head, artifact_digest, proof_path, expected_image=None):
     image, config, allocation = archive_image_id(exported, entry, head)
+    if expected_image is not None and image != expected_image:
+        raise ValueError("Registry root differs from verified publication")
     if (config.get("Labels", {}).get("org.opencontainers.image.revision") != head
         or config.get("User") not in {"node", "1000"} or config.get("Volumes")):
         raise ValueError("Unsafe preview image configuration")
@@ -164,16 +169,17 @@ def download_image(artifact, token, *, persistent=False, proof_path=None):
         raise ValueError("Invalid artifact")
     if type(artifact["id"]) is not int or artifact["id"] < 1 or not 0 < artifact["size"] <= 750 * 1024**2:
         raise ValueError("Artifact bounds exceeded")
-    try:
-        git_request(f"/actions/artifacts/{artifact['id']}/zip", token)
-        raise ValueError("Expected artifact redirect")
-    except urllib.error.HTTPError as error:
-        if error.code != 302:
-            raise
-        url = error.headers["Location"]
-    redirect = urllib.parse.urlsplit(url)
-    if redirect.scheme != "https" or not (redirect.hostname or "").endswith(".blob.core.windows.net"):
-        raise ValueError("Unknown artifact store")
+    if artifact.get("source") != "registry":
+        try:
+            git_request(f"/actions/artifacts/{artifact['id']}/zip", token)
+            raise ValueError("Expected artifact redirect")
+        except urllib.error.HTTPError as error:
+            if error.code != 302:
+                raise
+            url = error.headers["Location"]
+        redirect = urllib.parse.urlsplit(url)
+        if redirect.scheme != "https" or not (redirect.hostname or "").endswith(".blob.core.windows.net"):
+            raise ValueError("Unknown artifact store")
 
     if persistent:
         image_headroom(0)
@@ -182,28 +188,31 @@ def download_image(artifact, token, *, persistent=False, proof_path=None):
         for path in ("/var/tmp", docker_dir)) < 8 * 1024**3:
         raise ValueError("Insufficient preview image disk headroom")
     with tempfile.TemporaryDirectory(prefix="preview-download-", dir="/var/tmp") as temp:
-        archive = Path(temp) / "preview.zip"
-        digest = hashlib.sha256()
-        length = 0
-        opener = urllib.request.build_opener(NoRedirect())
-        with opener.open(url, timeout=40) as response, archive.open("wb") as out:
-            while chunk := response.read(1024**2):
-                length += len(chunk)
-                if length > artifact["size"]:
-                    raise ValueError("Unexpected artifact length")
-                digest.update(chunk)
-                out.write(chunk)
-        if length != artifact["size"] or "sha256:" + digest.hexdigest() != artifact["digest"]:
-            raise ValueError("Artifact integrity mismatch")
-
         image = Path(temp) / "preview.tar"
-        with zipfile.ZipFile(archive) as zipped:
-            if zipped.namelist() != ["preview-image.tar.gz"]:
-                raise ValueError("Unexpected image archive")
-            with zipped.open("preview-image.tar.gz") as packaged, gzip.GzipFile(fileobj=packaged) as unpacked:
-                with image.open("wb") as output:
-                    if copy_bounded(unpacked, output) == 0:
-                        raise ValueError("Empty image archive")
+        if artifact.get("source") == "registry":
+            _registry.download_registry_image(artifact, image)
+        else:
+            archive = Path(temp) / "preview.zip"
+            digest = hashlib.sha256()
+            length = 0
+            opener = urllib.request.build_opener(NoRedirect())
+            with opener.open(url, timeout=40) as response, archive.open("wb") as out:
+                while chunk := response.read(1024**2):
+                    length += len(chunk)
+                    if length > artifact["size"]:
+                        raise ValueError("Unexpected artifact length")
+                    digest.update(chunk)
+                    out.write(chunk)
+            if length != artifact["size"] or "sha256:" + digest.hexdigest() != artifact["digest"]:
+                raise ValueError("Artifact integrity mismatch")
+
+            with zipfile.ZipFile(archive) as zipped:
+                if zipped.namelist() != ["preview-image.tar.gz"]:
+                    raise ValueError("Unexpected image archive")
+                with zipped.open("preview-image.tar.gz") as packaged, gzip.GzipFile(fileobj=packaged) as unpacked:
+                    with image.open("wb") as output:
+                        if copy_bounded(unpacked, output) == 0:
+                            raise ValueError("Empty image archive")
         tag = "mstefan-dev-preview:" + artifact["head"]
         with tarfile.open(image, mode="r:") as exported:
             manifest = exported.getmember("manifest.json")
@@ -216,7 +225,8 @@ def download_image(artifact, token, *, persistent=False, proof_path=None):
                 if proof_path is None:
                     raise ValueError("Missing durable image proof")
                 # Persist the exact verified config ID before Docker can create the tag.
-                allocation = prepare_load_proof(exported, entries[0], artifact["head"], artifact["digest"], proof_path)
+                allocation = prepare_load_proof(exported, entries[0], artifact["head"], artifact["digest"], proof_path,
+                    expected_image=artifact.get("imageDigest") if artifact.get("source") == "registry" else None)
         with image_load_lease() if persistent else contextlib.nullcontext() as endpoint:
             if persistent:
                 image_headroom(allocation)
@@ -257,13 +267,20 @@ class Pilot:
 
     def resolve(self):
         tool = self.config["tool_image"]
+        registry = os.environ.get("MSTEFAN_PRIVATE_PREVIEW_IMAGE_SOURCE") == "registry"
+        if registry and self.config.get("mode") != "opt-in":
+            raise ValueError("Registry images require the persistent preview service")
+        script = "private-registry.mjs" if registry else "private-artifact.mjs"
         env = dict(os.environ, GITHUB_TOKEN=self.token)
         raw = command("docker", "run", "--rm", "--pull", "never", "--memory", "128m",
             "--cap-drop", "ALL", "--security-opt", "no-new-privileges",
             "--mount", f"type=bind,source={INSTALL},target=/opt/preview,readonly",
             "--entrypoint", "node", "-e", "GITHUB_TOKEN", tool,
-            "/opt/preview/private-artifact.mjs", str(self.number), env=env, timeout=80)
-        return json.loads(raw)
+            f"/opt/preview/{script}", str(self.number), env=env, timeout=180 if registry else 80)
+        result = json.loads(raw)
+        if registry and result.get("state") == "ready":
+            return _registry.read_receipt(result, self.token)
+        return result
 
     def children(self):
         ids = command("docker", "ps", "-aq", "--filter", f"label={OWNER}={self.key}").decode().split()
@@ -520,6 +537,10 @@ class Pilot:
         head = desired.get("head")
         if not isinstance(head, str) or not HEAD.fullmatch(head):
             raise ValueError("Invalid resolved commit")
+        if desired.get("source") == "registry":
+            cached = self.cached_image(head)
+            if (cached is not None or (live and live["head"] == head)) and cached != desired["imageDigest"]:
+                raise ValueError("Cached image differs from current registry publication")
         if live and live["head"] == head and self.healthy(head):
             self.serve(head)
             return "current"
@@ -545,6 +566,8 @@ class Pilot:
             if updated["state"] == "withdraw":
                 self.withdraw()
                 return "withdrawn during build"
+            if updated.get("source") == "registry" and updated["imageDigest"] != image:
+                raise ValueError("Registry publication changed during start")
             if updated.get("head") != head or updated["state"] not in {"ready", "pending"}:
                 self.drop_children(keep=old)
                 self.drop_images(keep=old)
