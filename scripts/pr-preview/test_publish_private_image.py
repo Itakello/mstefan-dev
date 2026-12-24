@@ -54,6 +54,31 @@ class PublisherTests(unittest.TestCase):
                 publisher.publish({'image': 'registry/test:fixed'}, Path('/tmp/test'))
         run.assert_called_once()
 
+    def test_registry_failures_report_only_fixed_categories(self):
+        missing = subprocess.CompletedProcess([], 1, b'', b'manifest unknown')
+        present = subprocess.CompletedProcess([], 0, b'{}', b'')
+        for prior, stage, diagnostic, category in (
+            ([], 'Tag lookup', b'name unknown', 'unknown repository'),
+            ([missing], 'OCI copy', b'cannot preserve digest', 'digest preservation failed'),
+            ([present], 'Final digest lookup', b'authentication denied', 'authorization refused'),
+            ([missing], 'OCI copy', b'opaque response', 'unclassified registry error'),
+        ):
+            with self.subTest(stage=stage, category=category):
+                failed = subprocess.CompletedProcess([], 1, b'', diagnostic + b' sensitive-value')
+                with patch.object(publisher.subprocess, 'run', side_effect=[*prior, failed]) as run:
+                    with self.assertRaises(publisher.RegistryFailure) as result:
+                        publisher.publish({'image': 'registry/test:fixed'}, Path('/tmp/test'))
+                self.assertEqual(str(result.exception), f'{stage}: {category}')
+                self.assertEqual(run.call_count, len(prior) + 1)
+
+    def test_registry_launch_and_timeout_failures_are_sanitized(self):
+        for failure, category in ((OSError('sensitive-value'), 'could not start skopeo'),
+                                  (subprocess.TimeoutExpired('sensitive-value', 60), 'timed out')):
+            with self.subTest(category=category), patch.object(publisher.subprocess, 'run', side_effect=failure):
+                with self.assertRaises(publisher.RegistryFailure) as result:
+                    publisher.publish({'image': 'registry/test:fixed'}, Path('/tmp/test'))
+                self.assertEqual(str(result.exception), f'Tag lookup: {category}')
+
     def test_untrusted_or_ambiguous_build_run_is_rejected(self):
         run = {'id': 42, 'head_sha': 'a' * 40, 'event': 'pull_request', 'conclusion': 'success',
                'status': 'completed', 'repository': {'full_name': publisher.REPO},
