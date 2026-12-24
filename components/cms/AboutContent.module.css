@@ -54,3 +54,5 @@
 .chart { position: relative; overflow-x: auto; }
 .chart .photo { width: 100%; margin: 0; }
 :global(dialog:modal) .chart .photo { min-width: 970px; }
+:global(dialog:modal) .chart + :global(.media-details) { padding: 0 4px 4px; }
+.chart + :global(.media-details a:focus-visible) { outline: 2px solid hsl(var(--accent)); outline-offset: 2px; box-shadow: none; }

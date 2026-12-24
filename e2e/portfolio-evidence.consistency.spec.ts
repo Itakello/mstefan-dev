@@ -25,12 +25,21 @@ for (const size of ["desktop", "mobile"] as const) {
         _payload: JSON.stringify({ alt: "Academic experience portrait" }),
       } });
       expect(photo.status()).toBe(201);
+      const chart = await request.post("/api/media?locale=en", { multipart: {
+        file: { name: `livepeople-${size}-${theme}.png`, mimeType: "image/png", buffer: await readFile("tests/fixtures/livepeople-activities-per-time.png") },
+        _payload: JSON.stringify({ alt: "LivePeople activity distribution" }),
+      } });
+      expect(chart.status()).toBe(201);
       const publish = (jobs: unknown, assets: unknown) => request.post("/api/globals/career?locale=en&publishSpecificLocale=en", { data: { jobs, assets, _status: "published" } });
       expect((await publish([
         { branchName: "education/trento-bachelor", company: "Università di Trento", role: "Bachelor’s in Computer Science", startDate: "2019-09-01", endDate: "2022-09-01", summary: "Bachelor’s degree and thesis research." },
         { branchName: "education/trento-master", company: "Università di Trento", role: "Master’s in AI", startDate: "2022-09-01", endDate: "2025-03-01", summary: "Master’s degree and Grounded Language Processing course." },
         { branchName: "research/seminar", parentBranchName: "education/trento-master", company: "Sample Research Group", role: "Research seminar", startDate: "2023-02-01", endDate: "2023-06-01", summary: "Research seminar and discussion.", color: "#f4a55d" },
-      ], [{ branchName: "education/trento-bachelor", photo: (await photo.json()).doc.id }])).status()).toBe(200);
+        { branchName: "work/trento-internship", company: "Università di Trento", role: "Data Processing Engineer", startDate: "2022-04-01", endDate: "2023-05-01", summary: "LivePeople research.\n\nI used pandas-profiling to generate reports for the researchers.\n\nThe report shows the activity distribution." },
+      ], [
+        { branchName: "education/trento-bachelor", photo: (await photo.json()).doc.id },
+        { branchName: "work/trento-internship", photo: (await chart.json()).doc.id },
+      ])).status()).toBe(200);
       try {
         await page.setViewportSize(size === "desktop" ? { width: 1280, height: 900 } : { width: 390, height: 844 });
         await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
@@ -72,6 +81,14 @@ for (const size of ["desktop", "mobile"] as const) {
             images.push(capture);
           }
           execFileSync("ffmpeg", ["-loglevel", "error", "-y", ...images.flatMap(image => ["-i", image]), "-filter_complex", `vstack=inputs=${images.length}`, "-frames:v", "1", "-threads", "1", testInfo.outputPath(`${slug}-${size}-${theme}.png`)]);
+          await media.getByRole("button", { name: "Paper", exact: true }).click();
+          const paper = media.locator("[data-document-stage]");
+          await expect(paper).toHaveAttribute("aria-busy", "false", { timeout: 30000 });
+          await expect(paper.locator("[data-media-content]")).toHaveCSS("opacity", "1");
+          await expect(paper.locator("[data-document-text]")).toContainText(slug === "explainable-ai" ? /CINCER|Debugging/i : /Grounded Language Processing/i);
+          await paper.evaluate(node => node.scrollIntoView({ block: "center", inline: "nearest" }));
+          await expect(paper.locator("canvas")).toBeInViewport({ ratio: 0.98 });
+          await page.screenshot({ path: testInfo.outputPath(`work-media-${slug}-paper-${size}-${theme}.png`), animations: "disabled" });
         }
         await page.goto("/en/about?experience=trento-master");
         const child = page.getByRole("region", { name: "Projects and experiences" }).getByRole("link", { name: /Research seminar/ });
@@ -89,6 +106,63 @@ for (const size of ["desktop", "mobile"] as const) {
         await expect.poll(() => parent.evaluate(node => node.matches(":focus-visible"))).toBe(true);
         await expect(parent).toBeInViewport({ ratio: 1 });
         await page.screenshot({ path: testInfo.outputPath(`experience-parent-relation-focus-${size}-${theme}.png`), animations: "disabled" });
+        if (size === "mobile") await page.setViewportSize({ width: 320, height: 844 });
+        const chartDirectory = `.artifacts/playwright/internship-chart-states/${size}-${theme}`;
+        await mkdir(chartDirectory, { recursive: true });
+        const panels: string[] = [];
+        for (const mode of ["inline", "expanded"]) {
+          await page.goto("/en/about?experience=trento-internship");
+          const media = page.locator("#career-story [data-media-preview]");
+          await expect(media.locator("figure")).toHaveAttribute("aria-busy", "false");
+          await expect(media.locator("dialog, [data-standalone-photo]")).toHaveCount(0);
+          const download = media.locator("[data-media-download]");
+          await expect(download).toHaveCount(1);
+          if (mode === "expanded") {
+            await media.locator("[data-media-enlarge]").click();
+            await expect(page.locator("dialog:modal")).toHaveCount(1);
+          }
+          const source = await download.getAttribute("data-download-url");
+          await page.route(`**${source}`, route => route.fulfill({ status: 503, body: "Synthetic download failure" }));
+          const capture = async (control: typeof download, state: string) => {
+            await page.keyboard.press("Tab");
+            await control.focus();
+            await control.evaluate(node => node.scrollIntoView({ block: "center", inline: "nearest" }));
+            await expect.poll(() => control.evaluate(node => node.matches(":focus-visible"))).toBe(true);
+            await expect(control).toHaveCSS("outline-style", "solid");
+            await expect(control).toHaveCSS("outline-width", "2px");
+            await expect(control).toBeInViewport({ ratio: 0.98 });
+            if (mode === "expanded") {
+              expect(await control.evaluate(node => {
+                const bounds = node.getBoundingClientRect();
+                const frame = node.closest("dialog")!.getBoundingClientRect();
+                return bounds.right <= frame.right - 2 && bounds.bottom <= frame.bottom - 2;
+              })).toBe(true);
+            }
+            const file = `${chartDirectory}/${mode}-${state}.png`;
+            await page.screenshot({ path: file, animations: "disabled" });
+            panels.push(file);
+          };
+          await capture(download, "download-focus");
+          if (theme === "light") {
+            await page.emulateMedia({ forcedColors: "active" });
+            await capture(download, "forced-download-focus");
+            await page.emulateMedia({ forcedColors: "none" });
+          }
+          await download.click();
+          const status = media.getByRole("status");
+          await expect(status).toContainText("Download failed.");
+          await expect(download).toBeEnabled();
+          const recovery = status.getByRole("link", { name: "Open image" });
+          await capture(recovery, "recovery-focus");
+          if (theme === "light") {
+            await page.emulateMedia({ forcedColors: "active" });
+            await capture(recovery, "forced-colors");
+            await page.emulateMedia({ forcedColors: "none" });
+          }
+          await page.unroute(`**${source}`);
+        }
+        execFileSync("ffmpeg", ["-loglevel", "error", "-y", ...panels.flatMap(file => ["-i", file]), "-filter_complex", `vstack=inputs=${panels.length}`, "-frames:v", "1", "-threads", "1", testInfo.outputPath(`work-media-internship-chart-${size}-${theme}.png`)]);
+        if (size === "mobile") await page.setViewportSize({ width: 390, height: 844 });
         // A short desktop viewport exercises the portrait modal's height constraint.
         if (size === "desktop") await page.setViewportSize({ width: 1280, height: 600 });
         for (const [name, query] of [["profile", ""], ["role", "?experience=trento-bachelor"]]) {
