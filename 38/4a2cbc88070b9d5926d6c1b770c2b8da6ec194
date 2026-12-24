@@ -1,0 +1,363 @@
+scripts/import-portfolio.mjs
+  s_ad91ba7753f08f::t_aed3c41bca003b 1-65
+e2e/portfolio-fixture.ts
+  s_ad91ba7753f08f::t_aed3c41bca003b 1-9
+.github/workflows/visual-review.yml
+  s_ad91ba7753f08f::t_aed3c41bca003b 54,69,114-130
+tests/cms/publication.test.mts
+  s_ad91ba7753f08f::t_aed3c41bca003b 4,10,12-14,16-19,21-23,26-29,31-38,40-51,53-54,57-97,99-114
+workshop/fixtures.ts
+  s_ad91ba7753f08f::t_aed3c41bca003b 10-20
+e2e/portfolio-evidence.consistency.spec.ts
+  s_ad91ba7753f08f::t_aed3c41bca003b 1-343
+.github/workflows/ci.yml
+  s_ad91ba7753f08f::t_aed3c41bca003b 152,185-187,189-198
+lib/workItems.ts
+  s_ad91ba7753f08f::t_aed3c41bca003b 11-13
+tests/payload-publication-snapshot.test.ts
+  s_ad91ba7753f08f::t_aed3c41bca003b 1-107
+app/website-previews.json/route.ts
+  s_ad91ba7753f08f::t_aed3c41bca003b 1-11
+components/JourneyTree.tsx
+  s_ad91ba7753f08f::t_aed3c41bca003b 7,56-57,60-73,81-84,168,170-175,177-182,184-185,188-189,278,296
+  s_ad91ba7753f08f::t_6113bf21c62432 87-88,96,114-117,169
+scripts/visual-review/read-evidence.py
+  s_ad91ba7753f08f::t_aed3c41bca003b 30
+scripts/visual-review/ai-review.mjs
+  s_ad91ba7753f08f::t_aed3c41bca003b 61,219,278-281,286,507,570
+lib/payloadPortfolio.ts
+  s_ad91ba7753f08f::t_aed3c41bca003b 1-82
+lib/journeyResearch.ts
+  s_ad91ba7753f08f::t_aed3c41bca003b 4,9,18,38-40,56-60
+  s_ad91ba7753f08f::t_31ece6bbef9013 61
+components/ActivityContent.tsx
+  s_ad91ba7753f08f::t_aed3c41bca003b 1-598
+e2e/theme-icons.smoke.spec.ts
+  s_ad91ba7753f08f::t_aed3c41bca003b 47-48,55-58,85,89-92
+public/sitemap-0.xml
+  s_ad91ba7753f08f::t_aed3c41bca003b 5,8
+tests/cms/portfolio-migration.test.mts
+  s_ad91ba7753f08f::t_aed3c41bca003b 1-62
+e2e/offline-review.ts
+  s_ad91ba7753f08f::t_aed3c41bca003b 1-2,34,36
+tests/stack-groups.test.ts
+  s_ad91ba7753f08f::t_aed3c41bca003b 10-12,27-30,33-35
+lib/payloadPublicationSnapshot.ts
+  s_ad91ba7753f08f::t_aed3c41bca003b 1-65
+README.md
+  s_ad91ba7753f08f::t_aed3c41bca003b 3,9,12,20,49,51,53,55,57,59,61,63,65,67,69,71,73-75,77,79,114,117,125,144,146,151
+workshop/Header.stories.tsx
+  s_ad91ba7753f08f::t_aed3c41bca003b 3,5,27-45
+tests/import-portfolio.test.mjs
+  s_ad91ba7753f08f::t_aed3c41bca003b 1-37
+Dockerfile
+  s_ad91ba7753f08f::t_aed3c41bca003b 3
+deploy/payload-production/ENVIRONMENTS.md
+  s_ad91ba7753f08f::t_aed3c41bca003b 11,15,17,19,23,27,34,51,53,68-69,71,73
+lib/projectsDiffRoute.ts
+  s_ad91ba7753f08f::t_aed3c41bca003b 3,56,61,65,67,75,92
+scripts/managed-review/gate.mjs
+  s_ad91ba7753f08f::t_aed3c41bca003b 1-131
+components/MediaPreview.tsx
+  s_ad91ba7753f08f::t_aed3c41bca003b 4,7,13-27,49
+tests/managed-review.test.mjs
+  s_ad91ba7753f08f::t_aed3c41bca003b 1-115
+deploy/event/mstefan-release-recovery.service
+  s_ad91ba7753f08f::t_aed3c41bca003b 1-18
+collections/repositorySuggestions.ts
+  s_ad91ba7753f08f::t_aed3c41bca003b 1-17
+DESIGN.md
+  s_ad91ba7753f08f::t_aed3c41bca003b 18,28
+scripts/visual-review/ci-explore.mjs
+  s_ad91ba7753f08f::t_aed3c41bca003b 112
+app/globals.css
+  s_ad91ba7753f08f::t_aed3c41bca003b 242-290,294,346-358,367-373
+deploy/event/test_safeguard.py
+  s_ad91ba7753f08f::t_aed3c41bca003b 1,8,46-88
+  s_ad91ba7753f08f::t_b9677e4e49e9d6 89-90
+lib/projectPublication.ts
+  s_ad91ba7753f08f::t_aed3c41bca003b 6-7,12,84
+scripts/pr-preview/test_publish_private_image.py
+  s_ad91ba7753f08f::t_aed3c41bca003b 1-130
+deploy/event/release_observations.py
+  s_ad91ba7753f08f::t_aed3c41bca003b 25-26,98,307,328-364,367
+  s_ad91ba7753f08f::t_e42781414e7e0e 365-366,368-369
+migrations/index.ts
+  s_ad91ba7753f08f::t_aed3c41bca003b 10-11,59-68
+deploy/event/controller.py
+  s_ad91ba7753f08f::t_aed3c41bca003b 47-50,125-126,230,243-244,279-323,462-490,507,550,576,592-594,596,602-612,615
+lib/activity.ts
+  s_ad91ba7753f08f::t_aed3c41bca003b 1-28
+tests/projects-publication.test.ts
+  s_ad91ba7753f08f::t_aed3c41bca003b 15,29-30,38,61,65,69-70,73,78,86,92,99,130-134,159
+tests/cms/portfolio-import.test.mts
+  s_ad91ba7753f08f::t_aed3c41bca003b 1-34
+deploy/payload-production/test_staging_refresh.py
+  s_ad91ba7753f08f::t_aed3c41bca003b 159-164,245-265,268,315,348,468,536
+playwright.config.ts
+  s_ad91ba7753f08f::t_aed3c41bca003b 35
+lib/i18n/copy.ts
+  s_ad91ba7753f08f::t_aed3c41bca003b 3,9,35,63,78,92-95,108,114-123,164,183,197-200,213,219-228,269
+docs/presentation-previews.md
+  s_ad91ba7753f08f::t_aed3c41bca003b 3,15
+deploy/event/test_automatic_verification.py
+  s_ad91ba7753f08f::t_aed3c41bca003b 1-184
+tests/document-media.test.ts
+  s_ad91ba7753f08f::t_aed3c41bca003b 12
+components/cms/AboutContent.module.css
+  s_ad91ba7753f08f::t_aed3c41bca003b 21-22,57-58
+e2e/work-media.consistency.spec.ts
+  s_ad91ba7753f08f::t_aed3c41bca003b 1,3,10,35,51,103
+migrations/20261222_161014_project_experience.json
+  s_ad91ba7753f08f::t_aed3c41bca003b 1-4922
+scripts/import-portfolio-plan.mjs
+  s_ad91ba7753f08f::t_aed3c41bca003b 1-40
+components/JourneyTree.module.css
+  s_ad91ba7753f08f::t_aed3c41bca003b 6,8,20,78-81,83
+  s_ad91ba7753f08f::t_6113bf21c62432 21
+lib/activityData.ts
+  s_ad91ba7753f08f::t_aed3c41bca003b 1-202
+tests/cms/seed-visual-portfolio.mts
+  s_ad91ba7753f08f::t_aed3c41bca003b 1-65
+e2e/not-found.smoke.spec.ts
+  s_ad91ba7753f08f::t_aed3c41bca003b 14,48,62
+deploy/event/README.md
+  s_ad91ba7753f08f::t_aed3c41bca003b 7,67-70,98-121
+  s_ad91ba7753f08f::t_1d3e346a2ab34a 122
+lib/career-timeline.ts
+  s_ad91ba7753f08f::t_aed3c41bca003b 71
+tests/exploration-budget.test.mjs
+  s_ad91ba7753f08f::t_aed3c41bca003b 66-67
+components/ActivityContent.module.css
+  s_ad91ba7753f08f::t_aed3c41bca003b 1-208
+scripts/pr-preview/test_private_host.py
+  s_ad91ba7753f08f::t_aed3c41bca003b 433
+app/api/image-download/route.ts
+  s_ad91ba7753f08f::t_aed3c41bca003b 1-4
+components/LanguageSelector.tsx
+  s_ad91ba7753f08f::t_aed3c41bca003b 7,22,31-32,35,53-65,68,77,82,85
+.github/PR_POLICY.md
+  s_ad91ba7753f08f::t_aed3c41bca003b 23-27,33,35,37,39,41,45
+components/DocumentPreview.tsx
+  s_ad91ba7753f08f::t_aed3c41bca003b 9,39,98-102,122-126,134,145,147,149-150
+app/[locale]/activity/page.tsx
+  s_ad91ba7753f08f::t_aed3c41bca003b 1-25
+scripts/visual-review/package-evidence.mjs
+  s_ad91ba7753f08f::t_aed3c41bca003b 1,40-91
+e2e/portfolio-preview.review.spec.ts
+  s_ad91ba7753f08f::t_aed3c41bca003b 1-177
+tests/cms/lifecycle.test.mts
+  s_ad91ba7753f08f::t_aed3c41bca003b 126-128,133-134,601,605-614
+deploy/payload-production/staging_refresh.py
+  s_ad91ba7753f08f::t_aed3c41bca003b 315-328,389-390,441-442,458-460,472-476,494-495,566,597
+.github/workflows/github-to-payload.yml
+  s_ad91ba7753f08f::t_aed3c41bca003b 1-30
+components/ImageDownload.tsx
+  s_ad91ba7753f08f::t_aed3c41bca003b 1-36
+e2e/journey.review.spec.ts
+  s_ad91ba7753f08f::t_aed3c41bca003b 1,4,57-59,121-147,180-185,197-206,270
+scripts/pr-preview/preview_image.py
+  s_ad91ba7753f08f::t_aed3c41bca003b 1-177
+scripts/pr-preview/private-host.py
+  s_ad91ba7753f08f::t_aed3c41bca003b 133-141
+tests/sync-github-to-payload.test.ts
+  s_ad91ba7753f08f::t_aed3c41bca003b 1-39
+tests/work-media.test.ts
+  s_ad91ba7753f08f::t_aed3c41bca003b 14-20,58-77
+tests/fixtures/portfolio-visual.mjs
+  s_ad91ba7753f08f::t_aed3c41bca003b 1-129
+lib/publicProjects.ts
+  s_ad91ba7753f08f::t_aed3c41bca003b 4-5,13,34,39-41,64,69,80,85-86,89-90,93-94
+lib/documentMedia.ts
+  s_ad91ba7753f08f::t_aed3c41bca003b 3
+components/cms/AboutContent.tsx
+  s_ad91ba7753f08f::t_aed3c41bca003b 6,12,41-42,66,100,111-117,120,130-134
+e2e/activity.review.spec.ts
+  s_ad91ba7753f08f::t_aed3c41bca003b 1-262
+proxy.ts
+  s_ad91ba7753f08f::t_aed3c41bca003b 7,32,34-35,38
+scripts/pr-preview/publish-private-image.py
+  s_ad91ba7753f08f::t_aed3c41bca003b 1-196
+.github/project-technologies.json
+  s_ad91ba7753f08f::t_aed3c41bca003b 9-13
+tests/website-stack.test.ts
+  s_ad91ba7753f08f::t_aed3c41bca003b 27,31,35,277,310,324-335
+  s_ad91ba7753f08f::t_0087773078f4ab 336
+workshop/WorkExplorer.stories.tsx
+  s_ad91ba7753f08f::t_aed3c41bca003b 2,15-28,43-84
+tests/ai-visual-review.test.mjs
+  s_ad91ba7753f08f::t_aed3c41bca003b 94,99,103,112,114,130-153,256,262,265,668,740,748-749,808,930,1049,1215-1216,1218-1219,1221,1226,1237-1241,1248-1258,1296,1334
+.github/workflows/website-previews.yml
+  s_ad91ba7753f08f::t_aed3c41bca003b 61,81,83
+components/Header.tsx
+  s_ad91ba7753f08f::t_aed3c41bca003b 14
+AGENTS.md
+  s_ad91ba7753f08f::t_aed3c41bca003b 5,20,24
+.github/workflows/managed-review.yml
+  s_ad91ba7753f08f::t_aed3c41bca003b 1-56
+components/MediaLoading.tsx
+  s_ad91ba7753f08f::t_aed3c41bca003b 1-3
+migrations/20261222_160515_portfolio.ts
+  s_ad91ba7753f08f::t_aed3c41bca003b 1-338
+workshop/Activity.stories.tsx
+  s_ad91ba7753f08f::t_aed3c41bca003b 1-142
+workshop/JourneyTree.stories.tsx
+  s_ad91ba7753f08f::t_aed3c41bca003b 6-24,26-47,63
+  s_ad91ba7753f08f::t_6113bf21c62432 2,5,48-50,60,62
+deploy/payload-production/BACKUP.md
+  s_ad91ba7753f08f::t_aed3c41bca003b 27
+.github/workflows/codex-ui-exploration.yml
+  s_ad91ba7753f08f::t_aed3c41bca003b 31-32
+.github/workflows/ai-visual-review.yml
+  s_ad91ba7753f08f::t_aed3c41bca003b 34-35
+deploy/private-pr-previews/README.md
+  s_ad91ba7753f08f::t_aed3c41bca003b 81-103
+lib/i18n/routing.ts
+  s_ad91ba7753f08f::t_aed3c41bca003b 15,25
+e2e/design.consistency.spec.ts
+  s_ad91ba7753f08f::t_aed3c41bca003b 1,179-185,293,422-498
+  s_ad91ba7753f08f::t_b8834b43784499 499-500
+migrations/20261222_161014_project_experience.ts
+  s_ad91ba7753f08f::t_aed3c41bca003b 1-15
+scripts/visual-review/run-fixture.mjs
+  s_ad91ba7753f08f::t_aed3c41bca003b 12,35,37-38,43,45,74-77,79-80,84,133,142-143,145
+scripts/pr-preview/README.md
+  s_ad91ba7753f08f::t_aed3c41bca003b 5
+tests/cms/migration.test.mts
+  s_ad91ba7753f08f::t_aed3c41bca003b 184,188
+scripts/repository-sync/core.mjs
+  s_ad91ba7753f08f::t_aed3c41bca003b 7-14
+scripts/pr-preview/private-artifact.test.mjs
+  s_ad91ba7753f08f::t_aed3c41bca003b 86-96
+lib/websiteShowcase.ts
+  s_ad91ba7753f08f::t_aed3c41bca003b 7-11,56,58
+deploy/event/mstefan-release-recovery.timer
+  s_ad91ba7753f08f::t_aed3c41bca003b 1-10
+lib/imageDownloadRoute.ts
+  s_ad91ba7753f08f::t_aed3c41bca003b 1-57
+tests/academic-materials.test.ts
+  s_ad91ba7753f08f::t_aed3c41bca003b 7,39-57
+  s_ad91ba7753f08f::t_2b59135309c3ef 58
+scripts/visual-review/activity-evidence.mjs
+  s_ad91ba7753f08f::t_aed3c41bca003b 1-61
+tests/payload-portfolio.test.ts
+  s_ad91ba7753f08f::t_aed3c41bca003b 1-50
+lib/activityFormat.ts
+  s_ad91ba7753f08f::t_aed3c41bca003b 1-20
+lib/projectInventory.ts
+  s_ad91ba7753f08f::t_aed3c41bca003b 1,14
+lib/stack.ts
+  s_ad91ba7753f08f::t_aed3c41bca003b 22-24,97
+deploy/event/safeguard.py
+  s_ad91ba7753f08f::t_aed3c41bca003b 25-26,77,79,111,115
+lib/imageDownload.ts
+  s_ad91ba7753f08f::t_aed3c41bca003b 1-14
+tests/exploring-ui-review.test.mjs
+  s_ad91ba7753f08f::t_aed3c41bca003b 20
+tests/fixtures/activity.json
+  s_ad91ba7753f08f::t_aed3c41bca003b 1-189
+tests/website-showcase.test.ts
+  s_ad91ba7753f08f::t_aed3c41bca003b 12,54-55,68,75,121-128,130,167-169
+  s_ad91ba7753f08f::t_43ec2893f76988 170
+tests/repository-sync.test.ts
+  s_ad91ba7753f08f::t_aed3c41bca003b 89
+app/api/webhooks/github/route.ts
+  s_ad91ba7753f08f::t_aed3c41bca003b 3,45-48,51-52,54,56-57
+docs/automation/ai-visual-review.md
+  s_ad91ba7753f08f::t_aed3c41bca003b 18,24,36
+tests/activityData.test.ts
+  s_ad91ba7753f08f::t_aed3c41bca003b 1-75
+payload.config.ts
+  s_ad91ba7753f08f::t_aed3c41bca003b 4,6-9,28-30,50-55,90,221
+components/WorkExplorer.tsx
+  s_ad91ba7753f08f::t_aed3c41bca003b 6,10,15,17,37,42,49-52,60,64-66,79,83,86,88,90,98,101,132-133,149-152,164,213,215,228,231,233,241,270-271,279,283,309-310
+components/cms/PortfolioPreviewRefresh.tsx
+  s_ad91ba7753f08f::t_aed3c41bca003b 1-9
+.github/pull_request_template.md
+  s_ad91ba7753f08f::t_aed3c41bca003b 10
+collections/portfolio.ts
+  s_ad91ba7753f08f::t_aed3c41bca003b 1-112
+components/cms/CareerPhoto.tsx
+  s_ad91ba7753f08f::t_aed3c41bca003b 4,6-8,11,13,20-22,24-26
+scripts/sync-github-to-payload.cjs
+  s_ad91ba7753f08f::t_aed3c41bca003b 1-49
+components/AcademicMaterials.tsx
+  s_ad91ba7753f08f::t_aed3c41bca003b 4-5,9,13-22,47-54
+.github/workflows/publish-private-preview-image.yml
+  s_ad91ba7753f08f::t_aed3c41bca003b 1-61
+components/cms/HomeContent.tsx
+  s_ad91ba7753f08f::t_aed3c41bca003b 15,72,107
+e2e/components.workshop.spec.ts
+  s_ad91ba7753f08f::t_aed3c41bca003b 12-33,74,114-115,117,183-195,197-198,220,294-319,331-336,356,366,415-485
+lib/repositorySuggestions.ts
+  s_ad91ba7753f08f::t_aed3c41bca003b 1-35
+tests/cms/offline-fetch.mjs
+  s_ad91ba7753f08f::t_aed3c41bca003b 16,26-28
+  s_ad91ba7753f08f::t_12dfd78f272233 29
+app/[locale]/about/page.tsx
+  s_ad91ba7753f08f::t_aed3c41bca003b 4,44,50,53,55-56,66
+lib/portfolioProject.ts
+  s_ad91ba7753f08f::t_aed3c41bca003b 1-31
+specs/mstefan-site-review.md
+  s_ad91ba7753f08f::t_aed3c41bca003b 35
+tests/fixtures/academic-projects.json
+  s_ad91ba7753f08f::t_aed3c41bca003b 1-259
+lib/websiteStack.ts
+  s_ad91ba7753f08f::t_aed3c41bca003b 4,6,83,109,128-137,141,167-185,191,208
+tests/journey-research.test.ts
+  s_ad91ba7753f08f::t_aed3c41bca003b 3,7,20-23,33-41,49,54-76
+scripts/capture-website-previews.ts
+  s_ad91ba7753f08f::t_aed3c41bca003b 9-18,20
+components/StackCategoryIcon.tsx
+  s_ad91ba7753f08f::t_aed3c41bca003b 6-14
+scripts/pr-preview/private-artifact.mjs
+  s_ad91ba7753f08f::t_aed3c41bca003b 39,62,71,92
+tests/fixtures/visual-icons/simple-icons.json
+  s_ad91ba7753f08f::t_aed3c41bca003b 17-20
+docs/automation/exploring-ui-review.md
+  s_ad91ba7753f08f::t_aed3c41bca003b 11
+migrations/20261222_160515_portfolio.json
+  s_ad91ba7753f08f::t_aed3c41bca003b 1-4894
+package.json
+  s_ad91ba7753f08f::t_aed3c41bca003b 14-15
+next-sitemap.config.mjs
+  s_ad91ba7753f08f::t_aed3c41bca003b 1
+components/PowerPointPreview.tsx
+  s_ad91ba7753f08f::t_aed3c41bca003b 4,11,16,19,27-30,34,44-62,64-66
+e2e/mstefan-site.review.spec.ts
+  s_ad91ba7753f08f::t_aed3c41bca003b 1,7,26,100,102-115,117-143,148,243,261,263,271,284,286,288-302,306,308,311,313-314,316,318,325,329,333-344,348,352
+deploy/payload-production/README.md
+  s_ad91ba7753f08f::t_aed3c41bca003b 5,11
+tests/i18n-routing.test.ts
+  s_ad91ba7753f08f::t_aed3c41bca003b 114-118
+scripts/visual-review/explore.mjs
+  s_ad91ba7753f08f::t_aed3c41bca003b 120,149
+tests/projects-diff.test.ts
+  s_ad91ba7753f08f::t_aed3c41bca003b 27,38,48,74
+tests/github-suggestions-webhook.test.ts
+  s_ad91ba7753f08f::t_aed3c41bca003b 1-29
+workshop/AboutContent.stories.tsx
+  s_ad91ba7753f08f::t_aed3c41bca003b 30-31,50
+app/[locale]/page.tsx
+  s_ad91ba7753f08f::t_aed3c41bca003b 4,11,17,46,49,69
+lib/journeyProjects.ts
+  s_ad91ba7753f08f::t_aed3c41bca003b 4,8-9
+tests/image-download.test.ts
+  s_ad91ba7753f08f::t_aed3c41bca003b 1-66
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "384a2cbc88070b9d5926d6c1b770c2b8da6ec194",
+  "prompts": {},
+  "sessions": {
+    "s_ad91ba7753f08f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a02e-33f8-7e91-90dc-1719b00243f0",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
