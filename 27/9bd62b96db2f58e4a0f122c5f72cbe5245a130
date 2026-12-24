@@ -1,0 +1,22 @@
+components/JourneyTree.tsx
+  s_21480507930fba::t_982e72d2f59cae 155
+e2e/design.consistency.spec.ts
+  s_21480507930fba::t_982e72d2f59cae 179-183,185
+  s_21480507930fba::t_970b8a40348cd8 184
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "279bd62b96db2f58e4a0f122c5f72cbe5245a130",
+  "prompts": {},
+  "sessions": {
+    "s_21480507930fba": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29ea9-bca0-7173-9b82-8d1ffa731518",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
