@@ -20,6 +20,25 @@ PACKAGE = 'ghcr.io/mstefan-dev/mstefan-dev-preview'
 SCRIPT = Path(__file__).with_name('private-artifact.mjs')
 
 
+class RegistryFailure(ValueError):
+    """Only fixed categories may reach Actions logs, never registry output."""
+
+
+def registry_failure(stage, stderr):
+    message = stderr.lower()
+    if b'name unknown' in message:
+        category = 'unknown repository'
+    elif any(term in message for term in (b'unauthorized', b'denied', b'forbidden')):
+        category = 'authorization refused'
+    elif b'preserve' in message or b'digest' in message:
+        category = 'digest preservation failed'
+    elif b'oci-archive' in message or b'index.json' in message:
+        category = 'OCI archive rejected'
+    else:
+        category = 'unclassified registry error'
+    return RegistryFailure(f'{stage}: {category}')
+
+
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, *_args, **_kwargs):
         return None
@@ -112,21 +131,32 @@ def prepare_oci(source, destination, head):
     return digest
 
 
+def registry_command(stage, args, timeout, *, stdout=subprocess.PIPE):
+    try:
+        return subprocess.run(['skopeo', *args], stdout=stdout, stderr=subprocess.PIPE, timeout=timeout)
+    except subprocess.TimeoutExpired:
+        raise RegistryFailure(f'{stage}: timed out') from None
+    except OSError:
+        raise RegistryFailure(f'{stage}: could not start skopeo') from None
+
+
 def publish(receipt, directory):
     # Serialized by the workflow. A known tag is never overwritten with other contents.
     ref = receipt['image']
-    probe = subprocess.run(['skopeo', 'inspect', '--raw', 'docker://' + ref], capture_output=True, timeout=60)
+    probe = registry_command('Tag lookup', ['inspect', '--raw', 'docker://' + ref], 60)
     if probe.returncode:
         # Authentication and transient errors must never be treated as an absent tag.
         if b'manifest unknown' not in probe.stderr.lower():
-            raise ValueError('Unable to establish registry tag absence')
-        subprocess.run(['skopeo', 'copy', '--all', '--preserve-digests',
-            'oci-archive:' + str(directory / 'preview.oci.tar'), 'docker://' + ref], check=True,
-            stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, timeout=900)
-    actual = subprocess.run(['skopeo', 'inspect', '--raw', 'docker://' + ref],
-        check=True, capture_output=True, timeout=60).stdout
-    if 'sha256:' + hashlib.sha256(actual).hexdigest() != receipt['imageDigest']:
-        raise ValueError('Registry image identity mismatch')
+            raise registry_failure('Tag lookup', probe.stderr)
+        copy = registry_command('OCI copy', ['copy', '--all', '--preserve-digests',
+            'oci-archive:' + str(directory / 'preview.oci.tar'), 'docker://' + ref], 900, stdout=subprocess.DEVNULL)
+        if copy.returncode:
+            raise registry_failure('OCI copy', copy.stderr)
+    actual = registry_command('Final digest lookup', ['inspect', '--raw', 'docker://' + ref], 60)
+    if actual.returncode:
+        raise registry_failure('Final digest lookup', actual.stderr)
+    if 'sha256:' + hashlib.sha256(actual.stdout).hexdigest() != receipt['imageDigest']:
+        raise RegistryFailure('Registry image identity mismatch')
 
 
 def main():
@@ -154,5 +184,7 @@ def main():
 if __name__ == '__main__':
     try:
         main()
+    except RegistryFailure as error:
+        raise SystemExit(f'Private preview publication refused: {error}') from None
     except Exception:
         raise SystemExit('Private preview publication refused; verify build provenance and registry state') from None
