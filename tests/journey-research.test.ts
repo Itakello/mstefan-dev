@@ -35,8 +35,10 @@ test("degree stories list their projects and research while each project links b
   const simulator = { ...project, id: "simulator", experienceBranch: "research/mobs-fbk", sourceUrl: "https://github.com/mobs-fbk/llm_interaction_simulator" };
   const plantalot = { ...project, id: "plantalot", experienceBranch: "education/trento-bachelor", sourceUrl: "https://github.com/Itakello/Plantalot" };
   const nevegapp = { ...project, id: "nevegapp", experienceBranch: "education/segato", sourceUrl: "https://github.com/DavideBerga/Nevegapp" };
-  const projects = [simulator, lecture, project, pruning, plantalot, nevegapp];
-  assert.deepEqual(experienceProjects(master, jobs, projects), [pruning, project, simulator, lecture]);
+  const coVoyager = { ...project, id: "co-voyager", year: "2024", timelineDate: "2024-07-08", experienceBranch: "education/trento-master" };
+  const rec = { ...project, id: "rec", year: "2024", timelineDate: "2024-07-04", experienceBranch: "education/trento-master" };
+  const projects = [simulator, lecture, project, pruning, plantalot, nevegapp, rec, coVoyager];
+  assert.deepEqual(experienceProjects(master, jobs, projects), [pruning, project, coVoyager, rec, simulator, lecture]);
   assert.deepEqual(experienceProjects(bachelor, jobs, projects), [plantalot]);
   assert.deepEqual(experienceProjects(school, jobs, projects), [nevegapp]);
   assert.deepEqual(experienceProjects(experience, jobs, projects), []);

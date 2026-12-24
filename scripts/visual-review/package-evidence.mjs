@@ -63,7 +63,7 @@ for (const root of [resultsDirectory, workshopEvidenceDirectory]) {
   const originals = join(evidenceDirectory, "originals", basename(root));
   for (const light of images) {
     const name = basename(light);
-    if (!/^(work-integrated|work-media|dense-stack|stack-journey|portfolio-selected-and-incomplete-draft|experience-child-relation|experience-parent-relation-focus|portrait-(?:download-failed|profile-expanded|role-expanded)|image-download-failed|career-completed|contact|rec-comparison)-.*-light\.png$/.test(name)) continue;
+    if (!/^(work-integrated|work-media|dense-stack|stack-journey|journey-junction|journey-degree|portfolio-selected-and-incomplete-draft|experience-child-relation|experience-parent-relation-focus|portrait-(?:download-failed|profile-expanded|role-expanded)|image-download-failed|career-completed|contact|rec-comparison)-.*-light\.png$/.test(name)) continue;
     const dark = images.find(file => basename(file) === name.replace(/-light\.png$/, "-dark.png"));
     if (!dark) continue;
     const output = light.replace(/-light\.png$/, "-light-dark.png");

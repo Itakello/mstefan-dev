@@ -68,7 +68,7 @@ function careerRowOrder(spans: ReturnType<typeof careerSpan>[]): number[] {
 const YEAR_HEIGHT = 132;
 const MAX_YEAR_LABELS = 40;
 
-function monthStart(timestamp: number) {
+export function monthStart(timestamp: number) {
   const date = new Date(timestamp);
   return new Date(0).setUTCFullYear(date.getUTCFullYear(), date.getUTCMonth(), 1);
 }

@@ -123,6 +123,12 @@ def prepare_oci(source, destination, head):
             member = tarfile.TarInfo('oci-layout')
             member.size = len(layout)
             output.addfile(member, io.BytesIO(layout))
+            # Skopeo's Linux extractor tries to chown implicit parents to root.
+            for name in ('blobs', 'blobs/sha256'):
+                directory = tarfile.TarInfo(name)
+                directory.type = tarfile.DIRTYPE
+                directory.mode = 0o755
+                output.addfile(directory)
             for member in archive.getmembers():
                 if member.name == 'index.json' or member.name.startswith('blobs/sha256/'):
                     if not member.isfile():

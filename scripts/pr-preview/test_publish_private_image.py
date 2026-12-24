@@ -21,6 +21,11 @@ class PublisherTests(unittest.TestCase):
         self.assertEqual(group, 'group: private-preview-ghcr-publisher-${{ github.event.workflow_run.pull_requests[0].number }}-${{ github.event.workflow_run.head_sha }}')
         self.assertIn('cancel-in-progress: false', workflow)
 
+    def test_publisher_checks_out_its_own_trusted_workflow_run_revision(self):
+        workflow = (Path(__file__).resolve().parents[2] / '.github/workflows/publish-private-preview-image.yml').read_text()
+        self.assertIn('ref: ${{ github.sha }}', workflow)
+        self.assertNotIn('ref: ${{ github.event.workflow_run.head_sha }}', workflow)
+
     def test_exact_image_and_remote_digest_proof_without_execution(self):
         manifest = b'{"schemaVersion":2}'
         receipt = {'image': publisher.PACKAGE + ':pr-173-' + 'a' * 40,
@@ -83,6 +88,31 @@ class PublisherTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 publisher.resolve({'workflow_run': {'id': 42, 'head_sha': 'a' * 40}})
         execute.assert_not_called()
+
+    def test_oci_archive_creates_parents_before_blobs_without_changing_content(self):
+        head = 'a' * 40
+        blob = b'{"schemaVersion":2}'
+        digest = hashlib.sha256(blob).hexdigest()
+        path = 'blobs/sha256/' + digest
+        index = json.dumps({'manifests': [{'digest': 'sha256:' + digest}]}).encode()
+        manifest = json.dumps([{'RepoTags': ['mstefan-dev-preview:' + head]}]).encode()
+        config = {'Labels': {'org.opencontainers.image.revision': head}, 'User': 'node'}
+        with tempfile.TemporaryDirectory() as temp:
+            source = Path(temp) / 'source.tar'
+            destination = Path(temp) / 'target.tar'
+            with tarfile.open(source, 'w') as archive:
+                for name, data in [('manifest.json', manifest), (path, blob), ('index.json', index)]:
+                    member = tarfile.TarInfo(name)
+                    member.size = len(data)
+                    archive.addfile(member, io.BytesIO(data))
+            with patch.object(publisher, 'archive_image_id', return_value=('sha256:' + digest, config, 0)):
+                self.assertEqual(publisher.prepare_oci(source, destination, head), 'sha256:' + digest)
+            with tarfile.open(destination) as archive:
+                self.assertEqual(archive.getnames(), ['oci-layout', 'blobs', 'blobs/sha256', path, 'index.json'])
+                for name in ('blobs', 'blobs/sha256'):
+                    self.assertTrue(archive.getmember(name).isdir())
+                self.assertEqual(archive.extractfile(path).read(), blob)
+                self.assertEqual(archive.extractfile('index.json').read(), index)
 
     def test_image_metadata_checks_precede_writing_oci_archive(self):
         head = 'a' * 40

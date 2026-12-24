@@ -1,6 +1,7 @@
 import type { CareerContent } from "./cms/career-media";
 import type { ShowcaseWebsite } from "./websiteShowcase";
 import { selectionSlugs } from "./selectionSlugs";
+import { monthStart } from "./career-timeline";
 
 export type JourneyExperience = NonNullable<CareerContent["jobs"]>[number];
 
@@ -34,7 +35,9 @@ export function experienceProjects(experience: JourneyExperience | undefined, jo
   if (!experience?.branchName) return [];
   const sortDate = (project: ShowcaseWebsite) => {
     const research = researchExperience(project, jobs);
-    const date = research?.endDate ? Date.parse(research.endDate) : Date.UTC(Number(project.year), 0, 1);
+    const date = research?.endDate
+      ? monthStart(Date.parse(research.endDate))
+      : project.timelineDate ? Date.parse(project.timelineDate) : Date.UTC(Number(project.year), 0, 1);
     return Number.isFinite(date) ? date : -Infinity;
   };
   return projects.filter(project => {
