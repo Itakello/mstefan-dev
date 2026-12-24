@@ -111,3 +111,8 @@ test("default locale receives an explicit prefix", () => {
   const destination = buildLocaleRedirectURL(new URL("https://example.com/projects?sort=recent"), defaultLocale);
   assert.equal(destination?.toString(), "https://example.com/en/projects?sort=recent");
 });
+
+test("activity redirects retain the selected locale", () => {
+  assert.equal(buildLocaleRedirectURL(new URL("https://example.com/activity"), "it")?.pathname, "/it/activity");
+  assert.equal(buildLocaleRedirectURL(new URL("https://example.com/en/activity"), "en"), null);
+});

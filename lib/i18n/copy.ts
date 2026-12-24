@@ -1,11 +1,12 @@
 import type { Locale } from "./config";
 
-export type PublicPage = "home" | "projects" | "about";
+export type PublicPage = "home" | "projects" | "about" | "activity";
 
 export const publicPagePaths = {
   home: "/",
   projects: "/projects",
   about: "/about",
+  activity: "/activity",
 } as const;
 
 export type PublicPath =
@@ -74,7 +75,7 @@ type SiteCopy = {
 
 export const copy = {
   en: {
-    nav: { home: "Home", projects: "Work", about: "Experience" },
+    nav: { home: "Home", projects: "Work", about: "Experience", activity: "Activity" },
     metadata: {
       home: {
         title: "Massimo Stefan",
@@ -87,6 +88,10 @@ export const copy = {
       about: {
         title: "Journey",
         description: "Explore Massimo Stefan’s software projects, research and professional experience.",
+      },
+      activity: {
+        title: "Activity",
+        description: "Follow Massimo Stefan’s engineering activity, AI usage and production delivery over time.",
       },
     },
     header: {
@@ -175,7 +180,7 @@ export const copy = {
     og: { description: "Software engineer building AI systems for real work." },
   },
   it: {
-    nav: { home: "Home", projects: "Lavori", about: "Esperienza" },
+    nav: { home: "Home", projects: "Lavori", about: "Esperienza", activity: "Attività" },
     metadata: {
       home: {
         title: "Massimo Stefan",
@@ -188,6 +193,10 @@ export const copy = {
       about: {
         title: "Percorso",
         description: "Esplora i progetti software, la ricerca e le esperienze professionali di Massimo Stefan.",
+      },
+      activity: {
+        title: "Attività",
+        description: "Segui nel tempo lo sviluppo software, l’uso dell’IA e i rilasci in produzione di Massimo Stefan.",
       },
     },
     header: {

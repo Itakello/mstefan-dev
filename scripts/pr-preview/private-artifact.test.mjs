@@ -83,3 +83,14 @@ test('a PR that changes the build workflow never supplies a deployment artifact'
   assert.deepEqual(await resolvePrivateArtifact(173, changed.gh), { state: 'withdraw' });
   assert.ok(!changed.calls.some(call => call.includes('/artifacts')));
 });
+
+
+test('publisher resolves only its exact triggering build run', async () => {
+  const accepted = reader(pr);
+  const result = await resolvePrivateArtifact(173, accepted.gh, 100);
+  assert.equal(result.runId, 100);
+  assert.equal(result.pr, 173);
+  const other = reader(pr);
+  assert.deepEqual(await resolvePrivateArtifact(173, other.gh, 99), { state: 'pending', head });
+  assert.ok(!other.calls.some(call => call.includes('/artifacts')));
+});

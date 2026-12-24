@@ -1,0 +1,208 @@
+.page {
+  display: grid;
+  gap: 2rem;
+}
+.header h1 {
+  font-size: 1.875rem;
+  line-height: 1.2;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+}
+.header p {
+  margin-top: 0.65rem;
+  color: var(--page-muted);
+}
+.heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+.heading h2 {
+  font-size: 1.25rem;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+}
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem;
+  padding: 0.2rem;
+  border: 1px solid var(--surface-border);
+  border-radius: 0.6rem;
+  background: var(--surface-bg);
+}
+.controls button {
+  padding: 0.4rem 0.8rem;
+  border-radius: 0.4rem;
+  font-size: 0.75rem;
+  color: var(--page-muted);
+}
+.controls button[aria-pressed="true"] {
+  color: var(--page-text);
+  background: var(--page-bg);
+  font-weight: 600;
+}
+.controls button:hover {
+  color: var(--page-text);
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+.card {
+  min-width: 0;
+  padding: 1.25rem;
+  border: 1px solid var(--surface-border);
+  border-radius: 1rem;
+  background: var(--surface-bg);
+}
+.card h3 {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.value {
+  font-size: 2rem;
+  line-height: 1.15;
+  font-weight: 600;
+  letter-spacing: -0.045em;
+  margin: 0.5rem 0;
+  font-variant-numeric: tabular-nums;
+}
+.small,
+.note {
+  font-size: 0.75rem;
+  line-height: 1.6;
+  color: var(--page-muted);
+}
+.note {
+  margin-top: 1rem;
+}
+.chart {
+  margin-top: 1rem;
+}
+.graph {
+  display: grid;
+  grid-template-columns: 2.5rem minmax(0, 1fr);
+  gap: 0.5rem;
+}
+.ticks {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: end;
+  font-size: 0.65rem;
+  color: var(--page-muted);
+  line-height: 1;
+  padding-bottom: 1.5rem;
+}
+.graph svg {
+  width: 100%;
+  height: 7rem;
+  overflow: visible;
+}
+.axis {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 0.5rem;
+  font-size: 0.65rem;
+  color: var(--page-muted);
+}
+.plot {
+  position: relative;
+  cursor: crosshair;
+}
+.plot:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 4px;
+  border-radius: 0.25rem;
+}
+.guide {
+  color: var(--page-muted);
+  opacity: 0.6;
+}
+.tooltip {
+  pointer-events: none;
+  position: absolute;
+  z-index: 1;
+  transform: translate(-50%, calc(-100% - 9px));
+  display: grid;
+  gap: 0.15rem;
+  padding: 0.4rem 0.65rem;
+  text-align: center;
+  white-space: nowrap;
+  border: 1px solid var(--surface-border);
+  border-radius: 0.45rem;
+  background: var(--page-bg);
+  color: var(--page-text);
+  font-size: 0.7rem;
+  font-variant-numeric: tabular-nums;
+}
+.tooltip[data-below="true"] {
+  transform: translate(-50%, 9px);
+}
+.tooltip span {
+  color: var(--page-muted);
+}
+.tooltip strong {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.methods {
+  border-top: 1px solid var(--surface-border);
+  padding-top: 1rem;
+  font-size: 0.875rem;
+}
+.methods p {
+  margin-top: 0.75rem;
+  color: var(--page-muted);
+  line-height: 1.7;
+}
+.year {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+}
+.year select {
+  background: var(--surface-bg);
+  border: 1px solid var(--surface-border);
+  border-radius: 0.4rem;
+  padding: 0.4rem 0.6rem;
+  color: var(--page-text);
+}
+@media (max-width: 600px) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .card {
+    padding: 1rem;
+  }
+}
+@media (forced-colors: active) {
+  .controls button[aria-pressed="true"] {
+    outline: 2px solid Highlight;
+  }
+  .controls button:focus-visible,
+  .year select:focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 3px;
+  }
+  .graph svg {
+    color: LinkText;
+  }
+}
+
+.summaryGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+}
+@media (max-width: 700px) {
+  .summaryGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

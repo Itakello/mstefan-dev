@@ -1,0 +1,61 @@
+name: Publish private preview image
+
+on:
+  workflow_run:
+    workflows: [Private preview image]
+    types: [completed]
+
+permissions: {}
+
+jobs:
+  publish:
+    if: >-
+      vars.MSTEFAN_PRIVATE_PREVIEW_GHCR_PUBLISH_ENABLED == 'true' &&
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    concurrency:
+      group: private-preview-ghcr-publisher-${{ github.event.workflow_run.pull_requests[0].number }}-${{ github.event.workflow_run.head_sha }}
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: master
+          persist-credentials: false
+      - name: Validate exact build provenance and bounded OCI archive
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 scripts/pr-preview/publish-private-image.py prepare
+      - name: Install pinned registry copy tool
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends skopeo=1.13.3+ds1-2ubuntu0.24.04.3
+      - name: Publish identical OCI manifests and verify registry digest
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GHCR_PUBLISH_TOKEN: ${{ github.repository_owner == 'mstefan-dev' && github.token || secrets.GHCR_PUBLISH_TOKEN }}
+          GHCR_PUBLISH_USERNAME: ${{ github.repository_owner == 'mstefan-dev' && github.actor || vars.GHCR_PUBLISH_USERNAME }}
+          REGISTRY_AUTH_FILE: ${{ runner.temp }}/private-preview-publish/auth.json
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          trap 'rm -f "$REGISTRY_AUTH_FILE"' EXIT
+          test -n "$GHCR_PUBLISH_TOKEN"
+          test -n "$GHCR_PUBLISH_USERNAME"
+          printf '%s' "$GHCR_PUBLISH_TOKEN" | skopeo login --username "$GHCR_PUBLISH_USERNAME" --password-stdin ghcr.io
+          unset GHCR_PUBLISH_TOKEN
+          python3 scripts/pr-preview/publish-private-image.py publish
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: private-preview-registry-receipt-${{ github.event.workflow_run.id }}
+          path: ${{ runner.temp }}/private-preview-publish/receipt.json
+          if-no-files-found: error
+          retention-days: 7
