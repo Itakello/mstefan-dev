@@ -471,6 +471,21 @@ export async function main({env = process.env, fetcher = fetch, wait = delay, gi
   if (automatic && pr.state === 'closed' && pr.base.repo.full_name === repository) return;
   const sha = pr.head.sha, base = pr.base.sha, marker = markerFor(pr);
   const status = (state, description) => publishStatus({number:pr.number,head:{sha},base:{sha:base}},state,description);
+  function superseded(current) {
+    if (!automatic || current.state !== 'open' || current.base?.repo?.full_name !== repository ||
+        current.number !== run.pull_requests[0].number || !run.head_sha || !current.head?.sha ||
+        current.head.sha === run.head_sha) return false;
+    const note = 'Superseded visual review. The PR head changed. No verdict published.';
+    if (env.GITHUB_STEP_SUMMARY) appendFileSync(env.GITHUB_STEP_SUMMARY,note+'\n');
+    return true;
+  }
+  async function stillCurrent(stage) {
+    const current = await github(`/pulls/${pr.number}`);
+    if (superseded(current)) return false;
+    ensure(currentRevision(current,repository,sha,base),`Revisions changed before ${stage}`);
+    return true;
+  }
+  if (superseded(pr)) return;
   verifyRevision(pr,run,repository);
   ensure(run.conclusion === 'success', `Visual producer ended in ${run.conclusion}; base revision unproven`);
   const provider = retryRateLimit(fetcher, async () => {
@@ -493,7 +508,7 @@ export async function main({env = process.env, fetcher = fetch, wait = delay, gi
     ensure(new Set(files.map(file => file.filename)).size === files.length, 'Duplicate PR filenames');
     const decision = classifyVisualReview(files.flatMap(file => [file.filename,...(file.previous_filename ? [file.previous_filename] : [])]),{force:pr.labels.some(label => label.name === 'visual-review')});
     if (!decision.run) {
-      pr = await github(`/pulls/${pr.number}`); ensure(currentRevision(pr,repository,sha,base),'Revisions changed before classification');
+      if (!await stillCurrent('classification')) return;
       revisionProven = true;
       await status('success',decision.reason); return;
     }
@@ -509,7 +524,7 @@ export async function main({env = process.env, fetcher = fetch, wait = delay, gi
         const {main: validateRecovery} = await import('./recovery.mjs');
         await validateRecovery({env,fetcher});
       }
-      pr = await github(`/pulls/${pr.number}`); ensure(currentRevision(pr,repository,sha,base),'Revisions changed before request');
+      if (!await stillCurrent('request')) return;
       await status('pending','request claimed; retry only on HTTP 429');
       const response = await modelReview(prepared.body,env.OPENAI_API_KEY,provider,prepared.reservedMicroUsd);
       const actual = actualUsage(response,prepared.reservedMicroUsd);
@@ -536,7 +551,7 @@ export async function main({env = process.env, fetcher = fetch, wait = delay, gi
       const tree = await github(`/git/trees/${base}?recursive=1`);
       verifyEvidence(inventory.metadata,names,pr,run,repository,{workshopRequired:baseRequiresWorkshop(tree)});
       revisionProven = true;
-      pr = await github(`/pulls/${pr.number}`); ensure(currentRevision(pr,repository,sha,base),'Revisions changed before validation');
+      if (!await stillCurrent('validation')) return;
       await status('pending','validating evidence');
       ensure(env.ENABLED === 'true' || env.GITHUB_EVENT_NAME === 'workflow_dispatch','Automatic AI review disabled; activation proof required');
       ensure(env.GITHUB_RUN_ATTEMPT === '1','Reruns do not issue another model request');
@@ -565,10 +580,10 @@ export async function main({env = process.env, fetcher = fetch, wait = delay, gi
       const selectedNames = new Set(selection.selected);
       const selectedImages = images.filter(image => selectedNames.has(image.name.replace(/^base\//,'')));
       const body = requestBody(`Base DESIGN.md:\n${design}\nBase AGENTS.md:\n${agents}\nBase .github/PR_POLICY.md:\n${policy}\nValidated exact diff ${base}...${sha} for visual review:\n${context}\nValidated evidence selection:\n${JSON.stringify(selection)}\nCurrent captures for model review:\n${selection.selected.join('\n')}`,selectedImages);
-      pr = await github(`/pulls/${pr.number}`); ensure(currentRevision(pr,repository,sha,base),'Revisions changed before request');
+      if (!await stillCurrent('request')) return;
       const reservedMicroUsd = await reviewBudget(body,env.OPENAI_API_KEY,provider);
       checkBudget(await sharedBudget(),reservedMicroUsd,env.MSTEFAN_VISUAL_REVIEW_DAILY_BUDGET_MICRO_USD ?? '');
-      pr = await github(`/pulls/${pr.number}`); ensure(currentRevision(pr,repository,sha,base),'Revisions changed before preparation');
+      if (!await stillCurrent('preparation')) return;
       writeFileSync(join(env.RUNNER_TEMP,'ai-visual-request.json'),JSON.stringify({sha,base,sourceRun:run.id,names:selection.selected,selection,body,reservedMicroUsd}),{mode:0o600});
       appendFileSync(env.GITHUB_OUTPUT,`reserved_micro_usd=${reservedMicroUsd}\nready=true\n`);
     } finally { rmSync(directory,{recursive:true,force:true}); }
