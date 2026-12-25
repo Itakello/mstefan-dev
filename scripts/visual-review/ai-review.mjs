@@ -63,7 +63,7 @@ export function verifyEvidence(metadata, names, pr, run, repository, {workshopRe
   ensure(Array.isArray(metadata.captures) && metadata.captures.length === names.length && metadata.captures.every(name => names.includes(name)), 'Incomplete capture manifest');
   for (const name of names) ensure(/^[a-z0-9-]+\.png$/.test(name), 'Invalid capture name');
   const workshop = names.filter(name => name.startsWith('workshop-'));
-  const groups = new Set(workshop.map(name => name.replace(/-(desktop|mobile)-(light|dark)\.png$/, '')));
+  const groups = new Set(workshop.map(name => name.replace(/-(desktop|mobile|[0-9]+)-(light|dark|light-dark|forced-colors|locales)\.png$/, '')));
   ensure(Array.isArray(metadata.workshopStoryIds) && new Set(metadata.workshopStoryIds).size === metadata.workshopStoryIds.length && metadata.workshopStoryIds.every(id => typeof id === 'string' && /^[a-z0-9-]+$/.test(id)), 'Invalid Workshop story index');
   ensure(!workshopRequired || groups.size > 0, 'Missing required Workshop evidence');
   ensure(groups.size === metadata.workshopStoryIds.length && metadata.workshopStoryIds.every(id => groups.has(id)), 'Workshop story omitted from evidence');
@@ -215,7 +215,8 @@ export function trialEvidence(result, identity, selection) {
   ensure(typeof identity.repository === 'string' && /^[\w.-]+\/[\w.-]+$/.test(identity.repository) && [identity.headSha,identity.baseSha].every(sha => typeof sha === 'string' && sha.trim() && !/[\r\n]/.test(sha)), 'Invalid trial revision identity');
   return {schemaVersion:1,repository:identity.repository,pullRequest:identity.pullRequest,sourceRunId:identity.sourceRunId,reviewRunId:identity.reviewRunId,attempt:identity.attempt,headSha:identity.headSha,baseSha:identity.baseSha,complete:true,coverage:result.coverage,findings:result.findings,suggestions:result.suggestions,verdict:result.findings.length ? 'rejected' : 'clean',...(selection ? {selection} : {})};
 }
-export function requestBody(text, images) {
+export function requestBody(text, images, maxOutput = MAX_OUTPUT) {
+  ensure(Number.isSafeInteger(maxOutput) && maxOutput > 0 && maxOutput <= MAX_OUTPUT, 'Invalid output allowance');
   ensure(Buffer.byteLength(text) <= 500000 && images.length <= 320 && images.filter(image => !image.name.startsWith('base/')).length <= 160, 'Review input limit');
   let bytes = 0;
   const content = [{type:'input_text',text}];
@@ -228,7 +229,38 @@ export function requestBody(text, images) {
   const evidenceNames = images.map(image => image.name);
   const findingSchema = schema.properties.findings.items;
   const resultSchema = {...schema,properties:{...schema.properties,coverage:{type:'array',minItems:names.length,maxItems:names.length,items:{type:'string',...(names.length ? {enum:names} : {})}},findings:{type:'array',items:{...findingSchema,properties:{...findingSchema.properties,evidence:{type:'array',minItems:1,items:{type:'string',...(evidenceNames.length ? {enum:evidenceNames} : {})}}}}}}};
-  return { model:'gpt-6.1-sol', reasoning:{effort:'medium'}, service_tier:'default', store:false, tools:[], max_output_tokens:MAX_OUTPUT, truncation:'disabled', instructions, input:[{role:'user',content}], text:{format:{type:'json_schema',name:'visual_review',strict:true,schema:resultSchema}} };
+  return { model:'gpt-6.1-sol', reasoning:{effort:'medium'}, service_tier:'default', store:false, tools:[], max_output_tokens:maxOutput, truncation:'disabled', instructions, input:[{role:'user',content}], text:{format:{type:'json_schema',name:'visual_review',strict:true,schema:resultSchema}} };
+}
+export function reviewBatches(text, images) {
+  const current = images.filter(image => !image.name.startsWith('base/'));
+  const names = current.map(image => image.name);
+  ensure(names.length > 0 && names.length <= 256 && new Set(images.map(image => image.name)).size === images.length, 'Invalid batch evidence');
+  if (names.length <= 160) return [{names,body:requestBody(text,images)}];
+  const shared = names.filter(name => REQUIRED.includes(name) || name.startsWith('contact-'));
+  const groups = new Map();
+  for (const name of names.filter(name => !shared.includes(name))) {
+    const area = name.replace(/-(desktop|mobile|[0-9]+)-(light|dark|light-dark|forced-colors|locales)\.png$/, '');
+    groups.set(area,[...(groups.get(area) ?? []),name]);
+  }
+  const partitions = [[...shared],[...shared]];
+  for (const group of [...groups.values()].sort((a,b) => b.length-a.length)) {
+    const partition = partitions[0].length <= partitions[1].length ? partitions[0] : partitions[1];
+    ensure(partition.length + group.length <= 160, 'Oversized visual area');
+    partition.push(...group);
+  }
+  const allowance = Math.floor(MAX_OUTPUT / partitions.length);
+  return partitions.map((names,index) => {
+    const selected = new Set(names);
+    const captures = images.filter(image => selected.has(image.name.replace(/^base\//,'')));
+    const body = requestBody(`${text}\nBatch ${index+1}/${partitions.length}. Inspect every supplied current capture. Assess visual effects visible in this batch. Other validated captures are reviewed in the other batch before the aggregate verdict. Their absence from this request alone is not missing evidence.\nCurrent captures in this batch:\n${names.join('\n')}`,captures,allowance);
+    return {names,body};
+  });
+}
+export function combineReviews(results, names) {
+  ensure(results.length > 0 && results.every(result => result.complete === true && ['coverage','findings','suggestions'].every(key => Array.isArray(result[key]))), 'Incomplete batch review');
+  const coverage = [...new Set(results.flatMap(result => result.coverage))];
+  ensure(coverage.length === names.length && names.every(name => coverage.includes(name)), 'Incomplete aggregate image coverage');
+  return {complete:true,coverage:names,findings:[...new Map(results.flatMap(result => result.findings).map(finding => [JSON.stringify(finding),finding])).values()],suggestions:[...new Set(results.flatMap(result => result.suggestions))]};
 }
 export function retryRateLimit(fetcher, checkRevision, wait = delay) {
   return async (url, options) => {
@@ -268,12 +300,12 @@ async function openaiCall(path, payload, key, fetcher) {
 export async function reviewBudget(body, key, fetcher = fetch) {
   const count = await openaiCall('/input_tokens', {model:body.model,instructions:body.instructions,input:body.input,text:body.text,tools:[]},key,fetcher);
   ensure(count.object === 'response.input_tokens' && Number.isSafeInteger(count.input_tokens) && count.input_tokens > 0, 'Unverified input tokens');
-  const microUsd = count.input_tokens*5 + MAX_OUTPUT*15;
+  const microUsd = count.input_tokens*5 + body.max_output_tokens*15;
   ensure(Number.isSafeInteger(microUsd) && microUsd <= MAX_REVIEW_MICRO_USD, 'Over-budget input tokens');
   return microUsd;
 }
-function validReservation(microUsd) {
-  ensure(Number.isSafeInteger(microUsd) && microUsd > MAX_OUTPUT*15 && microUsd <= MAX_REVIEW_MICRO_USD, 'Invalid paid reservation amount');
+function validReservation(microUsd, maxOutput = MAX_OUTPUT) {
+  ensure(Number.isSafeInteger(microUsd) && microUsd > maxOutput*15 && microUsd <= MAX_REVIEW_MICRO_USD, 'Invalid paid reservation amount');
 }
 export function checkBudget(history, plannedMicroUsd = 0, configuredMicroUsd = '20000000') {
   ensure(typeof configuredMicroUsd === 'string' && /^(0|[1-9]\d*)$/.test(configuredMicroUsd), 'Invalid shared daily budget');
@@ -285,9 +317,10 @@ export function checkBudget(history, plannedMicroUsd = 0, configuredMicroUsd = '
   if (plannedMicroUsd) validReservation(plannedMicroUsd);
   ensure(history.microUsd <= budget - plannedMicroUsd, 'Rolling 24h dollar cap reached');
 }
-export async function modelReview(body, key, fetcher = fetch, reservedMicroUsd = MAX_REVIEW_MICRO_USD) {
-  validReservation(reservedMicroUsd);
+export async function modelReview(body, key, fetcher = fetch, reservedMicroUsd = MAX_REVIEW_MICRO_USD, beforeRequest = async () => {}) {
+  validReservation(reservedMicroUsd,body.max_output_tokens);
   ensure(await reviewBudget(body,key,fetcher) <= reservedMicroUsd, 'Input tokens exceed paid reservation');
+  await beforeRequest();
   return openaiCall('',body,key,fetcher);
 }
 export function alreadyAttempted(statuses, marker) { return statuses.some(status => status.context === CONTEXT && status.description.includes(`${marker}: request claimed`)); }
@@ -295,6 +328,17 @@ export function alreadyAttempted(statuses, marker) { return statuses.some(status
 // Standard global gpt-6.1-sol rates, verified 2026-10-12 against the model pricing contract.
 export function actualUsage(response, reservedMicroUsd) {
   ensure(Number.isSafeInteger(reservedMicroUsd) && reservedMicroUsd >= 0 && reservedMicroUsd <= MAX_REVIEW_MICRO_USD, 'Invalid usage reservation');
+  if (Array.isArray(response?.responses)) {
+    ensure(Object.keys(response).sort().join(',') === 'microUsd,responses' && response.responses.length > 1 && response.responses.length <= 2, 'Invalid batch usage');
+    const responses = response.responses.map(item => {
+      ensure(!item.responses, 'Nested batch usage');
+      return actualUsage(item,reservedMicroUsd);
+    });
+    ensure(new Set(responses.map(item => item.id)).size === responses.length, 'Duplicate batch response identity');
+    const microUsd = responses.reduce((total,item) => total + item.microUsd,0);
+    ensure(Number.isSafeInteger(microUsd) && microUsd <= reservedMicroUsd && response.microUsd === microUsd, 'Invalid aggregate usage');
+    return {responses,microUsd};
+  }
   ensure(/^resp_[a-zA-Z0-9_-]+$/.test(response?.id ?? ''), 'Missing response identity');
   ensure(/^gpt-6\.1-sol(?:-\d{4}-\d{2}-\d{2})?$/.test(response.model ?? '') && response.service_tier === 'default', 'Unsupported usage model/tier');
   ensure(['completed','incomplete','failed'].includes(response.status), 'Nonterminal usage');
@@ -492,7 +536,7 @@ export async function main({env = process.env, fetcher = fetch, wait = delay, gi
     const current = await github(`/pulls/${pr.number}`);
     ensure(currentRevision(current,repository,sha,base), 'Revisions changed before rate-limit retry');
   }, wait);
-  let revisionProven = false;
+  let revisionProven = false, batchedReview = false;
   try {
     const statuses = await github(`/commits/${sha}/statuses?per_page=100`);
     ensure(statuses.length < 100, 'Status history truncated');
@@ -519,6 +563,15 @@ export async function main({env = process.env, fetcher = fetch, wait = delay, gi
       ensure(env.ENABLED === 'true' || env.GITHUB_EVENT_NAME === 'workflow_dispatch','Automatic AI review disabled; activation proof required');
       ensure(env.GITHUB_RUN_ATTEMPT === '1','Reruns do not issue another model request');
       validReservation(prepared.reservedMicroUsd);
+      batchedReview = Array.isArray(prepared.batches);
+      const batches = prepared.batches ?? [{names:prepared.names,body:prepared.body,reservedMicroUsd:prepared.reservedMicroUsd}];
+      ensure(batches.length > 0 && batches.length <= 2, 'Invalid prepared batch count');
+      ensure(batches.reduce((total,batch) => total + batch.reservedMicroUsd,0) === prepared.reservedMicroUsd, 'Prepared batch reservation mismatch');
+      if (batchedReview) {
+        combineReviews(batches.map(batch => ({complete:true,coverage:batch.names,findings:[],suggestions:[]})),prepared.names);
+        ensure(batches.reduce((total,batch) => total+batch.body.max_output_tokens,0) <= MAX_OUTPUT, 'Prepared batch output allowance');
+        for (const batch of batches) validReservation(batch.reservedMicroUsd,batch.body.max_output_tokens);
+      }
       checkBudget(await sharedBudget(env.GITHUB_RUN_ID, prepared.reservedMicroUsd), 0, env.MSTEFAN_VISUAL_REVIEW_DAILY_BUDGET_MICRO_USD ?? '');
       if (event.inputs?.recovery === true || event.inputs?.recovery === 'true') {
         const {main: validateRecovery} = await import('./recovery.mjs');
@@ -526,12 +579,25 @@ export async function main({env = process.env, fetcher = fetch, wait = delay, gi
       }
       if (!await stillCurrent('request')) return;
       await status('pending','request claimed; retry only on HTTP 429');
-      const response = await modelReview(prepared.body,env.OPENAI_API_KEY,provider,prepared.reservedMicroUsd);
-      const actual = actualUsage(response,prepared.reservedMicroUsd);
+      const reports = [], responses = [];
+      const deadline = AbortSignal.timeout(420000);
+      const batchProvider = batchedReview ? (url,options) => provider(url,{...options,signal:AbortSignal.any([options.signal,deadline])}) : provider;
+      if (env.GITHUB_STEP_SUMMARY) writeFileSync(env.GITHUB_STEP_SUMMARY,'');
+      for (const batch of batches) {
+        if (!await stillCurrent('request')) return;
+        const response = await modelReview(batch.body,env.OPENAI_API_KEY,batchProvider,batch.reservedMicroUsd,async () => {
+          const current = await github(`/pulls/${pr.number}`);
+          ensure(currentRevision(current,repository,sha,base),'Revisions changed after batch token counting');
+        });
+        reports.push(response);
+        responses.push(actualUsage(response,batch.reservedMicroUsd));
+        if (env.GITHUB_STEP_SUMMARY) appendFileSync(env.GITHUB_STEP_SUMMARY,`Unvalidated model report for ${sha} against ${base}\n\n\`\`\`json\n${JSON.stringify({status:response.status,incomplete_details:response.incomplete_details,messages:Array.isArray(response.output) ? response.output.filter(item => item.type === 'message') : []},null,2)}\n\`\`\`\n`);
+      }
+      const actual = responses.length === 1 ? responses[0] : actualUsage({responses,microUsd:responses.reduce((total,item) => total+item.microUsd,0)},prepared.reservedMicroUsd);
       writeFileSync(join(env.RUNNER_TEMP,'ai-visual-usage.json'),JSON.stringify({runId:env.GITHUB_RUN_ID,attempt:env.GITHUB_RUN_ATTEMPT,workflowSha:env.GITHUB_SHA,job:env.GITHUB_JOB,reservedMicroUsd:prepared.reservedMicroUsd,response:actual}),{mode:0o600});
       appendFileSync(env.GITHUB_OUTPUT,`settled_micro_usd=${actual.microUsd}\n`);
-      if (env.GITHUB_STEP_SUMMARY) writeFileSync(env.GITHUB_STEP_SUMMARY,`Unvalidated model report for ${sha} against ${base}\n\n\`\`\`json\n${JSON.stringify({status:response.status,incomplete_details:response.incomplete_details,messages:Array.isArray(response.output) ? response.output.filter(item => item.type === 'message') : []},null,2)}\n\`\`\`\n`);
-      const result = reviewResult(response,prepared.names,prepared.body.text.format.schema.properties.findings.items.properties.evidence.items.enum ?? prepared.names);
+      const results = reports.map((response,index) => reviewResult(response,batches[index].names,batches[index].body.text.format.schema.properties.findings.items.properties.evidence.items.enum ?? batches[index].names));
+      const result = combineReviews(results,prepared.names);
       pr = await github(`/pulls/${pr.number}`); ensure(currentRevision(pr,repository,sha,base),'Revisions changed during review');
       writeFileSync(join(env.RUNNER_TEMP,'ai-visual-review-result.json'),JSON.stringify(trialEvidence(result,{repository,pullRequest:pr.number,sourceRunId:run.id,reviewRunId:Number(env.GITHUB_RUN_ID),attempt:Number(env.GITHUB_RUN_ATTEMPT),headSha:sha,baseSha:base},prepared.selection),null,2)+'\n',{mode:0o600});
       await status(result.findings.length ? 'failure' : 'success',result.findings.length ? `${result.findings.length} proven design violations` : `complete review: ${prepared.names.length} captures`);
@@ -579,16 +645,18 @@ export async function main({env = process.env, fetcher = fetch, wait = delay, gi
       const selection = selectReviewEvidence(images,inventory.metadata.workshopStoryIds,design,files);
       const selectedNames = new Set(selection.selected);
       const selectedImages = images.filter(image => selectedNames.has(image.name.replace(/^base\//,'')));
-      const body = requestBody(`Base DESIGN.md:\n${design}\nBase AGENTS.md:\n${agents}\nBase .github/PR_POLICY.md:\n${policy}\nValidated exact diff ${base}...${sha} for visual review:\n${context}\nValidated evidence selection:\n${JSON.stringify(selection)}\nCurrent captures for model review:\n${selection.selected.join('\n')}`,selectedImages);
+      const batches = reviewBatches(`Base DESIGN.md:\n${design}\nBase AGENTS.md:\n${agents}\nBase .github/PR_POLICY.md:\n${policy}\nValidated exact diff ${base}...${sha} for visual review:\n${context}\nValidated evidence selection:\n${JSON.stringify(selection)}`,selectedImages);
+      batchedReview = batches.length > 1;
       if (!await stillCurrent('request')) return;
-      const reservedMicroUsd = await reviewBudget(body,env.OPENAI_API_KEY,provider);
+      for (const batch of batches) batch.reservedMicroUsd = await reviewBudget(batch.body,env.OPENAI_API_KEY,provider);
+      const reservedMicroUsd = batches.reduce((total,batch) => total+batch.reservedMicroUsd,0);
       checkBudget(await sharedBudget(),reservedMicroUsd,env.MSTEFAN_VISUAL_REVIEW_DAILY_BUDGET_MICRO_USD ?? '');
       if (!await stillCurrent('preparation')) return;
-      writeFileSync(join(env.RUNNER_TEMP,'ai-visual-request.json'),JSON.stringify({sha,base,sourceRun:run.id,names:selection.selected,selection,body,reservedMicroUsd}),{mode:0o600});
+      writeFileSync(join(env.RUNNER_TEMP,'ai-visual-request.json'),JSON.stringify({sha,base,sourceRun:run.id,names:selection.selected,selection,...(batchedReview ? {batches} : {body:batches[0].body}),reservedMicroUsd}),{mode:0o600});
       appendFileSync(env.GITHUB_OUTPUT,`reserved_micro_usd=${reservedMicroUsd}\nready=true\n`);
     } finally { rmSync(directory,{recursive:true,force:true}); }
   } catch (error) {
-    if (revisionProven && automatic && error instanceof ProviderUnavailable) {
+    if (revisionProven && automatic && !batchedReview && error instanceof ProviderUnavailable) {
       if (!error.timedOut) await wait(60000);
       const current = await github(`/pulls/${pr.number}`);
       ensure(currentRevision(current,repository,sha,base), 'Revisions changed before provider fallback');

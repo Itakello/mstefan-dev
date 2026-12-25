@@ -4,7 +4,7 @@ import { readFileSync, existsSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import test from 'node:test';
 import { classifyVisualReview } from '../scripts/visual-review/classify.mjs';
-import { retryRateLimit, REQUIRED, selectReviewEvidence, WORKSHOP_SELECTION_POLICY, main, PAID_STEP, SETTLED_STEP, paidAttempts, reviewBudget, checkBudget, baseRequiresWorkshop, nativeGitDiff, projectVisualDiff, ASSET_MANIFEST, verifyDiff, verifyRevision, verifyEvidence, reviewResult, trialEvidence, requestBody, modelReview, alreadyAttempted, actualUsage, publishUsage } from '../scripts/visual-review/ai-review.mjs';
+import { reviewBatches, combineReviews, retryRateLimit, REQUIRED, selectReviewEvidence, WORKSHOP_SELECTION_POLICY, main, PAID_STEP, SETTLED_STEP, paidAttempts, reviewBudget, checkBudget, baseRequiresWorkshop, nativeGitDiff, projectVisualDiff, ASSET_MANIFEST, verifyDiff, verifyRevision, verifyEvidence, reviewResult, trialEvidence, requestBody, modelReview, alreadyAttempted, actualUsage, publishUsage } from '../scripts/visual-review/ai-review.mjs';
 const repository = 'owner/repo';
 const pr = {state:'open',number:1,head:{sha:'head'},base:{sha:'base',repo:{full_name:repository}}};
 const run = {id:7,head_sha:'head',repository:{full_name:repository},name:'Visual review',path:'.github/workflows/visual-review.yml',event:'pull_request',status:'completed',conclusion:'success',pull_requests:[{number:1,head:{sha:'head'},base:{sha:'base'}}]};
@@ -1135,6 +1135,12 @@ test('verified same-job usage settles failed semantic reviews without releasing 
   };
   const read=()=>paidAttempts(github,now,undefined,undefined,sha);
   assert.deepEqual(await read(),{count:1,microUsd:1200});
+  const singleLog=log;
+  receipt.response={responses:[receipt.response,{...receipt.response,id:'resp_second'}],microUsd:2400};
+  log=`2026-10-11T23:59:01.000Z AI_VISUAL_USAGE ${JSON.stringify(receipt)}\n`;
+  marker.name=`${SETTLED_STEP} (2400 microUSD)`;
+  assert.deepEqual(await read(),{count:1,microUsd:2400});
+  log=singleLog;marker.name=`${SETTLED_STEP} (1200 microUSD)`;
   marker.name='Report actual AI visual review usage (1200 microUSD)';
   assert.deepEqual(await read(),{count:1,microUsd:1200});
   marker.name='Report actual AI visual review usage (1 microUSD)';
@@ -1389,4 +1395,107 @@ test('only a verified automatic run can fall back after a provider outage', asyn
       if (scenario==='failed producer') assert.equal(calls,0);
     }
   }
+});
+
+
+test('visual batches preserve selected coverage, comparison context and total output allowance', () => {
+  const data = Buffer.from([137,80,78,71,13,10,26,10]);
+  for (const count of [160,164,256]) {
+    const names = [...REQUIRED,...Array.from({length:count-REQUIRED.length},(_,i) => `workshop-area-${Math.floor(i/4)}-${['desktop-light','desktop-dark','mobile-light','mobile-dark'][i%4]}.png`)];
+    const images = names.flatMap(name => [{name,data},{name:`base/${name}`,data}]);
+    const batches = reviewBatches('full validated diff',images);
+    assert.equal(batches.length,count === 160 ? 1 : 2);
+    assert.equal(batches.reduce((sum,batch) => sum+batch.body.max_output_tokens,0),12000);
+    assert.deepEqual(new Set(batches.flatMap(batch => batch.names)),new Set(names));
+    for (const batch of batches) {
+      assert.ok(batch.names.length <= 160);
+      assert.ok(REQUIRED.every(name => batch.names.includes(name)));
+      assert.match(batch.body.input[0].content[0].text,/full validated diff/);
+      const evidence = batch.body.text.format.schema.properties.findings.items.properties.evidence.items.enum;
+      assert.ok(batch.names.every(name => evidence.includes(name) && evidence.includes(`base/${name}`)));
+      for (const name of batch.names.filter(name => name.startsWith('workshop-'))) {
+        const area = name.replace(/-(desktop|mobile)-(light|dark)\.png$/,'');
+        assert.ok(names.filter(name => name.startsWith(area+'-')).every(name => batch.names.includes(name)));
+      }
+    }
+    const results = batches.map(batch => ({complete:true,coverage:batch.names,findings:[],suggestions:['one']}));
+    assert.deepEqual(combineReviews(results,names),{complete:true,coverage:names,findings:[],suggestions:['one']});
+    assert.throws(() => combineReviews(results.slice(1),names),/Incomplete/);
+    assert.throws(() => combineReviews([{...results[0],complete:false}],names),/Incomplete/);
+  }
+  assert.throws(() => reviewBatches('x'.repeat(500001),REQUIRED.map(name => ({name,data}))),/Review input limit/);
+});
+
+test('batch usage validates every provider receipt and never discounts missing or duplicate responses', () => {
+  const response = id => ({id,model:'gpt-6.1-sol',service_tier:'default',status:'completed',usage:{input_tokens:10,output_tokens:20,total_tokens:30,input_tokens_details:{cached_tokens:0,cache_write_tokens:0}}});
+  const aggregate = {responses:[response('resp_one'),response('resp_two')],microUsd:440};
+  assert.equal(actualUsage(aggregate,180100).microUsd,440);
+  for (const value of [{...aggregate,microUsd:439},{...aggregate,responses:[response('resp_one'),response('resp_one')]},{...aggregate,responses:[response('resp_one'),{}]},{...aggregate,responses:[response('resp_one'),aggregate]}]) assert.throws(() => actualUsage(value,180100));
+  assert.throws(() => actualUsage(aggregate,439),/aggregate/);
+});
+
+test('batched request publishes one verdict only after all responses and preserves its single reservation', async t => {
+  const {mkdtempSync,writeFileSync,rmSync} = await import('node:fs');
+  const {tmpdir} = await import('node:os');
+  const directory = mkdtempSync(join(tmpdir(),'visual-batch-request-'));
+  t.after(() => rmSync(directory,{recursive:true,force:true}));
+  const data = Buffer.from([137,80,78,71,13,10,26,10]);
+  const names = [...REQUIRED,...Array.from({length:148},(_,i) => `capture-${i}.png`)];
+  const batches = reviewBatches('full diff',names.map(name => ({name,data})));
+  for (const batch of batches) batch.reservedMicroUsd = 90050;
+  const reservedMicroUsd = 180100;
+  const prepared = {sha:'head',base:'base',sourceRun:7,names,batches,reservedMicroUsd};
+  const env = {MSTEFAN_VISUAL_REVIEW_DAILY_BUDGET_MICRO_USD:'20000000',GITHUB_REPOSITORY:repository,GITHUB_EVENT_NAME:'workflow_run',ENABLED:'true',GITHUB_EVENT_PATH:join(directory,'event.json'),GITHUB_RUN_ATTEMPT:'1',GITHUB_RUN_ID:'5',GITHUB_SHA:'d'.repeat(40),GITHUB_JOB:'review',GITHUB_OUTPUT:join(directory,'output'),RUNNER_TEMP:directory,GITHUB_STEP_SUMMARY:join(directory,'summary'),OPENAI_API_KEY:'opaque'};
+  writeFileSync(env.GITHUB_EVENT_PATH,JSON.stringify({workflow_run:{id:7}}));
+  let scenario,generated,stale,writes,counted;
+  const reset = value => {
+    scenario=value;generated=0;counted=0;stale=false;writes=[];
+    rmSync(join(directory,'ai-visual-usage.json'),{force:true});
+    rmSync(join(directory,'ai-visual-review-result.json'),{force:true});
+    writeFileSync(env.GITHUB_OUTPUT,'');
+    writeFileSync(join(directory,'ai-visual-request.json'),JSON.stringify(prepared));
+  };
+  const fetcher = async (url,options) => {
+    if (new URL(url).origin === 'https://api.openai.com') {
+      if (url.endsWith('/input_tokens')) { counted++; if (scenario === 'count-drift') stale=true; return Response.json({object:'response.input_tokens',input_tokens:scenario === 'over-budget' ? 100000 : 10}); }
+      generated++;
+      if (scenario === 'unavailable' && generated === 2) return new Response('',{status:503});
+      if (scenario === 'drift' && generated === 1) stale=true;
+      const body=JSON.parse(options.body),coverage=body.text.format.schema.properties.coverage.items.enum;
+      const findings=scenario === 'findings' && generated === 1 ? [{rule:'rule',location:'components/Footer.tsx',evidence:[coverage[0]],explanation:'visible regression'}] : [];
+      return Response.json({id:`resp_batch${generated}`,model:'gpt-6.1-sol',service_tier:'default',status:'completed',usage:{input_tokens:10,output_tokens:20,total_tokens:30,input_tokens_details:{cached_tokens:0,cache_write_tokens:0}},...output({complete:!(scenario === 'partial' && generated === 2),coverage,findings,suggestions:[]})});
+    }
+    if (options.method === 'POST') { writes.push(JSON.parse(options.body)); return Response.json({}); }
+    if (url.endsWith('/actions/runs/7')) return Response.json(run);
+    if (url.endsWith('/pulls/1')) return Response.json({...pr,head:{sha:stale ? 'new-head' : 'head'},changed_files:1,labels:[]});
+    if (url.includes('/statuses?')) return Response.json([]);
+    if (url.includes('/files?')) return Response.json([{filename:'components/Footer.tsx',additions:1,deletions:1}]);
+    if (url.includes('/workflows/codex-ui-exploration.yml/runs?')) return Response.json({total_count:0,workflow_runs:[]});
+    if (url.includes('/workflows/ai-visual-review.yml/runs?')) return Response.json({total_count:1,workflow_runs:[{id:5,status:'in_progress',updated_at:new Date().toISOString()}]});
+    if (url.includes('/jobs?')) return Response.json({total_count:1,jobs:[{run_attempt:1,steps:[{name:`${PAID_STEP} (${reservedMicroUsd} microUSD)`,status:'in_progress',started_at:new Date().toISOString()}]}]});
+    throw new Error(`Unexpected endpoint ${url}`);
+  };
+  reset('clean');
+  assert.equal(await main({env,fetcher,request:true}),true);
+  assert.equal(generated,2);assert.equal(counted,2);
+  assert.deepEqual(writes.map(write => write.state),['pending','success']);
+  assert.deepEqual(JSON.parse(readFileSync(join(directory,'ai-visual-review-result.json'))).coverage,names);
+  assert.equal(JSON.parse(readFileSync(join(directory,'ai-visual-usage.json'))).response.microUsd,440);
+  const reports=[];t.mock.method(console,'log',line => reports.push(line));publishUsage(env);
+  assert.equal(JSON.parse(reports[0].slice('AI_VISUAL_USAGE '.length)).response.responses.length,2);
+  reset('findings');
+  assert.equal(await main({env,fetcher,request:true}),false);assert.equal(generated,2);
+  assert.equal(writes.at(-1).state,'failure');
+  for (const scenario of ['partial','unavailable','over-budget','count-drift']) {
+    reset(scenario);
+    await assert.rejects(main({env,fetcher,request:true,wait:async()=>{}}));
+    assert.equal(writes.some(write => write.state === 'success'),false);
+    assert.equal(existsSync(join(directory,'ai-visual-review-result.json')),false);
+    assert.equal(existsSync(join(directory,'ai-visual-usage.json')),scenario === 'partial');
+    assert.equal(readFileSync(env.GITHUB_OUTPUT,'utf8').includes('settled_micro_usd'),scenario === 'partial');
+    if (['over-budget','count-drift'].includes(scenario)) assert.equal(generated,0);
+  }
+  reset('drift');await main({env,fetcher,request:true});assert.equal(generated,1);
+  assert.equal(writes.some(write => write.state === 'success'),false);
+  assert.equal(existsSync(join(directory,'ai-visual-usage.json')),false);
 });
