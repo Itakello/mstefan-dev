@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Fail-closed, one-project release controller; installation is explicitly gated."""
 import argparse
+import base64
 import fcntl
 import json
 import math
@@ -37,6 +38,11 @@ PRIVATE = ('/admin', '/admin/login', '/api/users', '/api/users/first-register', 
            '/en?preview=1', '/it?preview=1', '/en/about?preview=1', '/it/about?preview=1',
            '/en/about?preview=1&previewSource=career')
 FAILURES = {'failed', 'failure', 'cancelled', 'canceled', 'partial_failure', 'action_required', 'rejected'}
+IMAGE_EXCLUSIONS = ('docs', 'README.md', 'AGENTS.md', 'DESIGN.md',
+                    'scripts/visual-review/ai-review.mjs', 'tests/ai-visual-review.test.mjs',
+                    'scripts/pr-preview/publish-private-image.py',
+                    'scripts/pr-preview/test_publish_private_image.py')
+
 PENDING = {'pending', 'queued', 'building', 'deploying', 'in_progress', 'running', 'reconciling'}
 
 
@@ -97,6 +103,29 @@ def tree_identity(response):
             if item['path'] in entries or item.get('type') not in {'tree', 'blob'} or not SHA.fullmatch(str(item.get('sha', ''))):
                 raise Blocked('Git tree identity invalid')
             entries[item['path']] = (item['type'], item.get('mode'), item['sha'])
+    return entries
+
+
+def image_inputs(response, dockerignore):
+    if response.get('truncated') is not False or not isinstance(response.get('tree'), list):
+        raise Blocked('Product Git tree incomplete')
+    rules = {line.strip() for line in dockerignore.splitlines() if line.strip() and not line.lstrip().startswith('#')}
+    if any(rule.startswith('!') for rule in rules) or not {'.github', '.codex', '.agents', *('/' + path for path in IMAGE_EXCLUSIONS)} <= rules:
+        return None
+    excluded = ('.github', '.codex', '.agents', *IMAGE_EXCLUSIONS)
+    entries, seen = {}, set()
+    for item in response['tree']:
+        if (not isinstance(item, dict) or not isinstance(item.get('path'), str) or item['path'] in seen
+            or item.get('type') not in {'tree', 'blob', 'commit'} or not SHA.fullmatch(str(item.get('sha', '')))):
+            raise Blocked('Product Git tree invalid')
+        path = item['path']
+        seen.add(path)
+        build_workflow = path == '.github/workflows/ci.yml' or path.startswith('.github/actions/')
+        if item['type'] == 'tree' or (not build_workflow and any(path == root or path.startswith(root + '/') for root in excluded)):
+            continue
+        entries[path] = (item['type'], item.get('mode'), item['sha'])
+    if any(path not in entries or entries[path][0:2] != ('blob', '100644') for path in ('.dockerignore', 'Dockerfile.build', 'package.json', 'pnpm-lock.yaml')):
+        raise Blocked('Product build identity missing or not regular')
     return entries
 
 
@@ -177,6 +206,28 @@ class Client:
         if field(record, 'projectId', 'project_id') != PROJECT or (sha and field(record, 'commitSha', 'commit_sha') != sha):
             raise Blocked('deployment identity mismatch')
         return record
+
+    def same_product(self, baseline, sha):
+        identities = []
+        for revision in (baseline['sha'], sha):
+            tree = self.gh('/git/trees/' + revision + '?recursive=1')
+            if any(item.get('path') == 'Dockerfile.build.dockerignore' for item in tree.get('tree', [])):
+                return False
+            ignore = [item for item in tree.get('tree', []) if item.get('path') == '.dockerignore']
+            if len(ignore) != 1 or ignore[0].get('type') != 'blob' or ignore[0].get('mode') != '100644' or not SHA.fullmatch(str(ignore[0].get('sha', ''))):
+                return False
+            blob = self.gh('/git/blobs/' + ignore[0]['sha'])
+            if blob.get('encoding') != 'base64' or blob.get('sha') != ignore[0]['sha'] or not isinstance(blob.get('content'), str) or len(blob['content']) > 32768:
+                raise Blocked('Product Docker ignore blob invalid')
+            try:
+                policy = base64.b64decode(''.join(blob['content'].splitlines()), validate=True).decode('utf-8')
+            except (ValueError, UnicodeError):
+                raise Blocked('Product Docker ignore contents invalid') from None
+            identity = image_inputs(tree, policy)
+            if identity is None:
+                return False
+            identities.append(identity)
+        return identities[0] == identities[1]
 
     def compatible(self, baseline, sha):
         old = tree_identity(self.gh('/git/trees/' + baseline['sha'] + '?recursive=1'))
@@ -508,6 +559,16 @@ def tick(client, state, path, sha, run_id, attestation, now):
             state.update(last_success=sha, last_deployment=baseline['id'])
             save(path, state)
             return
+        if sha not in state['failed_shas'] and client.same_product(baseline, sha):
+            if not client.observe(baseline['id'], baseline['sha']):
+                raise Blocked('unchanged active deployment is not ready')
+            verify_release(client, baseline['id'], baseline['sha'], attestation, False)
+            client.current_master(sha)
+            if client.baseline() != baseline:
+                raise Blocked('active baseline changed during product verification')
+            state.update(last_success=baseline['sha'], last_deployment=baseline['id'])
+            save(path, state)
+            return 'unchanged'
         require_containerd_space(available)
         if sha in state['failed_shas']:
             raise Blocked('failed SHA cannot retry unattended')
@@ -563,7 +624,9 @@ def run(client, state, path, sha, run_id, attestation, clock=time.time, sleep=ti
     try:
         while True:
             previous = state['phase']
-            tick(client, state, path, sha, run_id, attestation, clock())
+            result = tick(client, state, path, sha, run_id, attestation, clock())
+            if result == 'unchanged':
+                return result
             if state['phase'] == 'idle':
                 return 'verified'
             if previous == state['phase']:
@@ -615,6 +678,9 @@ def main():
     except (Blocked, release_observations.ObservationError, KeyError, TypeError, ValueError, OSError):
         print('mstefan deployment blocked; inspect protected state and provider evidence', file=sys.stderr)
         return 1
+    if result == 'unchanged':
+        print('mstefan production unchanged: candidate ' + args.sha + '; healthy active ' + state['last_success'] + ' (' + state['last_deployment'] + ')')
+        return 0
     print(('mstefan event skipped: superseded ' if result == 'superseded' else 'mstefan deployment verified: ') + args.sha)
     return 0
 
