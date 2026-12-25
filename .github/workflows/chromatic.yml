@@ -66,6 +66,7 @@ jobs:
           branchName: ${{ steps.source.outputs.branch }}
           chromaticSha: ${{ steps.source.outputs.head }}
           repositorySlug: ${{ steps.source.outputs.slug }}
+          workingDir: ${{ steps.source.outputs.working_dir || '.' }}
           storybookBuildDir: ${{ steps.source.outputs.build_dir }}
           onlyChanged: false
           autoAcceptChanges: false

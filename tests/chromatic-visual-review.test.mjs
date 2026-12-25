@@ -1,10 +1,10 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
-import { readFileSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { readFileSync, readdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { spawnSync } from 'node:child_process';
-import { main, verifyMatrix, workshopStoryIds, reuseBranchBaseline } from '../scripts/visual-review/chromatic.mjs';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { main, prepareHistory, verifyMatrix, workshopStoryIds, reuseBranchBaseline } from '../scripts/visual-review/chromatic.mjs';
 
 const repository = 'Itakello/mstefan-dev';
 const head = 'a'.repeat(40), base = 'b'.repeat(40);
@@ -64,6 +64,31 @@ test('stale producer cannot publish or change the current Chromatic status', ()=
   const {fetcher,writes}=githubFixture({'/pulls/12':{...pr,base:{...pr.base,sha:'c'.repeat(40)}}});
   await assert.rejects(main({env,fetcher,args:[]}),/Stale head\/base/);
   assert.equal(writes.length,0);
+}));
+
+test('Chromatic walks PR ancestors without checking out PR files or moving the trusted HEAD', ()=>fixture(({directory})=>{
+  const env = {...process.env, GIT_CONFIG_GLOBAL:join(directory,'empty-config')};
+  const git = (...args) => execFileSync('git', args, {cwd:directory, env, encoding:'utf8'}).trim();
+  git('init','-q');
+  const commit = message => {
+    git('add','.');
+    git('-c','user.name=Test','-c','user.email=test@example.com','commit','-qm',message);
+    return git('rev-parse','HEAD');
+  };
+  writeFileSync(join(directory,'package.json'),'{}');
+  const trusted = commit('trusted');
+  writeFileSync(join(directory,'package.json'),'{"name":"untrusted"}');
+  writeFileSync(join(directory,'chromatic.config.json'),'{}');
+  const accepted = commit('accepted');
+  writeFileSync(join(directory,'story.js'),'untrusted');
+  const current = commit('current');
+  git('switch','--detach','-q',trusted);
+  const history = join(directory,'history');
+  prepareHistory(current,history,(command,args,options)=>execFileSync(command,args,{cwd:directory,env,...options}));
+  assert.deepEqual(readdirSync(history).sort(),['.git','package.json']);
+  assert.deepEqual(readFileSync(join(history,'package.json')),readFileSync('package.json'));
+  assert.equal(git('rev-parse','HEAD'),trusted);
+  assert.equal(git('-C',history,'rev-list','HEAD','--not',trusted),`${current}\n${accepted}`);
 }));
 
 test('duplicate automatic producer does not republish a claimed matrix', ()=>fixture(async({env})=>{
@@ -129,6 +154,7 @@ test('trusted workflow uses the prebuilt artifact, pinned action and no auto acc
   assert.match(inputs,/branchName: \$\{\{ steps.source.outputs.branch \}\}/);
   assert.match(inputs,/chromaticSha: \$\{\{ steps.source.outputs.head \}\}/);
   assert.match(inputs,/repositorySlug: \$\{\{ steps.source.outputs.slug \}\}/);
+  assert.match(inputs,/workingDir: \$\{\{ steps.source.outputs.working_dir \|\| '\.' \}\}/);
   assert.match(workflow,/storybookBuildDir: \$\{\{ steps.source.outputs.build_dir \}\}/);
   for(const option of ['onlyChanged','autoAcceptChanges','exitZeroOnChanges','exitOnceUploaded']) assert.match(workflow,new RegExp(`${option}: false`));
   assert.match(workflow,/persist-credentials: false/);
