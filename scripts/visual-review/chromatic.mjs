@@ -1,4 +1,4 @@
-import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, copyFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
@@ -31,6 +31,14 @@ export function reuseBranchBaseline(pr, previous, manual) {
 
 function sameRevision(pr, identity, repository) {
   return pr.state === 'open' && pr.base?.repo?.full_name === repository && pr.number === identity.number && pr.head?.sha === identity.head && pr.base?.sha === identity.base;
+}
+
+export function prepareHistory(head, directory, execute = execFileSync) {
+  ensure(sha(head), 'Invalid Chromatic history SHA');
+  // Chromatic walks git rev-list HEAD even with chromaticSha set. Keep PR files out of the trusted checkout.
+  execute('git', ['worktree', 'add', '--detach', '--no-checkout', directory, head]);
+  copyFileSync('package.json', join(directory, 'package.json'));
+  ensure(execute('git', ['rev-parse', 'HEAD'], {cwd: directory, encoding: 'utf8'}).trim() === head, 'Invalid Chromatic history head');
 }
 
 export async function main({env = process.env, fetcher = fetch, execute = execFileSync, args = process.argv.slice(2)} = {}) {
@@ -141,9 +149,11 @@ export async function main({env = process.env, fetcher = fetch, execute = execFi
     ensure(JSON.stringify(ids) === JSON.stringify([...metadata.workshopStoryIds].sort()), 'Chromatic story inventory does not match producer');
     execute('git',['fetch','--no-tags','origin',`refs/pull/${pr.number}/head`]);
     ensure(execute('git',['rev-parse','FETCH_HEAD'],{encoding:'utf8'}).trim() === identity.head, 'Chromatic head changed while fetching');
+    const history = join(env.RUNNER_TEMP, 'chromatic-history');
+    prepareHistory(identity.head, history, execute);
     ensure(sameRevision(await github(`/pulls/${pr.number}`),identity,repository), 'Chromatic PR changed before upload');
     writeFileSync(identityPath,JSON.stringify(identity));
-    output({ready:true,baseline:false,head:identity.head,branch:pr.head.ref,slug:pr.head.repo.full_name,build_dir:join(root,'workshop'),reuse_branch_baseline:Boolean(reuseBranchBaseline(pr,previous,manual))});
+    output({ready:true,baseline:false,head:identity.head,branch:pr.head.ref,slug:pr.head.repo.full_name,working_dir:history,build_dir:join(root,'workshop'),reuse_branch_baseline:Boolean(reuseBranchBaseline(pr,previous,manual))});
   } catch (error) {
     if (sameRevision(await github(`/pulls/${pr.number}`),identity,repository)) await status(pr,'error','Workshop preparation failed');
     throw error;
