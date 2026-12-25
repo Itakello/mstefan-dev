@@ -53,7 +53,7 @@ jobs:
           printf '%s' "$GHCR_PUBLISH_TOKEN" | skopeo login --username "$GHCR_PUBLISH_USERNAME" --password-stdin ghcr.io
           unset GHCR_PUBLISH_TOKEN
           python3 scripts/pr-preview/publish-private-image.py publish
-      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: private-preview-registry-receipt-${{ github.event.workflow_run.id }}
           path: ${{ runner.temp }}/private-preview-publish/receipt.json
