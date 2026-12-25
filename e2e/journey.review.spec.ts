@@ -76,9 +76,20 @@ for (const locale of ["en", "it"] as const) {
         await page.goto(`/${locale}/about`);
         const openSearch = page.getByRole("button", { name: locale === "it" ? "Apri ricerca" : "Open search" });
         const search = page.getByRole("searchbox", { name: locale === "it" ? "Cerca nel percorso" : "Search journey" });
+        const captureSearch = (state: string, mode = theme) => page.screenshot({
+          path: testInfo.outputPath(`journey-search-${state}-${viewport}-${mode}.png`), animations: "disabled",
+        });
         await expect(search).toBeHidden();
+        if (width === 390) await page.setViewportSize({ width: 320, height: 900 });
         await openSearch.click();
         await expect(search).toBeFocused();
+        await captureSearch("open-focus");
+        if (width === 390) {
+          for (let i = 0; i < 3; i++) await page.keyboard.press("Shift+Tab");
+          await expect(page.locator('.journey-filters button[aria-pressed="true"]')).toBeFocused();
+          await captureSearch("filter-focus");
+          await search.focus();
+        }
         const graph = nav.locator('[data-career-graph="desktop"]');
         const fullHeight = Number(await graph.getAttribute("height"));
         await search.fill("Python");
@@ -89,12 +100,21 @@ for (const locale of ["en", "it"] as const) {
         await expect(nav.locator("li[data-entry]")).toHaveCount(1);
         await expect(nav.locator('[data-career-branch][data-career-selectable="false"]')).toHaveCount(1);
         await expect.poll(async () => Number(await graph.getAttribute("height"))).toBeLessThan(fullHeight);
+        await search.fill("Kessler");
+        await expect(nav.locator("li[data-entry]")).toHaveCount(1);
+        await captureSearch("older-branch");
         await nav.getByRole("button", { name: /LLM Interaction Simulator/ }).click();
         await expect(page.getByRole("heading", { name: "LLM Interaction Simulator", exact: true })).toBeVisible();
-        if (width === 390) await expect(nav.getByRole("status")).toBeHidden();
+        if (width === 390) {
+          await expect(nav.getByRole("status")).toBeHidden();
+          await expect(search).toBeVisible();
+          await expect(page.locator("[data-pdf-preview] [data-media-content]")).toHaveAttribute("data-loading", "false");
+          await captureSearch("selected-collapsed");
+        }
         await search.click();
-        await search.fill("no matching entry a1b2c3");
+        await search.fill("a1b2c3");
         await expect(nav.getByRole("status")).toHaveText(locale === "it" ? "Nessun risultato" : "No results");
+        await captureSearch("empty");
         await page.getByRole("button", { name: locale === "it" ? "Chiudi ricerca" : "Close search" }).click();
         await expect(search).toBeHidden();
         await expect(openSearch).toBeFocused();
@@ -103,6 +123,18 @@ for (const locale of ["en", "it"] as const) {
         await expect(search).toBeFocused();
         await search.press("Escape");
         await expect(openSearch).toBeFocused();
+        await captureSearch("restored-focus");
+        if (locale === "en") {
+          await page.emulateMedia({ forcedColors: "active" });
+          await openSearch.press("Enter");
+          await expect(search).toBeFocused();
+          await captureSearch("open-focus", "forced-colors");
+          await search.press("Escape");
+          await expect(openSearch).toBeFocused();
+          await captureSearch("restored-focus", "forced-colors");
+          await page.emulateMedia({ forcedColors: "none" });
+        }
+        if (width === 390) await page.setViewportSize({ width, height: 900 });
         for (const [slug, legacy, title, company, role] of [
           ["physiq", "amsterdam", "PhysIQ", "University of Amsterdam", "Thesis research"],
           ["llm-interaction-simulator", "mobs-fbk", "LLM Interaction Simulator", "Fondazione Bruno Kessler", "Research internship"],

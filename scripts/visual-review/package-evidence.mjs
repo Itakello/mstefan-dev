@@ -63,7 +63,7 @@ for (const root of [resultsDirectory, workshopEvidenceDirectory]) {
   const originals = join(evidenceDirectory, "originals", basename(root));
   for (const light of images) {
     const name = basename(light);
-    if (!/^(work-integrated|work-media|dense-stack|stack-journey|journey-junction|journey-degree|portfolio-selected-and-incomplete-draft|experience-child-relation|experience-parent-relation-focus|portrait-(?:download-failed|profile-expanded|role-expanded)|image-download-failed|career-completed|contact|rec-comparison)-.*-light\.png$/.test(name)) continue;
+    if (!/^(work-integrated|work-media|dense-stack|stack-journey|journey-search|journey-junction|journey-degree|portfolio-selected-and-incomplete-draft|experience-child-relation|experience-parent-relation-focus|portrait-(?:download-failed|profile-expanded|role-expanded)|image-download-failed|career-completed|contact|rec-comparison)-.*-light\.png$/.test(name)) continue;
     const dark = images.find(file => basename(file) === name.replace(/-light\.png$/, "-dark.png"));
     if (!dark) continue;
     const output = light.replace(/-light\.png$/, "-light-dark.png");
@@ -75,6 +75,11 @@ const pageImages = findFiles(resultsDirectory, ".png");
 const supplementalGroups = [
   ["first-gallery-mobile-tap-before-and-after-keyboard-replay", /^work-media-first-(?:tap-before-hydration|tap-after-replay|keyboard-after-replay)-light-dark\.png$/],
   ["first-journey-selection-before-and-after-replay", /^stack-journey-selection-(?:before-hydration|after-replay)-light-dark\.png$/],
+  ...["desktop", "mobile"].flatMap(size => [
+    [`journey-chronology-${size}`, new RegExp(`^journey-(?:degree-projects|junction-(?:experience|focus))-${size}-(?:light-dark|forced-colors)\\.png$`)],
+    [`journey-search-${size}-light-dark`, new RegExp(`^journey-search-.*-${size}-light-dark\\.png$`)],
+    [`journey-search-${size}-forced-colors`, new RegExp(`^journey-search-.*-${size}-forced-colors\\.png$`)],
+  ]),
   ["first-enlarge-mobile-tap-open-restored-light-dark", /^first-enlarge-mobile-tap-(?:light|dark)-(?:open|restored)\.png$/],
   ["first-enlarge-desktop-keyboard-open-restored-light-dark", /^first-enlarge-desktop-keyboard-(?:light|dark)-(?:open|restored)\.png$/],
   ["first-enlarge-desktop-keyboard-open-restored-forced", /^first-enlarge-desktop-keyboard-forced-(?:open|restored)\.png$/],
