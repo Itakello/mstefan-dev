@@ -56,6 +56,9 @@ class Fake:
     def baseline(self):
         return self.active.copy()
 
+    def same_product(self, baseline, sha):
+        return False
+
     def compatible(self, baseline, sha):
         if self.error == 'schema':
             raise c.Blocked('schema changed')
@@ -108,6 +111,46 @@ class FlowTests(unittest.TestCase):
             c.tick(self.client, self.state, self.path, NEW, 5, proof, 10)
         self.assertEqual(self.client.posts, 0)
         self.assertEqual(self.state['phase'], 'prepared')
+
+    def test_neutral_change_verifies_actual_release_without_submission_or_false_sha(self):
+        self.client.same_product = lambda baseline, sha: True
+        self.client.volume_writer = lambda *args: 0
+        result = c.run(self.client, self.state, self.path, NEW, 5, {}, clock=lambda: 10)
+        self.assertEqual(result, 'unchanged')
+        self.assertEqual(self.client.posts, 0)
+        self.assertEqual(self.state['last_success'], OLD)
+        self.assertEqual(self.state['last_deployment'], ID)
+        self.assertEqual(self.state['phase'], 'idle')
+
+    def test_unhealthy_or_changing_baseline_cannot_skip_a_release(self):
+        for failure in ('health', 'baseline', 'master', 'pending'):
+            with self.subTest(failure=failure):
+                self.client = Fake()
+                self.client.same_product = lambda baseline, sha: True
+                def verify(*args):
+                    if failure == 'health':
+                        raise c.Blocked('unhealthy')
+                    if failure == 'baseline':
+                        self.client.active = {'id': 'changed', 'sha': OLD}
+                    if failure == 'master':
+                        self.client.current_sha = OLD
+                self.client.smoke = verify
+                self.client.complete = failure != 'pending'
+                self.state = {'phase': 'idle', 'failed_shas': []}
+                if failure == 'master':
+                    self.assertEqual(c.run(self.client, self.state, self.path, NEW, 5, {}, clock=lambda: 10), 'superseded')
+                else:
+                    with self.assertRaises(c.Blocked):
+                        self.run_flow()
+                self.assertEqual(self.client.posts, 0)
+                self.assertNotEqual(self.state.get('last_success'), NEW)
+
+    def test_failed_release_is_not_hidden_by_product_equivalence(self):
+        self.client.same_product = lambda baseline, sha: True
+        self.state['failed_shas'] = [NEW]
+        with self.assertRaisesRegex(c.Blocked, 'failed SHA'):
+            self.run_flow()
+        self.assertEqual(self.client.posts, 0)
 
     def test_success_and_replay_submit_once(self):
         self.run_flow()
@@ -599,6 +642,50 @@ class Contracts(unittest.TestCase):
         self.assertFalse(c.protected('app/[locale]/projects/page.tsx'))
         self.assertFalse(c.protected('deploy/payload-production/README.md'))
         self.assertFalse(c.protected('app/globals.css'))
+
+    def test_product_identity_requires_exact_build_exclusions_and_complete_trees(self):
+        rules = '.github\n.codex\n.agents\n' + '\n'.join('/' + path for path in c.IMAGE_EXCLUSIONS)
+        rows = [dict(path=path, type='blob', mode='100644', sha=OLD) for path in
+                ('.dockerignore', 'Dockerfile.build', 'package.json', 'pnpm-lock.yaml', 'app/page.tsx', 'unknown.data', '.github/workflows/ai-visual-review.yml', '.github/workflows/ci.yml', '.github/actions/build/action.yml', *c.IMAGE_EXCLUSIONS)]
+        tree = {'truncated': False, 'tree': rows}
+        expected = c.image_inputs(tree, rules)
+        self.assertEqual(set(expected), {'.dockerignore', 'Dockerfile.build', 'package.json', 'pnpm-lock.yaml', 'app/page.tsx', 'unknown.data', '.github/workflows/ci.yml', '.github/actions/build/action.yml'})
+        for neutral in ('.github/workflows/ai-visual-review.yml', *c.IMAGE_EXCLUSIONS):
+            changed = copy.deepcopy(tree)
+            next(row for row in changed['tree'] if row['path'] == neutral)['sha'] = NEW
+            self.assertEqual(c.image_inputs(changed, rules), expected)
+        for meaningful in ('.dockerignore', 'app/page.tsx', 'unknown.data', '.github/workflows/ci.yml', '.github/actions/build/action.yml'):
+            changed = copy.deepcopy(tree)
+            next(row for row in changed['tree'] if row['path'] == meaningful)['sha'] = NEW
+            self.assertNotEqual(c.image_inputs(changed, rules), expected)
+        for unsafe in (rules + '\n!docs/important.md', rules.replace('/docs', 'docs/*')):
+            self.assertIsNone(c.image_inputs(tree, unsafe))
+        with self.assertRaisesRegex(c.Blocked, 'incomplete'):
+            c.image_inputs(dict(tree, truncated=True), rules)
+        with self.assertRaisesRegex(c.Blocked, 'invalid'):
+            c.image_inputs(dict(tree, tree=rows + [rows[0]]), rules)
+
+    def test_product_comparison_uses_active_deployment_and_does_not_ignore_intervening_product_changes(self):
+        rules = '.github\n.codex\n.agents\n' + '\n'.join('/' + path for path in c.IMAGE_EXCLUSIONS)
+        rows = [dict(path=path, type='blob', mode='100644', sha=OLD) for path in ('.dockerignore', 'app/page.tsx', '.github/workflows/ai-visual-review.yml', 'Dockerfile.build', 'package.json', 'pnpm-lock.yaml')]
+        old = {'truncated': False, 'tree': rows}
+        new = copy.deepcopy(old)
+        def gh(path):
+            if path.startswith('/git/blobs/'):
+                return {'sha': OLD, 'encoding': 'base64', 'content': c.base64.b64encode(rules.encode()).decode()}
+            return old if OLD in path else new
+        self.client.gh = gh
+        self.assertTrue(self.client.same_product({'sha': OLD}, NEW))
+        new['tree'][2]['sha'] = NEW
+        self.assertTrue(self.client.same_product({'sha': OLD}, NEW))
+        new['tree'][1]['sha'] = NEW
+        self.assertFalse(self.client.same_product({'sha': OLD}, NEW))
+        new['tree'][1]['sha'] = OLD
+        new['tree'].append(dict(path='Dockerfile.build.dockerignore', type='blob', mode='100644', sha=OLD))
+        self.assertFalse(self.client.same_product({'sha': OLD}, NEW))
+        new['tree'].pop()
+        new['tree'][0]['mode'] = '120000'
+        self.assertFalse(self.client.same_product({'sha': OLD}, NEW))
 
     def test_actual_installed_project_contract_and_changed_mounts(self):
         project = project_fixture()
