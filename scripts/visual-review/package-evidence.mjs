@@ -75,7 +75,10 @@ const pageImages = findFiles(resultsDirectory, ".png");
 const supplementalGroups = [
   ["first-gallery-mobile-tap-before-and-after-keyboard-replay", /^work-media-first-(?:tap-before-hydration|tap-after-replay|keyboard-after-replay)-light-dark\.png$/],
   ["first-journey-selection-before-and-after-replay", /^stack-journey-selection-(?:before-hydration|after-replay)-light-dark\.png$/],
+  ["career-completed-selection-states", /^career-completed-(?:selection-)?desktop-light-dark\.png$/],
+  ["stack-journey-mobile-focus-states", /^stack-journey-(?:category-focus|forced-colors-focus|technology-focus)-it-(?:scrolled-resized-)?320-light-dark\.png$/],
   ...["desktop", "mobile"].flatMap(size => [
+    [`experience-relations-${size}`, new RegExp(`^experience-(?:child-relation|parent-relation-focus)-${size}-light-dark\\.png$`)],
     [`journey-chronology-${size}`, new RegExp(`^journey-(?:degree-projects|junction-(?:experience|focus))-${size}-(?:light-dark|forced-colors)\\.png$`)],
     [`journey-search-focus-${size}-light-dark`, new RegExp(`^journey-search-(?:open-focus|filter-focus|restored-focus)-${size}-light-dark\\.png$`)],
     [`journey-search-results-${size}-light-dark`, new RegExp(`^journey-search-(?:older-branch|empty|selected-collapsed)-${size}-light-dark\\.png$`)],
