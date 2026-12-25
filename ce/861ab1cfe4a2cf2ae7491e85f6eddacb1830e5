@@ -1,0 +1,33 @@
+.dockerignore
+  s_6a2f155ec794bd::t_8a555dd3c460c5 27-35
+deploy/event/README.md
+  s_6a2f155ec794bd::t_103f60cca27d03 8-9
+  s_6a2f155ec794bd::t_b6b8696ca78b2a 7
+  s_6a2f155ec794bd::t_e9e94ec68b5c5f 6
+deploy/event/controller.py
+  s_6a2f155ec794bd::t_b6b8696ca78b2a 123-124
+  s_6a2f155ec794bd::t_94a5d2633d77bc 127-128,214-215,217,223,563-564
+  s_6a2f155ec794bd::t_8a555dd3c460c5 4,41-45,109-122,125-126,210-213,216,218-222,224-231,562,565-571,627-629,681-683
+  s_6a2f155ec794bd::t_64ee92b11bf421 129-131
+deploy/event/test_controller.py
+  s_6a2f155ec794bd::t_94a5d2633d77bc 126,138,682-687
+  s_6a2f155ec794bd::t_103f60cca27d03 59-61,115-125,127-137,139-154,646-648,650-651,654-656,658-669,671-681,688
+  s_6a2f155ec794bd::t_b6b8696ca78b2a 649,652-653,657,670
+  s_6a2f155ec794bd::t_0c3b77419a0bf0 689
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "ce861ab1cfe4a2cf2ae7491e85f6eddacb1830e5",
+  "prompts": {},
+  "sessions": {
+    "s_6a2f155ec794bd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a833-3253-76d0-af15-2e176b875463",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
