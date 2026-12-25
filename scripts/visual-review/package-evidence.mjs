@@ -77,7 +77,8 @@ const supplementalGroups = [
   ["first-journey-selection-before-and-after-replay", /^stack-journey-selection-(?:before-hydration|after-replay)-light-dark\.png$/],
   ...["desktop", "mobile"].flatMap(size => [
     [`journey-chronology-${size}`, new RegExp(`^journey-(?:degree-projects|junction-(?:experience|focus))-${size}-(?:light-dark|forced-colors)\\.png$`)],
-    [`journey-search-${size}-light-dark`, new RegExp(`^journey-search-.*-${size}-light-dark\\.png$`)],
+    [`journey-search-focus-${size}-light-dark`, new RegExp(`^journey-search-(?:open-focus|filter-focus|restored-focus)-${size}-light-dark\\.png$`)],
+    [`journey-search-results-${size}-light-dark`, new RegExp(`^journey-search-(?:older-branch|empty|selected-collapsed)-${size}-light-dark\\.png$`)],
     [`journey-search-${size}-forced-colors`, new RegExp(`^journey-search-.*-${size}-forced-colors\\.png$`)],
   ]),
   ["first-enlarge-mobile-tap-open-restored-light-dark", /^first-enlarge-mobile-tap-(?:light|dark)-(?:open|restored)\.png$/],
