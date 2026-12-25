@@ -63,7 +63,7 @@ export function verifyEvidence(metadata, names, pr, run, repository, {workshopRe
   ensure(Array.isArray(metadata.captures) && metadata.captures.length === names.length && metadata.captures.every(name => names.includes(name)), 'Incomplete capture manifest');
   for (const name of names) ensure(/^[a-z0-9-]+\.png$/.test(name), 'Invalid capture name');
   const workshop = names.filter(name => name.startsWith('workshop-'));
-  const groups = new Set(workshop.map(name => name.replace(/-(desktop|mobile|[0-9]+)-(light|dark|light-dark|forced-colors|locales)\.png$/, '')));
+  const groups = new Set(workshop.map(name => name.replace(/-(desktop|mobile)-(light|dark)\.png$/, '')));
   ensure(Array.isArray(metadata.workshopStoryIds) && new Set(metadata.workshopStoryIds).size === metadata.workshopStoryIds.length && metadata.workshopStoryIds.every(id => typeof id === 'string' && /^[a-z0-9-]+$/.test(id)), 'Invalid Workshop story index');
   ensure(!workshopRequired || groups.size > 0, 'Missing required Workshop evidence');
   ensure(groups.size === metadata.workshopStoryIds.length && metadata.workshopStoryIds.every(id => groups.has(id)), 'Workshop story omitted from evidence');
