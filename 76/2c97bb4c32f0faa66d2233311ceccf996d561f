@@ -1,0 +1,21 @@
+tests/chromatic-visual-review.test.mjs
+  s_ad91ba7753f08f::t_671eecd44fd22a 128-131
+.github/workflows/chromatic.yml
+  s_ad91ba7753f08f::t_671eecd44fd22a 66-68,80
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "762c97bb4c32f0faa66d2233311ceccf996d561f",
+  "prompts": {},
+  "sessions": {
+    "s_ad91ba7753f08f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a02e-33f8-7e91-90dc-1719b00243f0",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
