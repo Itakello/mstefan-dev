@@ -1,0 +1,30 @@
+scripts/visual-review/ai-review.mjs
+  s_6a2f155ec794bd::t_b2b1e2673c541f 255,332,568
+  s_6a2f155ec794bd::t_4a86d2f09c47d6 238,245-248,585
+  s_6a2f155ec794bd::t_4a4278a5da4db2 218-219,232-237,240-241,243-244,249-254,256-259,261-263,303,307-308,320-321,323,331,333-341,539,566-567,569,586-587,593-596,599-600,648-649,651-652,655,659
+  s_6a2f155ec794bd::t_c41f810cd7beae 260,570-574
+  s_6a2f155ec794bd::t_20a6d8933c5f11 66,239,242,582-584,588-592
+tests/ai-visual-review.test.mjs
+  s_6a2f155ec794bd::t_c41f810cd7beae 7,1399-1459,1461-1488,1490-1493,1497-1501
+  s_6a2f155ec794bd::t_379ed03fe95ac1 1140
+  s_6a2f155ec794bd::t_b2b1e2673c541f 1138-1139,1141-1143
+  s_6a2f155ec794bd::t_54a39fef5f00e7 1460,1489,1494-1496
+docs/automation/ai-visual-review.md
+  s_6a2f155ec794bd::t_b660fcd9e12f61 8,24
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "215e792ee53613797b61481f7d7a269edb30b7ac",
+  "prompts": {},
+  "sessions": {
+    "s_6a2f155ec794bd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a833-3253-76d0-af15-2e176b875463",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
