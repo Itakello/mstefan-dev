@@ -125,6 +125,10 @@ test('trusted workflow uses the prebuilt artifact, pinned action and no auto acc
   const workflow=readFileSync(new URL('../.github/workflows/chromatic.yml',import.meta.url),'utf8');
   assert.match(workflow,/environment: chromatic/);
   assert.match(workflow,/chromaui\/action@[a-f0-9]{40}/);
+  const inputs = workflow.split('uses: chromaui/action@')[1].split('        env:')[0];
+  assert.match(inputs,/branchName: \$\{\{ steps.source.outputs.branch \}\}/);
+  assert.match(inputs,/chromaticSha: \$\{\{ steps.source.outputs.head \}\}/);
+  assert.match(inputs,/repositorySlug: \$\{\{ steps.source.outputs.slug \}\}/);
   assert.match(workflow,/storybookBuildDir: \$\{\{ steps.source.outputs.build_dir \}\}/);
   for(const option of ['onlyChanged','autoAcceptChanges','exitZeroOnChanges','exitOnceUploaded']) assert.match(workflow,new RegExp(`${option}: false`));
   assert.match(workflow,/persist-credentials: false/);

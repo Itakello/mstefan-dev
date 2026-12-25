@@ -63,6 +63,9 @@ jobs:
         uses: chromaui/action@a59ea675cac0b22ee3e594b77a098cf6dbabec1a # v19.0.3
         with:
           projectToken: ${{ secrets.CHROMATIC_PROJECT_TOKEN }}
+          branchName: ${{ steps.source.outputs.branch }}
+          chromaticSha: ${{ steps.source.outputs.head }}
+          repositorySlug: ${{ steps.source.outputs.slug }}
           storybookBuildDir: ${{ steps.source.outputs.build_dir }}
           onlyChanged: false
           autoAcceptChanges: false
@@ -73,11 +76,8 @@ jobs:
           junitReport: ${{ runner.temp }}/chromatic-results.xml
           skipUpdateCheck: true
         env:
-          CHROMATIC_SHA: ${{ steps.source.outputs.head }}
-          CHROMATIC_BRANCH: ${{ steps.source.outputs.branch }}
-          CHROMATIC_SLUG: ${{ steps.source.outputs.slug }}
           CHROMATIC_STORYBOOK_VERSION: ${{ steps.matrix.outputs.storybook_version }}
-          
+
       - name: Verify the result and publish current PR status
         if: always() && steps.source.outputs.ready == 'true'
         env:
