@@ -168,7 +168,14 @@ for (const locale of ["en", "it"] as const) {
           await chooseFilter(projectResearch);
           await expect(nav.getByRole("status")).toBeVisible();
           expect(await nav.evaluate(node => node.scrollTop)).toBe(64);
+          const olderProject = nav.locator("li[data-entry] button").last();
+          await olderProject.click();
+          await expect(olderProject).toHaveAttribute("aria-pressed", "true");
+          await nav.evaluate(node => { node.scrollTop = 64; });
           await chooseFilter(locale === "it" ? "Tutto" : "All");
+          await expect(nav.getByRole("status")).toBeHidden();
+          expect(await nav.evaluate(node => node.scrollTop)).toBe(64);
+          await coVoyager.click();
         }
         await openSearch.click();
         await expect(search).toBeFocused();

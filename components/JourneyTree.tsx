@@ -232,7 +232,11 @@ export function JourneyTree({ locale, jobs, projects, home, selected, onSelect, 
   });
   const height = home ? bottom + 38 : Math.max(layout.height, end + 8);
   useLayoutEffect(() => {
-    if (home || searching || !metrics.length || revealedSelection.current === selected) return;
+    if (home || !metrics.length || revealedSelection.current === selected) return;
+    if (searching) {
+      revealedSelection.current = selected;
+      return;
+    }
     const tree = list.current?.closest("nav");
     const button = list.current?.querySelector<HTMLButtonElement>('button[aria-pressed="true"]');
     if (!tree || !button || getComputedStyle(tree).overflowY !== "auto") return;
