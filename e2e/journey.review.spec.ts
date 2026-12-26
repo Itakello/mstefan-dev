@@ -143,7 +143,18 @@ for (const locale of ["en", "it"] as const) {
         await nav.locator("li[data-entry] button", { hasText: "research/mobs-fbk" }).click();
         expectFilter("experience", "research");
         await expect(page.getByRole("heading", { name: "LLM Interaction Simulator", exact: true })).toBeVisible();
+        await page.emulateMedia({ reducedMotion: "no-preference" });
+        const heights = await nav.locator('[data-career-graph="desktop"]').evaluateHandle(graph => {
+          const values = new Set<string | null>();
+          const observer = new MutationObserver(() => values.add(graph.getAttribute("height")));
+          observer.observe(graph, { attributes: true, attributeFilter: ["height"] });
+          return { values, observer };
+        });
         await chooseFilter(education);
+        await expect.poll(() => heights.evaluate(({ values }) => values.size)).toBeGreaterThan(2);
+        await heights.evaluate(({ observer }) => observer.disconnect());
+        await heights.dispose();
+        await page.emulateMedia({ reducedMotion: "reduce" });
         expectFilter("experience", "education");
         await expect(nav.locator("li[data-entry] button", { hasText: "Master’s in AI" })).toBeVisible();
         await expect(nav.locator("li[data-entry] button", { hasText: "research/mobs-fbk" })).toHaveCount(0);

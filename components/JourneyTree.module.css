@@ -88,5 +88,6 @@
 @media (prefers-reduced-motion: no-preference) {
   .graph > div, .dot { transition: opacity 200ms ease; }
   .rows li:not(:global(.invisible)) { animation: showLabel 160ms ease-out 170ms backwards; }
+  .rows[data-filtering] li:not(:global(.invisible)) { animation: showLabel 90ms ease-out 270ms backwards; }
   @keyframes showLabel { from { opacity: 0; } }
 }
