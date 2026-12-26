@@ -125,7 +125,7 @@ export function Journey({career, content, locale, now, items, stackCatalog}: Pro
               aria-label={filterTitle} title={filterTitle}
               onClick={filterOpen ? closeFilter : openFilter}
               onKeyDown={event => { if (event.key === "ArrowDown") { event.preventDefault(); openFilter(); } }}
-              className={`flex size-[46px] items-center justify-center rounded-lg border border-[var(--surface-border)] hover:bg-[var(--surface-hover)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-[hsl(var(--accent))] ${activeFilter === "all" ? "text-[var(--page-muted)] hover:text-[var(--page-text)]" : "text-[hsl(var(--accent))]"}`}>
+              className={`flex size-11 items-center justify-center rounded-lg hover:bg-[var(--surface-hover)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-[hsl(var(--accent))] ${activeFilter === "all" ? "text-[var(--page-muted)] hover:text-[var(--page-text)]" : "text-[hsl(var(--accent))]"}`}>
               <Filter size={18} fill={activeFilter === "all" ? "none" : "currentColor"} aria-hidden="true" />
             </button>
             <div id="journey-filter-options" role="group" aria-label={filterLabel} hidden={!filterOpen}
@@ -151,7 +151,7 @@ export function Journey({career, content, locale, now, items, stackCatalog}: Pro
               ))}
             </div>
           </div>
-          <div data-open={searchOpen} className="journey-search flex min-w-0 flex-1 items-center overflow-hidden rounded-lg border border-[var(--surface-border)] bg-[var(--page-bg)]"
+          <div data-open={searchOpen} className="journey-search flex min-w-0 flex-1 items-center overflow-hidden rounded-lg border border-transparent data-[open=true]:border-[var(--surface-border)]"
             onKeyDown={event => { if (event.key === "Escape" && searchOpen) { event.preventDefault(); closeSearch(); } }}>
             <div id="journey-search-field" className={searchOpen ? "flex min-w-0 flex-1 items-center gap-2 pl-3" : "hidden"}>
               <Search size={16} aria-hidden="true" className="shrink-0 text-[var(--page-muted)]" />
