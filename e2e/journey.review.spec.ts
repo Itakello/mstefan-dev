@@ -82,17 +82,51 @@ for (const locale of ["en", "it"] as const) {
         await page.goto(`/${locale}/about`);
         const openSearch = page.getByRole("button", { name: locale === "it" ? "Apri ricerca" : "Open search" });
         const search = page.getByRole("searchbox", { name: locale === "it" ? "Cerca nel percorso" : "Search journey" });
+        const filterToggle = page.getByRole("button", { name: locale === "it" ? /^Filtra percorso/ : /^Filter journey/ });
+        const filters = page.getByRole("group", { name: locale === "it" ? "Filtra percorso" : "Filter journey", includeHidden: true });
+        const chooseFilter = async (category: string) => {
+          await filterToggle.click();
+          await filters.getByRole("button", { name: category, exact: true }).click();
+          await expect(filters).toBeHidden();
+          await expect(filterToggle).toBeFocused();
+        };
         const captureSearch = (state: string, mode = theme) => page.screenshot({
           path: testInfo.outputPath(`journey-search-${state}-${viewport}-${mode}.png`), animations: "disabled",
         });
         await expect(search).toBeHidden();
         if (width === 390) await page.setViewportSize({ width: 320, height: 900 });
+        await expect(filterToggle).toBeVisible();
+        await expect(filterToggle).toHaveText("");
+        await expect(filterToggle).toHaveAccessibleName(locale === "it" ? "Filtra percorso" : "Filter journey");
+        await expect(filters).toBeHidden();
+        const storyTop = (await page.locator(".journey-layout").boundingBox())!.y;
+        await filterToggle.press("ArrowDown");
+        const all = filters.getByRole("button", { name: locale === "it" ? "Tutto" : "All", exact: true });
+        await expect(all).toBeFocused();
+        expect((await page.locator(".journey-layout").boundingBox())!.y).toBe(storyTop);
+        await page.screenshot({ path: testInfo.outputPath(`journey-filter-open-${locale}-${viewport}-${theme}.png`), animations: "disabled" });
+        await expectAccessible(page, testInfo, `journey-filter-${locale}-${viewport}`);
+        await all.press("End");
+        await expect(filters.getByRole("button", { name: locale === "it" ? "Progetti" : "Projects", exact: true })).toBeFocused();
+        await page.keyboard.press("Home");
+        await expect(all).toBeFocused();
+        await all.press("Escape");
+        await expect(filters).toBeHidden();
+        await expect(filterToggle).toBeFocused();
+        await filterToggle.press("Space");
+        await all.press("End");
+        await page.keyboard.press("Tab");
+        await expect(filters).toBeHidden();
+        await expect(openSearch).toBeFocused();
+        await filterToggle.press("Enter");
+        await page.getByRole("heading", { name: locale === "it" ? "Percorso" : "Journey", exact: true }).click();
+        await expect(filters).toBeHidden();
         await openSearch.click();
         await expect(search).toBeFocused();
         await captureSearch("open-focus");
         if (width === 390) {
-          for (let i = 0; i < 3; i++) await page.keyboard.press("Shift+Tab");
-          await expect(page.locator('.journey-filters button[aria-pressed="true"]')).toBeFocused();
+          await page.keyboard.press("Shift+Tab");
+          await expect(filterToggle).toBeFocused();
           await captureSearch("filter-focus");
           await search.focus();
         }
@@ -132,6 +166,13 @@ for (const locale of ["en", "it"] as const) {
         await captureSearch("restored-focus");
         if (locale === "en") {
           await page.emulateMedia({ forcedColors: "active" });
+          await filterToggle.press("Enter");
+          await expect(all).toBeFocused();
+          await expect(all).toHaveCSS("outline-width", "2px");
+          await page.screenshot({ path: testInfo.outputPath(`journey-filter-open-${locale}-${viewport}-forced-colors.png`), animations: "disabled" });
+          await all.press("Escape");
+          await expect(filterToggle).toBeFocused();
+          await expect(filterToggle).toHaveCSS("outline-width", "2px");
           await openSearch.press("Enter");
           await expect(search).toBeFocused();
           await captureSearch("open-focus", "forced-colors");
@@ -213,9 +254,8 @@ for (const locale of ["en", "it"] as const) {
             }
           }
           await expandJourney(page, locale);
-          const filters = page.getByRole("group", { name: locale === "it" ? "Filtra percorso" : "Filter journey" });
-          await filters.getByRole("button", { name: locale === "it" ? "Progetti" : "Projects", exact: true }).click();
-          await filters.getByRole("button", { name: locale === "it" ? "Esperienze" : "Experience", exact: true }).click();
+          await chooseFilter(locale === "it" ? "Progetti" : "Projects");
+          await chooseFilter(locale === "it" ? "Esperienze" : "Experience");
           expect(new URL(page.url()).searchParams.get("show")).toBe("experience");
           if (legacy === "mobs-fbk") {
             await expect(nav.locator('[data-project-dot="project:co-voyager"]')).toHaveCSS("opacity", "0");
@@ -309,13 +349,12 @@ for (const locale of ["en", "it"] as const) {
         if (width === 390) await page.setViewportSize({ width: 320, height: 900 });
         await page.goto(`/${locale}/about`);
         await openSearch.click();
-        const filters = page.getByRole("group", { name: locale === "it" ? "Filtra percorso" : "Filter journey" });
         for (const { category, query, title, state } of [
           { category: locale === "it" ? "Esperienze" : "Experience", query: "Mentoring", title: "Mentoring", state: "undated-experience" },
           { category: locale === "it" ? "Progetti" : "Projects", query: "Kessler", title: "LLM Interaction Simulator", state: "project" },
         ]) {
           await search.fill(query);
-          await filters.getByRole("button", { name: category, exact: true }).click();
+          await chooseFilter(category);
           const result = nav.locator("li[data-entry] button");
           await expect(result).toHaveCount(1);
           await expect(result).toContainText(title);

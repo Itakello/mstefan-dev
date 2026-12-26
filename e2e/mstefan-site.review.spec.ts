@@ -44,7 +44,17 @@ test.describe("Public website review", () => {
       await expect(portrait).toBeVisible();
       await expect.poll(() => portrait.evaluate(image => (image as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
       const portraitAlt = (await portrait.getAttribute("alt"))!;
-      const filters = page.getByRole("group", { name: it ? "Filtra percorso" : "Filter journey" }).getByRole("button");
+      const filterToggle = page.getByRole("button", { name: it ? /^Filtra percorso/ : /^Filter journey/ });
+      const filterPanel = page.getByRole("group", { name: it ? "Filtra percorso" : "Filter journey", includeHidden: true });
+      const filters = filterPanel.locator("button");
+      const chooseFilter = async (index: number) => {
+        await filterToggle.click();
+        await filters.nth(index).click();
+        await expect(filterPanel).toBeHidden();
+        await expect(filterToggle).toBeFocused();
+      };
+      await expect(filterToggle).toHaveAttribute("aria-expanded", "false");
+      await expect(filterPanel).toBeHidden();
       await expect(filters).toHaveCount(3);
       await expect(filters.nth(0)).toHaveAttribute("aria-pressed", "true");
       await expect(filters.nth(1)).toHaveAttribute("aria-pressed", "false");
@@ -55,7 +65,8 @@ test.describe("Public website review", () => {
       await expect(page.locator("#career-story").getByRole("img", {name: portraitAlt, exact: true})).toHaveCount(0);
       await expect(page.locator("#career-story")).toContainText(it ? "Date non indicate" : "Dates not provided");
       const experienceUrl = page.url();
-      await filters.nth(2).click();
+      await chooseFilter(2);
+      await expect(filterToggle).toHaveAccessibleName(it ? "Filtra percorso · Progetti" : "Filter journey · Projects");
       await expect(filters.nth(0)).toHaveAttribute("aria-pressed", "false");
       await expect(filters.nth(1)).toHaveAttribute("aria-pressed", "false");
       await expect(filters.nth(2)).toHaveAttribute("aria-pressed", "true");
@@ -64,15 +75,20 @@ test.describe("Public website review", () => {
       await project.click();
       await expect(page.locator("#selected-work-title")).toHaveText("mstefan.dev");
       await expect(page.getByRole("link", { name: it ? "Visita il sito" : "Visit website", exact: true })).toHaveAttribute("href", `https://www.mstefan.dev/${locale}`);
-      await filters.nth(1).click();
+      await chooseFilter(1);
+      await expect(filterToggle).toHaveAccessibleName(it ? "Filtra percorso · Esperienze" : "Filter journey · Experience");
       await expect(filters.nth(0)).toHaveAttribute("aria-pressed", "false");
       await expect(filters.nth(1)).toHaveAttribute("aria-pressed", "true");
       await expect(filters.nth(2)).toHaveAttribute("aria-pressed", "false");
       await expect(page.locator("#career-story")).toBeVisible();
-      await filters.nth(0).click();
+      await chooseFilter(0);
       await expect(filters.nth(0)).toHaveAttribute("aria-pressed", "true");
       await expect(filters.nth(1)).toHaveAttribute("aria-pressed", "false");
       await expect(filters.nth(2)).toHaveAttribute("aria-pressed", "false");
+      await page.goBack();
+      await expect(filterToggle).toHaveAccessibleName(it ? "Filtra percorso · Esperienze" : "Filter journey · Experience");
+      await page.goForward();
+      await expect(filterToggle).toHaveAccessibleName(it ? "Filtra percorso" : "Filter journey");
       for (const width of [390, 320]) {
         await page.setViewportSize({ width, height: 844 });
         const expand = page.getByRole("button", { name: it ? "Espandi percorso" : "Expand journey", exact: true });
