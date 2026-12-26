@@ -41,7 +41,13 @@ async function publishResearchCareer(request: APIRequestContext, locale: string)
   const researchAssets = [{ branchName: "research/amsterdam", photo: (await photo.json()).doc.id,
     documents: [{ title: "Research experience attachment", file: (await document.json()).doc.id }] }];
   await publish({ jobs: researchJobs, assets: researchAssets });
-  return () => publish({ jobs, assets });
+  return {
+    restoreCareer: () => publish({ jobs, assets }),
+    addUndatedExperience: () => publish({
+      jobs: [...researchJobs, { branchName: "work/mentoring", role: "Mentoring", company: "Community", summary: "Mentoring fixture", color: "#1267ab" }],
+      assets: researchAssets,
+    }),
+  };
 }
 
 async function expandJourney(page: Page, locale: string) {
@@ -70,7 +76,7 @@ for (const locale of ["en", "it"] as const) {
         await expect(page.locator("#career-story")).toBeVisible();
         await expectAccessible(page, testInfo, "about-it-desktop");
       }
-      const restoreCareer = await publishResearchCareer(request, locale);
+      const { restoreCareer, addUndatedExperience } = await publishResearchCareer(request, locale);
       try {
         const nav = page.getByRole("navigation", { name: locale === "it" ? "Esperienze e progetti" : "Experience and projects", exact: true });
         await page.goto(`/${locale}/about`);
@@ -297,6 +303,34 @@ for (const locale of ["en", "it"] as const) {
         await page.locator('[data-journey-kind="experience"]').click();
         await expect(page).toHaveURL(new RegExp(`/about\\?experience=trento-master$`));
         await expect(page.locator("#career-story h2")).toHaveText("Master’s in AI");
+        await addUndatedExperience();
+        if (width === 390) await page.setViewportSize({ width: 320, height: 900 });
+        await page.goto(`/${locale}/about`);
+        await openSearch.click();
+        const filters = page.getByRole("group", { name: locale === "it" ? "Filtra percorso" : "Filter journey" });
+        for (const { category, query, title, state } of [
+          { category: locale === "it" ? "Esperienze" : "Experience", query: "Mentoring", title: "Mentoring", state: "undated-experience" },
+          { category: locale === "it" ? "Progetti" : "Projects", query: "Kessler", title: "LLM Interaction Simulator", state: "project" },
+        ]) {
+          await search.fill(query);
+          await filters.getByRole("button", { name: category, exact: true }).click();
+          const result = nav.locator("li[data-entry] button");
+          await expect(result).toHaveCount(1);
+          await expect(result).toContainText(title);
+          await result.focus();
+          await page.keyboard.press("Shift+Tab");
+          await page.keyboard.press("Tab");
+          await expect(result).toBeFocused();
+          await expect(result).toHaveCSS("outline-width", "2px");
+          await captureSearch(`${state}-focus`);
+          await page.keyboard.press("Enter");
+          await expect(page.getByRole("heading", { name: title, exact: true })).toBeVisible();
+          await expect(search).toHaveValue(query);
+          if (state === "project") {
+            await expect(page.locator("[data-pdf-preview] [data-media-content]")).toHaveAttribute("data-loading", "false");
+          }
+          await captureSearch(`${state}-selected`);
+        }
       } finally {
         await restoreCareer();
         await seedPortfolio("multiple");
