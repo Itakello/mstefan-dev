@@ -1,17 +1,16 @@
 import { ImageResponse } from "next/og";
 import type { NextRequest } from "next/server";
-import { journeyProjects } from "@/lib/journeyProjects";
+import { journeyShare } from "@/lib/journeyShare";
 import { isSupportedLocale } from "@/lib/i18n/routing";
-import { getCopy } from "@/lib/i18n/copy";
 
 export const runtime = "nodejs";
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   if (!isSupportedLocale(locale)) return new Response(null, { status: 404 });
-  const slug = request.nextUrl.searchParams.get("project");
-  const project = (await journeyProjects(locale)).items.find(item => item.slug === slug);
-  if (!project) return new Response(null, { status: 404 });
+  const query = request.nextUrl.searchParams;
+  const entry = await journeyShare(locale, query.get("project"), query.get("experience"));
+  if (!entry) return new Response(null, { status: 404 });
   return new ImageResponse(
     <div style={{ display: "flex", width: "100%", height: "100%", background: "#090909", color: "#fafafa", padding: "70px 80px", gap: 60, alignItems: "center", fontFamily: "sans-serif" }}>
       <svg width="100" height="450" viewBox="0 0 100 450" style={{ flexShrink: 0 }}>
@@ -23,9 +22,9 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       </svg>
       <div style={{ display: "flex", flexDirection: "column", gap: 22, maxWidth: 860 }}>
         <div style={{ fontSize: 27, color: "#b8b8b8" }}>{locale === "it" ? "mstefan.dev / percorso" : "mstefan.dev / journey"}</div>
-        <div style={{ fontSize: 66, fontWeight: 700, letterSpacing: -2 }}>{project.name}</div>
-        <div style={{ fontSize: 30, color: "#d4d4d4", lineHeight: 1.35 }}>{project.shortDescription || project.description.slice(0, 180)}</div>
-        <div style={{ fontSize: 24, color: "#b8b8b8", marginTop: 12 }}>{[project.year, project.type ? getCopy(locale).work.types[project.type] : "", "Massimo Stefan"].filter(Boolean).join(" · ")}</div>
+        <div style={{ display: "block", fontSize: entry.name.length > 36 ? 50 : 66, fontWeight: 700, letterSpacing: -2, lineClamp: 3 }}>{entry.name}</div>
+        {entry.imageText && <div style={{ display: "block", fontSize: 30, color: "#d4d4d4", lineHeight: 1.35, lineClamp: 4 }}>{entry.imageText}</div>}
+        <div style={{ fontSize: 24, color: "#b8b8b8", marginTop: 12 }}>{[entry.caption, "Massimo Stefan"].filter(Boolean).join(" · ")}</div>
       </div>
     </div>, { width: 1200, height: 630 },
   );

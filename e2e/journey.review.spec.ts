@@ -146,6 +146,8 @@ for (const locale of ["en", "it"] as const) {
           ["llm-interaction-simulator", "mobs-fbk", "LLM Interaction Simulator", "Fondazione Bruno Kessler", "Research internship"],
         ]) {
           await page.goto(`/${locale}/about?experience=${legacy}`);
+          await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", `https://www.mstefan.dev/${locale}/about?project=${slug}`);
+          await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", `https://www.mstefan.dev/${locale}/about/share-image?project=${slug}`);
           await expect(page.getByRole("heading", { name: title, exact: true })).toBeVisible();
           await expect(page.locator("[data-work-content]")).toContainText(company);
           await expandJourney(page, locale);

@@ -5,8 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState, type ComponentProps } from "react";
 import { flushSync } from "react-dom";
 import { getCopy } from "@/lib/i18n/copy";
-import { experienceProjects, journeySelection, projectOriginExperience } from "@/lib/journeyResearch";
-import { selectionSlugs } from "@/lib/selectionSlugs";
+import { experienceProjects, experienceSlugs, experienceTitle, journeySelection, projectOriginExperience } from "@/lib/journeyResearch";
 import { careerBranchColor } from "@/lib/career-timeline";
 import { JourneyNav } from "./JourneyNav";
 import { AboutContent } from "./cms/AboutContent";
@@ -34,7 +33,7 @@ export function Journey({career, content, locale, now, items, stackCatalog}: Pro
   const { project, experience } = journeySelection(items, career.jobs ?? [], query.get("project"), query.get("experience"));
   const jobs = career.jobs ?? [];
   const origin = project && projectOriginExperience(project, jobs);
-  const originSlugs = selectionSlugs(jobs.map(job => (job.branchName ?? "").replace(/^[^/]+\//, "")));
+  const originSlugs = experienceSlugs(jobs);
   const relatedExperience = origin ? {
     href: `/${locale}/about?experience=${originSlugs[jobs.indexOf(origin)]}`,
     title: origin.role,
@@ -71,7 +70,7 @@ export function Journey({career, content, locale, now, items, stackCatalog}: Pro
     flushSync(() => setSearchOpen(true));
     searchInput.current?.focus();
   }
-  const title = project?.name ?? getCopy(locale).metadata.about.title;
+  const title = project?.name ?? (experience ? experienceTitle(experience) : getCopy(locale).metadata.about.title);
   useLayoutEffect(() => {
     document.title = `${title} · Massimo Stefan`;
   }, [title]);

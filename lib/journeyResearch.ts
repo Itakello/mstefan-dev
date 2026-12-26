@@ -46,10 +46,18 @@ export function experienceProjects(experience: JourneyExperience | undefined, jo
   }).sort((a, b) => sortDate(b) - sortDate(a));
 }
 
+export function experienceSlugs(jobs: JourneyExperience[]) {
+  return selectionSlugs(jobs.map(job => (job.branchName ?? "").replace(/^[^/]+\//, "")));
+}
+
+export function experienceTitle(experience: JourneyExperience) {
+  return `${experience.role} · ${experience.company}`;
+}
+
 export function journeySelection(projects: ShowcaseWebsite[], jobs: JourneyExperience[], projectSlug: string | null, experienceSlug: string | null) {
   const project = projects.find(item => (item.slug ?? item.id) === projectSlug);
   if (project) return { project, experience: researchExperience(project, jobs) };
-  const slugs = selectionSlugs(jobs.map(job => (job.branchName ?? "").replace(/^[^/]+\//, "")));
+  const slugs = experienceSlugs(jobs);
   const experience = jobs[slugs.indexOf(experienceSlug ?? "")];
   return { experience, project: experience?.branchName ? projects.find(item => researchBranch(item) === experience.branchName) : undefined };
 }

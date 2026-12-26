@@ -72,7 +72,7 @@ test.beforeEach(async ({ context, page }) => {
   await fixVisualDate(page);
 });
 
-test("academic titles and universities fit on desktop and narrow phones", async ({ page, request }, testInfo) => {
+test("academic titles fit the timeline and localized share cards", async ({ page, request }, testInfo) => {
   await authenticateCareerFixture(request);
   const entries = [
     { branchName: "education/trento-bachelor", company: "Università di Trento", en: "Bachelor’s in Computer Science", it: "Laurea in Informatica", startDate: "2019-09-01", endDate: "2022-09-01" },
@@ -90,8 +90,21 @@ test("academic titles and universities fit on desktop and narrow phones", async 
     const { jobs } = await original.json();
     const publish = (value: unknown) => request.post(`/api/globals/career?locale=${locale}&publishSpecificLocale=${locale}`, { data: { jobs: value, _status: "published" } });
     try {
-      const academicJobs = entries.map(({ en, it, ...entry }) => ({ ...entry, role: locale === "en" ? en : it }));
+      const summary = locale === "en"
+        ? "Computer programming workshop on microcontrollers, microprocessor architecture and programmable communication networks, with demonstrations of embedded software and hardware."
+        : "Laboratorio di programmazione dei microcontrollori, architettura dei microprocessori e comunicazione tra componenti elettronici con dimostrazioni di sistemi programmabili.";
+      const academicJobs = entries.map(({ en, it, ...entry }) => ({
+        ...entry, role: locale === "en" ? en : it, summary: entry.branchName === "education/segato" ? summary : undefined,
+      }));
       expect((await publish([...academicJobs, ...concurrentJobs])).status()).toBe(200);
+      for (const [kind, slug] of [["experience", "segato"], ["experience", "trento-master"], ["project", "llm-interaction-simulator"]]) {
+        const response = await request.get(`/${locale}/about/share-image?${kind}=${slug}`);
+        expect(response.status()).toBe(200);
+        expect(response.headers()["content-type"]).toContain("image/png");
+        const image = await response.body();
+        expect([image.readUInt32BE(16), image.readUInt32BE(20)]).toEqual([1200, 630]);
+        await writeFile(testInfo.outputPath(`share-${kind}-${slug}-${locale}.png`), image);
+      }
       for (const width of [320, 1280]) {
         await page.setViewportSize({ width, height: 900 });
         expect((await page.goto(`/${locale}/about`))?.status()).toBe(200);
@@ -390,11 +403,13 @@ for (const theme of ["light", "dark"] as const) {
       await expect(row).toHaveAttribute("aria-pressed", "true");
       await expect(page.locator("#career-story h2")).toHaveText("Software Development Engineer I");
       await expect(page).toHaveURL(/\?experience=amazon$/);
+      await expect(page).toHaveTitle("Software Development Engineer I · Amazon · Massimo Stefan");
       await capture("-selection");
       const research = career.locator("li[data-entry] button", { hasText: "research/test-lab" });
       await research.click();
       await expect(page.locator("#career-story h2")).toHaveText("Researcher");
       await expect(page).toHaveURL(/\?experience=test-lab$/);
+      await expect(page).toHaveTitle(/^Researcher · /);
       await page.goBack();
       await expect(row).toHaveAttribute("aria-pressed", "true");
       await page.goForward();

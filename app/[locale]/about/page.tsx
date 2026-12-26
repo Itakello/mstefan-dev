@@ -8,7 +8,8 @@ import { withScreenshotPages } from "@/lib/workItems";
 import { AboutContent, AboutLivePreview, AboutCareerLivePreview } from "@/components/cms/AboutContent";
 import { notFound } from "next/navigation";
 
-import { getLocalizedMetadata } from "@/lib/i18n/metadata";
+import { journeyAlternates, journeyShare } from "@/lib/journeyShare";
+import { getLocalizedMetadata, siteUrl } from "@/lib/i18n/metadata";
 import { isSupportedLocale } from "@/lib/i18n/routing";
 import styles from "@/components/cms/AboutContent.module.css";
 
@@ -32,28 +33,26 @@ export const revalidate = 86_400;
 
 export async function generateMetadata({ params, searchParams }: {
   params: Promise<{ locale: string }>;
-  searchParams: Promise<{ project?: string }>;
+  searchParams: Promise<{ project?: string | string[]; experience?: string | string[] }>;
 }) {
   const { locale } = await params;
   if (!isSupportedLocale(locale)) notFound();
-  const requested = (await searchParams).project;
+  const { project, experience } = await searchParams;
+  const first = (value?: string | string[]) => (Array.isArray(value) ? value[0] : value) ?? null;
+  const entry = await journeyShare(locale, first(project), first(experience));
   const metadata = getLocalizedMetadata(locale, "about");
-  const project = requested ? (await journeyProjects(locale)).items.find(item => item.slug === requested) : undefined;
-  if (!project) return metadata;
-  const path = `/${locale}/about?project=${encodeURIComponent(project.slug!)}`;
-  const image = `https://www.mstefan.dev/${locale}/about/share-image?project=${encodeURIComponent(project.slug!)}`;
-  const title = `${project.name} · Massimo Stefan`;
-  const description = project.shortDescription || project.description;
+  if (!entry) return metadata;
+  const alternates = await journeyAlternates(locale, entry);
+  const title = `${entry.name} · Massimo Stefan`;
+  const { description } = entry;
+  const images = [{ url: `${siteUrl}/${locale}/about/share-image?${entry.query}`, alt: entry.name }];
   return {
     ...metadata,
     title: { absolute: title },
     description,
-    alternates: {
-      canonical: path,
-      languages: Object.fromEntries(["en", "it"].map(lang => [lang, `/${lang}/about?project=${encodeURIComponent(project.slug!)}`])),
-    },
-    openGraph: { ...metadata.openGraph, title, description, url: path, images: [{ url: image, alt: project.name }] },
-    twitter: { card: "summary_large_image" as const, title, description, images: [image] },
+    alternates,
+    openGraph: { ...metadata.openGraph, title, description, url: alternates.canonical, images },
+    twitter: { card: "summary_large_image" as const, title, description, images },
   };
 }
 
@@ -69,7 +68,7 @@ export default async function AboutPage({ params, searchParams }: { params: Prom
   const [content, career] = await Promise.all([getPageContent("about", locale, preview && !careerPreview && !portfolioPreview), getCareerContent(locale, careerPreview)]);
 
   if (!preview || portfolioPreview) {
-    const { snapshot, publication, items: projects } = await journeyProjects(locale, portfolioPreview, query.project);
+    const { snapshot, publication, items: projects } = await (portfolioPreview ? journeyProjects(locale, true, query.project) : journeyProjects(locale));
     const stackCatalog = snapshot
       ? { status: "ready" as const, entries: snapshot.stack, message: null }
       : await loadWebsiteStack();

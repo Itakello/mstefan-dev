@@ -8,7 +8,7 @@ Next.js 16 App Router portfolio with TypeScript, Tailwind CSS, MDX support, and 
 - **Fast, minimal UI** with dark mode toggle and a single accent color.
 - **Projects** page publishes approved Payload entries only and fails closed when that source is unavailable.
 - **MDX** support for content when you need it.
-- **SEO ready**: Open Graph/Twitter metadata and automatic sitemap/robots generation.
+- **SEO ready**: Open Graph/Twitter metadata and a bilingual sitemap of published projects.
 - **Utility scripts** to preview missing Payload rows and generate evidence-grounded repository proposals for review.
 
 ## Tech stack
@@ -18,7 +18,7 @@ Next.js 16 App Router portfolio with TypeScript, Tailwind CSS, MDX support, and 
 - **MDX** via `@next/mdx`
 - **lucide-react** icons
 - **Payload CMS** with SQLite
-- **next-sitemap** for sitemap/robots
+- **next-sitemap** for the live project sitemap
 
 ## Requirements
 - Node.js 20.9+ (required by the locked Next.js version).
@@ -142,7 +142,7 @@ app/                # App Router pages and routes
   globals.css
 components/         # UI components
 lib/                # Payload and GitHub integration helpers
-public/             # Static assets (og image, icon, sitemap, robots)
+public/             # Static assets (og image, icon, sitemap index, robots)
 scripts/            # Payload/GitHub automation scripts
 ```
 
