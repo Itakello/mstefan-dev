@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { getPayload } from "payload";
@@ -11,7 +12,7 @@ export function careerNow() {
   return fixed ? Date.parse(fixed) : Date.now();
 }
 
-export async function getCareerContent(locale: Locale, preview: boolean): Promise<CareerContent> {
+export const getCareerContent = cache(async (locale: Locale, preview: boolean): Promise<CareerContent> => {
   const payload = await getPayload({ config });
   const user = preview ? (await payload.auth({ headers: await headers() })).user : null;
   if (preview && !user) notFound();
@@ -23,4 +24,4 @@ export async function getCareerContent(locale: Locale, preview: boolean): Promis
   if (career._status !== "published") return { ...career, assets: null, jobs: [] };
   const content = withCareerMedia(career);
   return { ...content, assets: null, jobs: content.jobs?.map((job) => job.summary?.trim() || job.documents?.some((document) => document.file) ? job : { ...job, photo: null }) };
-}
+});

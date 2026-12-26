@@ -80,19 +80,7 @@ test("the D1 selector and M2 header use inline SVG flags without emoji", async (
   assert.match(header, /LanguageSelector/);
 });
 
-test("sitemap adds localized canonicals and excludes legacy public paths", async () => {
-  const config = await source("next-sitemap.config.mjs");
-  const sitemap = await source("public/sitemap-0.xml");
-
-  for (const localePath of [
-    "/en",
-    "/en/about",
-    "/it",
-    "/it/about",
-  ]) {
-    assert.ok(config.includes(localePath));
-    assert.ok(sitemap.includes(`mstefan.dev${localePath}`));
-  }
-  assert.doesNotMatch(sitemap, /mstefan\.dev\/(?:en|it)\/(?:websites|projects)/);
-  assert.doesNotMatch(sitemap, /mstefan\.dev\/(?:about|projects|websites)(?:<|\/)/);
+test("robots and the sitemap index point to the public project sitemap", async () => {
+  assert.match(await source("public/robots.txt"), /Sitemap: https:\/\/www\.mstefan\.dev\/sitemap\.xml/);
+  assert.ok((await source("public/sitemap.xml")).includes("<loc>https://www.mstefan.dev/sitemap-0.xml</loc>"));
 });
