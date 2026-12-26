@@ -55,6 +55,15 @@ after(async () => {
 });
 
 test('Payload publishes bilingual projects while keeping drafts private and applying withdrawals', { timeout: 90000 }, async () => {
+  async function checkSitemap(published: boolean) {
+    const response = await fetch(base + '/sitemap-0.xml');
+    assert.equal(response.status, 200);
+    assert.match(response.headers.get('content-type') ?? '', /xml/);
+    const urls = [...(await response.text()).matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => match[1]);
+    const paths = ['', '/about', '/activity'];
+    if (published) paths.push('/about?project=publication-fixture');
+    assert.deepEqual(urls.sort(), ['en', 'it'].flatMap(locale => paths.map(path => `https://www.mstefan.dev/${locale}${path}`)).sort());
+  }
   const form = new FormData();
   const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl6ks8AAAAASUVORK5CYII=', 'base64');
   form.set('file', new Blob([png], { type: 'image/png' }), 'gallery.png');
@@ -70,6 +79,7 @@ test('Payload publishes bilingual projects while keeping drafts private and appl
     technologies: [{ technology: tech.id, importance: 'primary' }] })).doc;
   await mutate(`/api/projects/${project.id}?locale=it&draft=true`, { summary: 'Racconto italiano pubblicato', previewImages: [{ id: project.previewImages[0].id, url: gallery, label: 'Esperimento' }] }, 'PATCH');
   assert.ok(!(await content()).text.includes('English published narrative'));
+  await checkSitemap(false);
   assert.ok([401, 403, 404].includes((await anonymousImage()).status));
   const publishUrl = `/api/projects/${project.id}?locale=en&publishSpecificLocale=en`;
   for (const year of [undefined, '24', '202x']) {
@@ -79,12 +89,14 @@ test('Payload publishes bilingual projects while keeping drafts private and appl
   }
   await mutate(publishUrl, { _status: 'published', year: '2024' }, 'PATCH');
   await mutate(`/api/projects/${project.id}?locale=it&publishSpecificLocale=it`, { _status: 'published' }, 'PATCH');
+  await checkSitemap(true);
   let page = await content();
   assert.equal(page.status, 200, log);
   assert.ok(page.text.includes('English published narrative'));
   assert.equal((await anonymousImage()).status, 200);
   assert.ok((await content('it')).text.includes('Racconto italiano pubblicato'));
   await mutate(`/api/projects/${project.id}?locale=en&draft=true`, { summary: 'SECRET DRAFT NARRATIVE' }, 'PATCH');
+  await checkSitemap(true);
   page = await content();
   assert.ok(page.text.includes('English published narrative'));
   assert.ok(!page.text.includes('SECRET DRAFT NARRATIVE'));
@@ -93,6 +105,7 @@ test('Payload publishes bilingual projects while keeping drafts private and appl
   await mutate(`/api/projects/${project.id}?locale=en&publishSpecificLocale=en`, { _status: 'draft' }, 'PATCH');
   await mutate(`/api/projects/${project.id}?locale=it&publishSpecificLocale=it`, { _status: 'draft' }, 'PATCH');
   assert.ok(!(await content()).text.includes('English published narrative'));
+  await checkSitemap(false);
   assert.ok([401, 403, 404].includes((await anonymousImage()).status));
 });
 
@@ -112,4 +125,42 @@ test('technology icons reject invalid input and unpublished relationships cannot
   const recovered = await content();
   assert.equal(recovered.status, 200, log);
   assert.ok(!recovered.text.includes('Never show incomplete English copy'));
+});
+
+test('experience metadata and images follow the published locale and ignore private drafts', async () => {
+  const stories = [
+    ['en', 'Algorithms Tutor', 'University of Trento', 'I ran programming sessions.'],
+    ['it', 'Tutor di algoritmi', 'Università di Trento', 'Ho tenuto incontri di programmazione.'],
+  ];
+  for (const [locale, role, company, summary] of stories) {
+    const jobs = [{ branchName: 'work/tutoring', role, company, summary, color: '#d568fc' }];
+    await mutate(`/api/globals/career?locale=${locale}&publishSpecificLocale=${locale}`, { jobs, _status: 'published' });
+  }
+  await mutate('/api/globals/career?locale=en&draft=true', {
+    jobs: [{ branchName: 'work/private-role', company: 'Private company', role: 'Private role', color: '#d568fc' }],
+  });
+  for (const [locale, role, company, summary] of stories) {
+    const path = `/${locale}/about`;
+    const url = `https://www.mstefan.dev${path}`;
+    const response = await fetch(`${base}${path}?experience=tutoring&show=experience`, { headers: { 'User-Agent': 'Twitterbot' } });
+    assert.equal(response.status, 200);
+    const head = (await response.text()).split('</head>')[0];
+    const title = `${role} · ${company} · Massimo Stefan`;
+    assert.ok(head.includes(`<title>${title}</title>`));
+    assert.ok(head.includes(`rel="canonical" href="${url}?experience=tutoring"`));
+    for (const language of ['en', 'it']) assert.ok(head.includes(`hrefLang="${language}" href="https://www.mstefan.dev/${language}/about?experience=tutoring"`));
+    for (const tag of ['property="og:', 'name="twitter:']) {
+      assert.ok(head.includes(`${tag}title" content="${title}"`));
+      assert.ok(head.includes(`${tag}description" content="${summary}"`));
+      assert.ok(head.includes(`${tag}image" content="${url}/share-image?experience=tutoring"`));
+    }
+    const image = await fetch(`${base}${path}/share-image?experience=tutoring`);
+    assert.equal(image.headers.get('content-type'), 'image/png');
+    const bytes = Buffer.from(await image.arrayBuffer());
+    assert.deepEqual([bytes.readUInt32BE(16), bytes.readUInt32BE(20)], [1200, 630]);
+  }
+  const unknown = await (await request('/en/about?experience=private-role')).text();
+  assert.ok(unknown.includes('rel="canonical" href="https://www.mstefan.dev/en/about"'));
+  assert.ok(!unknown.includes('Private role'));
+  assert.equal((await request('/en/about/share-image?experience=private-role')).status, 404);
 });

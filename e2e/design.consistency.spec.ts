@@ -390,11 +390,13 @@ for (const theme of ["light", "dark"] as const) {
       await expect(row).toHaveAttribute("aria-pressed", "true");
       await expect(page.locator("#career-story h2")).toHaveText("Software Development Engineer I");
       await expect(page).toHaveURL(/\?experience=amazon$/);
+      await expect(page).toHaveTitle("Software Development Engineer I · Amazon · Massimo Stefan");
       await capture("-selection");
       const research = career.locator("li[data-entry] button", { hasText: "research/test-lab" });
       await research.click();
       await expect(page.locator("#career-story h2")).toHaveText("Researcher");
       await expect(page).toHaveURL(/\?experience=test-lab$/);
+      await expect(page).toHaveTitle(/^Researcher · /);
       await page.goBack();
       await expect(row).toHaveAttribute("aria-pressed", "true");
       await page.goForward();
