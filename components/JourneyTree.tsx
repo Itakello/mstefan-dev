@@ -14,7 +14,7 @@ import type { ShowcaseWebsite } from "@/lib/websiteShowcase";
 import styles from "./JourneyTree.module.css";
 
 type Job = NonNullable<CareerContent["jobs"]>[number];
-type Props = { expanded: boolean; setExpanded: (value: boolean) => void; filter: string | null; locale: Locale; jobs: Job[]; projects: ShowcaseWebsite[]; home: boolean; selected: string; onSelect: (key: string) => void; now?: number; search?: string; profileSearchText?: string[] };
+type Props = { expanded: boolean; setExpanded: (value: boolean) => void; filter: string | null; filterType?: string; locale: Locale; jobs: Job[]; projects: ShowcaseWebsite[]; home: boolean; selected: string; onSelect: (key: string) => void; now?: number; search?: string; profileSearchText?: string[] };
 const DAY = 86400000;
 export function journeyProjectKey(project: ShowcaseWebsite) { return `project:${project.slug ?? project.id}`; }
 export function journeyJobKey(job: Job, index: number) { return `job:${careerEntryKey(job, index)}`; }
@@ -43,10 +43,11 @@ function useFilterMix(filter: string | null) {
   return mix;
 }
 
-export function JourneyTree({ locale, jobs, projects, home, selected, onSelect, now = Date.now(), filter, expanded, setExpanded, search = "", profileSearchText = [] }: Props) {
+export function JourneyTree({ locale, jobs, projects, home, selected, onSelect, now = Date.now(), filter, filterType, expanded, setExpanded, search = "", profileSearchText = [] }: Props) {
   const [hover, setHover] = useState("");
   const toggle = useRef<HTMLButtonElement>(null);
   const list = useRef<HTMLOListElement>(null);
+  const revealedSelection = useRef<string | null>(null);
   const [metrics, setMetrics] = useState<{height: number; center: number}[]>([]);
   const it = locale === "it";
   const categories = getCopy(locale).work.types;
@@ -86,11 +87,16 @@ export function JourneyTree({ locale, jobs, projects, home, selected, onSelect, 
   const rows = [...entries, ...work]
     .filter(r => !home || (r.job ? careerSpan(r.job, now).end ?? -Infinity : r.time) >= cutoff)
     .sort((a,b) => (b.time || -Infinity) - (a.time || -Infinity) || Number(Boolean(b.job)) - Number(Boolean(a.job)));
-  const searching = !home && Boolean(search.trim());
+  const searching = !home && Boolean(search.trim() || filterType);
   const profile = getCopy(locale).career;
   const profileMatches = !searching || matchesJourneySearch(search, [profile.mainTitle, profile.mainSubtitle, ...profileSearchText]);
-  const profileVisible = filter !== "work" && profileMatches;
-  const visible = (row: typeof rows[number]) => Boolean(row.job && row.project) || (row.job ? filter !== "work" : filter !== "experience");
+  const profileVisible = !filterType && filter !== "work" && profileMatches;
+  const visible = ({ job, project }: typeof rows[number]) => {
+    if (filterType) return filter === "work"
+      ? project?.type?.toLowerCase() === filterType
+      : Boolean(job?.branchName?.startsWith(filterType + "/"));
+    return Boolean(job && project) || (job ? filter !== "work" : filter !== "experience");
+  };
   const matchingRows = searching ? rows.filter(visible).filter(({ job, project }) => matchesJourneySearch(search, [
     job?.role, project?.name, job?.company, job?.positionTitle, job?.place, job && formatCareerPeriod(job, locale, now),
     project?.year, project?.timelineDate && formatCareerMonth(project.timelineDate, locale), project?.type && categories[project.type], project?.language, ...(project?.tags ?? []),
@@ -226,18 +232,19 @@ export function JourneyTree({ locale, jobs, projects, home, selected, onSelect, 
   });
   const height = home ? bottom + 38 : Math.max(layout.height, end + 8);
   useLayoutEffect(() => {
-    if (home || searching || !metrics.length) return;
+    if (home || searching || !metrics.length || revealedSelection.current === selected) return;
     const tree = list.current?.closest("nav");
     const button = list.current?.querySelector<HTMLButtonElement>('button[aria-pressed="true"]');
     if (!tree || !button || getComputedStyle(tree).overflowY !== "auto") return;
+    revealedSelection.current = selected;
     const offset = button.getBoundingClientRect().top - tree.getBoundingClientRect().top;
     if (offset < 0 || offset + button.offsetHeight > tree.clientHeight) {
       tree.scrollTop += offset - tree.clientHeight * 0.38;
     }
   }, [home, selected, metrics, expanded, filter, height, searching]);
   useLayoutEffect(() => {
-    if (searching) list.current?.closest("nav")?.scrollTo({ top: 0 });
-  }, [search, searching]);
+    if (search.trim()) list.current?.closest("nav")?.scrollTo({ top: 0 });
+  }, [search]);
   const selectedJob = rows.find(row => row.key === selected)?.job;
   const active = selectedJob ? careerEntryKey(selectedJob, jobs.indexOf(selectedJob)) : selected.slice(4);
   function graphKey(key: string) {

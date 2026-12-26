@@ -469,6 +469,7 @@ a {
   align-items: start;
   gap: 2rem;
 }
+.journey-page .journey-layout > nav { overflow-anchor: none; }
 .journey-tools { margin-inline-start: auto; }
 .journey-search { max-width: 46px; margin-inline-start: auto; }
 .journey-search[data-open=true] { max-width: 16rem; }

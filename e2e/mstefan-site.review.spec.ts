@@ -46,7 +46,7 @@ test.describe("Public website review", () => {
       const portraitAlt = (await portrait.getAttribute("alt"))!;
       const filterToggle = page.getByRole("button", { name: it ? /^Filtra percorso/ : /^Filter journey/ });
       const filterPanel = page.getByRole("group", { name: it ? "Filtra percorso" : "Filter journey", includeHidden: true });
-      const filters = filterPanel.locator("button");
+      const filters = filterPanel.locator("button[data-filter-group]");
       const chooseFilter = async (index: number) => {
         await filterToggle.click();
         await filters.nth(index).click();
@@ -59,6 +59,11 @@ test.describe("Public website review", () => {
       await expect(filters.nth(0)).toHaveAttribute("aria-pressed", "true");
       await expect(filters.nth(1)).toHaveAttribute("aria-pressed", "false");
       await expect(filters.nth(2)).toHaveAttribute("aria-pressed", "false");
+      const websites = filterPanel.getByRole("button", { name: it ? "Progetti · Sito web" : "Projects · Website", exact: true });
+      await filterToggle.click();
+      await expect(websites).toBeVisible();
+      await expect(filterPanel.getByRole("button", { name: it ? "Progetti · Formazione" : "Projects · Education", exact: true })).toHaveCount(0);
+      await page.keyboard.press("Escape");
       const rail = page.getByRole("navigation", { name: it ? "Esperienze e progetti" : "Experience and projects", exact: true });
       await rail.locator("li[data-entry] button").filter({ hasText: "Amazon" }).click();
       await expect(page.locator("#career-story h2")).toHaveText("Software Development Engineer I");
@@ -75,12 +80,19 @@ test.describe("Public website review", () => {
       await project.click();
       await expect(page.locator("#selected-work-title")).toHaveText("mstefan.dev");
       await expect(page.getByRole("link", { name: it ? "Visita il sito" : "Visit website", exact: true })).toHaveAttribute("href", `https://www.mstefan.dev/${locale}`);
+      await filterToggle.click();
+      await websites.click();
+      expect(new URL(page.url()).searchParams.get("type")).toBe("website");
+      await expect(rail.locator("li[data-entry] button", { hasText: "LLM Interaction Simulator" })).toHaveCount(0);
+      await project.click();
+      expect(new URL(page.url()).searchParams.get("type")).toBe("website");
       await chooseFilter(1);
+      expect(new URL(page.url()).searchParams.get("type")).toBeNull();
       await expect(filterToggle).toHaveAccessibleName(it ? "Filtra percorso · Esperienze" : "Filter journey · Experience");
       await expect(filters.nth(0)).toHaveAttribute("aria-pressed", "false");
       await expect(filters.nth(1)).toHaveAttribute("aria-pressed", "true");
       await expect(filters.nth(2)).toHaveAttribute("aria-pressed", "false");
-      await expect(page.locator("#career-story")).toBeVisible();
+      await expect(page.locator("#selected-work-title")).toHaveText("mstefan.dev");
       await chooseFilter(0);
       await expect(filters.nth(0)).toHaveAttribute("aria-pressed", "true");
       await expect(filters.nth(1)).toHaveAttribute("aria-pressed", "false");

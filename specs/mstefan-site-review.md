@@ -17,8 +17,8 @@
 ### Steps and expected outcomes
 
 1. Open each localized home. Check that the header identifies the author once, the rectangular portrait accompanies the role, and the contact form opens beside the link to Journey.
-2. Open Journey and select a branch and a project. Each choice updates the detail panel and URL. Verify that the two filters allow both categories or either category alone, including the switch when the last active filter is pressed.
-3. On phones, open the timeline from the side rail. Confirm that the filters appear only while expanded, selecting an entry closes it, and Escape returns focus to the rail. Verify that titles, dates and the selected detail fit at 320 and 390 pixels.
+2. Open Journey and select a branch and a project. Each choice updates the detail panel and URL. Use the funnel beside Search to choose a whole group or a published type. Verify filtering preserves the open detail and scroll position, combines with search, and resets with All.
+3. On phones, open the timeline from the side rail. Confirm the filter is also available with the timeline collapsed, selecting an entry closes the timeline, and Escape returns focus to the rail. Verify that titles, dates and the selected detail fit at 320 and 390 pixels.
 4. The bare localized Projects route serves Journey with HTTP 200 for existing visitors and deployment probes. Follow a legacy link with a project selection. Check the selected project after redirection, then exercise browser history, language switching and both themes.
 5. On desktop, scroll the timeline and the selected detail independently. On short displays verify page scrolling and access to the footer.
 

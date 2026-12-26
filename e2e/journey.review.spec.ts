@@ -88,6 +88,7 @@ for (const locale of ["en", "it"] as const) {
           await filterToggle.click();
           await filters.getByRole("button", { name: category, exact: true }).click();
           await expect(filters).toBeHidden();
+          await expect(filters.locator('button[aria-pressed="true"]')).toHaveCount(1);
           await expect(filterToggle).toBeFocused();
         };
         const captureSearch = (state: string, mode = theme) => page.screenshot({
@@ -107,7 +108,7 @@ for (const locale of ["en", "it"] as const) {
         await page.screenshot({ path: testInfo.outputPath(`journey-filter-open-${locale}-${viewport}-${theme}.png`), animations: "disabled" });
         await expectAccessible(page, testInfo, `journey-filter-${locale}-${viewport}`);
         await all.press("End");
-        await expect(filters.getByRole("button", { name: locale === "it" ? "Progetti" : "Projects", exact: true })).toBeFocused();
+        await expect(filters.locator("button:visible").last()).toBeFocused();
         await page.keyboard.press("Home");
         await expect(all).toBeFocused();
         await all.press("Escape");
@@ -121,6 +122,54 @@ for (const locale of ["en", "it"] as const) {
         await filterToggle.press("Enter");
         await page.getByRole("heading", { name: locale === "it" ? "Percorso" : "Journey", exact: true }).click();
         await expect(filters).toBeHidden();
+        const experienceResearch = locale === "it" ? "Esperienze · Ricerca" : "Experience · Research";
+        const projectResearch = locale === "it" ? "Progetti · Ricerca" : "Projects · Research";
+        const education = locale === "it" ? "Esperienze · Formazione" : "Experience · Education";
+        const expectFilter = (group: string | null, type: string | null) => {
+          const query = new URL(page.url()).searchParams;
+          expect(query.get("show")).toBe(group);
+          expect(query.get("type")).toBe(type);
+        };
+        if (width === 390) {
+          await page.evaluate(() => window.scrollTo(0, 48));
+          expect(await page.evaluate(() => window.scrollY)).toBe(48);
+        }
+        await chooseFilter(experienceResearch);
+        if (width === 390) expect(await page.evaluate(() => window.scrollY)).toBe(48);
+        expectFilter("experience", "research");
+        await expect(nav.locator("li[data-entry] button", { hasText: "research/mobs-fbk" })).toBeVisible();
+        await expect(nav.locator("li[data-entry] button", { hasText: "Co-Voyager" })).toHaveCount(0);
+        await expect(nav.locator("li[data-entry] button", { hasText: "Master’s in AI" })).toHaveCount(0);
+        await nav.locator("li[data-entry] button", { hasText: "research/mobs-fbk" }).click();
+        expectFilter("experience", "research");
+        await expect(page.getByRole("heading", { name: "LLM Interaction Simulator", exact: true })).toBeVisible();
+        await chooseFilter(education);
+        expectFilter("experience", "education");
+        await expect(nav.locator("li[data-entry] button", { hasText: "Master’s in AI" })).toBeVisible();
+        await expect(nav.locator("li[data-entry] button", { hasText: "research/mobs-fbk" })).toHaveCount(0);
+        await chooseFilter(projectResearch);
+        expectFilter("work", "research");
+        const coVoyager = nav.locator("li[data-entry] button", { hasText: "Co-Voyager" });
+        await expect(coVoyager).toBeVisible();
+        await expect(nav.locator("li[data-entry] button", { hasText: "Master’s in AI" })).toHaveCount(0);
+        await coVoyager.click();
+        expectFilter("work", "research");
+        expect(new URL(page.url()).searchParams.get("project")).toBe("co-voyager");
+        await chooseFilter(locale === "it" ? "Tutto" : "All");
+        expectFilter(null, null);
+        await page.goBack();
+        expectFilter("work", "research");
+        await page.goForward();
+        expectFilter(null, null);
+        if (width === 1280) {
+          await expect(coVoyager).toHaveAttribute("aria-pressed", "true");
+          await nav.evaluate(node => { node.scrollTop = 64; });
+          expect(await nav.evaluate(node => node.scrollTop)).toBe(64);
+          await chooseFilter(projectResearch);
+          await expect(nav.getByRole("status")).toBeVisible();
+          expect(await nav.evaluate(node => node.scrollTop)).toBe(64);
+          await chooseFilter(locale === "it" ? "Tutto" : "All");
+        }
         await openSearch.click();
         await expect(search).toBeFocused();
         await captureSearch("open-focus");
@@ -351,7 +400,7 @@ for (const locale of ["en", "it"] as const) {
         await openSearch.click();
         for (const { category, query, title, state } of [
           { category: locale === "it" ? "Esperienze" : "Experience", query: "Mentoring", title: "Mentoring", state: "undated-experience" },
-          { category: locale === "it" ? "Progetti" : "Projects", query: "Kessler", title: "LLM Interaction Simulator", state: "project" },
+          { category: projectResearch, query: "Kessler", title: "LLM Interaction Simulator", state: "project" },
         ]) {
           await search.fill(query);
           await chooseFilter(category);
@@ -368,6 +417,7 @@ for (const locale of ["en", "it"] as const) {
           await expect(page.getByRole("heading", { name: title, exact: true })).toBeVisible();
           await expect(search).toHaveValue(query);
           if (state === "project") {
+            expectFilter("work", "research");
             await expect(page.locator("[data-pdf-preview] [data-media-content]")).toHaveAttribute("data-loading", "false");
           }
           await captureSearch(`${state}-selected`);

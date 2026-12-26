@@ -11,9 +11,9 @@ import type { ShowcaseWebsite } from "@/lib/websiteShowcase";
 import { journeySelection } from "@/lib/journeyResearch";
 import { localizedPath } from "@/lib/i18n/routing";
 
-type Props = { expanded?: boolean; setExpanded?: (value: boolean) => void; jobs: NonNullable<CareerContent["jobs"]>; projects: ShowcaseWebsite[]; locale: Locale; home?: boolean; now: number; search?: string; profileSearchText?: string[] };
+type Props = { expanded?: boolean; setExpanded?: (value: boolean) => void; jobs: NonNullable<CareerContent["jobs"]>; projects: ShowcaseWebsite[]; locale: Locale; home?: boolean; now: number; filterType?: string; search?: string; profileSearchText?: string[] };
 
-export function JourneyNav({expanded, setExpanded, jobs, projects, locale, home = false, now, search, profileSearchText}: Props) {
+export function JourneyNav({expanded, setExpanded, jobs, projects, locale, home = false, now, filterType, search, profileSearchText}: Props) {
   const [homeOpen, setHomeOpen] = useState(false);
   const router = useRouter();
   const query = useSearchParams();
@@ -26,6 +26,7 @@ export function JourneyNav({expanded, setExpanded, jobs, projects, locale, home 
     const params = new URLSearchParams();
     const filter = query.get("show");
     if (!home && filter) params.set("show", filter);
+    if (!home && filterType) params.set("type", filterType);
     if (key.startsWith("project:")) params.set("project", key.slice(8));
     else {
       const i = jobs.findIndex((job, j) => careerEntryKey(job, j) === key.slice(4));
@@ -37,5 +38,5 @@ export function JourneyNav({expanded, setExpanded, jobs, projects, locale, home 
       window.history.pushState(null, "", href);
     }
   }
-  return <JourneyTree expanded={expanded ?? homeOpen} setExpanded={setExpanded ?? setHomeOpen} filter={home ? null : query.get("show")} jobs={jobs} projects={projects} locale={locale} now={now} home={home} selected={home ? "" : selected} onSelect={select} search={search} profileSearchText={profileSearchText} />;
+  return <JourneyTree filterType={filterType} expanded={expanded ?? homeOpen} setExpanded={setExpanded ?? setHomeOpen} filter={home ? null : query.get("show")} jobs={jobs} projects={projects} locale={locale} now={now} home={home} selected={home ? "" : selected} onSelect={select} search={search} profileSearchText={profileSearchText} />;
 }
