@@ -1,6 +1,6 @@
 "use client";
 
-import { AppWindow, BriefcaseBusiness, Check, Filter, Folder, Globe, GraduationCap, Layers, Microscope, Search, Wrench, X } from "lucide-react";
+import { AppWindow, BriefcaseBusiness, Check, Filter, GitBranch, GitCommitHorizontal, Globe, GraduationCap, Layers, Microscope, Search, Wrench, X } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState, type ComponentProps } from "react";
 import { flushSync } from "react-dom";
@@ -33,7 +33,7 @@ export function Journey({career, content, locale, now, items, stackCatalog}: Pro
   const projectIcons = { Website: Globe, App: AppWindow, Tool: Wrench, Research: Microscope };
   const groups = [
     {
-      key: "experience", icon: BriefcaseBusiness, label: it ? "Esperienze" : "Experience",
+      key: "experience", icon: GitBranch, label: it ? "Esperienze" : "Experience",
       types: [
         { value: "work", icon: BriefcaseBusiness, label: it ? "Lavoro" : "Work" },
         { value: "education", icon: GraduationCap, label: it ? "Formazione" : "Education" },
@@ -41,7 +41,7 @@ export function Journey({career, content, locale, now, items, stackCatalog}: Pro
       ].filter(type => jobs.some(job => job.branchName?.startsWith(type.value + "/"))),
     },
     {
-      key: "work", icon: Folder, label: it ? "Progetti" : "Projects",
+      key: "work", icon: GitCommitHorizontal, label: it ? "Progetti" : "Projects",
       types: PROJECT_TYPES.filter(type => items.some(item => item.type === type))
         .map(type => ({ value: type.toLowerCase(), icon: projectIcons[type], label: projectLabels[type] })),
     },
@@ -88,7 +88,7 @@ export function Journey({career, content, locale, now, items, stackCatalog}: Pro
         aria-label={type ? `${option?.label} · ${label}` : undefined}
         aria-pressed={pressed} onClick={() => changeFilter(option, type?.value)}
         className={`flex min-h-11 w-full items-center gap-1 rounded-md px-1.5 text-left sm:gap-2 sm:px-2 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-[hsl(var(--accent))] ${type ? "font-normal" : "font-semibold"} ${pressed ? "bg-[hsl(var(--accent))] text-white forced-colors:outline forced-colors:outline-2 forced-colors:outline-[Highlight] forced-colors:outline-offset-[-2px]" : "hover:bg-[var(--surface-hover)]"}`}>
-        <Icon size={15} aria-hidden="true" className="shrink-0" />
+        <Icon size={option && !type ? 16 : 15} aria-hidden="true" className="shrink-0" />
         {label}
         {pressed && <Check size={14} className="ml-auto shrink-0" aria-hidden="true" />}
       </button>
