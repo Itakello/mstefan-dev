@@ -41,7 +41,13 @@ async function publishResearchCareer(request: APIRequestContext, locale: string)
   const researchAssets = [{ branchName: "research/amsterdam", photo: (await photo.json()).doc.id,
     documents: [{ title: "Research experience attachment", file: (await document.json()).doc.id }] }];
   await publish({ jobs: researchJobs, assets: researchAssets });
-  return () => publish({ jobs, assets });
+  return {
+    restoreCareer: () => publish({ jobs, assets }),
+    addUndatedExperience: () => publish({
+      jobs: [...researchJobs, { branchName: "work/mentoring", role: "Mentoring", company: "Community", summary: "Mentoring fixture", color: "#1267ab" }],
+      assets: researchAssets,
+    }),
+  };
 }
 
 async function expandJourney(page: Page, locale: string) {
@@ -70,9 +76,71 @@ for (const locale of ["en", "it"] as const) {
         await expect(page.locator("#career-story")).toBeVisible();
         await expectAccessible(page, testInfo, "about-it-desktop");
       }
-      const restoreCareer = await publishResearchCareer(request, locale);
+      const { restoreCareer, addUndatedExperience } = await publishResearchCareer(request, locale);
       try {
         const nav = page.getByRole("navigation", { name: locale === "it" ? "Esperienze e progetti" : "Experience and projects", exact: true });
+        await page.goto(`/${locale}/about`);
+        const openSearch = page.getByRole("button", { name: locale === "it" ? "Apri ricerca" : "Open search" });
+        const search = page.getByRole("searchbox", { name: locale === "it" ? "Cerca nel percorso" : "Search journey" });
+        const captureSearch = (state: string, mode = theme) => page.screenshot({
+          path: testInfo.outputPath(`journey-search-${state}-${viewport}-${mode}.png`), animations: "disabled",
+        });
+        await expect(search).toBeHidden();
+        if (width === 390) await page.setViewportSize({ width: 320, height: 900 });
+        await openSearch.click();
+        await expect(search).toBeFocused();
+        await captureSearch("open-focus");
+        if (width === 390) {
+          for (let i = 0; i < 3; i++) await page.keyboard.press("Shift+Tab");
+          await expect(page.locator('.journey-filters button[aria-pressed="true"]')).toBeFocused();
+          await captureSearch("filter-focus");
+          await search.focus();
+        }
+        const graph = nav.locator('[data-career-graph="desktop"]');
+        const fullHeight = Number(await graph.getAttribute("height"));
+        await search.fill("Python");
+        await expect(nav.getByRole("button", { name: /LLM Interaction Simulator/ })).toBeVisible();
+        await search.fill("universita di trento");
+        await expect(nav.getByRole("button", { name: /Master’s in AI/ })).toBeVisible();
+        await search.fill("Internship fixture");
+        await expect(nav.locator("li[data-entry]")).toHaveCount(1);
+        await expect(nav.locator('[data-career-branch][data-career-selectable="false"]')).toHaveCount(1);
+        await expect.poll(async () => Number(await graph.getAttribute("height"))).toBeLessThan(fullHeight);
+        await search.fill("Kessler");
+        await expect(nav.locator("li[data-entry]")).toHaveCount(1);
+        await captureSearch("older-branch");
+        await nav.getByRole("button", { name: /LLM Interaction Simulator/ }).click();
+        await expect(page.getByRole("heading", { name: "LLM Interaction Simulator", exact: true })).toBeVisible();
+        if (width === 390) {
+          await expect(nav.getByRole("status")).toBeHidden();
+          await expect(search).toBeVisible();
+          await expect(page.locator("[data-pdf-preview] [data-media-content]")).toHaveAttribute("data-loading", "false");
+          await captureSearch("selected-collapsed");
+        }
+        await search.click();
+        await search.fill("a1b2c3");
+        await expect(nav.getByRole("status")).toHaveText(locale === "it" ? "Nessun risultato" : "No results");
+        await captureSearch("empty");
+        await page.getByRole("button", { name: locale === "it" ? "Chiudi ricerca" : "Close search" }).click();
+        await expect(search).toBeHidden();
+        await expect(openSearch).toBeFocused();
+        await expect(nav.locator("li[data-entry] button", { hasText: "Master’s in AI" })).toBeVisible();
+        await openSearch.press("Enter");
+        await expect(search).toBeFocused();
+        await search.press("Escape");
+        await expect(openSearch).toBeFocused();
+        await captureSearch("restored-focus");
+        if (locale === "en") {
+          await page.emulateMedia({ forcedColors: "active" });
+          await openSearch.press("Enter");
+          await expect(search).toBeFocused();
+          await captureSearch("open-focus", "forced-colors");
+          await search.press("Escape");
+          await expect(openSearch).toBeFocused();
+          await captureSearch("restored-focus", "forced-colors");
+          await page.emulateMedia({ forcedColors: "none" });
+        }
+        if (width === 390) await page.setViewportSize({ width, height: 900 });
         for (const [slug, legacy, title, company, role] of [
           ["physiq", "amsterdam", "PhysIQ", "University of Amsterdam", "Thesis research"],
           ["llm-interaction-simulator", "mobs-fbk", "LLM Interaction Simulator", "Fondazione Bruno Kessler", "Research internship"],
@@ -144,8 +212,8 @@ for (const locale of ["en", "it"] as const) {
           }
           await expandJourney(page, locale);
           const filters = page.getByRole("group", { name: locale === "it" ? "Filtra percorso" : "Filter journey" });
+          await filters.getByRole("button", { name: locale === "it" ? "Progetti" : "Projects", exact: true }).click();
           await filters.getByRole("button", { name: locale === "it" ? "Esperienze" : "Experience", exact: true }).click();
-          await filters.getByRole("button", { name: locale === "it" ? "Lavori" : "Work", exact: true }).click();
           expect(new URL(page.url()).searchParams.get("show")).toBe("experience");
           if (legacy === "mobs-fbk") {
             await expect(nav.locator('[data-project-dot="project:co-voyager"]')).toHaveCSS("opacity", "0");
@@ -235,6 +303,34 @@ for (const locale of ["en", "it"] as const) {
         await page.locator('[data-journey-kind="experience"]').click();
         await expect(page).toHaveURL(new RegExp(`/about\\?experience=trento-master$`));
         await expect(page.locator("#career-story h2")).toHaveText("Master’s in AI");
+        await addUndatedExperience();
+        if (width === 390) await page.setViewportSize({ width: 320, height: 900 });
+        await page.goto(`/${locale}/about`);
+        await openSearch.click();
+        const filters = page.getByRole("group", { name: locale === "it" ? "Filtra percorso" : "Filter journey" });
+        for (const { category, query, title, state } of [
+          { category: locale === "it" ? "Esperienze" : "Experience", query: "Mentoring", title: "Mentoring", state: "undated-experience" },
+          { category: locale === "it" ? "Progetti" : "Projects", query: "Kessler", title: "LLM Interaction Simulator", state: "project" },
+        ]) {
+          await search.fill(query);
+          await filters.getByRole("button", { name: category, exact: true }).click();
+          const result = nav.locator("li[data-entry] button");
+          await expect(result).toHaveCount(1);
+          await expect(result).toContainText(title);
+          await result.focus();
+          await page.keyboard.press("Shift+Tab");
+          await page.keyboard.press("Tab");
+          await expect(result).toBeFocused();
+          await expect(result).toHaveCSS("outline-width", "2px");
+          await captureSearch(`${state}-focus`);
+          await page.keyboard.press("Enter");
+          await expect(page.getByRole("heading", { name: title, exact: true })).toBeVisible();
+          await expect(search).toHaveValue(query);
+          if (state === "project") {
+            await expect(page.locator("[data-pdf-preview] [data-media-content]")).toHaveAttribute("data-loading", "false");
+          }
+          await captureSearch(`${state}-selected`);
+        }
       } finally {
         await restoreCareer();
         await seedPortfolio("multiple");

@@ -45,30 +45,34 @@ test.describe("Public website review", () => {
       await expect.poll(() => portrait.evaluate(image => (image as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
       const portraitAlt = (await portrait.getAttribute("alt"))!;
       const filters = page.getByRole("group", { name: it ? "Filtra percorso" : "Filter journey" }).getByRole("button");
-      await expect(filters).toHaveCount(2);
+      await expect(filters).toHaveCount(3);
       await expect(filters.nth(0)).toHaveAttribute("aria-pressed", "true");
-      await expect(filters.nth(1)).toHaveAttribute("aria-pressed", "true");
+      await expect(filters.nth(1)).toHaveAttribute("aria-pressed", "false");
+      await expect(filters.nth(2)).toHaveAttribute("aria-pressed", "false");
       const rail = page.getByRole("navigation", { name: it ? "Esperienze e progetti" : "Experience and projects", exact: true });
       await rail.locator("li[data-entry] button").filter({ hasText: "Amazon" }).click();
       await expect(page.locator("#career-story h2")).toHaveText("Software Development Engineer I");
       await expect(page.locator("#career-story").getByRole("img", {name: portraitAlt, exact: true})).toHaveCount(0);
       await expect(page.locator("#career-story")).toContainText(it ? "Date non indicate" : "Dates not provided");
       const experienceUrl = page.url();
-      await filters.nth(0).click();
-      await expect(filters.nth(0)).not.toHaveAttribute("aria-pressed", "true");
-      await expect(filters.nth(1)).toHaveAttribute("aria-pressed", "true");
+      await filters.nth(2).click();
+      await expect(filters.nth(0)).toHaveAttribute("aria-pressed", "false");
+      await expect(filters.nth(1)).toHaveAttribute("aria-pressed", "false");
+      await expect(filters.nth(2)).toHaveAttribute("aria-pressed", "true");
       await expect(rail.locator("li[data-entry] button").filter({ hasText: "Amazon" })).toHaveCount(0);
       const project = rail.locator("li[data-entry] button").filter({ hasText: "mstefan.dev" });
       await project.click();
       await expect(page.locator("#selected-work-title")).toHaveText("mstefan.dev");
       await expect(page.getByRole("link", { name: it ? "Visita il sito" : "Visit website", exact: true })).toHaveAttribute("href", `https://www.mstefan.dev/${locale}`);
       await filters.nth(1).click();
-      await expect(filters.nth(0)).toHaveAttribute("aria-pressed", "true");
-      await expect(filters.nth(1)).not.toHaveAttribute("aria-pressed", "true");
-      await expect(page.locator("#career-story")).toBeVisible();
-      await filters.nth(1).click();
-      await expect(filters.nth(0)).toHaveAttribute("aria-pressed", "true");
+      await expect(filters.nth(0)).toHaveAttribute("aria-pressed", "false");
       await expect(filters.nth(1)).toHaveAttribute("aria-pressed", "true");
+      await expect(filters.nth(2)).toHaveAttribute("aria-pressed", "false");
+      await expect(page.locator("#career-story")).toBeVisible();
+      await filters.nth(0).click();
+      await expect(filters.nth(0)).toHaveAttribute("aria-pressed", "true");
+      await expect(filters.nth(1)).toHaveAttribute("aria-pressed", "false");
+      await expect(filters.nth(2)).toHaveAttribute("aria-pressed", "false");
       for (const width of [390, 320]) {
         await page.setViewportSize({ width, height: 844 });
         const expand = page.getByRole("button", { name: it ? "Espandi percorso" : "Expand journey", exact: true });
@@ -396,6 +400,15 @@ test("First activation during hydration preserves gallery, dialog and Journey fo
       }
     }
     await page.emulateMedia({ forcedColors: "none" });
+    for (const current of [mobilePage, page]) {
+      const scripts = await holdScripts(current, "/en/about");
+      const open = current.getByRole("button", { name: "Open search", exact: true });
+      if (current === mobilePage) await open.tap();
+      else await open.press("Enter");
+      scripts.resolve();
+      await expect(current.getByRole("searchbox", { name: "Search journey" })).toBeFocused();
+      await current.unroute("**/*.js");
+    }
     const next = mobilePage.getByRole("button", { name: "Next preview", exact: true });
     const controls = mobilePage.getByRole("group", { name: "Preview page", exact: true });
 

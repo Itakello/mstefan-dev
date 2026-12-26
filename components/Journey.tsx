@@ -1,8 +1,9 @@
 "use client";
 
-import { GitBranch, GitCommitHorizontal } from "lucide-react";
+import { Search, X } from "lucide-react";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useLayoutEffect, useState, type ComponentProps } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ComponentProps } from "react";
+import { flushSync } from "react-dom";
 import { getCopy } from "@/lib/i18n/copy";
 import { experienceProjects, journeySelection, projectOriginExperience } from "@/lib/journeyResearch";
 import { selectionSlugs } from "@/lib/selectionSlugs";
@@ -19,10 +20,16 @@ type Props = ComponentProps<typeof AboutContent> & ComponentProps<typeof WorkExp
 export function Journey({career, content, locale, now, items, stackCatalog}: Props) {
   const query = useSearchParams();
   const [expanded, setExpanded] = useState(false);
+  const [search, setSearch] = useState("");
+  const [searchOpen, setSearchOpen] = useState(false);
+  const searchInput = useRef<HTMLInputElement>(null);
+  const searchToggle = useRef<HTMLButtonElement>(null);
   const filter = query.get("show");
+  const activeFilter = filter === "experience" || filter === "work" ? filter : "all";
   const options = [
-    { key: "experience", icon: GitBranch, other: "work", label: locale === "it" ? "Esperienze" : "Experience" },
-    { key: "work", icon: GitCommitHorizontal, other: "experience", label: locale === "it" ? "Lavori" : "Work" },
+    { key: "all", label: locale === "it" ? "Tutto" : "All" },
+    { key: "experience", label: locale === "it" ? "Esperienze" : "Experience" },
+    { key: "work", label: locale === "it" ? "Progetti" : "Projects" },
   ] as const;
   const { project, experience } = journeySelection(items, career.jobs ?? [], query.get("project"), query.get("experience"));
   const jobs = career.jobs ?? [];
@@ -42,6 +49,7 @@ export function Journey({career, content, locale, now, items, stackCatalog}: Pro
     <PdfPreview title={document.title || document.file.filename || "PDF"} url={document.file.url} filename={document.file.filename} locale={locale} />
   </div>);
   function changeFilter(value: string) {
+    if (value === activeFilter) return;
     setExpanded(true);
     const url = new URL(window.location.href);
     if (value === "all") url.searchParams.delete("show");
@@ -53,6 +61,15 @@ export function Journey({career, content, locale, now, items, stackCatalog}: Pro
       else if (!url.searchParams.has("project") && items.length) url.searchParams.set("project", items[0].slug ?? items[0].id);
     }
     window.history.pushState(null, "", url);
+  }
+  function closeSearch() {
+    setSearch("");
+    setSearchOpen(false);
+    searchToggle.current?.focus({ preventScroll: true });
+  }
+  function openSearch() {
+    flushSync(() => setSearchOpen(true));
+    searchInput.current?.focus();
   }
   const title = project?.name ?? getCopy(locale).metadata.about.title;
   useLayoutEffect(() => {
@@ -78,23 +95,36 @@ export function Journey({career, content, locale, now, items, stackCatalog}: Pro
     <>
       <div className="mb-6 flex flex-wrap items-center gap-x-4 gap-y-3">
         <h1 className="text-2xl font-semibold">{locale === "it" ? "Percorso" : "Journey"}</h1>
-        <div role="group" data-expanded={expanded} aria-label={locale === "it" ? "Filtra percorso" : "Filter journey"} className="journey-filters flex flex-wrap gap-x-3">
-          {options.map(({ key, other, label, icon: Icon }) => (
+        <div role="group" data-expanded={expanded} aria-label={locale === "it" ? "Filtra percorso" : "Filter journey"} className="journey-filters flex w-fit gap-1 rounded-lg border border-[var(--surface-border)] p-1">
+          {options.map(({ key, label }) => (
             <button
               key={key}
               type="button"
-              aria-pressed={filter !== other}
-              onClick={() => changeFilter(filter === other ? "all" : other)}
-              className="group flex min-h-11 items-center gap-1.5 px-1 text-sm text-[color:var(--page-muted)] hover:text-inherit aria-pressed:font-medium aria-pressed:text-inherit"
+              aria-pressed={activeFilter === key}
+              onClick={() => changeFilter(key)}
+              className={`min-h-11 rounded-md px-3 text-sm font-medium min-[960px]:min-h-9 ${activeFilter === key ? "bg-[hsl(var(--accent))] text-white forced-colors:outline forced-colors:outline-2 forced-colors:outline-[Highlight] forced-colors:outline-offset-[-2px]" : "hover:bg-[var(--surface-hover)]"}`}
             >
-              <Icon aria-hidden="true" size={17} className="group-aria-pressed:text-[hsl(var(--accent))]" />
               {label}
             </button>
           ))}
         </div>
+        <div data-open={searchOpen} className="journey-search flex min-w-0 flex-1 items-center overflow-hidden rounded-lg border border-[var(--surface-border)] bg-[var(--page-bg)]"
+          onKeyDown={event => { if (event.key === "Escape" && searchOpen) { event.preventDefault(); closeSearch(); } }}>
+          <div id="journey-search-field" className={searchOpen ? "flex min-w-0 flex-1 items-center gap-2 pl-3" : "hidden"}>
+            <Search size={16} aria-hidden="true" className="shrink-0 text-[var(--page-muted)]" />
+            <input ref={searchInput} type="search" value={search} onFocus={() => setExpanded(true)} onChange={event => { setSearch(event.target.value); setExpanded(true); }}
+              aria-label={locale === "it" ? "Cerca nel percorso" : "Search journey"} placeholder={locale === "it" ? "Cerca…" : "Search…"}
+              className="min-h-11 w-full min-w-0 bg-transparent text-base outline-none placeholder:text-[var(--page-muted)] sm:text-sm" />
+          </div>
+          <button ref={searchToggle} type="button" aria-expanded={searchOpen} aria-controls="journey-search-field"
+            aria-label={searchOpen ? (locale === "it" ? "Chiudi ricerca" : "Close search") : (locale === "it" ? "Apri ricerca" : "Open search")}
+            onClick={searchOpen ? closeSearch : openSearch} className="ml-auto flex size-11 shrink-0 items-center justify-center rounded-lg text-[var(--page-muted)] hover:bg-[var(--surface-hover)] hover:text-[var(--page-text)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-[hsl(var(--accent))]">
+            {searchOpen ? <X size={18} aria-hidden="true" /> : <Search size={18} aria-hidden="true" />}
+          </button>
+        </div>
       </div>
       <div className="journey-layout" data-expanded={expanded}>
-        <JourneyNav expanded={expanded} setExpanded={setExpanded} jobs={career.jobs ?? []} projects={items} locale={locale} now={now} />
+        <JourneyNav expanded={expanded} setExpanded={setExpanded} jobs={career.jobs ?? []} projects={items} locale={locale} now={now} search={search} profileSearchText={[content.firstParagraph, content.secondParagraph]} />
         <div id="journey-detail" className="min-w-0 scroll-mt-4">
           <div key={selection} className="journey-selection">
             {project
