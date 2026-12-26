@@ -1,6 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, waitFor } from "storybook/test";
-import { JourneyTree } from "@/components/JourneyTree";
+import { useState } from "react";
+import { sampleCareer, sampleNow, sampleWork } from "./fixtures";
+import { JourneyTree, journeyJobKey } from "@/components/JourneyTree";
 
 const meta = {
   title: "Workshop/JourneyTree", component: JourneyTree,
@@ -43,4 +45,19 @@ export const ResearchJunction: Story = {
       expect(sameDate - merge).toBeGreaterThan(10);
     });
   },
+};
+
+function FilteredJourney({ search = "research" }: { search?: string }) {
+  const jobs = sampleCareer.jobs ?? [];
+  const [selected, setSelected] = useState(journeyJobKey(jobs[1], 1));
+  const [expanded, setExpanded] = useState(true);
+  return <div className="journey-layout" data-expanded={expanded}>
+    <JourneyTree jobs={jobs} projects={sampleWork} locale="en" now={sampleNow} home={false} filter={null}
+      selected={selected} onSelect={setSelected} expanded={expanded} setExpanded={setExpanded} search={search} />
+  </div>;
+}
+
+export const Filtered: Story = {
+  args: { search: "research" },
+  render: ({ search }) => <FilteredJourney search={search} />,
 };

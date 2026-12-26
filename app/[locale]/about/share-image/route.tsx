@@ -23,7 +23,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       <div style={{ display: "flex", flexDirection: "column", gap: 22, maxWidth: 860 }}>
         <div style={{ fontSize: 27, color: "#b8b8b8" }}>{locale === "it" ? "mstefan.dev / percorso" : "mstefan.dev / journey"}</div>
         <div style={{ display: "block", fontSize: entry.name.length > 36 ? 50 : 66, fontWeight: 700, letterSpacing: -2, lineClamp: 3 }}>{entry.name}</div>
-        <div style={{ display: "block", fontSize: 30, color: "#d4d4d4", lineHeight: 1.35, lineClamp: 4 }}>{entry.description.slice(0, 180)}</div>
+        {entry.imageText && <div style={{ display: "block", fontSize: 30, color: "#d4d4d4", lineHeight: 1.35, lineClamp: 4 }}>{entry.imageText}</div>}
         <div style={{ fontSize: 24, color: "#b8b8b8", marginTop: 12 }}>{[entry.caption, "Massimo Stefan"].filter(Boolean).join(" · ")}</div>
       </div>
     </div>, { width: 1200, height: 630 },

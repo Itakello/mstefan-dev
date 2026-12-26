@@ -469,15 +469,24 @@ a {
   align-items: start;
   gap: 2rem;
 }
+.journey-search { max-width: 46px; margin-inline-start: auto; }
+.journey-search[data-open=true] { max-width: 16rem; }
+@media (prefers-reduced-motion: no-preference) {
+  .journey-search { transition: max-width 200ms ease; }
+}
+.journey-search:has(input:focus) { outline: 2px solid hsl(var(--accent)); }
+.journey-search input:focus-visible { box-shadow: none; }
+.journey-search input::-webkit-search-cancel-button { display: none; }
+@media (min-width: 960px) {
+  .journey-filters { margin-inline-start: auto; }
+  .journey-search { margin-inline-start: 0; }
+}
 @media (max-width: 959px) {
+  .journey-search { order: 1; }
+  .journey-filters { order: 2; flex-basis: 100%; }
+  .journey-filters > button { flex: 1; }
   .journey-filters[data-expanded=false] {
-    visibility: hidden;
-    opacity: 0;
-    pointer-events: none;
-  }
-  @media (prefers-reduced-motion: no-preference) {
-    .journey-filters { transition: opacity 200ms ease 140ms; }
-    .journey-filters[data-expanded=false] { transition: opacity 140ms ease, visibility 0s 140ms; }
+    display: none;
   }
   .journey-layout:not(.home-layout) { grid-template-columns: 40px minmax(0, 1fr); gap: 6px; }
   .journey-layout #journey-detail { grid-area: 1 / 2; }

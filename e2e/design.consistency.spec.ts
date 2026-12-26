@@ -97,13 +97,13 @@ test("academic titles fit the timeline and localized share cards", async ({ page
         ...entry, role: locale === "en" ? en : it, summary: entry.branchName === "education/segato" ? summary : undefined,
       }));
       expect((await publish([...academicJobs, ...concurrentJobs])).status()).toBe(200);
-      for (const [kind, slug] of [["experience", "segato"], ["project", "llm-interaction-simulator"]]) {
+      for (const [kind, slug] of [["experience", "segato"], ["experience", "trento-master"], ["project", "llm-interaction-simulator"]]) {
         const response = await request.get(`/${locale}/about/share-image?${kind}=${slug}`);
         expect(response.status()).toBe(200);
         expect(response.headers()["content-type"]).toContain("image/png");
         const image = await response.body();
         expect([image.readUInt32BE(16), image.readUInt32BE(20)]).toEqual([1200, 630]);
-        await writeFile(testInfo.outputPath(`share-${kind}-${locale}.png`), image);
+        await writeFile(testInfo.outputPath(`share-${kind}-${slug}-${locale}.png`), image);
       }
       for (const width of [320, 1280]) {
         await page.setViewportSize({ width, height: 900 });

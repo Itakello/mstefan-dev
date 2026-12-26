@@ -21,21 +21,25 @@ export async function journeyShare(locale: Locale, projectSlug: string | null, e
   ]);
   const { project, experience } = journeySelection(items, career?.jobs ?? [], projectSlug, experienceSlug);
   if (project?.slug) {
+    const description = project.shortDescription || project.description;
     return {
       query: `project=${encodeURIComponent(project.slug)}`,
       name: project.name,
-      description: project.shortDescription || project.description,
+      description,
+      imageText: description.slice(0, 180),
       caption: [project.year, project.type && getCopy(locale).work.types[project.type]].filter(Boolean).join(" · "),
     };
   }
   if (!experience || !experienceSlug) return;
   const period = formatDatedCareerPeriod(experience, locale, careerNow());
   const name = experienceTitle(experience);
+  const story = excerpt(experience.summary || "");
   return {
     query: `experience=${encodeURIComponent(experienceSlug)}`,
     branch: experience.branchName,
     name,
-    description: excerpt(experience.summary || "") || [name, experience.place, period].filter(Boolean).join(" · "),
+    description: story || [getCopy(locale).nav.about, name, experience.place, period].filter(Boolean).join(" · "),
+    imageText: story || experience.place,
     caption: period,
   };
 }

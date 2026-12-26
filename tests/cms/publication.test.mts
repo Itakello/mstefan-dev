@@ -133,7 +133,10 @@ test('experience metadata and images follow the published locale and ignore priv
     ['it', 'Tutor di algoritmi', 'Università di Trento', 'Ho tenuto incontri di programmazione.'],
   ];
   for (const [locale, role, company, summary] of stories) {
-    const jobs = [{ branchName: 'work/tutoring', role, company, summary, color: '#d568fc' }];
+    const jobs = [
+      { branchName: 'work/tutoring', role, company, summary, color: '#d568fc' },
+      { branchName: 'work/amazon', role: 'Engineer', company: 'Amazon', color: '#d568fc' },
+    ];
     await mutate(`/api/globals/career?locale=${locale}&publishSpecificLocale=${locale}`, { jobs, _status: 'published' });
   }
   await mutate('/api/globals/career?locale=en&draft=true', {
@@ -142,6 +145,9 @@ test('experience metadata and images follow the published locale and ignore priv
   for (const [locale, role, company, summary] of stories) {
     const path = `/${locale}/about`;
     const url = `https://www.mstefan.dev${path}`;
+    const fallback = await fetch(`${base}${path}?experience=amazon`, { headers: { 'User-Agent': 'Twitterbot' } });
+    const label = locale === 'it' ? 'Esperienza' : 'Experience';
+    assert.ok((await fallback.text()).split('</head>')[0].includes(`name="description" content="${label} · Engineer · Amazon"`));
     const response = await fetch(`${base}${path}?experience=tutoring&show=experience`, { headers: { 'User-Agent': 'Twitterbot' } });
     assert.equal(response.status, 200);
     const head = (await response.text()).split('</head>')[0];
