@@ -1,0 +1,48 @@
+app/[locale]/about/share-image/route.tsx
+  s_2f2a3beace5d87::t_4234f808c8a7a8 3,11-13,25-27
+app/[locale]/about/page.tsx
+  s_2f2a3beace5d87::t_4234f808c8a7a8 11-12,36,40-42,44-48,53-55,71
+components/Journey.tsx
+  s_2f2a3beace5d87::t_4234f808c8a7a8 7,29,56
+tests/localized-public-site.test.ts
+  s_2f2a3beace5d87::t_a394400c5b67db 83-85
+lib/journeyShare.ts
+  s_2f2a3beace5d87::t_4234f808c8a7a8 1-56
+tests/cms/publication.test.mts
+  s_2f2a3beace5d87::t_dd5a89655528d4 129-166
+  s_2f2a3beace5d87::t_a394400c5b67db 58-66,82,92,99,108
+lib/journeyResearch.ts
+  s_2f2a3beace5d87::t_4234f808c8a7a8 49-56,60
+README.md
+  s_2f2a3beace5d87::t_a394400c5b67db 11,21,145
+e2e/journey.review.spec.ts
+  s_2f2a3beace5d87::t_dd5a89655528d4 81-82
+e2e/design.consistency.spec.ts
+  s_2f2a3beace5d87::t_dd5a89655528d4 393,399
+lib/i18n/metadata.ts
+  s_2f2a3beace5d87::t_a394400c5b67db 7
+package.json
+  s_2f2a3beace5d87::t_a394400c5b67db 39
+lib/cms/career.ts
+  s_2f2a3beace5d87::t_4234f808c8a7a8 2,15,27
+app/sitemap-0.xml/route.ts
+  s_2f2a3beace5d87::t_a394400c5b67db 1-14
+pnpm-lock.yaml
+  s_2f2a3beace5d87::t_7e4f3bfd532831 63-65
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "7111ba0c26b690a1bec8008beeb2710ba2d9fb54",
+  "prompts": {},
+  "sessions": {
+    "s_2f2a3beace5d87": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2afe4-1940-72b3-9781-6d9992969a48",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
