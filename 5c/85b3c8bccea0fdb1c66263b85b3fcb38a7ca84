@@ -1,0 +1,22 @@
+e2e/design.consistency.spec.ts
+  s_2f2a3beace5d87::t_bf0ebb74b01046 75,93,96-98,100-107
+  s_2f2a3beace5d87::t_b88100c3b25da6 94-95
+app/[locale]/about/share-image/route.tsx
+  s_2f2a3beace5d87::t_37b26e8198cb7c 25-26
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "5c85b3c8bccea0fdb1c66263b85b3fcb38a7ca84",
+  "prompts": {},
+  "sessions": {
+    "s_2f2a3beace5d87": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2afe4-1940-72b3-9781-6d9992969a48",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
