@@ -1,0 +1,22 @@
+scripts/visual-review/package-evidence.mjs
+  s_ad91ba7753f08f::t_b82c182d121aa0 83-84
+e2e/journey.review.spec.ts
+  s_ad91ba7753f08f::t_590f0ed8ddfe79 321-322,324,329-331
+  s_ad91ba7753f08f::t_edf388c749e956 44-50,79,306-320,323,325-328,332-333
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "ae0292c4c8d32208f8b3d3d2ef63e607106e813c",
+  "prompts": {},
+  "sessions": {
+    "s_ad91ba7753f08f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a02e-33f8-7e91-90dc-1719b00243f0",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
