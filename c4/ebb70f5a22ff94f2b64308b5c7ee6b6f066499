@@ -1,0 +1,40 @@
+components/JourneyNav.tsx
+  s_2f2a3beace5d87::t_0ddee4a250dae5 14,16,29,41
+e2e/mstefan-site.review.spec.ts
+  s_2f2a3beace5d87::t_f9dd0a729722be 62-66,83-88,90
+  s_2f2a3beace5d87::t_11c281da4a691d 49
+  s_2f2a3beace5d87::t_ef0aebad4fe88d 95
+app/globals.css
+  s_2f2a3beace5d87::t_ef0aebad4fe88d 472
+e2e/design.consistency.spec.ts
+  s_2f2a3beace5d87::t_5cf26faf3ba4e9 237-246
+specs/mstefan-site-review.md
+  s_2f2a3beace5d87::t_ef0aebad4fe88d 20-21
+components/JourneyTree.tsx
+  s_2f2a3beace5d87::t_0ddee4a250dae5 17,46,90,93-99
+  s_2f2a3beace5d87::t_ef0aebad4fe88d 50,235,239,246-247
+components/Journey.tsx
+  s_2f2a3beace5d87::t_f206a3aef4b237 73
+  s_2f2a3beace5d87::t_0ddee4a250dae5 7,31-32,34-35,37,41-43,45,47-53,69-70,72,75-79,82-83,85-89,92,94-96,154-155,158,166-174,194
+  s_2f2a3beace5d87::t_ef0aebad4fe88d 3,33,36,38-40,44,46,84,90-91,93
+e2e/journey.review.spec.ts
+  s_2f2a3beace5d87::t_5cf26faf3ba4e9 133-136,138,164-172
+  s_2f2a3beace5d87::t_11c281da4a691d 111,125-132,137,139-163,403,420
+  s_2f2a3beace5d87::t_9224b56dbc06b9 91
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c4ebb70f5a22ff94f2b64308b5c7ee6b6f066499",
+  "prompts": {},
+  "sessions": {
+    "s_2f2a3beace5d87": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2afe4-1940-72b3-9781-6d9992969a48",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
