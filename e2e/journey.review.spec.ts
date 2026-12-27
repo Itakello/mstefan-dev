@@ -101,6 +101,12 @@ for (const locale of ["en", "it"] as const) {
         const captureSearch = (state: string, mode = theme) => page.screenshot({
           path: testInfo.outputPath(`journey-search-${state}-${viewport}-${mode}.png`), animations: "disabled",
         });
+        const captureResults = async (state: string) => {
+          await expandJourney(page, locale);
+          await expect(filters).toBeHidden();
+          await expect(nav.locator('li[data-entry] button[aria-pressed="true"]')).toBeInViewport({ ratio: 1 });
+          await page.screenshot({ path: testInfo.outputPath(`journey-filter-${state}-${viewport}-${theme}.png`), animations: "disabled" });
+        };
         await expect(search).toBeHidden();
         if (width === 390) await page.setViewportSize({ width: 320, height: 900 });
         await expect(filterToggle).toBeVisible();
@@ -155,6 +161,14 @@ for (const locale of ["en", "it"] as const) {
         await expect(researchChoice).toHaveCSS("outline-width", "2px");
         await expect(experienceGroup).toHaveAttribute("aria-pressed", "mixed");
         await filters.screenshot({ path: testInfo.outputPath(`journey-filter-mixed-${viewport}-${theme}.png`), animations: "disabled" });
+        if (locale === "en") {
+          await page.emulateMedia({ forcedColors: "active" });
+          await expect(projectGroup).toHaveAttribute("aria-pressed", "true");
+          await expect(researchChoice).toBeFocused();
+          await expect(researchChoice).toHaveCSS("outline-width", "2px");
+          await page.screenshot({ path: testInfo.outputPath(`journey-filter-mixed-${viewport}-forced-colors.png`), animations: "disabled" });
+          await page.emulateMedia({ forcedColors: "none" });
+        }
         await expect(filters).toBeVisible();
         expect(new URL(page.url()).searchParams.getAll("show")).toEqual(["experience:research", "work:research"]);
         const combinedResearch = nav.locator("li[data-entry]");
@@ -172,7 +186,7 @@ for (const locale of ["en", "it"] as const) {
         await page.reload();
         await expect(nav.locator("li[data-entry]")).toHaveCount(6);
         await expect(nav.locator("li[data-entry] button", { hasText: "Co-Voyager" })).toHaveAttribute("aria-pressed", "true");
-        await expandJourney(page, locale);
+        await captureResults("combined-research");
         await expect(profileRow).toBeVisible();
         await profileRow.click();
         await expect(page.locator("#career-story h2")).toHaveText(profileTitle);
@@ -253,6 +267,8 @@ for (const locale of ["en", "it"] as const) {
         await expect(nav.getByRole("status")).toHaveText(locale === "it" ? "1 risultato" : "1 result");
         await expect(nav.locator("li[data-entry] button", { hasText: "Master’s in AI" })).toBeVisible();
         await expect(nav.locator("li[data-entry] button", { hasText: "research/mobs-fbk" })).toHaveCount(0);
+        await nav.locator("li[data-entry] button", { hasText: "Master’s in AI" }).click();
+        await captureResults("education");
         await chooseFilter(projectResearch);
         expectFilter("work", "research");
         await expect(profileRow).toBeVisible();
