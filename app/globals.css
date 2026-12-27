@@ -457,6 +457,14 @@ a {
 .career-tag { --branch-color: var(--career-main, #25b8f3); --badge-color: var(--branch-color); flex-shrink: 0; max-width: 100%; gap: 5px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
 .career-tag svg { flex-shrink: 0; color: color-mix(in srgb, var(--branch-color) 63%, var(--page-text)); }
 .career-tag > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (forced-colors: none) {
+  [data-journey-kind]:not(:hover, :focus-visible) > svg {
+    color: color-mix(in srgb, var(--branch-color) 53%, var(--page-text));
+  }
+  .dark [data-journey-kind]:not(:hover, :focus-visible) > svg {
+    color: color-mix(in srgb, var(--branch-color) 94%, var(--page-text));
+  }
+}
 .repo-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 12px 20px; border-bottom: 1px solid var(--surface-border); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; overflow-wrap: anywhere; }
 .repo-toolbar-path { display: flex; align-items: center; gap: 9px; min-width: 0; }
 .repo-toolbar-path > svg { flex-shrink: 0; color: var(--page-muted); }

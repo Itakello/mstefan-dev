@@ -10,7 +10,7 @@ import { CareerPhoto } from "./CareerPhoto";
 import type { ShowcaseWebsite } from "@/lib/websiteShowcase";
 import { JourneyRelationLink } from "@/components/JourneyRelationLink";
 import { writeJourneyFilters } from "@/lib/journeyFilters";
-import { experienceChildren, researchExperience } from "@/lib/journeyResearch";
+import { experienceChildren, projectExperience, researchExperience } from "@/lib/journeyResearch";
 import { useSelectionQuery } from "@/components/useSelectionQuery";
 import { selectionSlugs } from "@/lib/selectionSlugs";
 import { useEffect, useRef } from "react";
@@ -22,7 +22,7 @@ import { CareerGraph, DEFAULT_MAINLINE_COLOR, MAIN_KEY, careerEntryKey } from "@
 import type { Career } from "@/payload-types";
 import { withCareerMedia, type CareerContent } from "@/lib/cms/career-media";
 import type { Locale } from "@/lib/i18n/config";
-import { formatCareerPeriod } from "@/lib/career-timeline";
+import { careerBranchColor, formatCareerPeriod } from "@/lib/career-timeline";
 import { getCopy } from "@/lib/i18n/copy";
 import type { PageContent } from "@/lib/cms/types";
 import styles from "./AboutContent.module.css";
@@ -117,22 +117,26 @@ export function AboutContent({ detail, filters = [], relatedProjects, className,
                 {parent && <section className="w-full min-w-0 text-sm" aria-label={locale === "it" ? "Esperienza collegata" : "Related experience"}>
                   <h3 className="mb-1 font-semibold">{locale === "it" ? "Esperienza collegata" : "Related experience"}</h3>
                   <JourneyRelationLink href={relationHref({ experience: slugs[jobs.indexOf(parent)] })}
-                    kind="experience" title={parent.role} context={parent.company} />
+                    kind="experience" title={parent.role} context={parent.company}
+                    color={careerBranchColor(parent.branchName, parent.color)} />
                 </section>}
                 {(Boolean(relatedProjects?.length) || children.length > 0) && <section className="w-full min-w-0 text-sm" aria-label={locale === "it" ? "Progetti ed esperienze" : "Projects and experiences"}>
                   <h3 className="mb-1 font-semibold">{locale === "it" ? "Progetti ed esperienze" : "Projects and experiences"}</h3>
                   <ul className={`divide-y divide-[var(--surface-border)] ${selected ? "" : styles.profileLinks}`}>
                     {relatedProjects?.map(project => {
                       const combined = researchExperience(project, jobs);
+                      const owner = projectExperience(project, jobs);
                       return <li key={project.id}>
                         <JourneyRelationLink href={relationHref({ project: project.slug ?? project.id })}
                           kind={combined ? "experience" : "project"} title={project.name}
-                          context={combined?.role ?? (project.type ? copy.work.types[project.type] : undefined)} />
+                          context={combined?.role ?? (project.type ? copy.work.types[project.type] : undefined)}
+                          color={careerBranchColor(owner?.branchName, owner?.color) ?? DEFAULT_MAINLINE_COLOR} />
                       </li>;
                     })}
                     {children.map(child => <li key={slugs[jobs.indexOf(child)]}>
                       <JourneyRelationLink href={relationHref({ experience: slugs[jobs.indexOf(child)] })}
-                        kind="experience" title={child.role} context={child.company} />
+                        kind="experience" title={child.role} context={child.company}
+                        color={careerBranchColor(child.branchName, child.color)} />
                     </li>)}
                   </ul>
                 </section>}

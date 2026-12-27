@@ -440,6 +440,9 @@ for (const locale of ["en", "it"] as const) {
           const pruning = relations.getByRole("link", { name: /^Pruning & ToM/ });
           await expect(pruning).toHaveAttribute("data-journey-kind", "project");
           await expect(pruning.locator("svg.lucide-git-commit-horizontal")).toHaveCount(1);
+          await page.mouse.move(0, 0);
+          const projectColor = await pruning.locator("svg").evaluate(icon => getComputedStyle(icon).color);
+          await expect(research.locator("svg")).not.toHaveCSS("color", projectColor);
           await expect(research).toHaveCSS("border-inline-start-width", "0px");
           await expect(pruning).toHaveCSS("border-inline-start-width", "0px");
           await expect(relations.getByRole("link", { name: /^Lecture Summarizer/ })).toHaveCount(1);
@@ -461,7 +464,9 @@ for (const locale of ["en", "it"] as const) {
         const backlink = page.locator('[data-journey-kind="experience"]');
         const expectInheritedLinkColor = () => expect.poll(() => backlink.evaluate(link =>
           Array.from(link.querySelectorAll("svg, span")).every(child => getComputedStyle(child).color === getComputedStyle(link).color))).toBe(true);
-        await expectInheritedLinkColor();
+        await page.mouse.move(0, 0);
+        await expect(backlink.locator("svg")).not.toHaveCSS("color", await backlink.evaluate(link => getComputedStyle(link).color));
+        await expect(backlink.locator("span").first()).toHaveCSS("color", await backlink.evaluate(link => getComputedStyle(link).color));
         if (locale === "en" && width === 1280) {
           const directory = await mkdtemp(join(tmpdir(), "research-review-"));
           try {

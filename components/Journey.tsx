@@ -8,6 +8,7 @@ import { filterState, readJourneyFilters, toggleJourneyFilter, writeJourneyFilte
 import { PROJECT_TYPES } from "@/lib/projectPublication";
 import { getCopy } from "@/lib/i18n/copy";
 import { experienceProjects, experienceSlugs, experienceTitle, journeySelection, projectOriginExperience } from "@/lib/journeyResearch";
+import { careerBranchColor } from "@/lib/career-timeline";
 import { JourneyNav } from "./JourneyNav";
 import { AboutContent } from "./cms/AboutContent";
 import { WorkExplorer } from "./WorkExplorer";
@@ -60,6 +61,7 @@ export function Journey({career, content, locale, now, items, stackCatalog}: Pro
     href: `/${locale}/about?experience=${originSlugs[jobs.indexOf(origin)]}`,
     title: origin.role,
     company: origin.company,
+    color: careerBranchColor(origin.branchName, origin.color),
   } : undefined;
   const relatedProjects = experienceProjects(experience, jobs, items);
   const photo = experience?.photo && typeof experience.photo === "object" ? experience.photo : null;
