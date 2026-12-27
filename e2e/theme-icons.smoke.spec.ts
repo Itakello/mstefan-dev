@@ -161,3 +161,24 @@ test("mobile header follows scroll and respects reduced motion", async ({ page }
   await expect(logo).toHaveCSS("rotate", "0deg");
   await expect(header).toHaveCSS("height", "68px");
 });
+
+test("mobile Journey heading turns the chevron and restores focus when closed", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.goto("/it/about");
+  const toggle = page.locator("h1 button");
+  const arrow = toggle.locator("svg");
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await arrow.click();
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  await expect(arrow).toHaveCSS("transform", "matrix(-1, 0, 0, -1, 0, 0)");
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await expect(arrow).toHaveCSS("transform", "none");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.getByRole("button", { name: "Apri timeline" }).press("Enter");
+  await expect(toggle).toBeFocused();
+  await expect(arrow).toHaveCSS("transition-duration", "0s");
+  await toggle.press("Escape");
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await expect(toggle).toBeFocused();
+});

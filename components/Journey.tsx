@@ -1,6 +1,6 @@
 "use client";
 
-import { Search, X } from "lucide-react";
+import { ChevronDown, Search, X } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState, type ComponentProps } from "react";
 import { flushSync } from "react-dom";
@@ -19,6 +19,13 @@ type Props = ComponentProps<typeof AboutContent> & ComponentProps<typeof WorkExp
 export function Journey({career, content, locale, now, items, stackCatalog}: Props) {
   const query = useSearchParams();
   const [expanded, setExpanded] = useState(false);
+  const journeyToggle = useRef<HTMLButtonElement>(null);
+  const heading = locale === "it" ? "Percorso" : "Journey";
+  function closeOnEscape(event: React.KeyboardEvent) {
+    if (event.key !== "Escape" || !expanded || !journeyToggle.current?.offsetWidth) return;
+    setExpanded(false);
+    journeyToggle.current.focus();
+  }
   const [search, setSearch] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
   const searchInput = useRef<HTMLInputElement>(null);
@@ -86,14 +93,21 @@ export function Journey({career, content, locale, now, items, stackCatalog}: Pro
     if (detail.getBoundingClientRect().top < 0) detail.scrollIntoView({block: "start"});
   }, [selection]);
   useLayoutEffect(() => {
-    if (!expanded || !window.matchMedia("(max-width: 959px)").matches) return;
-    const panel = document.getElementById("journey-detail")?.parentElement;
-    if (panel && panel.getBoundingClientRect().top < 0) panel.scrollIntoView({block: "start"});
+    if (expanded) journeyToggle.current?.scrollIntoView({ block: "nearest" });
   }, [expanded]);
   return (
     <>
       <div className="mb-6 flex flex-wrap items-center gap-x-4 gap-y-3">
-        <h1 className="text-2xl font-semibold">{locale === "it" ? "Percorso" : "Journey"}</h1>
+        <h1 className="text-2xl font-semibold" aria-label={heading}>
+          <span className="hidden min-[960px]:inline">{heading}</span>
+          <button ref={journeyToggle} type="button" aria-expanded={expanded}
+            aria-label={expanded ? (locale === "it" ? "Chiudi percorso" : "Close journey") : (locale === "it" ? "Espandi percorso" : "Expand journey")}
+            className="group flex min-h-11 items-center gap-2 rounded-md min-[960px]:hidden"
+            onClick={() => setExpanded(!expanded)} onKeyDown={closeOnEscape}>
+            {heading}
+            <ChevronDown aria-hidden="true" size={20} className="group-aria-expanded:rotate-180 motion-safe:transition-transform motion-safe:duration-200" />
+          </button>
+        </h1>
         <div role="group" data-expanded={expanded} aria-label={locale === "it" ? "Filtra percorso" : "Filter journey"} className="journey-filters flex w-fit gap-1 rounded-lg border border-[var(--surface-border)] p-1">
           {options.map(({ key, label }) => (
             <button
@@ -122,8 +136,11 @@ export function Journey({career, content, locale, now, items, stackCatalog}: Pro
           </button>
         </div>
       </div>
-      <div className="journey-layout" data-expanded={expanded}>
-        <JourneyNav expanded={expanded} setExpanded={setExpanded} jobs={career.jobs ?? []} projects={items} locale={locale} now={now} search={search} profileSearchText={[content.firstParagraph, content.secondParagraph]} />
+      <div className="journey-layout" data-expanded={expanded} onKeyDown={closeOnEscape}>
+        <JourneyNav expanded={expanded} setExpanded={open => {
+          setExpanded(open);
+          if (open) journeyToggle.current?.focus({ preventScroll: true });
+        }} jobs={career.jobs ?? []} projects={items} locale={locale} now={now} search={search} profileSearchText={[content.firstParagraph, content.secondParagraph]} />
         <div id="journey-detail" className="min-w-0 scroll-mt-4">
           <div key={selection} className="journey-selection">
             {project
