@@ -264,6 +264,9 @@ for (const locale of ["en", "it"] as const) {
           const olderProject = nav.locator("li[data-entry] button").last();
           await olderProject.click();
           await expect(olderProject).toHaveAttribute("aria-pressed", "true");
+          await page.reload();
+          await expect(olderProject).toHaveAttribute("aria-pressed", "true");
+          await expect(olderProject).toBeInViewport({ ratio: 1 });
           await nav.evaluate(node => { node.scrollTop = 64; });
           await chooseFilter(locale === "it" ? "Tutto" : "All");
           await expect(nav.getByRole("status")).toBeHidden();

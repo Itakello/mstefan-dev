@@ -232,9 +232,10 @@ export function JourneyTree({ locale, jobs, projects, home, selected, onSelect, 
     return y - (metrics[i + 1]?.center ?? (row.job ? 36 : 16));
   });
   const height = home ? bottom + 38 : Math.max(layout.height, end + 8);
+  const selectionVisible = selected === JOURNEY_PERSONAL_KEY ? profileVisible : matchingRows.some(row => row.key === selected);
   useLayoutEffect(() => {
     if (home || !metrics.length || revealedSelection.current === selected) return;
-    if (narrowed) {
+    if (searching || !selectionVisible) {
       revealedSelection.current = selected;
       return;
     }
@@ -246,7 +247,7 @@ export function JourneyTree({ locale, jobs, projects, home, selected, onSelect, 
     if (offset < 0 || offset + button.offsetHeight > tree.clientHeight) {
       tree.scrollTop += offset - tree.clientHeight * 0.38;
     }
-  }, [home, selected, metrics, expanded, filter, height, narrowed]);
+  }, [home, selected, metrics, expanded, filter, height, searching, selectionVisible]);
   useLayoutEffect(() => {
     if (search.trim()) list.current?.closest("nav")?.scrollTo({ top: 0 });
   }, [search]);
