@@ -172,6 +172,16 @@ for (const locale of ["en", "it"] as const) {
             const internshipY = await center('svg [data-career-branch][data-highlighted="true"] [data-career-head]');
             expect(coVoyagerY).toBeLessThan(recY);
             expect(internshipY - recY).toBeGreaterThan(10);
+            if (width === 1280) {
+              await nav.locator('[data-project-dot="project:co-voyager"]').hover();
+              await expect(coVoyager.locator("strong")).toHaveCSS("text-decoration-line", "underline");
+              await nav.locator('[data-project-dot="project:referring-expression-comprehension"]').hover();
+              await expect(coVoyager.locator("strong")).toHaveCSS("text-decoration-line", "none");
+              await expect(rec.locator("strong")).toHaveCSS("text-decoration-line", "underline");
+              await page.mouse.move(0, 0);
+              await expect(rec.locator("strong")).toHaveCSS("text-decoration-line", "none");
+              await expect(row.locator("strong")).toHaveCSS("text-decoration-line", "underline");
+            }
             await coVoyager.focus();
             await page.keyboard.press("Tab");
             await expect(rec).toBeFocused();
