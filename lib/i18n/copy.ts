@@ -175,7 +175,7 @@ export const copy = {
       secondParagraph: "I prefer systems with one source of truth, deterministic automation where possible, human approval where it matters, and failures that are visible instead of silent. The point is not to add AI everywhere. It is to remove work without losing control.",
       imageAlt: "Massimo Stefan standing in an elevator, holding a laptop",
     },
-    career: { title: "Career", years: "Calendar years", mainTitle: "Software engineer", mainSubtitle: "AI systems and automation", intro: "Career mainline and job branches." },
+    career: { title: "Career", years: "Calendar years", mainTitle: "Software Engineer", mainSubtitle: "AI systems and automation", intro: "Career mainline and job branches." },
     current: { title: "Currently", since: (date) => `since ${date}`, background: "Explore my background" },
     og: { description: "Software engineer building AI systems for real work." },
   },
@@ -184,7 +184,7 @@ export const copy = {
     metadata: {
       home: {
         title: "Massimo Stefan",
-        description: "Ingegnere del software: sistemi di IA, agenti e automazioni affidabili.",
+        description: "Sviluppatore: sistemi di IA, agenti e automazioni affidabili.",
       },
       projects: {
         title: "Lavori",
@@ -253,7 +253,7 @@ export const copy = {
     },
     footer: { rights: "Tutti i diritti riservati." },
     home: {
-      eyebrow: "Software Engineer",
+      eyebrow: "Sviluppatore",
       title: "Raccontami il problema. Alla soluzione ci pensiamo insieme.",
       introduction: "Sviluppo siti, applicazioni e sistemi di intelligenza artificiale. Il vantaggio di sapere fare un po’ di tutto? Posso capire come collegarli e costruire una soluzione che funzioni nel suo insieme.",
       projectsAction: "Esplora il mio percorso",
@@ -276,13 +276,13 @@ export const copy = {
     },
     about: {
       title: "Esperienza",
-      firstParagraph: "Sono Massimo Stefan, ingegnere del software in Italia. Creo agenti e automazioni che collegano i modelli agli strumenti e alle informazioni già usati dalle persone.",
+      firstParagraph: "Sono Massimo Stefan, sviluppatore in Italia. Creo agenti e automazioni che collegano i modelli agli strumenti e alle informazioni già usati dalle persone.",
       secondParagraph: "Preferisco sistemi con un'unica fonte di verità, automazione deterministica dove possibile, approvazione umana dove conta e problemi visibili anziché silenziosi. Il punto non è mettere l'IA ovunque: è eliminare lavoro senza perdere il controllo.",
       imageAlt: "Massimo Stefan in ascensore con un laptop in mano",
     },
-    career: { title: "Percorso", years: "Anni del calendario", mainTitle: "Ingegnere del software", mainSubtitle: "Sistemi di IA e automazione", intro: "Percorso professionale e rami delle esperienze." },
+    career: { title: "Percorso", years: "Anni del calendario", mainTitle: "Sviluppatore", mainSubtitle: "Sistemi di IA e automazione", intro: "Percorso professionale e rami delle esperienze." },
     current: { title: "Attualmente", since: (date) => `dal ${date}`, background: "Scopri il mio percorso" },
-    og: { description: "Ingegnere del software: sistemi di IA per il lavoro reale." },
+    og: { description: "Sviluppatore: sistemi di IA per il lavoro reale." },
   },
 } satisfies Record<Locale, SiteCopy>;
 
