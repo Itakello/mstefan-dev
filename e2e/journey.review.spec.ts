@@ -112,7 +112,6 @@ for (const locale of ["en", "it"] as const) {
         const all = filters.getByRole("button", { name: locale === "it" ? "Tutto" : "All", exact: true });
         await expect(all).toBeFocused();
         expect((await page.locator(".journey-layout").boundingBox())!.y).toBe(storyTop);
-        // The review archive has room for three more views: desktop light, narrow Italian dark and forced colors.
         if (locale === "en" ? width === 1280 : width === 390) {
           await page.screenshot({ path: testInfo.outputPath(`journey-filter-open-${locale}-${viewport}-${theme}.png`), animations: "disabled" });
         }
@@ -138,9 +137,11 @@ for (const locale of ["en", "it"] as const) {
         await filterToggle.click();
         const experienceGroup = filters.getByRole("button", { name: locale === "it" ? "Esperienze" : "Experience", exact: true });
         const projectGroup = filters.getByRole("button", { name: locale === "it" ? "Progetti" : "Projects", exact: true });
-        await experienceGroup.click();
+        await experienceGroup.press("Enter");
         await expect(filters).toBeVisible();
         await expect(experienceGroup).toHaveAttribute("aria-pressed", "true");
+        await expect(experienceGroup).toHaveCSS("outline-width", "2px");
+        await filters.screenshot({ path: testInfo.outputPath(`journey-filter-group-${viewport}-${theme}.png`), animations: "disabled" });
         await expect(profileRow).toBeVisible();
         await expect(filters.getByRole("button", { name: education, exact: true })).toHaveAttribute("aria-pressed", "true");
         await expect(filters.getByRole("button", { name: experienceResearch, exact: true })).toHaveAttribute("aria-pressed", "true");
@@ -148,7 +149,12 @@ for (const locale of ["en", "it"] as const) {
         await expect(experienceGroup).toHaveAttribute("aria-pressed", "mixed");
         await expect(filters.getByRole("button", { name: education, exact: true })).toHaveAttribute("aria-pressed", "false");
         await expect(nav.locator("li[data-entry] button", { hasText: "Master’s in AI" })).toHaveCount(0);
-        await filters.getByRole("button", { name: projectResearch, exact: true }).click();
+        const researchChoice = filters.getByRole("button", { name: projectResearch, exact: true });
+        await researchChoice.press("Enter");
+        await expect(researchChoice).toBeFocused();
+        await expect(researchChoice).toHaveCSS("outline-width", "2px");
+        await expect(experienceGroup).toHaveAttribute("aria-pressed", "mixed");
+        await filters.screenshot({ path: testInfo.outputPath(`journey-filter-mixed-${viewport}-${theme}.png`), animations: "disabled" });
         await expect(filters).toBeVisible();
         expect(new URL(page.url()).searchParams.getAll("show")).toEqual(["experience:research", "work:research"]);
         const combinedResearch = nav.locator("li[data-entry]");

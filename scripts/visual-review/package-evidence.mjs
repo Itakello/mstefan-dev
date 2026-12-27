@@ -63,7 +63,7 @@ for (const root of [resultsDirectory, workshopEvidenceDirectory]) {
   const originals = join(evidenceDirectory, "originals", basename(root));
   for (const light of images) {
     const name = basename(light);
-    if (!/^(work-integrated|work-media|dense-stack|stack-journey|journey-search|journey-junction|journey-degree|portfolio-selected-and-incomplete-draft|experience-child-relation|experience-parent-relation-focus|portrait-(?:download-failed|profile-expanded|role-expanded)|image-download-failed|career-completed|contact|rec-comparison)-.*-light\.png$/.test(name)) continue;
+    if (!/^(work-integrated|work-media|dense-stack|stack-journey|journey-search|journey-filter|journey-junction|journey-degree|portfolio-selected-and-incomplete-draft|experience-child-relation|experience-parent-relation-focus|portrait-(?:download-failed|profile-expanded|role-expanded)|image-download-failed|career-completed|contact|rec-comparison)-.*-light\.png$/.test(name)) continue;
     const dark = images.find(file => basename(file) === name.replace(/-light\.png$/, "-dark.png"));
     if (!dark) continue;
     const output = light.replace(/-light\.png$/, "-light-dark.png");
@@ -80,6 +80,7 @@ const supplementalGroups = [
   ...["desktop", "mobile"].flatMap(size => [
     [`experience-relations-${size}`, new RegExp(`^experience-(?:child-relation|parent-relation-focus)-${size}-light-dark\\.png$`)],
     [`journey-chronology-${size}`, new RegExp(`^journey-(?:degree-projects|junction-(?:experience|focus))-${size}-(?:light-dark|forced-colors)\\.png$`)],
+    [`journey-filter-open-group-mixed-${size}-light-dark`, new RegExp(`^journey-filter-(?:open-(?:en|it)-${size}-(?:light|dark)|(?:group|mixed)-${size}-light-dark)\\.png$`)],
     [`journey-search-focus-${size}-light-dark`, new RegExp(`^journey-search-(?:open-focus|filter-focus|restored-focus|undated-experience-focus|project-focus)-${size}-light-dark\\.png$`)],
     [`journey-search-results-${size}-light-dark`, new RegExp(`^journey-search-(?:older-branch|empty|selected-collapsed|undated-experience-selected|project-selected)-${size}-light-dark\\.png$`)],
     [`journey-search-${size}-forced-colors`, new RegExp(`^journey-search-.*-${size}-forced-colors\\.png$`)],
