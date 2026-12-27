@@ -28,7 +28,8 @@ function allowedPath(raw, host) {
     const decoded = decodeURIComponent(url.pathname);
     if (decoded.startsWith('//') || decoded.includes('%') || decoded.includes('\\')) return false;
     const path = new URL(decoded, `https://${host}`).pathname;
-    return !path.split('/').some(part => /^(admin|api)$/i.test(part)) &&
+    const upload = /^\/api\/(?:media\/file\/[\w. -]+\.(?:png|jpe?g|webp|gif)|documents\/file\/[\w. -]+\.pdf)$/i.test(decoded);
+    return (upload || !path.split('/').some(part => /^(admin|api)$/i.test(part))) &&
       ![...url.searchParams.keys()].some(key => /^(preview|previewSource|draft)$/i.test(key));
   } catch {
     return false;
@@ -51,6 +52,10 @@ export function createPreviewServer({ stateDir, now = Date.now, upstreamTimeoutM
     const route = await routeFor(stateDir, match[1], now);
     if (!route) return reject(404);
     res.setHeader('X-Preview-Revision', route.head);
+    if (/^\/website-previews\/[a-f0-9]{64}\/(en|it)-(desktop|mobile)\.png$/.test(req.url)) {
+      res.writeHead(307, { Location: `https://previews.mstefan.dev${req.url}`, 'Referrer-Policy': 'no-referrer' });
+      return res.end();
+    }
     const headers = { host };
     for (const name of requestHeaders) {
       if (req.headers[name] !== undefined) headers[name] = req.headers[name];

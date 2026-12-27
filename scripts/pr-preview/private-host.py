@@ -142,6 +142,9 @@ MAX_IMAGE_ALLOCATION = _validation.MAX_IMAGE_ALLOCATION
 _registry_spec = importlib.util.spec_from_file_location("registry_image", INSTALL / "registry_image.py")
 _registry = importlib.util.module_from_spec(_registry_spec)
 _registry_spec.loader.exec_module(_registry)
+_snapshot_spec = importlib.util.spec_from_file_location("public_snapshot", INSTALL / "public_snapshot.py")
+_snapshot = importlib.util.module_from_spec(_snapshot_spec)
+_snapshot_spec.loader.exec_module(_snapshot)
 
 
 def prepare_load_proof(exported, entry, head, artifact_digest, proof_path, expected_image=None):
@@ -379,6 +382,25 @@ class Pilot:
             proof.unlink()
 
     def start(self, head, image):
+        with tempfile.TemporaryDirectory(prefix="public-", dir=STATE) as directory:
+            _snapshot.export(Path(directory))
+            activity = _snapshot.DATA / "activity/activity.json"
+            if activity.is_file():
+                with activity.open("rb") as stream:
+                    raw = stream.read(10 * 1024 * 1024 + 1)
+                if len(raw) > 10 * 1024 * 1024:
+                    raise ValueError("Oversized Activity snapshot")
+                public = command("docker", "run", "--rm", "-i", "--pull", "never", "--network", "none",
+                    "--memory", "128m", "--read-only", "--cap-drop", "ALL", "--security-opt", "no-new-privileges",
+                    "--mount", f"type=bind,source={INSTALL}/public-activity.mjs,target=/opt/scripts/pr-preview/public-activity.mjs,readonly",
+                    "--mount", f"type=bind,source={INSTALL}/activityData.ts,target=/opt/lib/activityData.ts,readonly",
+                    "--entrypoint", "node", self.config["tool_image"], "/opt/scripts/pr-preview/public-activity.mjs", data=raw)
+                output = Path(directory) / "activity.json"
+                output.write_bytes(public)
+                output.chmod(0o444)
+            self.start_with_snapshot(head, image, directory)
+
+    def start_with_snapshot(self, head, image, directory):
         target = self.directory / head
         # A crash can leave a socket directory after Docker has removed its container.
         if target.exists():
@@ -398,9 +420,10 @@ class Pilot:
             "--tmpfs", "/tmp:rw,nosuid,nodev,noexec,uid=1000,gid=1000,mode=0700,size=64m",
             "--tmpfs", "/app/.next/cache:rw,nosuid,nodev,noexec,uid=1000,gid=1000,mode=0700,size=48m",
             "--mount", f"type=bind,source={target},target=/run/preview",
+            "--mount", f"type=bind,source={directory},target=/run/publication,readonly",
             "--mount", f"type=bind,source={INSTALL / 'private-start.mjs'},target=/run/private-start.mjs,readonly",
             "--entrypoint", "node", "-e", "PAYLOAD_SECRET", "-e", "SITE_DEPLOYMENT=private",
-            image, "/run/private-start.mjs", env=env)
+            image, "/run/private-start.mjs", self.key, env=env)
         for _ in range(35):
             if self.healthy(head):
                 os.chown(target, 0, self.config["proxy_gid"])

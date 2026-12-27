@@ -34,7 +34,7 @@ export default async function LocaleLayout({
   if (!isSupportedLocale(locale)) notFound();
 
   return (
-    <html lang={locale} suppressHydrationWarning>
+    <html lang={locale} data-scroll-behavior="smooth" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: INITIAL_THEME_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: sentryRuntimeScript() }} />

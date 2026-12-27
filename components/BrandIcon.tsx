@@ -7,6 +7,7 @@ const icons = {
   github: "simple-icons:github",
   linkedin: "simple-icons:linkedin",
   x: "simple-icons:x",
+  instagram: "simple-icons:instagram",
 } as const;
 
 export function BrandIcon({ brand }: { brand: keyof typeof icons }) {

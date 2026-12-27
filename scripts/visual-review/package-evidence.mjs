@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { basename, dirname, join, resolve } from "node:path";
 
@@ -63,11 +63,6 @@ for (const root of [resultsDirectory, workshopEvidenceDirectory]) {
   const originals = join(evidenceDirectory, "originals", basename(root));
   for (const light of images) {
     const name = basename(light);
-    if (/^share-(?:experience|project)-.*-en\.png$/.test(name)) {
-      const italian = images.find(file => basename(file) === name.replace(/-en\.png$/, "-it.png"));
-      if (italian) packPngs([light, italian], light.replace(/-en\.png$/, "-locales.png"), originals, "vstack");
-      continue;
-    }
     if (!/^(work-integrated|work-media|dense-stack|stack-journey|journey-search|journey-filter|journey-junction|journey-degree|portfolio-selected-and-incomplete-draft|experience-child-relation|experience-parent-relation-focus|portrait-(?:download-failed|profile-expanded|role-expanded)|image-download-failed|career-completed|contact|rec-comparison)-.*-light\.png$/.test(name)) continue;
     const dark = images.find(file => basename(file) === name.replace(/-light\.png$/, "-dark.png"));
     if (!dark) continue;
@@ -77,7 +72,26 @@ for (const root of [resultsDirectory, workshopEvidenceDirectory]) {
 }
 
 const pageImages = findFiles(resultsDirectory, ".png");
+// Include the contact stories in both review batches while preserving the standalone Workshop matrix.
+if (existsSync(workshopEvidenceDirectory)) {
+  const controls = findFiles(workshopEvidenceDirectory, ".png").filter(file =>
+    /^workshop-(?:brandicon--brand-marks|iconlink--contact-links)-(?:desktop|mobile)-(?:light|dark)\.png$/.test(basename(file)));
+  for (const file of controls) {
+    const panel = join(resultsDirectory, basename(file));
+    copyFileSync(file, panel);
+    pageImages.push(panel);
+  }
+}
 const supplementalGroups = [
+  ["contact-footer-640-locales-themes-and-workshop-brand-marks-contact-links", /^(?:contact-footer-640-(?:it|en)-light-dark|workshop-.+)\.png$/],
+  ...["desktop", "mobile"].map(size => [
+    `contact-keyboard-${size}-arrival-next-tab-normal-forced-colors`, new RegExp(`^contact-keyboard-${size}-(?:active|none)-(?:arrival|next-tab)\\.png$`),
+  ]),
+  ...[390, 1280].map(width => [
+    `activity-expanded-${width}-locales`, new RegExp(`^activity-expanded-(?:en|it)-${width}-light-dark\\.png$`),
+  ]),
+  ["share-experience-segato-trento-master-locales", /^share-experience-(?:segato|trento-master)-(?:en|it)\.png$/],
+  ["share-project-llm-interaction-simulator-locales", /^share-project-llm-interaction-simulator-(?:en|it)\.png$/],
   ["journey-mobile-escape-focus-and-menu-themes", /^journey-mobile-(?:escape-focus|menu-compact|menu-reduced-motion)-(?:dark|light|forced-colors-light)\.png$/, "hstack"],
   ["header-desktop-scrolled-home-focus-themes", /^header-desktop-scrolled-home-focus-(?:light|dark|forced-colors-light)\.png$/],
   ["header-desktop-scrolled-menu-and-reduced-motion-themes", /^header-desktop-scrolled-(?:menu-focus|reduced-motion)-(?:light|dark)\.png$/],

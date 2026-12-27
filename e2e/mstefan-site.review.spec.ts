@@ -23,6 +23,38 @@ test.describe("Public website review", () => {
     await installOfflineReview(context);
     await fixVisualDate(page);
   });
+  test("Footer opens the localized contact form and lists Instagram after X", async ({ page }) => {
+    for (const locale of ["en", "it"]) {
+      await page.goto(`/${locale}/about`);
+      const footer = page.getByRole("contentinfo");
+      await page.setViewportSize({ width: 640, height: 800 });
+      expect(await footer.evaluate(node => node.scrollWidth - node.clientWidth)).toBe(0);
+      await expect(footer.getByRole("link")).toHaveText(["Email", "GitHub", "LinkedIn", "X", "Instagram"]);
+      await expect(footer.getByRole("link", { name: "Instagram" })).toHaveAttribute("href", "https://www.instagram.com/itakello/");
+      const email = footer.getByRole("link", { name: "Email" });
+      await email.click();
+      await expect(page).toHaveURL(new RegExp(`/${locale}#home-contact$`));
+      const field = page.locator('#home-contact input[name="email"]');
+      await expect(field).toBeInViewport();
+      const toggle = page.locator('[aria-controls="home-contact"]');
+      await expect(toggle).toBeInViewport({ ratio: 1 });
+      const contact = page.locator("#home-contact");
+      await expect(contact).toHaveCSS("box-shadow", "none");
+      const distanceFromTarget = () => contact.evaluate(node => {
+        const headerInset = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop);
+        const margin = parseFloat(getComputedStyle(node).scrollMarginTop);
+        return Math.abs(node.getBoundingClientRect().top - headerInset - margin);
+      });
+      await expect.poll(distanceFromTarget).toBeLessThan(1);
+      await email.click();
+      await expect.poll(distanceFromTarget).toBeLessThan(1);
+      await toggle.click();
+      await expect(field).toBeHidden();
+      await email.click();
+      await expect(field).toBeInViewport();
+    }
+  });
+
   test("Review the primary bilingual visitor journey", async ({ page }, testInfo) => {
     const errors: string[] = [];
     page.on("pageerror", error => errors.push(error.message));

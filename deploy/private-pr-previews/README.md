@@ -136,3 +136,21 @@ serve the existing reconciliation flow after source artifact expiry.
 
 Remove the drop-in to select the original artifact transport again. Preserve
 verified local image proofs when reverting transport selection.
+
+## Public data at startup
+
+Install the reviewed `public_snapshot.py` and `public-activity.mjs` beside the
+matching host and startup scripts, plus `lib/activityData.ts` as
+`/opt/mstefan-private-previews/activityData.ts`. Keep this projection pinned to
+the production schema. Restart the proxy with the matching `private-proxy.mjs`
+for public file routes and screenshot redirects. The trusted host reads the production Payload volume
+`openship-mstefan-payload-data` in a SQLite read transaction, selects published
+fields and linked files, and projects Activity with the trusted Node image.
+Only the resulting temporary directory is bound read-only into the offline
+container. A failed export or import blocks startup. Each new container gets
+a fresh snapshot. A healthy running revision keeps its data until restarted.
+
+For extra examples in PR 123, add `scripts/pr-preview/scenarios/pr-123.mjs`
+to that PR. The offline runner imports it after loading the public data and
+before starting Next. It can use `node:sqlite` on `/data/.payload-local.db`.
+Remove it before merging. Other PR numbers never run it.

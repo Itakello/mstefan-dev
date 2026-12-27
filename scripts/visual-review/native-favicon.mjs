@@ -62,7 +62,7 @@ for (const theme of ['light', 'dark']) {
       const style = getComputedStyle(element);
       return style.backgroundColor === getComputedStyle(document.body).color && style.maskImage.includes('/icon.png');
     }), 'Forced-color mark must use the system text color and exact logo silhouette');
-    await expect(active.locator('footer a svg')).toHaveCount(4);
+    await expect(active.locator('footer a svg')).toHaveCount(5);
     await expectDrawnIcons(active.locator('footer a svg'));
     await active.evaluate(async () => {
       await document.fonts.ready;

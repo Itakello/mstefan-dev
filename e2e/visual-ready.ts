@@ -21,7 +21,7 @@ export async function stablePage(page: Page) {
     await document.fonts.ready;
     await Promise.all(Array.from(document.images).map(image => image.decode().catch(() => {})));
   });
-  await expect(page.locator("footer a svg")).toHaveCount(4);
+  await expect(page.locator("footer a svg")).toHaveCount(5);
   await expectDrawnIcons(page.locator("footer a svg"));
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
 }
