@@ -1,0 +1,35 @@
+e2e/design.consistency.spec.ts
+  s_2f2a3beace5d87::t_02f733cb96264f 259-294,330
+app/globals.css
+  s_2f2a3beace5d87::t_02f733cb96264f 99-133
+e2e/theme-icons.smoke.spec.ts
+  s_2f2a3beace5d87::t_02f733cb96264f 145-184
+scripts/visual-review/package-evidence.mjs
+  s_2f2a3beace5d87::t_8af608bfcbc546 66,76
+components/Header.tsx
+  s_2f2a3beace5d87::t_02f733cb96264f 41-64,85,91,117,123
+components/Journey.tsx
+  s_2f2a3beace5d87::t_02f733cb96264f 24-30,215,217-219
+  s_2f2a3beace5d87::t_f7f9f17fb4730d 3,158-167,216
+  s_2f2a3beace5d87::t_8af608bfcbc546 151-153
+e2e/journey.review.spec.ts
+  s_2f2a3beace5d87::t_8af608bfcbc546 205-208,211-217
+components/JourneyTree.tsx
+  s_2f2a3beace5d87::t_f7f9f17fb4730d 275
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "6f8ef63860cead2454c835957fcc58a04490bb41",
+  "prompts": {},
+  "sessions": {
+    "s_2f2a3beace5d87": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2afe4-1940-72b3-9781-6d9992969a48",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
