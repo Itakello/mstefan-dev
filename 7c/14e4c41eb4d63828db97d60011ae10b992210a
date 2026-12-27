@@ -1,0 +1,19 @@
+components/cms/HomeContent.tsx
+  s_1b2b9ed599edd8::t_d2abf619381028 73-74,79,81,87-101,103-109
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "7c14e4c41eb4d63828db97d60011ae10b992210a",
+  "prompts": {},
+  "sessions": {
+    "s_1b2b9ed599edd8": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b707-1d01-7f00-a6f5-65cc1bd7ddb7",
+        "model": "unknown"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
