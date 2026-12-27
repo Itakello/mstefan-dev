@@ -41,26 +41,29 @@ export function Header({ locale }: { locale: Locale }) {
   useEffect(() => {
     const header = headerRef.current;
     if (!header) return;
-    const mobile = window.matchMedia("(width < 640px) and (prefers-reduced-motion: no-preference)");
-    function update() {
-      header?.style.setProperty("--header-scroll", String(Math.max(0, window.scrollY)));
+    const motion = window.matchMedia("(prefers-reduced-motion: no-preference)");
+    function update(event?: Event) {
+      const target = event?.target;
+      if (target instanceof Element && !target.matches(".journey-layout > nav, #journey-detail")) return;
+      const offset = target instanceof Element ? target.scrollTop : window.scrollY;
+      header?.style.setProperty("--header-scroll", String(Math.max(0, offset)));
     }
     function sync() {
-      if (mobile.matches) {
+      if (motion.matches) {
         update();
-        window.addEventListener("scroll", update, { passive: true });
+        window.addEventListener("scroll", update, { capture: true, passive: true });
       } else {
-        window.removeEventListener("scroll", update);
+        window.removeEventListener("scroll", update, true);
         header?.style.removeProperty("--header-scroll");
       }
     }
     sync();
-    mobile.addEventListener("change", sync);
+    motion.addEventListener("change", sync);
     return () => {
-      mobile.removeEventListener("change", sync);
-      window.removeEventListener("scroll", update);
+      motion.removeEventListener("change", sync);
+      window.removeEventListener("scroll", update, true);
     };
-  }, []);
+  }, [pathname]);
 
   function toggleTheme() {
     const nextDark = !document.documentElement.classList.contains("dark");
@@ -82,7 +85,7 @@ export function Header({ locale }: { locale: Locale }) {
         setMenuOpen(false);
         menuButtonRef.current?.focus();
       }
-    }} className="site-header relative flex items-center justify-between sm:pt-8">
+    }} className="site-header relative flex items-center justify-between sm:pt-8 sm:h-[76px]">
       <Link href={localizedPath(locale, "/")} aria-label={copy.header.homeLabel} onClick={() => setMenuOpen(false)} className="group min-w-0 no-underline">
         <div className="flex min-w-0 items-center gap-3">
           <Image src="/icon-light.png" alt="" width={44} height={44} className="header-logo-image size-11 shrink-0 dark:hidden" priority unoptimized />
