@@ -27,6 +27,8 @@ test.describe("Public website review", () => {
     for (const locale of ["en", "it"]) {
       await page.goto(`/${locale}/about`);
       const footer = page.getByRole("contentinfo");
+      await page.setViewportSize({ width: 640, height: 800 });
+      expect(await footer.evaluate(node => node.scrollWidth - node.clientWidth)).toBe(0);
       await expect(footer.getByRole("link")).toHaveText(["Email", "GitHub", "LinkedIn", "X", "Instagram"]);
       await expect(footer.getByRole("link", { name: "Instagram" })).toHaveAttribute("href", "https://www.instagram.com/itakello/");
       const email = footer.getByRole("link", { name: "Email" });
