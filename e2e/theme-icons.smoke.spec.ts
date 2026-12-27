@@ -143,6 +143,26 @@ test("system theme and manual toggle work when local storage is blocked", async 
   await expect(page.locator("html")).not.toHaveClass(/\bdark\b/);
 });
 
+test("desktop header tracks Journey detail scrolling and resets on Home", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 640 });
+  await page.goto("/it/about");
+  const header = page.getByRole("banner");
+  const logo = header.locator("img:visible");
+  await expect(header.getByRole("button", { name: "Apri navigazione" })).toBeEnabled();
+  await page.locator("#journey-detail").evaluate(element => element.scrollTop = 100);
+  await expect(logo).toHaveCSS("rotate", "55deg");
+  const box = await logo.boundingBox();
+  const bounds = await header.boundingBox();
+  expect(box!.x + box!.width / 2).toBeCloseTo(bounds!.x + bounds!.width / 2);
+  await header.getByRole("link", { name: "Home di Massimo Stefan" }).click();
+  await expect(page).toHaveURL(/\/it\/?$/);
+  await expect(logo).toHaveCSS("rotate", "0deg");
+  await page.evaluate(() => window.scrollTo(0, 100));
+  await expect(logo).toHaveCSS("rotate", "55deg");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(logo).toHaveCSS("rotate", "0deg");
+});
+
 test("mobile header follows scroll and respects reduced motion", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 640 });
   await page.goto("/it/about");

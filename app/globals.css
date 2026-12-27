@@ -22,6 +22,8 @@
 }
 
 @media (forced-colors: active) {
+  .site-header :focus-visible { outline: 2px solid Highlight; outline-offset: 2px; }
+
   .header-logo-image {
     display: none !important;
   }
@@ -101,33 +103,40 @@ a {
     scroll-padding-top: 68px;
     overscroll-behavior-y: none;
   }
+}
 
-  .site-header {
-    --header-progress: min(1, calc(var(--header-scroll, 0) / 125));
-    --header-compact: calc(12px * var(--header-progress));
-    position: sticky;
-    top: 0;
-    z-index: 30;
+@media (width >= 640px) {
+  html:has(.site-header) { scroll-padding-top: 76px; }
+}
+
+.site-header {
+  --header-progress: min(1, calc(var(--header-scroll, 0) / 125));
+  --header-compact: calc(12px * var(--header-progress));
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  @media (width < 640px) {
     margin: 0 -1.5rem var(--header-compact);
     padding: 0 0.75rem 0 1.5rem;
     height: calc(68px - var(--header-compact));
-    flex-shrink: 0;
-    background: color-mix(in srgb, var(--page-bg) calc(82% * var(--header-progress)), transparent);
-    backdrop-filter: blur(var(--header-compact));
   }
-
-  .site-header :is(.header-logo-image, .header-mark-forced) {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    translate: -50% -50%;
-    rotate: calc(var(--header-scroll, 0) * 0.55deg);
-    width: calc(44px - 10px * var(--header-progress));
-    height: calc(44px - 10px * var(--header-progress));
-  }
+  flex-shrink: 0;
+  background: color-mix(in srgb, var(--page-bg) calc(82% * var(--header-progress)), transparent);
+  backdrop-filter: blur(var(--header-compact));
 }
 
-@media (width < 640px) and (prefers-reduced-motion: reduce) {
+.site-header :is(.header-logo-image, .header-mark-forced) {
+  position: absolute;
+  top: 50%;
+  @media (width >= 640px) { top: 54px; }
+  left: 50%;
+  translate: -50% -50%;
+  rotate: calc(var(--header-scroll, 0) * 0.55deg);
+  width: calc(44px - 10px * var(--header-progress));
+  height: calc(44px - 10px * var(--header-progress));
+}
+
+@media (prefers-reduced-motion: reduce) {
   .site-header { background: var(--page-bg); }
 }
 

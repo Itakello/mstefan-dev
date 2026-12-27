@@ -63,7 +63,12 @@ for (const root of [resultsDirectory, workshopEvidenceDirectory]) {
   const originals = join(evidenceDirectory, "originals", basename(root));
   for (const light of images) {
     const name = basename(light);
-    if (!/^(work-integrated|work-media|dense-stack|stack-journey|journey-search|journey-filter|journey-mobile|journey-junction|journey-degree|portfolio-selected-and-incomplete-draft|experience-child-relation|experience-parent-relation-focus|portrait-(?:download-failed|profile-expanded|role-expanded)|image-download-failed|career-completed|contact|rec-comparison)-.*-light\.png$/.test(name)) continue;
+    if (/^share-(?:experience|project)-.*-en\.png$/.test(name)) {
+      const italian = images.find(file => basename(file) === name.replace(/-en\.png$/, "-it.png"));
+      if (italian) packPngs([light, italian], light.replace(/-en\.png$/, "-locales.png"), originals, "vstack");
+      continue;
+    }
+    if (!/^(work-integrated|work-media|dense-stack|stack-journey|journey-search|journey-filter|journey-junction|journey-degree|portfolio-selected-and-incomplete-draft|experience-child-relation|experience-parent-relation-focus|portrait-(?:download-failed|profile-expanded|role-expanded)|image-download-failed|career-completed|contact|rec-comparison)-.*-light\.png$/.test(name)) continue;
     const dark = images.find(file => basename(file) === name.replace(/-light\.png$/, "-dark.png"));
     if (!dark) continue;
     const output = light.replace(/-light\.png$/, "-light-dark.png");
@@ -73,7 +78,9 @@ for (const root of [resultsDirectory, workshopEvidenceDirectory]) {
 
 const pageImages = findFiles(resultsDirectory, ".png");
 const supplementalGroups = [
-  ["journey-mobile-menu-and-filter-states", /^journey-(?:mobile-(?:escape-focus|menu-compact|menu-reduced-motion)-light-dark|mobile-escape-focus-forced-colors-light|filter-open-en-mobile-forced-colors)\.png$/],
+  ["journey-mobile-escape-focus-and-menu-themes", /^journey-mobile-(?:escape-focus|menu-compact|menu-reduced-motion)-(?:dark|light|forced-colors-light)\.png$/, "hstack"],
+  ["header-desktop-scrolled-home-focus-themes", /^header-desktop-scrolled-home-focus-(?:light|dark|forced-colors-light)\.png$/],
+  ["header-desktop-scrolled-menu-and-reduced-motion-themes", /^header-desktop-scrolled-(?:menu-focus|reduced-motion)-(?:light|dark)\.png$/],
   ["first-gallery-mobile-tap-before-and-after-keyboard-replay", /^work-media-first-(?:tap-before-hydration|tap-after-replay|keyboard-after-replay)-light-dark\.png$/],
   ["first-journey-selection-before-and-after-replay", /^stack-journey-selection-(?:before-hydration|after-replay)-light-dark\.png$/],
   ["career-completed-selection-states", /^career-completed-(?:selection-)?desktop-light-dark\.png$/],
@@ -100,10 +107,10 @@ const supplementalGroups = [
     `${degree}-${size}-locales`, new RegExp(`^${degree}-(?:en|it)-${size}-light-dark\\.png$`),
   ])),
 ];
-for (const [name, pattern] of supplementalGroups) {
+for (const [name, pattern, axis = "vstack"] of supplementalGroups) {
   const images = pageImages.filter(file => pattern.test(basename(file))).sort();
   if (images.length < 2) continue;
-  packPngs(images, join(dirname(images[0]), `${name}.png`), join(evidenceDirectory, "originals", basename(resultsDirectory)), "vstack");
+  packPngs(images, join(dirname(images[0]), `${name}.png`), join(evidenceDirectory, "originals", basename(resultsDirectory)), axis);
 }
 metadata.captures = [...findFiles(resultsDirectory, ".png"), ...(existsSync(workshopEvidenceDirectory) ? findFiles(workshopEvidenceDirectory, ".png") : [])].map(path => basename(path)).filter(name => !/-(actual|expected|diff)\.png$/.test(name) && !name.startsWith("test-failed-")).sort();
 const nativeFaviconProof = join(resultsDirectory, "native-favicon", "proof.json");
