@@ -105,7 +105,10 @@ for (const locale of ["en", "it"] as const) {
         const all = filters.getByRole("button", { name: locale === "it" ? "Tutto" : "All", exact: true });
         await expect(all).toBeFocused();
         expect((await page.locator(".journey-layout").boundingBox())!.y).toBe(storyTop);
-        await page.screenshot({ path: testInfo.outputPath(`journey-filter-open-${locale}-${viewport}-${theme}.png`), animations: "disabled" });
+        // The review archive has room for three more views: desktop light, narrow Italian dark and forced colors.
+        if (locale === "en" ? width === 1280 : width === 390) {
+          await page.screenshot({ path: testInfo.outputPath(`journey-filter-open-${locale}-${viewport}-${theme}.png`), animations: "disabled" });
+        }
         await expectAccessible(page, testInfo, `journey-filter-${locale}-${viewport}`);
         await all.press("End");
         await expect(filters.locator("button:visible").last()).toBeFocused();
@@ -236,7 +239,9 @@ for (const locale of ["en", "it"] as const) {
           await filterToggle.press("Enter");
           await expect(all).toBeFocused();
           await expect(all).toHaveCSS("outline-width", "2px");
-          await page.screenshot({ path: testInfo.outputPath(`journey-filter-open-${locale}-${viewport}-forced-colors.png`), animations: "disabled" });
+          if (width === 390) {
+            await page.screenshot({ path: testInfo.outputPath(`journey-filter-open-${locale}-${viewport}-forced-colors.png`), animations: "disabled" });
+          }
           await all.press("Escape");
           await expect(filterToggle).toBeFocused();
           await expect(filterToggle).toHaveCSS("outline-width", "2px");
