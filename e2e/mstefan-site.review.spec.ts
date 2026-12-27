@@ -38,9 +38,14 @@ test.describe("Public website review", () => {
       await expect(field).toBeInViewport();
       const toggle = page.locator('[aria-controls="home-contact"]');
       await expect(toggle).toBeInViewport({ ratio: 1 });
-      const initialTop = await toggle.evaluate(node => node.getBoundingClientRect().top);
+      const contact = page.locator("#home-contact");
+      await expect(contact).toHaveCSS("box-shadow", "none");
+      const distanceFromTarget = () => contact.evaluate(node =>
+        Math.abs(node.getBoundingClientRect().top - parseFloat(getComputedStyle(node).scrollMarginTop)),
+      );
+      await expect.poll(distanceFromTarget).toBeLessThan(1);
       await email.click();
-      await expect.poll(() => toggle.evaluate(node => node.getBoundingClientRect().top)).toBeCloseTo(initialTop, 0);
+      await expect.poll(distanceFromTarget).toBeLessThan(1);
       await toggle.click();
       await expect(field).toBeHidden();
       await email.click();

@@ -81,10 +81,12 @@ export function HomeContent({ content, locale, current, selectedWork, activity }
   }, []);
 
   useEffect(() => {
-    if (contactOpen && window.location.hash === "#home-contact") {
+    if (contactOpen) {
       const contact = document.getElementById("home-contact");
-      contact?.focus({ preventScroll: true });
-      contact?.scrollIntoView();
+      if (window.location.hash === "#home-contact") contact?.focus({ preventScroll: true });
+      contact?.scrollIntoView({
+        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
+      });
     }
   }, [contactOpen]);
 
@@ -117,7 +119,11 @@ export function HomeContent({ content, locale, current, selectedWork, activity }
             {content.projectsAction} <span aria-hidden>↗</span>
           </Link>
         </div>
-        <div id="home-contact" className="scroll-mt-[max(5rem,calc(50svh-9.5rem))]" tabIndex={-1} hidden={!contactOpen}><ContactForm locale={locale} /></div>
+        <div id="home-contact" className="scroll-mt-[max(5rem,calc(50svh-9.5rem))]" tabIndex={-1}>
+          <div inert={!contactOpen} className={`grid motion-safe:transition-[grid-template-rows,opacity,visibility] motion-safe:duration-300 motion-safe:ease-out ${contactOpen ? "grid-rows-[1fr] opacity-100" : "invisible grid-rows-[0fr] opacity-0"}`}>
+            <div className="min-h-0 overflow-hidden"><ContactForm locale={locale} /></div>
+          </div>
+        </div>
       </header>
 
       <section className="col-span-full min-w-0" aria-labelledby="selected-work-heading">
