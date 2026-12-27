@@ -267,6 +267,12 @@ for (const locale of ["en", "it"] as const) {
           await page.reload();
           await expect(olderProject).toHaveAttribute("aria-pressed", "true");
           await expect(olderProject).toBeInViewport({ ratio: 1 });
+          await openSearch.click();
+          await search.fill("Python");
+          await expect.poll(() => nav.evaluate(node => node.scrollTop)).toBe(0);
+          await search.press("Escape");
+          await expect(olderProject).toHaveAttribute("aria-pressed", "true");
+          await expect(olderProject).toBeInViewport({ ratio: 1 });
           await nav.evaluate(node => { node.scrollTop = 64; });
           await chooseFilter(locale === "it" ? "Tutto" : "All");
           await expect(nav.getByRole("status")).toBeHidden();

@@ -234,8 +234,12 @@ export function JourneyTree({ locale, jobs, projects, home, selected, onSelect, 
   const height = home ? bottom + 38 : Math.max(layout.height, end + 8);
   const selectionVisible = selected === JOURNEY_PERSONAL_KEY ? profileVisible : matchingRows.some(row => row.key === selected);
   useLayoutEffect(() => {
-    if (home || !metrics.length || revealedSelection.current === selected) return;
-    if (searching || !selectionVisible) {
+    if (searching) {
+      revealedSelection.current = null;
+      return;
+    }
+    if (home || metrics.length !== list.current?.childElementCount || revealedSelection.current === selected) return;
+    if (!selectionVisible) {
       revealedSelection.current = selected;
       return;
     }
