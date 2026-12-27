@@ -1,12 +1,13 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { BranchTag } from "./Branch";
 import { Graph, CalendarYears, careerEntryKey, MAIN_KEY, DEFAULT_MAINLINE_COLOR } from "./CareerGraph";
 import { careerSpan, layoutCareerRows, careerBranchColor, formatCareerMonth, formatCareerPeriod, monthStart } from "@/lib/career-timeline";
 import type { CareerContent } from "@/lib/cms/career-media";
 import { projectBranch, researchBranch, researchExperience } from "@/lib/journeyResearch";
 import { getCopy } from "@/lib/i18n/copy";
+import { matchesJourneyFilters } from "@/lib/journeyFilters";
 import { matchesJourneySearch } from "@/lib/journeySearch";
 import type { Locale } from "@/lib/i18n/config";
 import type { ShowcaseWebsite } from "@/lib/websiteShowcase";
@@ -20,31 +21,38 @@ export function journeyJobKey(job: Job, index: number) { return `job:${careerEnt
 export const JOURNEY_PERSONAL_KEY = `job:${MAIN_KEY}`;
 
 function useFilterMix(filter: string | null) {
-  const target = filter === "experience" ? 1 : filter === "work" ? 2 : 0;
-  const [mix, setMix] = useState(() => [0, 1, 2].map(i => Number(i === target)));
+  const target = useMemo(() => ({
+    filter, filters: filter?.split(",") ?? [], hasTypes: Boolean(filter?.includes(":")), weight: 1,
+  }), [filter]);
+  const [mix, setMix] = useState([target]);
   const current = useRef(mix);
   useLayoutEffect(() => {
-    const from = current.current;
-    if (from[target] === 1) return;
+    const from = current.current.filter(item => item.filter !== target.filter);
+    if (!from.length) return;
+    const remaining = from.reduce((sum, item) => sum + item.weight, 0);
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
     const start = performance.now();
     let frame: number;
     function tick(time: number) {
       const t = reduced.matches ? 1 : Math.min(1, Math.max(0, time - start) / 360);
       const progress = t * t * (3 - 2 * t);
-      current.current = from.map((weight, i) => weight * (1 - progress) + Number(i === target) * progress);
+      current.current = t === 1 || !remaining ? [target] : [
+        ...from.map(item => ({ ...item, weight: item.weight * (1 - progress) })),
+        { ...target, weight: 1 - remaining * (1 - progress) },
+      ];
       setMix(current.current);
-      if (t < 1) frame = requestAnimationFrame(tick);
+      if (t < 1 && remaining) frame = requestAnimationFrame(tick);
     }
     tick(start);
     return () => cancelAnimationFrame(frame);
   }, [target]);
-  return mix;
+  return {mix, target};
 }
 
 export function JourneyTree({ locale, jobs, projects, home, selected, onSelect, now = Date.now(), filter, expanded, setExpanded, search = "", profileSearchText = [] }: Props) {
   const [hover, setHover] = useState("");
   const list = useRef<HTMLOListElement>(null);
+  const revealedSelection = useRef<string | null>(null);
   const [metrics, setMetrics] = useState<{height: number; center: number}[]>([]);
   const it = locale === "it";
   const categories = getCopy(locale).work.types;
@@ -85,22 +93,23 @@ export function JourneyTree({ locale, jobs, projects, home, selected, onSelect, 
     .filter(r => !home || (r.job ? careerSpan(r.job, now).end ?? -Infinity : r.time) >= cutoff)
     .sort((a,b) => (b.time || -Infinity) - (a.time || -Infinity) || Number(Boolean(b.job)) - Number(Boolean(a.job)));
   const searching = !home && Boolean(search.trim());
+  const {mix, target} = useFilterMix(filter);
+  const narrowed = searching || target.hasTypes;
   const profile = getCopy(locale).career;
-  const profileMatches = !searching || matchesJourneySearch(search, [profile.mainTitle, profile.mainSubtitle, ...profileSearchText]);
-  const profileVisible = filter !== "work" && profileMatches;
-  const visible = (row: typeof rows[number]) => Boolean(row.job && row.project) || (row.job ? filter !== "work" : filter !== "experience");
-  const matchingRows = searching ? rows.filter(visible).filter(({ job, project }) => matchesJourneySearch(search, [
+  const profileVisible = Boolean(filter) || !searching || matchesJourneySearch(search, [profile.mainTitle, profile.mainSubtitle, ...profileSearchText]);
+  const visible = (row: typeof rows[number]) => matchesJourneyFilters(target.filters, row);
+  const renderedRows = searching ? rows.filter(({ job, project }) => matchesJourneySearch(search, [
     job?.role, project?.name, job?.company, job?.positionTitle, job?.place, job && formatCareerPeriod(job, locale, now),
     project?.year, project?.timelineDate && formatCareerMonth(project.timelineDate, locale), project?.type && categories[project.type], project?.language, ...(project?.tags ?? []),
     job?.summary, project?.shortDescription, project?.description,
-  ])) : [];
-  const renderedRows = searching ? matchingRows : rows;
-  const resultCount = matchingRows.length + Number(profileVisible);
-  const emptySearch = searching && resultCount === 0;
+  ])) : rows;
+  const matchingRows = renderedRows.filter(visible);
+  const resultCount = matchingRows.length + Number(!filter && profileVisible);
+  const emptySearch = narrowed && !profileVisible && resultCount === 0;
 
   // Keep the branches needed to draw the matching entries and their parent paths.
   const contextJobs = new Set<Job>();
-  for (const row of matchingRows) {
+  for (const row of searching ? renderedRows : []) {
     let branch = row.branch;
     while (branch && !contextJobs.has(branch)) {
       contextJobs.add(branch);
@@ -114,7 +123,7 @@ export function JourneyTree({ locale, jobs, projects, home, selected, onSelect, 
     return start === null || end === null ? [] : [monthStart(start), ongoing ? now : monthStart(end)];
   }));
   const layoutJobs = searching ? graphJobs.map(job => ({ ...job, id: careerEntryKey(job, jobs.indexOf(job)) })) : jobs;
-  const datedMatches = searching ? [...matchingRows.map(row => row.time), ...graphJobs.flatMap(job => {
+  const datedMatches = searching ? [...renderedRows.map(row => row.time), ...graphJobs.flatMap(job => {
     const span = careerSpan(job, now);
     return [span.start ?? NaN, span.end ?? NaN];
   })].filter(Number.isFinite) : [];
@@ -136,13 +145,11 @@ export function JourneyTree({ locale, jobs, projects, home, selected, onSelect, 
     return () => observer.disconnect();
   }, [signature, expanded, locale, emptySearch]);
 
-  const mix = useFilterMix(filter);
+  const statusWeight = searching ? 1 : mix.reduce((sum, item) => sum + (item.hasTypes ? item.weight : 0), 0);
   // Blend the date scales so paths, junctions, labels and years move together.
-  const scales = mix.flatMap((weight, mode) => {
-    if (!weight) return [];
-    const included = (row: typeof rows[number]) => searching || Boolean(row.job && row.project) || (row.job ? mode !== 2 : mode !== 1);
+  const scales = mix.map(mode => {
     const density = new Map<number, number>();
-    for (const {time} of (searching ? renderedRows : [...entries, ...work]).filter(included)) {
+    for (const {time} of (home ? [...entries, ...work] : renderedRows).filter(row => matchesJourneyFilters(mode.filters, row))) {
       const year = new Date(time).getUTCFullYear();
       density.set(year, (density.get(year) ?? 0) + 1);
     }
@@ -152,19 +159,19 @@ export function JourneyTree({ locale, jobs, projects, home, selected, onSelect, 
         const year = new Date(end - 1).getUTCFullYear();
         const jan = Date.UTC(year, 0);
         const start = Math.max(jan, time);
-        const span = searching ? 36 + 62 * (density.get(year) ?? 0) : Math.max(78, 72 + 62 * (density.get(year) ?? 0));
+        const span = searching || mode.hasTypes ? 36 + 62 * (density.get(year) ?? 0) : Math.max(78, 72 + 62 * (density.get(year) ?? 0));
         y += span * (end - start) / (Date.UTC(year + 1, 0) - jan);
         end = start;
       }
       return y;
     }
     // Stretch only the intervals where the rendered titles would collide.
-    const profile = (searching ? !profileVisible : mode === 2) ? {center: 24, height: 0} : metrics[0] ?? {center: 36, height: 54};
+    const profile = !profileVisible ? {center: 24, height: 0} : metrics[0] ?? {center: 36, height: 54};
     const anchors = [{base: 24, y: profile.center}];
     const centers = new Map<string, number>();
     let bottom = profile.height;
     let occupied = bottom;
-    const events = renderedRows.flatMap((row, i) => included(row) && Number.isFinite(row.time)
+    const events = renderedRows.flatMap((row, i) => matchesJourneyFilters(mode.filters, row) && Number.isFinite(row.time)
       ? [{ time: row.time, row, i }] : []);
     const jobDates = new Set(events.filter(({ row }) => row.job).map(({ time }) => time));
     const markers = [...junctionDates].filter(time => !jobDates.has(time) && time < now)
@@ -193,7 +200,7 @@ export function JourneyTree({ locale, jobs, projects, home, selected, onSelect, 
       const a = anchors[next - 1], b = anchors[next];
       return a.y + (base - a.base) * (b.y - a.y) / (b.base - a.base);
     }
-    return [{position, centers, bottom, weight}];
+    return {position, centers, bottom, weight: mode.weight};
   });
   const position = (time: number) => scales.reduce((y, scale) => y + scale.weight * scale.position(time), 0);
   const bottom = scales.reduce((y, scale) => y + scale.weight * scale.bottom, 0);
@@ -205,7 +212,7 @@ export function JourneyTree({ locale, jobs, projects, home, selected, onSelect, 
     const {center, height} = metrics[i + 1] ?? {center: 36, height: 86};
     if (row.job) undated.set(graphJobs.indexOf(row.job), end + center);
     else undatedProjects.set(row.key, end + center);
-    if (visible(row)) end += height;
+    end += height * mix.reduce((sum, item) => sum + (matchesJourneyFilters(item.filters, row) ? item.weight : 0), 0);
   });
   const rowY = (row: {key: string; time: number}) =>
     scales.reduce((y, scale) => y + scale.weight * (scale.centers.get(row.key) ?? scale.position(row.time)), 0);
@@ -223,19 +230,29 @@ export function JourneyTree({ locale, jobs, projects, home, selected, onSelect, 
     return y - (metrics[i + 1]?.center ?? (row.job ? 36 : 16));
   });
   const height = home ? bottom + 38 : Math.max(layout.height, end + 8);
+  const selectionVisible = selected === JOURNEY_PERSONAL_KEY ? profileVisible : matchingRows.some(row => row.key === selected);
   useLayoutEffect(() => {
-    if (home || searching || !metrics.length) return;
+    if (searching) {
+      revealedSelection.current = null;
+      return;
+    }
+    if (home || metrics.length !== list.current?.childElementCount || revealedSelection.current === selected) return;
+    if (!selectionVisible) {
+      revealedSelection.current = selected;
+      return;
+    }
     const tree = list.current?.closest("nav");
     const button = list.current?.querySelector<HTMLButtonElement>('button[aria-pressed="true"]');
     if (!tree || !button || getComputedStyle(tree).overflowY !== "auto") return;
+    revealedSelection.current = selected;
     const offset = button.getBoundingClientRect().top - tree.getBoundingClientRect().top;
     if (offset < 0 || offset + button.offsetHeight > tree.clientHeight) {
       tree.scrollTop += offset - tree.clientHeight * 0.38;
     }
-  }, [home, selected, metrics, expanded, filter, height, searching]);
+  }, [home, selected, metrics, expanded, filter, height, searching, selectionVisible]);
   useLayoutEffect(() => {
-    if (searching) list.current?.closest("nav")?.scrollTo({ top: 0 });
-  }, [search, searching]);
+    if (search.trim()) list.current?.closest("nav")?.scrollTo({ top: 0 });
+  }, [search]);
   const selectedJob = rows.find(row => row.key === selected)?.job;
   const active = selectedJob ? careerEntryKey(selectedJob, jobs.indexOf(selectedJob)) : selected.slice(4);
   function graphKey(key: string) {
@@ -249,18 +266,19 @@ export function JourneyTree({ locale, jobs, projects, home, selected, onSelect, 
   const selectable = (key: string) => key === MAIN_KEY ? profileVisible : matchingRows.some(row => row.key === graphKey(key));
   const graph = <Graph name="desktop" layout={{...layout,height}} jobs={layoutJobs} activeKey={active}
     highlighted={key => key === active || hover === graphKey(key) || (home && key === MAIN_KEY)}
-    canSelect={key => searching ? selectable(key) : filter !== "work" || graphKey(key).startsWith("project:")}
+    canSelect={key => home || selectable(key)}
     onHover={key => setHover(key ? graphKey(key) : "")}
     onSelect={key => choose("job:" + key)} rowBands={false} className={styles.svg} />;
   return <nav aria-label={it ? "Esperienze e progetti" : "Experience and projects"}
     className={`${styles.tree} ${home ? styles.recent : ""} ${expanded ? styles.expanded : ""} ${emptySearch ? styles.emptySearch : ""}`}
     style={{"--graph-width": layout.width+"px", "--career-main": DEFAULT_MAINLINE_COLOR} as CSSProperties}>
     {!home && !expanded && <button type="button" className={styles.toggle} aria-label={it ? "Apri timeline" : "Open timeline"} onClick={() => setExpanded(true)} />}
-    {searching && <p role="status" className={`${styles.searchStatus} px-2 py-2 text-sm text-[var(--page-muted)]`}>{resultCount ? (it ? `${resultCount} ${resultCount === 1 ? "risultato" : "risultati"}` : `${resultCount} ${resultCount === 1 ? "result" : "results"}`) : (it ? "Nessun risultato" : "No results")}</p>}
+    {(narrowed || statusWeight > 0) && <p role="status" aria-hidden={!narrowed} style={{ height: `${statusWeight * 2.25}rem`, opacity: statusWeight }}
+      className={`${styles.searchStatus} flex items-center overflow-hidden px-2 text-sm text-[var(--page-muted)]`}>{resultCount ? (it ? `${resultCount} ${resultCount === 1 ? "risultato" : "risultati"}` : `${resultCount} ${resultCount === 1 ? "result" : "results"}`) : (it ? "Nessun risultato" : "No results")}</p>}
     <div className={styles.body} style={{minHeight: height}}>
       <CalendarYears layout={{...layout,yearMarkers:years}} label={it ? "Anni" : "Years"} locale={locale} now={now}/>
       <div className={styles.graph}>
-        <div className={filter === "work" || searching ? styles.muted : undefined}>
+        <div className={filter === "work" || narrowed ? styles.muted : undefined}>
           {graph}
         </div>
         {renderedRows.map(r => {
@@ -273,7 +291,7 @@ export function JourneyTree({ locale, jobs, projects, home, selected, onSelect, 
             onMouseEnter={()=>setHover(r.key)} onMouseLeave={()=>setHover("")} onClick={()=>choose(r.key)} />;
         })}
       </div>
-      <ol ref={list} className={styles.rows}>
+      <ol ref={list} className={styles.rows} data-filtering={mix.length > 1 || undefined}>
         <li className={profileVisible ? undefined : "invisible"}><button className={styles.row} type="button" aria-pressed={selected===JOURNEY_PERSONAL_KEY} onClick={()=>choose(JOURNEY_PERSONAL_KEY)}>
           <BranchTag name="master"/><strong>{profile.mainTitle}</strong>
         </button></li>

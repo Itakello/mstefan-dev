@@ -63,7 +63,7 @@ for (const root of [resultsDirectory, workshopEvidenceDirectory]) {
   const originals = join(evidenceDirectory, "originals", basename(root));
   for (const light of images) {
     const name = basename(light);
-    if (!/^(work-integrated|work-media|dense-stack|stack-journey|journey-search|journey-junction|journey-degree|portfolio-selected-and-incomplete-draft|experience-child-relation|experience-parent-relation-focus|portrait-(?:download-failed|profile-expanded|role-expanded)|image-download-failed|career-completed|contact|rec-comparison)-.*-light\.png$/.test(name)) continue;
+    if (!/^(work-integrated|work-media|dense-stack|stack-journey|journey-search|journey-filter|journey-junction|journey-degree|portfolio-selected-and-incomplete-draft|experience-child-relation|experience-parent-relation-focus|portrait-(?:download-failed|profile-expanded|role-expanded)|image-download-failed|career-completed|contact|rec-comparison)-.*-light\.png$/.test(name)) continue;
     const dark = images.find(file => basename(file) === name.replace(/-light\.png$/, "-dark.png"));
     if (!dark) continue;
     const output = light.replace(/-light\.png$/, "-light-dark.png");
@@ -90,19 +90,20 @@ const supplementalGroups = [
   ...[390, 1280].map(width => [
     `activity-expanded-${width}-locales`, new RegExp(`^activity-expanded-(?:en|it)-${width}-light-dark\\.png$`),
   ]),
-  ...["experience-segato", "experience-trento-master", "project-llm-interaction-simulator"].map(card => [
-    `share-${card}-locales`, new RegExp(`^share-${card}-(?:en|it)\\.png$`),
-  ]),
+  ["share-experience-segato-trento-master-locales", /^share-experience-(?:segato|trento-master)-(?:en|it)\.png$/],
+  ["share-project-llm-interaction-simulator-locales", /^share-project-llm-interaction-simulator-(?:en|it)\.png$/],
   ["journey-mobile-escape-focus-and-menu-themes", /^journey-mobile-(?:escape-focus|menu-compact|menu-reduced-motion)-(?:dark|light|forced-colors-light)\.png$/, "hstack"],
   ["header-desktop-scrolled-home-focus-themes", /^header-desktop-scrolled-home-focus-(?:light|dark|forced-colors-light)\.png$/],
   ["header-desktop-scrolled-menu-and-reduced-motion-themes", /^header-desktop-scrolled-(?:menu-focus|reduced-motion)-(?:light|dark)\.png$/],
   ["first-gallery-mobile-tap-before-and-after-keyboard-replay", /^work-media-first-(?:tap-before-hydration|tap-after-replay|keyboard-after-replay)-light-dark\.png$/],
   ["first-journey-selection-before-and-after-replay", /^stack-journey-selection-(?:before-hydration|after-replay)-light-dark\.png$/],
   ["career-completed-selection-states", /^career-completed-(?:selection-)?desktop-light-dark\.png$/],
-  ["stack-journey-mobile-focus-states", /^stack-journey-(?:category-focus|forced-colors-focus|technology-focus)-it-(?:scrolled-resized-)?320-light-dark\.png$/],
+  ["stack-journey-mobile-dense-and-focus-states", /^stack-journey-(?:dense|(?:category-focus|forced-colors-focus|technology-focus)-it(?:-scrolled-resized)?)-320-light-dark\.png$/],
   ...["desktop", "mobile"].flatMap(size => [
     [`experience-relations-${size}`, new RegExp(`^experience-(?:child-relation|parent-relation-focus)-${size}-light-dark\\.png$`)],
     [`journey-chronology-${size}`, new RegExp(`^journey-(?:degree-projects|junction-(?:experience|focus|dot-(?:co-voyager|rec|exit)))-${size}-(?:light-dark|forced-colors)\\.png$`)],
+    [`journey-filter-open-group-mixed-${size}-light-dark-forced-colors`, new RegExp(`^journey-filter-(?:open-(?:en|it)-${size}-(?:light|dark|forced-colors)|(?:group|mixed)-${size}-(?:light-dark|forced-colors))\\.png$`)],
+    [`journey-filter-education-combined-research-${size}-light-dark`, new RegExp(`^journey-filter-(?:education|combined-research)-${size}-light-dark\\.png$`)],
     [`journey-search-focus-${size}-light-dark`, new RegExp(`^journey-search-(?:open-focus|filter-focus|restored-focus|undated-experience-focus|project-focus)-${size}-light-dark\\.png$`)],
     [`journey-search-results-${size}-light-dark`, new RegExp(`^journey-search-(?:older-branch|empty|selected-collapsed|undated-experience-selected|project-selected)-${size}-light-dark\\.png$`)],
     [`journey-search-${size}-forced-colors`, new RegExp(`^journey-search-.*-${size}-forced-colors\\.png$`)],

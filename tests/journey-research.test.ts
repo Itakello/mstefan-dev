@@ -72,5 +72,15 @@ test("child experiences stay navigable while combined research appears once", ()
   const jobs = [master, experience, tutoring];
   assert.deepEqual(experienceChildren(master, jobs, [project]), [tutoring]);
   assert.deepEqual(experienceChildren(master, jobs, []), [experience, tutoring]);
-  assert.deepEqual(experienceChildren(null, jobs, [project]), []);
+  assert.deepEqual(experienceChildren(null, jobs, [project]), [master]);
+});
+
+test("the personal branch lists direct projects and experiences without pulling in nested or unresolved links", () => {
+  const job = { ...experience, branchName: "work/example", parentBranchName: undefined };
+  const jobs = [job, experience];
+  const website = { ...project, id: "site", year: "2026", experienceBranch: undefined };
+  const tool = { ...website, id: "tool", year: "2025" };
+  const projects = [tool, project, { ...project, experienceBranch: job.branchName }, website];
+  assert.deepEqual(experienceProjects(undefined, jobs, projects), [website, tool]);
+  assert.deepEqual(experienceChildren(null, jobs, projects), [job]);
 });
