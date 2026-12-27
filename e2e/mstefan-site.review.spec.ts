@@ -40,9 +40,11 @@ test.describe("Public website review", () => {
       await expect(toggle).toBeInViewport({ ratio: 1 });
       const contact = page.locator("#home-contact");
       await expect(contact).toHaveCSS("box-shadow", "none");
-      const distanceFromTarget = () => contact.evaluate(node =>
-        Math.abs(node.getBoundingClientRect().top - parseFloat(getComputedStyle(node).scrollMarginTop)),
-      );
+      const distanceFromTarget = () => contact.evaluate(node => {
+        const headerInset = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop);
+        const margin = parseFloat(getComputedStyle(node).scrollMarginTop);
+        return Math.abs(node.getBoundingClientRect().top - headerInset - margin);
+      });
       await expect.poll(distanceFromTarget).toBeLessThan(1);
       await email.click();
       await expect.poll(distanceFromTarget).toBeLessThan(1);
