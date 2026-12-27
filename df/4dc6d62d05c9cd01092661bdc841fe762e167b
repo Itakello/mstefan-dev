@@ -1,0 +1,21 @@
+workshop/BrandIcon.stories.tsx
+  s_f64d52f51400f4::t_ff5276295d17e5 10
+workshop/IconLink.stories.tsx
+  s_f64d52f51400f4::t_2641683d5e7acb 1-2,16,20
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "df4dc6d62d05c9cd01092661bdc841fe762e167b",
+  "prompts": {},
+  "sessions": {
+    "s_f64d52f51400f4": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b506-3eca-7081-9587-f0e89a7c0c64",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
