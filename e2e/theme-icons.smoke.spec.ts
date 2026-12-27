@@ -143,13 +143,13 @@ test("system theme and manual toggle work when local storage is blocked", async 
   await expect(page.locator("html")).not.toHaveClass(/\bdark\b/);
 });
 
-test("desktop header stays centered while the Journey timeline scrolls", async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 800 });
+test("desktop header tracks Journey detail scrolling and resets on Home", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 640 });
   await page.goto("/it/about");
   const header = page.getByRole("banner");
   const logo = header.locator("img:visible");
   await expect(header.getByRole("button", { name: "Apri navigazione" })).toBeEnabled();
-  await page.locator(".journey-layout > nav").evaluate(element => element.scrollTop = 100);
+  await page.locator("#journey-detail").evaluate(element => element.scrollTop = 100);
   await expect(logo).toHaveCSS("rotate", "55deg");
   const box = await logo.boundingBox();
   const bounds = await header.boundingBox();
