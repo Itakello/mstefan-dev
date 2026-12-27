@@ -640,7 +640,7 @@ with zipfile.ZipFile(sys.argv[1]+'/fixture.zip','w') as z:
  m=json.loads(sys.argv[2]); z.writestr('evidence/metadata.json',json.dumps(m))
  for n in m['captures']: z.writestr('test-results/'+n,bytes([137,80,78,71,13,10,26,10]))`,directory,JSON.stringify({...metadata,baseSha})]);
     writeArchive();
-    let historyAmount=180025;
+    let historyAmount=180050;
     let explorationCount=0;
     let reservations=4,requestPhase=false,stale=false,staleAfterModel=false,replayed=false,closeDuringModel=false,closed=false;
     let modelResult=clean;
@@ -657,7 +657,7 @@ with zipfile.ZipFile(sys.argv[1]+'/fixture.zip','w') as z:
       calls.push(url);
       if(new URL(url).origin === 'https://api.openai.com') {
         if(closeDuringModel && !url.endsWith('/input_tokens')) closed=true;
-        const response=url.endsWith('/input_tokens') ? {object:'response.input_tokens',input_tokens:10} : {id:'resp_test',model:'gpt-6.1-sol',service_tier:'default',status:'completed',usage:{input_tokens:10,output_tokens:20,total_tokens:30,input_tokens_details:{cached_tokens:0,cache_write_tokens:0}},output:[{type:'message',content:[{type:'output_text',text:JSON.stringify(modelResult)}]}]};
+        const response=url.endsWith('/input_tokens') ? {object:'response.input_tokens',input_tokens:20} : {id:'resp_test',model:'gpt-6.1-sol',service_tier:'default',status:'completed',usage:{input_tokens:20,output_tokens:20,total_tokens:40,input_tokens_details:{cached_tokens:0,cache_write_tokens:0}},output:[{type:'message',content:[{type:'output_text',text:JSON.stringify(modelResult)}]}]};
         if(staleAfterModel && !url.endsWith('/input_tokens')) stale=true;
         return new Response(JSON.stringify(response));
       }
@@ -680,7 +680,7 @@ with zipfile.ZipFile(sys.argv[1]+'/fixture.zip','w') as z:
       else if(url.includes('/workflows/codex-ui-exploration.yml/runs?')) response={total_count:explorationCount,workflow_runs:Array.from({length:explorationCount},(_,i)=>({id:900+i,status:'in_progress',updated_at:new Date().toISOString()}))};
       else if(/\/actions\/runs\/90[0-9]\/jobs\?/.test(url)) response={total_count:1,jobs:[{id:Number(url.match(/runs\/(\d+)/)[1]),run_attempt:1,steps:[{number:1,name:'Reserve Codex UI exploration (2000000 microUSD)',status:'in_progress',conclusion:null,started_at:new Date(Date.now()-1000).toISOString()}]}]};
       else if(url.includes('/workflows/ai-visual-review.yml/runs?')) response={total_count:reservations+(requestPhase ? 1 : 0),workflow_runs:Array.from({length:reservations+(requestPhase ? 1 : 0)},(_,i)=>({id:i+1,status:'in_progress',updated_at:new Date().toISOString()}))};
-      else if(url.includes('/jobs?')) response={total_count:1,jobs:[{run_attempt:1,steps:[{name:`${PAID_STEP} (${requestPhase && Number(url.match(/runs\/(\d+)/)[1]) === reservations+1 ? 180025 : historyAmount} microUSD)`,status:'in_progress',conclusion:null,started_at:new Date().toISOString()}]}]};
+      else if(url.includes('/jobs?')) response={total_count:1,jobs:[{run_attempt:1,steps:[{name:`${PAID_STEP} (${requestPhase && Number(url.match(/runs\/(\d+)/)[1]) === reservations+1 ? 180050 : historyAmount} microUSD)`,status:'in_progress',conclusion:null,started_at:new Date().toISOString()}]}]};
       else throw new Error(`Unexpected endpoint ${url}`);
       return new Response(JSON.stringify(response));
     };
@@ -733,7 +733,7 @@ with zipfile.ZipFile(sys.argv[1]+'/fixture.zip','w') as z:
     assert.deepEqual(calls.filter(url=>url.includes('/pulls/1/files?')).map(url=>Number(new URL(url).searchParams.get('page'))),[1,2,3,4,5]);
     const prepared=JSON.parse(readFileSync(join(directory,'ai-visual-request.json'),'utf8'));
     assert.ok(JSON.stringify(prepared.body).includes(files.at(-1).filename));
-    assert.equal(readFileSync(output,'utf8'),'reserved_micro_usd=180025\nready=true\n');
+    assert.equal(readFileSync(output,'utf8'),'reserved_micro_usd=180050\nready=true\n');
     assert.equal(calls.filter(url=>new URL(url).origin === 'https://api.openai.com').length,1);
     assert.equal(calls.find(url=>new URL(url).origin === 'https://api.openai.com').endsWith('/input_tokens'),true);
     calls.length=0;
@@ -777,7 +777,7 @@ with zipfile.ZipFile(sys.argv[1]+'/fixture.zip','w') as z:
     assert.equal(calls.filter(url=>new URL(url).origin === 'https://api.openai.com').length,1);
     assert.equal(calls.find(url=>new URL(url).origin === 'https://api.openai.com').endsWith('/input_tokens'),true);
     assert.equal(readFileSync(output,'utf8'),'');
-    historyAmount=180025;requestPhase=true;
+    historyAmount=180050;requestPhase=true;
     reservations=4;
     calls.length=0;writes.length=0;
     modelResult={...clean,findings:[{rule:'Transparent artwork wrappers',location:'components/Footer.tsx',explanation:'Opaque X wrapper',evidence:['footer-desktop-light.png','base/footer-desktop-light.png']}]};
@@ -786,8 +786,8 @@ with zipfile.ZipFile(sys.argv[1]+'/fixture.zip','w') as z:
     assert.equal(calls.filter(url=>new URL(url).origin === 'https://api.openai.com').length,2);
     assert.equal(writes.at(-1).state,'failure');
     assert.match(writes.at(-1).description,/1 proven design violations/);
-    assert.equal(JSON.parse(readFileSync(join(directory,'ai-visual-usage.json'),'utf8')).response.microUsd,220);
-    assert.match(readFileSync(output,'utf8'),/settled_micro_usd=220\n/);
+    assert.equal(JSON.parse(readFileSync(join(directory,'ai-visual-usage.json'),'utf8')).response.microUsd,240);
+    assert.match(readFileSync(output,'utf8'),/settled_micro_usd=240\n/);
     assert.match(readFileSync(env.GITHUB_STEP_SUMMARY,'utf8'),/^Validated review head against base/);
     modelResult=clean;writeFileSync(event,JSON.stringify({inputs:{source_run_id:'7'}}));
     calls.length=0;writes.length=0;closeDuringModel=true;
