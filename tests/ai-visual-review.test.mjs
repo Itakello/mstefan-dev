@@ -640,7 +640,7 @@ with zipfile.ZipFile(sys.argv[1]+'/fixture.zip','w') as z:
  m=json.loads(sys.argv[2]); z.writestr('evidence/metadata.json',json.dumps(m))
  for n in m['captures']: z.writestr('test-results/'+n,bytes([137,80,78,71,13,10,26,10]))`,directory,JSON.stringify({...metadata,baseSha})]);
     writeArchive();
-    let historyAmount=180050;
+    let historyAmount=180025;
     let explorationCount=0;
     let reservations=4,requestPhase=false,stale=false,staleAfterModel=false,replayed=false,closeDuringModel=false,closed=false;
     let modelResult=clean;
@@ -680,7 +680,7 @@ with zipfile.ZipFile(sys.argv[1]+'/fixture.zip','w') as z:
       else if(url.includes('/workflows/codex-ui-exploration.yml/runs?')) response={total_count:explorationCount,workflow_runs:Array.from({length:explorationCount},(_,i)=>({id:900+i,status:'in_progress',updated_at:new Date().toISOString()}))};
       else if(/\/actions\/runs\/90[0-9]\/jobs\?/.test(url)) response={total_count:1,jobs:[{id:Number(url.match(/runs\/(\d+)/)[1]),run_attempt:1,steps:[{number:1,name:'Reserve Codex UI exploration (2000000 microUSD)',status:'in_progress',conclusion:null,started_at:new Date(Date.now()-1000).toISOString()}]}]};
       else if(url.includes('/workflows/ai-visual-review.yml/runs?')) response={total_count:reservations+(requestPhase ? 1 : 0),workflow_runs:Array.from({length:reservations+(requestPhase ? 1 : 0)},(_,i)=>({id:i+1,status:'in_progress',updated_at:new Date().toISOString()}))};
-      else if(url.includes('/jobs?')) response={total_count:1,jobs:[{run_attempt:1,steps:[{name:`${PAID_STEP} (${requestPhase && Number(url.match(/runs\/(\d+)/)[1]) === reservations+1 ? 180050 : historyAmount} microUSD)`,status:'in_progress',conclusion:null,started_at:new Date().toISOString()}]}]};
+      else if(url.includes('/jobs?')) response={total_count:1,jobs:[{run_attempt:1,steps:[{name:`${PAID_STEP} (${requestPhase && Number(url.match(/runs\/(\d+)/)[1]) === reservations+1 ? 180025 : historyAmount} microUSD)`,status:'in_progress',conclusion:null,started_at:new Date().toISOString()}]}]};
       else throw new Error(`Unexpected endpoint ${url}`);
       return new Response(JSON.stringify(response));
     };
@@ -733,7 +733,7 @@ with zipfile.ZipFile(sys.argv[1]+'/fixture.zip','w') as z:
     assert.deepEqual(calls.filter(url=>url.includes('/pulls/1/files?')).map(url=>Number(new URL(url).searchParams.get('page'))),[1,2,3,4,5]);
     const prepared=JSON.parse(readFileSync(join(directory,'ai-visual-request.json'),'utf8'));
     assert.ok(JSON.stringify(prepared.body).includes(files.at(-1).filename));
-    assert.equal(readFileSync(output,'utf8'),'reserved_micro_usd=180050\nready=true\n');
+    assert.equal(readFileSync(output,'utf8'),'reserved_micro_usd=180025\nready=true\n');
     assert.equal(calls.filter(url=>new URL(url).origin === 'https://api.openai.com').length,1);
     assert.equal(calls.find(url=>new URL(url).origin === 'https://api.openai.com').endsWith('/input_tokens'),true);
     calls.length=0;
@@ -777,7 +777,7 @@ with zipfile.ZipFile(sys.argv[1]+'/fixture.zip','w') as z:
     assert.equal(calls.filter(url=>new URL(url).origin === 'https://api.openai.com').length,1);
     assert.equal(calls.find(url=>new URL(url).origin === 'https://api.openai.com').endsWith('/input_tokens'),true);
     assert.equal(readFileSync(output,'utf8'),'');
-    historyAmount=180050;requestPhase=true;
+    historyAmount=180025;requestPhase=true;
     reservations=4;
     calls.length=0;writes.length=0;
     modelResult={...clean,findings:[{rule:'Transparent artwork wrappers',location:'components/Footer.tsx',explanation:'Opaque X wrapper',evidence:['footer-desktop-light.png','base/footer-desktop-light.png']}]};
@@ -997,16 +997,31 @@ test('rejected reports remain inert diagnostics, never approve and never retry',
 });
 
 
+test('each request reserves its maximum cache-write rate and both batches share the cap', async () => {
+  const body=requestBody('',[],6000);
+  const reserve=tokens=>reviewBudget(body,'opaque',async()=>Response.json({object:'response.input_tokens',input_tokens:tokens}));
+  assert.equal(await reserve(1),90003);
+  assert.equal(await reserve(272000),770000);
+  assert.equal(await reserve(272001),1450005);
+  const history={count:0,microUsd:0};
+  const shortPair=await reserve(200000)+await reserve(210000);
+  assert.equal(shortPair,1205000);
+  checkBudget(history,shortPair);
+  assert.throws(()=>checkBudget(history,shortPair,'1204999'),/dollar cap/);
+  const mixed=await reserve(272001)+await reserve(200000);
+  assert.throws(()=>checkBudget(history,mixed),/Invalid paid reservation/);
+});
+
 test('exact token count reserves all 12000 output tokens and generation cannot exceed its reservation', async () => {
   const body=requestBody('',[]);let tokens=364000;const calls=[];
   const fetcher=async(url)=>{calls.push(url);return new Response(JSON.stringify(url.endsWith('/input_tokens') ? {object:'response.input_tokens',input_tokens:tokens} : {status:'completed'}));};
   assert.equal(await reviewBudget(body,'opaque',fetcher),2000000);
   tokens=364001;await assert.rejects(reviewBudget(body,'opaque',fetcher),/budget/);
-  tokens=10;assert.equal(await reviewBudget(body,'opaque',fetcher),180050);
+  tokens=10;assert.equal(await reviewBudget(body,'opaque',fetcher),180025);
   tokens=11;calls.length=0;
-  await assert.rejects(modelReview(body,'opaque',fetcher,180050),/exceed paid reservation/);
+  await assert.rejects(modelReview(body,'opaque',fetcher,180025),/exceed paid reservation/);
   assert.equal(calls.length,1);assert.equal(calls[0].endsWith('/input_tokens'),true);
-  tokens=10;calls.length=0;await modelReview(body,'opaque',fetcher,180050);
+  tokens=10;calls.length=0;await modelReview(body,'opaque',fetcher,180025);
   assert.equal(calls.length,2);assert.equal(calls[1].endsWith('/responses'),true);
   for (tokens of [0,-1,1.5,'10',Number.MAX_SAFE_INTEGER]) await assert.rejects(reviewBudget(body,'opaque',fetcher),/tokens/);
 });
