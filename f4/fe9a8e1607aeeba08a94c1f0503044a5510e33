@@ -1,0 +1,21 @@
+e2e/journey.review.spec.ts
+  s_2f2a3beace5d87::t_0b3dc058015dcd 267-269
+components/JourneyTree.tsx
+  s_2f2a3beace5d87::t_0b3dc058015dcd 235,238,250
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f4fe9a8e1607aeeba08a94c1f0503044a5510e33",
+  "prompts": {},
+  "sessions": {
+    "s_2f2a3beace5d87": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2afe4-1940-72b3-9781-6d9992969a48",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
