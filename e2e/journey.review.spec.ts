@@ -172,6 +172,31 @@ for (const locale of ["en", "it"] as const) {
             const internshipY = await center('svg [data-career-branch][data-highlighted="true"] [data-career-head]');
             expect(coVoyagerY).toBeLessThan(recY);
             expect(internshipY - recY).toBeGreaterThan(10);
+            if (width === 1280) {
+              const coVoyagerDot = nav.locator('[data-project-dot="project:co-voyager"]');
+              const captureDot = (state: string, mode = theme) => nav.screenshot({
+                path: testInfo.outputPath(`journey-junction-dot-${state}-desktop-${mode}.png`), animations: "disabled",
+              });
+              await coVoyagerDot.hover();
+              await expect(coVoyager.locator("strong")).toHaveCSS("text-decoration-line", "underline");
+              await captureDot("co-voyager");
+              await nav.locator('[data-project-dot="project:referring-expression-comprehension"]').hover();
+              await expect(coVoyager.locator("strong")).toHaveCSS("text-decoration-line", "none");
+              await expect(rec.locator("strong")).toHaveCSS("text-decoration-line", "underline");
+              await captureDot("rec");
+              await page.mouse.move(0, 0);
+              await expect(rec.locator("strong")).toHaveCSS("text-decoration-line", "none");
+              await expect(row.locator("strong")).toHaveCSS("text-decoration-line", "underline");
+              await captureDot("exit");
+              if (theme === "light") {
+                await page.emulateMedia({ forcedColors: "active" });
+                await coVoyagerDot.hover();
+                await expect(coVoyager.locator("strong")).toHaveCSS("text-decoration-line", "underline");
+                await captureDot("co-voyager", "forced-colors");
+                await page.mouse.move(0, 0);
+                await page.emulateMedia({ forcedColors: "none" });
+              }
+            }
             await coVoyager.focus();
             await page.keyboard.press("Tab");
             await expect(rec).toBeFocused();
