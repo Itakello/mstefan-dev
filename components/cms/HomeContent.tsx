@@ -70,27 +70,43 @@ function ContactForm({ locale }: { locale: Locale }) {
 }
 
 export function HomeContent({ content, locale, current, selectedWork, activity }: Props) {
-  const [contactState, setContactState] = useState<"closed" | "arrival" | "open">("closed");
-  const contactOpen = contactState !== "closed";
+  const [contactState, setContactState] = useState<"closed" | "scrolling" | "arrival" | "open">("closed");
+  const contactOpen = contactState === "arrival" || contactState === "open";
 
   useEffect(() => {
     function openContact() {
       if (window.location.hash === "#home-contact") setContactState("open");
+      else setContactState(state => state === "scrolling" ? "closed" : state);
     }
-    if (window.location.hash === "#home-contact") setContactState("arrival");
+    if (window.location.hash === "#home-contact") setContactState("scrolling");
     window.addEventListener("hashchange", openContact);
     return () => window.removeEventListener("hashchange", openContact);
   }, []);
 
   useEffect(() => {
-    if (contactOpen) {
-      const contact = document.getElementById("home-contact");
-      if (window.location.hash === "#home-contact") contact?.focus({ preventScroll: true });
-      contact?.scrollIntoView({
-        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
-      });
+    if (contactState === "closed" || contactState === "arrival") return;
+    const contact = document.getElementById("home-contact");
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (window.location.hash === "#home-contact") contact?.focus({ preventScroll: true });
+    contact?.scrollIntoView({ behavior: reduced ? "instant" : "smooth" });
+    if (contactState !== "scrolling") return;
+    if (reduced) {
+      setContactState("arrival");
+      return;
     }
-  }, [contactOpen]);
+
+    let timer: number;
+    function revealAfterScroll() {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => setContactState("arrival"), 150);
+    }
+    revealAfterScroll();
+    window.addEventListener("scroll", revealAfterScroll);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("scroll", revealAfterScroll);
+    };
+  }, [contactState]);
 
   function toggleContact() {
     if (contactOpen && window.location.hash === "#home-contact") {
