@@ -142,3 +142,43 @@ test("system theme and manual toggle work when local storage is blocked", async 
   await page.getByRole("button", { name: "Toggle theme", exact: true }).click();
   await expect(page.locator("html")).not.toHaveClass(/\bdark\b/);
 });
+
+test("mobile header follows scroll and respects reduced motion", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 640 });
+  await page.goto("/it/about");
+  await expect(page.locator("html")).toHaveCSS("overscroll-behavior-y", "none");
+  const header = page.getByRole("banner");
+  const logo = header.locator("img:visible");
+  await expect(header.getByRole("button", { name: "Apri navigazione" })).toBeEnabled();
+  await expect(header).toHaveCSS("height", "68px");
+  await page.evaluate(() => window.scrollTo(0, 200));
+  await expect(header).toHaveCSS("height", "56px");
+  await expect(logo).toHaveCSS("rotate", "110deg");
+  const box = await logo.boundingBox();
+  expect(box!.x + box!.width / 2).toBeCloseTo(await header.evaluate(element => element.clientWidth / 2));
+  await expect(header.getByText("Massimo Stefan")).toBeInViewport();
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(logo).toHaveCSS("rotate", "0deg");
+  await expect(header).toHaveCSS("height", "68px");
+});
+
+test("mobile Journey heading turns the chevron and restores focus when closed", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.goto("/it/about");
+  const toggle = page.locator("h1 button");
+  const arrow = toggle.locator("svg");
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await arrow.click();
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  await expect(arrow).toHaveCSS("transform", "matrix(-1, 0, 0, -1, 0, 0)");
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await expect(arrow).toHaveCSS("transform", "none");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.getByRole("button", { name: "Apri timeline" }).press("Enter");
+  await expect(toggle).toBeFocused();
+  await expect(arrow).toHaveCSS("transition-duration", "0s");
+  await toggle.press("Escape");
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await expect(toggle).toBeFocused();
+});

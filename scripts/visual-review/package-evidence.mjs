@@ -73,6 +73,9 @@ for (const root of [resultsDirectory, workshopEvidenceDirectory]) {
 
 const pageImages = findFiles(resultsDirectory, ".png");
 const supplementalGroups = [
+  ["journey-mobile-escape-focus-themes", /^journey-mobile-escape-focus-(?:dark|light|forced-colors-light)\.png$/],
+  ["journey-mobile-menu-compact-themes", /^journey-mobile-menu-compact-(?:dark|light)\.png$/],
+  ["journey-mobile-menu-reduced-motion-themes", /^journey-mobile-menu-reduced-motion-(?:dark|light)\.png$/],
   ["first-gallery-mobile-tap-before-and-after-keyboard-replay", /^work-media-first-(?:tap-before-hydration|tap-after-replay|keyboard-after-replay)-light-dark\.png$/],
   ["first-journey-selection-before-and-after-replay", /^stack-journey-selection-(?:before-hydration|after-replay)-light-dark\.png$/],
   ["career-completed-selection-states", /^career-completed-(?:selection-)?desktop-light-dark\.png$/],
