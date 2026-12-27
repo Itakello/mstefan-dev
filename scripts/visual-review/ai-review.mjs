@@ -302,10 +302,17 @@ async function openaiCall(path, payload, key, fetcher) {
     throw error;
   }
 }
+// Standard gpt-6.1-sol rates in nanoUSD per token, with the default 30-minute cache.
+function reviewRates(input) {
+  return input > 272000
+    ? { input:4000, cached:200, written:5000, output:15000 }
+    : { input:2000, cached:100, written:2500, output:10000 };
+}
 export async function reviewBudget(body, key, fetcher = fetch) {
   const count = await openaiCall('/input_tokens', {model:body.model,instructions:body.instructions,input:body.input,text:body.text,tools:[]},key,fetcher);
   ensure(count.object === 'response.input_tokens' && Number.isSafeInteger(count.input_tokens) && count.input_tokens > 0, 'Unverified input tokens');
-  const microUsd = count.input_tokens*5 + body.max_output_tokens*15;
+  const rates = reviewRates(count.input_tokens);
+  const microUsd = Math.ceil(count.input_tokens*rates.written/1000) + body.max_output_tokens*15;
   ensure(Number.isSafeInteger(microUsd) && microUsd <= MAX_REVIEW_MICRO_USD, 'Over-budget input tokens');
   return microUsd;
 }
@@ -330,7 +337,6 @@ export async function modelReview(body, key, fetcher = fetch, reservedMicroUsd =
 }
 export function alreadyAttempted(statuses, marker) { return statuses.some(status => status.context === CONTEXT && status.description.includes(`${marker}: request claimed`)); }
 
-// Standard global gpt-6.1-sol rates, verified 2026-10-12 against the model pricing contract.
 export function actualUsage(response, reservedMicroUsd) {
   ensure(Number.isSafeInteger(reservedMicroUsd) && reservedMicroUsd >= 0 && reservedMicroUsd <= MAX_REVIEW_MICRO_USD, 'Invalid usage reservation');
   if (Array.isArray(response?.responses)) {
@@ -352,8 +358,8 @@ export function actualUsage(response, reservedMicroUsd) {
   const cached = usage?.input_tokens_details?.cached_tokens, written = usage?.input_tokens_details?.cache_write_tokens;
   ensure([input,output,total,cached,written].every(value => Number.isSafeInteger(value) && value >= 0), 'Incomplete or invalid usage');
   ensure(input > 0 && total === input + output && cached + written <= input && output <= MAX_OUTPUT, 'Inconsistent usage');
-  const long = input > 272000;
-  const nanoUsd = (input-cached-written)*(long ? 4000 : 2000) + cached*(long ? 200 : 100) + written*(long ? 5000 : 2500) + output*(long ? 15000 : 10000);
+  const rates = reviewRates(input);
+  const nanoUsd = (input-cached-written)*rates.input + cached*rates.cached + written*rates.written + output*rates.output;
   ensure(Number.isSafeInteger(nanoUsd), 'Usage cost overflow');
   const microUsd = Math.ceil(nanoUsd/1000);
   ensure(microUsd <= reservedMicroUsd, 'Usage exceeds reservation');
