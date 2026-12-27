@@ -146,6 +146,7 @@ test("system theme and manual toggle work when local storage is blocked", async 
 test("mobile header follows scroll and respects reduced motion", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 640 });
   await page.goto("/it/about");
+  await expect(page.locator("html")).toHaveCSS("overscroll-behavior-y", "none");
   const header = page.getByRole("banner");
   const logo = header.locator("img:visible");
   await expect(header.getByRole("button", { name: "Apri navigazione" })).toBeEnabled();

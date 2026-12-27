@@ -97,7 +97,10 @@ a {
 }
 
 @media (width < 640px) {
-  html:has(.site-header) { scroll-padding-top: 68px; }
+  html:has(.site-header) {
+    scroll-padding-top: 68px;
+    overscroll-behavior-y: none;
+  }
 
   .site-header {
     --header-progress: min(1, calc(var(--header-scroll, 0) / 125));
