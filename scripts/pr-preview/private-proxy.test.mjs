@@ -95,6 +95,21 @@ test('private preview routing and boundaries', async t => {
       assert.equal(headResult.body, '');
       assert.equal((await send(proxySocket, '/en/about', 'POST')).status, 405);
     });
+    await t.test('published uploads and screenshot store are available on active routes', async () => {
+      for (const path of ['/api/media/file/my_photo-1.jpeg', '/api/documents/file/my%20file.pdf']) {
+        assert.equal((await send(proxySocket, path)).status, 200);
+        assert.equal(received.url, path);
+      }
+      for (const path of ['/api/media', '/api/media/file/x.json', '/api/documents/file/a.pdf?draft=1',
+        '/api/media/file/a%2Fb.png', '/api/media/file/a.png/other']) {
+        assert.equal((await send(proxySocket, path)).status, 404);
+      }
+      const path = `/website-previews/${'a'.repeat(64)}/it-mobile.png`;
+      const result = await send(proxySocket, path);
+      assert.equal(result.status, 307);
+      assert.equal(result.headers.location, 'https://previews.mstefan.dev' + path);
+      assert.equal(result.headers['referrer-policy'], 'no-referrer');
+    });
     await t.test('host and hidden CMS paths reject encoded alternatives', async () => {
       for (const alternate of ['example.invalid','pr-0173.preview.mstefan.dev',host+':3150',host.toUpperCase()]) {
         assert.equal((await send(proxySocket, '/en/about', 'GET', {host:alternate})).status, 404);
