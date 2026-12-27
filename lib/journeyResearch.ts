@@ -32,7 +32,7 @@ export function projectOriginExperience(project: ShowcaseWebsite, jobs: JourneyE
 }
 
 export function experienceProjects(experience: JourneyExperience | undefined, jobs: JourneyExperience[], projects: ShowcaseWebsite[]) {
-  if (!experience?.branchName) return [];
+  if (experience && !experience.branchName) return [];
   const sortDate = (project: ShowcaseWebsite) => {
     const research = researchExperience(project, jobs);
     const date = research?.endDate
@@ -41,6 +41,7 @@ export function experienceProjects(experience: JourneyExperience | undefined, jo
     return Number.isFinite(date) ? date : -Infinity;
   };
   return projects.filter(project => {
+    if (!experience) return !projectBranch(project);
     if (researchBranch(project)) return projectOriginExperience(project, jobs) === experience;
     return projectBranch(project) === experience.branchName;
   }).sort((a, b) => sortDate(b) - sortDate(a));
@@ -63,7 +64,8 @@ export function journeySelection(projects: ShowcaseWebsite[], jobs: JourneyExper
 }
 
 export function experienceChildren(experience: JourneyExperience | null, jobs: JourneyExperience[], projects: ShowcaseWebsite[]) {
-  if (!experience?.branchName) return [];
+  if (!experience) return jobs.filter(job => !job.parentBranchName);
+  if (!experience.branchName) return [];
   return jobs.filter(job => job !== experience && job.parentBranchName === experience.branchName
     && !projects.some(project => researchExperience(project, jobs) === job));
 }

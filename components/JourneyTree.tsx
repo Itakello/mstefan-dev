@@ -98,9 +98,7 @@ export function JourneyTree({ locale, jobs, projects, home, selected, onSelect, 
   const {mix, target} = useFilterMix(filter);
   const narrowed = searching || target.hasTypes;
   const profile = getCopy(locale).career;
-  const profileMatches = !searching || matchesJourneySearch(search, [profile.mainTitle, profile.mainSubtitle, ...profileSearchText]);
-  const showProfile = (keys: string[]) => profileMatches && (!keys.length || keys.includes("experience"));
-  const profileVisible = showProfile(target.filters);
+  const profileVisible = Boolean(filter) || !searching || matchesJourneySearch(search, [profile.mainTitle, profile.mainSubtitle, ...profileSearchText]);
   const visible = (row: typeof rows[number]) => matchesJourneyFilters(target.filters, row);
   const renderedRows = searching ? rows.filter(({ job, project }) => matchesJourneySearch(search, [
     job?.role, project?.name, job?.company, job?.positionTitle, job?.place, job && formatCareerPeriod(job, locale, now),
@@ -108,8 +106,8 @@ export function JourneyTree({ locale, jobs, projects, home, selected, onSelect, 
     job?.summary, project?.shortDescription, project?.description,
   ])) : rows;
   const matchingRows = renderedRows.filter(visible);
-  const resultCount = matchingRows.length + Number(profileVisible);
-  const emptySearch = narrowed && resultCount === 0;
+  const resultCount = matchingRows.length + Number(!filter && profileVisible);
+  const emptySearch = narrowed && !profileVisible && resultCount === 0;
 
   // Keep the branches needed to draw the matching entries and their parent paths.
   const contextJobs = new Set<Job>();
@@ -170,7 +168,7 @@ export function JourneyTree({ locale, jobs, projects, home, selected, onSelect, 
       return y;
     }
     // Stretch only the intervals where the rendered titles would collide.
-    const profile = !showProfile(mode.filters) ? {center: 24, height: 0} : metrics[0] ?? {center: 36, height: 54};
+    const profile = !profileVisible ? {center: 24, height: 0} : metrics[0] ?? {center: 36, height: 54};
     const anchors = [{base: 24, y: profile.center}];
     const centers = new Map<string, number>();
     let bottom = profile.height;

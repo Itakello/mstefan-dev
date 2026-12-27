@@ -84,6 +84,8 @@ for (const locale of ["en", "it"] as const) {
         const search = page.getByRole("searchbox", { name: locale === "it" ? "Cerca nel percorso" : "Search journey" });
         const filterToggle = page.getByRole("button", { name: locale === "it" ? /^Filtra percorso/ : /^Filter journey/ });
         const filters = page.getByRole("group", { name: locale === "it" ? "Filtra percorso" : "Filter journey", includeHidden: true });
+        const profileTitle = locale === "it" ? "Ingegnere del software" : "Software engineer";
+        const profileRow = nav.getByRole("button", { name: "master " + profileTitle, exact: true });
         const chooseFilter = async (category: string) => {
           await filterToggle.click();
           const all = filters.getByRole("button", { name: locale === "it" ? "Tutto" : "All", exact: true });
@@ -139,6 +141,7 @@ for (const locale of ["en", "it"] as const) {
         await experienceGroup.click();
         await expect(filters).toBeVisible();
         await expect(experienceGroup).toHaveAttribute("aria-pressed", "true");
+        await expect(profileRow).toBeVisible();
         await expect(filters.getByRole("button", { name: education, exact: true })).toHaveAttribute("aria-pressed", "true");
         await expect(filters.getByRole("button", { name: experienceResearch, exact: true })).toHaveAttribute("aria-pressed", "true");
         await filters.getByRole("button", { name: education, exact: true }).click();
@@ -150,6 +153,8 @@ for (const locale of ["en", "it"] as const) {
         expect(new URL(page.url()).searchParams.getAll("show")).toEqual(["experience:research", "work:research"]);
         const combinedResearch = nav.locator("li[data-entry]");
         await expect(combinedResearch).toHaveCount(6);
+        await expect(profileRow).toBeVisible();
+        await expect(nav.getByRole("status")).toHaveText(locale === "it" ? "6 risultati" : "6 results");
         expect(await combinedResearch.evaluateAll(rows => new Set(rows.map(row => row.textContent)).size)).toBe(6);
         await page.goBack();
         await expect(projectGroup).toHaveAttribute("aria-pressed", "false");
@@ -161,6 +166,17 @@ for (const locale of ["en", "it"] as const) {
         await page.reload();
         await expect(nav.locator("li[data-entry]")).toHaveCount(6);
         await expect(nav.locator("li[data-entry] button", { hasText: "Co-Voyager" })).toHaveAttribute("aria-pressed", "true");
+        await expandJourney(page, locale);
+        await expect(profileRow).toBeVisible();
+        await profileRow.click();
+        await expect(page.locator("#career-story h2")).toHaveText(profileTitle);
+        expect(new URL(page.url()).searchParams.getAll("show")).toEqual(["experience:research", "work:research"]);
+        expect(new URL(page.url()).searchParams.get("project")).toBeNull();
+        expect(new URL(page.url()).searchParams.get("experience")).toBeNull();
+        await expandJourney(page, locale);
+        await expect(profileRow).toHaveAttribute("aria-pressed", "true");
+        await expect(combinedResearch).toHaveCount(6);
+        await expect(nav.getByRole("status")).toHaveText(locale === "it" ? "6 risultati" : "6 results");
         await filterToggle.click();
         await expect(experienceGroup).toHaveAttribute("aria-pressed", "mixed");
         await expect(projectGroup).toHaveAttribute("aria-pressed", "true");
@@ -172,6 +188,7 @@ for (const locale of ["en", "it"] as const) {
         expect(new URL(page.url()).searchParams.getAll("show")).toEqual([]);
         await expect(experienceGroup).toHaveAttribute("aria-pressed", "false");
         await expect(projectGroup).toHaveAttribute("aria-pressed", "false");
+        await expect(profileRow).toBeVisible();
         await page.keyboard.press("Escape");
         const expectFilter = (group: string | null, type: string | null) => {
           const query = new URL(page.url()).searchParams;
@@ -185,6 +202,8 @@ for (const locale of ["en", "it"] as const) {
         await chooseFilter(experienceResearch);
         if (width === 390) expect(await page.evaluate(() => window.scrollY)).toBe(48);
         expectFilter("experience", "research");
+        await expect(profileRow).toBeVisible();
+        await expect(nav.getByRole("status")).toHaveText(locale === "it" ? "2 risultati" : "2 results");
         if (width === 1280) {
           await page.setViewportSize({ width, height: 320 });
           const before = await page.evaluate(() => window.scrollY);
@@ -215,10 +234,14 @@ for (const locale of ["en", "it"] as const) {
         await heights.dispose();
         await page.emulateMedia({ reducedMotion: "reduce" });
         expectFilter("experience", "education");
+        await expect(profileRow).toBeVisible();
+        await expect(nav.getByRole("status")).toHaveText(locale === "it" ? "1 risultato" : "1 result");
         await expect(nav.locator("li[data-entry] button", { hasText: "Master’s in AI" })).toBeVisible();
         await expect(nav.locator("li[data-entry] button", { hasText: "research/mobs-fbk" })).toHaveCount(0);
         await chooseFilter(projectResearch);
         expectFilter("work", "research");
+        await expect(profileRow).toBeVisible();
+        await expect(nav.getByRole("status")).toHaveText(locale === "it" ? "6 risultati" : "6 results");
         const coVoyager = nav.locator("li[data-entry] button", { hasText: "Co-Voyager" });
         await expect(coVoyager).toBeVisible();
         await expect(nav.locator("li[data-entry] button", { hasText: "Master’s in AI" })).toHaveCount(0);
@@ -279,6 +302,7 @@ for (const locale of ["en", "it"] as const) {
         }
         await search.click();
         await search.fill("a1b2c3");
+        await expect(profileRow).toBeHidden();
         await expect(nav.getByRole("status")).toHaveText(locale === "it" ? "Nessun risultato" : "No results");
         await captureSearch("empty");
         await page.getByRole("button", { name: locale === "it" ? "Chiudi ricerca" : "Close search" }).click();
@@ -368,13 +392,12 @@ for (const locale of ["en", "it"] as const) {
               await expect(page.getByRole("heading", { name: "Pruning & ToM", exact: true })).toBeVisible();
               await expandJourney(page, locale);
               const main = nav.locator("[data-career-main-branch]");
-              await expect(main).toHaveAttribute("data-career-selectable", "false");
+              await expect(main).toHaveAttribute("data-career-selectable", "true");
               const today = main.locator("[data-career-today-mark]");
-              await today.scrollIntoViewIfNeeded();
-              await expect(today).toHaveCSS("pointer-events", "none");
-              const bounds = (await today.boundingBox())!;
-              await page.mouse.click(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
-              await expect(page).toHaveURL(new RegExp(`/about\\?show=work&project=pruning-tom$`));
+              await today.click();
+              await expect(page).toHaveURL(new RegExp(`/about\\?show=work$`));
+              await expect(page.locator("#career-story h2")).toHaveText(profileTitle);
+              await expandJourney(page, locale);
               const researchBranch = nav.locator(`[data-career-branch="${branchKey}"]`);
               await expect(researchBranch).toHaveAttribute("data-career-selectable", "true");
               await researchBranch.locator("[data-career-head]").click({ timeout: 5000 });
@@ -417,7 +440,8 @@ for (const locale of ["en", "it"] as const) {
           const pruning = relations.getByRole("link", { name: /^Pruning & ToM/ });
           await expect(pruning).toHaveAttribute("data-journey-kind", "project");
           await expect(pruning.locator("svg.lucide-git-commit-horizontal")).toHaveCount(1);
-          expect(await research.evaluate(link => getComputedStyle(link).borderInlineStartColor)).not.toEqual(await pruning.evaluate(link => getComputedStyle(link).borderInlineStartColor));
+          await expect(research).toHaveCSS("border-inline-start-width", "0px");
+          await expect(pruning).toHaveCSS("border-inline-start-width", "0px");
           await expect(relations.getByRole("link", { name: /^Lecture Summarizer/ })).toHaveCount(1);
           await research.click();
           await expect(page).toHaveURL(new RegExp(`/about\\?project=${slug}$`));
@@ -501,6 +525,38 @@ for (const locale of ["en", "it"] as const) {
           }
           await captureSearch(`${state}-selected`);
         }
+        await seedPortfolio("multiple");
+        await page.goto(`/${locale}/about?show=work&project=mstefan-dev`);
+        await expandJourney(page, locale);
+        await expect(profileRow).toBeVisible();
+        await profileRow.click();
+        await expect(page.locator("#career-story h2")).toHaveText(profileTitle);
+        expect(new URL(page.url()).searchParams.get("show")).toBe("work");
+        expect(new URL(page.url()).searchParams.get("project")).toBeNull();
+        const profileRelations = page.getByRole("region", { name: locale === "it" ? "Progetti ed esperienze" : "Projects and experiences" });
+        const directExperiences = profileRelations.locator('[data-journey-kind="experience"]');
+        const directProjects = profileRelations.locator('[data-journey-kind="project"]');
+        await expect(directExperiences).toHaveCount(2);
+        await expect(directExperiences.filter({ hasText: "Master’s in AI" })).toHaveAttribute("href", `/${locale}/about?experience=trento-master&show=work`);
+        await expect(directExperiences.filter({ hasText: "Mentoring" })).toHaveAttribute("href", `/${locale}/about?experience=mentoring&show=work`);
+        await expect(directProjects).toHaveCount(2);
+        const directWebsite = directProjects.filter({ hasText: "mstefan.dev" });
+        await expect(directWebsite).toHaveAttribute("href", `/${locale}/about?project=mstefan-dev&show=work`);
+        await expect(directWebsite.locator("svg.lucide-git-commit-horizontal")).toHaveCount(1);
+        await expect(directProjects.filter({ hasText: "The Karakal Times" })).toHaveAttribute("href", `/${locale}/about?project=the-karakal-times&show=work`);
+        await expect(directExperiences.locator("svg.lucide-git-branch")).toHaveCount(2);
+        if (width === 390) {
+          const degree = directExperiences.filter({ hasText: "Master’s in AI" });
+          const [title, school] = await degree.locator("span").evaluateAll(parts => parts.map(part => part.getBoundingClientRect().toJSON()));
+          expect(school.top).toBeGreaterThanOrEqual(title.bottom);
+        }
+        await expect(profileRelations.getByRole("link", { name: /LLM Interaction Simulator|Thesis research|Research internship/ })).toHaveCount(0);
+        await directWebsite.click();
+        await expect(page.locator("#selected-work-title")).toHaveText("mstefan.dev");
+        await page.goBack();
+        await expect(page.locator("#career-story h2")).toHaveText(profileTitle);
+        await directExperiences.filter({ hasText: "Master’s in AI" }).click();
+        await expect(page.locator("#career-story h2")).toHaveText("Master’s in AI");
       } finally {
         await restoreCareer();
         await seedPortfolio("multiple");

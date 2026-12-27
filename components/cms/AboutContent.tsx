@@ -9,7 +9,8 @@ import { MediaPreview } from "@/components/MediaPreview";
 import { CareerPhoto } from "./CareerPhoto";
 import type { ShowcaseWebsite } from "@/lib/websiteShowcase";
 import { JourneyRelationLink } from "@/components/JourneyRelationLink";
-import { experienceChildren, projectExperience, researchExperience } from "@/lib/journeyResearch";
+import { writeJourneyFilters } from "@/lib/journeyFilters";
+import { experienceChildren, researchExperience } from "@/lib/journeyResearch";
 import { useSelectionQuery } from "@/components/useSelectionQuery";
 import { selectionSlugs } from "@/lib/selectionSlugs";
 import { useEffect, useRef } from "react";
@@ -21,16 +22,16 @@ import { CareerGraph, DEFAULT_MAINLINE_COLOR, MAIN_KEY, careerEntryKey } from "@
 import type { Career } from "@/payload-types";
 import { withCareerMedia, type CareerContent } from "@/lib/cms/career-media";
 import type { Locale } from "@/lib/i18n/config";
-import { careerBranchColor, formatCareerPeriod } from "@/lib/career-timeline";
+import { formatCareerPeriod } from "@/lib/career-timeline";
 import { getCopy } from "@/lib/i18n/copy";
 import type { PageContent } from "@/lib/cms/types";
 import styles from "./AboutContent.module.css";
 
 /** `now` comes from the server render so the graph, periods and hydration agree on one date. */
-type Props = { relatedProjects?: ShowcaseWebsite[]; detail?: string | null; className?: string; content: PageContent<"about">; career: CareerContent; locale: Locale; now: number };
+type Props = { filters?: string[]; relatedProjects?: ShowcaseWebsite[]; detail?: string | null; className?: string; content: PageContent<"about">; career: CareerContent; locale: Locale; now: number };
 
 
-export function AboutContent({ detail, relatedProjects, className, content, career, locale, now }: Props) {
+export function AboutContent({ detail, filters = [], relatedProjects, className, content, career, locale, now }: Props) {
   const copy = getCopy(locale);
   const jobs = career.jobs ?? [];
   const slugs = selectionSlugs(jobs.map(job => (job.branchName ?? "").replace(/^[^/]+\//, "")));
@@ -38,7 +39,12 @@ export function AboutContent({ detail, relatedProjects, className, content, care
   const requested = detail === undefined ? slug : detail;
   const index = requested ? slugs.indexOf(requested) : -1;
   const selected = jobs[index] ?? null;
-  const children = experienceChildren(selected, jobs, relatedProjects ?? []);
+  const children = selected || relatedProjects ? experienceChildren(selected, jobs, relatedProjects ?? []) : [];
+  function relationHref(selection: { experience: string } | { project: string }) {
+    const params = new URLSearchParams(selection);
+    writeJourneyFilters(params, filters);
+    return `/${locale}/about?${params}`;
+  }
   const parent = selected?.parentBranchName ? jobs.find(job => job !== selected && job.branchName === selected.parentBranchName) : undefined;
   const selectedKey = selected ? careerEntryKey(selected, index) : MAIN_KEY;
   const panel = useRef<HTMLElement>(null);
@@ -110,27 +116,23 @@ export function AboutContent({ detail, relatedProjects, className, content, care
                 </article>
                 {parent && <section className="w-full min-w-0 text-sm" aria-label={locale === "it" ? "Esperienza collegata" : "Related experience"}>
                   <h3 className="mb-1 font-semibold">{locale === "it" ? "Esperienza collegata" : "Related experience"}</h3>
-                  <JourneyRelationLink href={`/${locale}/about?${new URLSearchParams({ experience: slugs[jobs.indexOf(parent)] })}`}
-                    kind="experience" title={parent.role} context={parent.company}
-                    color={careerBranchColor(parent.branchName, parent.color)} />
+                  <JourneyRelationLink href={relationHref({ experience: slugs[jobs.indexOf(parent)] })}
+                    kind="experience" title={parent.role} context={parent.company} />
                 </section>}
                 {(Boolean(relatedProjects?.length) || children.length > 0) && <section className="w-full min-w-0 text-sm" aria-label={locale === "it" ? "Progetti ed esperienze" : "Projects and experiences"}>
                   <h3 className="mb-1 font-semibold">{locale === "it" ? "Progetti ed esperienze" : "Projects and experiences"}</h3>
-                  <ul className="divide-y divide-[var(--surface-border)]">
+                  <ul className={`divide-y divide-[var(--surface-border)] ${selected ? "" : styles.profileLinks}`}>
                     {relatedProjects?.map(project => {
                       const combined = researchExperience(project, jobs);
-                      const owner = projectExperience(project, jobs);
                       return <li key={project.id}>
-                        <JourneyRelationLink href={`/${locale}/about?${new URLSearchParams({ project: project.slug ?? project.id })}`}
+                        <JourneyRelationLink href={relationHref({ project: project.slug ?? project.id })}
                           kind={combined ? "experience" : "project"} title={project.name}
-                          context={combined?.role ?? (project.type ? copy.work.types[project.type] : undefined)}
-                          color={careerBranchColor(owner?.branchName, owner?.color)} />
+                          context={combined?.role ?? (project.type ? copy.work.types[project.type] : undefined)} />
                       </li>;
                     })}
                     {children.map(child => <li key={slugs[jobs.indexOf(child)]}>
-                      <JourneyRelationLink href={`/${locale}/about?${new URLSearchParams({ experience: slugs[jobs.indexOf(child)] })}`}
-                        kind="experience" title={child.role} context={child.company}
-                        color={careerBranchColor(child.branchName, child.color)} />
+                      <JourneyRelationLink href={relationHref({ experience: slugs[jobs.indexOf(child)] })}
+                        kind="experience" title={child.role} context={child.company} />
                     </li>)}
                   </ul>
                 </section>}

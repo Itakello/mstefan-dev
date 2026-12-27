@@ -68,7 +68,7 @@ function WorkMediaItem({ url, title, mobile, unavailable, loadingLabel, directio
   );
 }
 
-export function WorkExplorer({ locale, items, stackCatalog, detail, experience, experiencePhoto, experienceDocuments, relatedExperience, now = Date.now() }: { experiencePhoto?: ReactNode; experienceDocuments?: ReactNode; relatedExperience?: { href: string; title: string; company?: string; color?: string }; experience?: NonNullable<CareerContent["jobs"]>[number]; now?: number; detail?: ShowcaseWebsite; locale: Locale; items: ShowcaseWebsite[]; stackCatalog: WebsiteStackState }) {
+export function WorkExplorer({ locale, items, stackCatalog, detail, experience, experiencePhoto, experienceDocuments, relatedExperience, now = Date.now() }: { experiencePhoto?: ReactNode; experienceDocuments?: ReactNode; relatedExperience?: { href: string; title: string; company?: string }; experience?: NonNullable<CareerContent["jobs"]>[number]; now?: number; detail?: ShowcaseWebsite; locale: Locale; items: ShowcaseWebsite[]; stackCatalog: WebsiteStackState }) {
   const copy = getCopy(locale);
   const [documentKind, setDocumentKind] = useState<"photos" | "paper" | "slides">("photos");
   const [imageSize, setImageSize] = useState<{ url: string; ratio: number } | null>(null);
@@ -262,7 +262,7 @@ export function WorkExplorer({ locale, items, stackCatalog, detail, experience, 
           {relatedExperience && <section className="min-w-0 text-sm" aria-label={locale === "it" ? "Esperienza collegata" : "Related experience"}>
             <h3 className="mb-1 font-semibold">{locale === "it" ? "Esperienza collegata" : "Related experience"}</h3>
             <JourneyRelationLink href={relatedExperience.href} kind="experience" title={relatedExperience.title}
-              context={relatedExperience.company} color={relatedExperience.color} />
+              context={relatedExperience.company} />
           </section>}
           {groups.length > 0 ? <aside aria-label={copy.projectCard.technologiesByCategory(selected.name)} className="relative w-full max-w-full self-start min-h-0 min-w-0">
             <div className="flex flex-col">

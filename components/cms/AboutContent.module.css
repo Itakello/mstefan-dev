@@ -6,6 +6,11 @@
 .story { padding: 1.5rem; }
 .panelBody:focus-visible { outline: 2px solid hsl(var(--accent)); outline-offset: -2px; box-shadow: none; }
 .column { min-width: 0; display: grid; gap: 1rem; justify-items: start; }
+.profileLinks { container-type: inline-size; }
+@container (max-width: 22rem) {
+  .profileLinks a { display: grid; grid-template-columns: auto minmax(0, 1fr); row-gap: .125rem; }
+  .profileLinks a span + span { grid-column: 2; max-width: none; text-align: start; }
+}
 .text { min-width: 0; width: 100%; display: grid; gap: .75rem; font-size: .9375rem; line-height: 1.6; }
 .storyHeader { display: grid; gap: .375rem; }
 .text h2:not(.branch) { font-size: 1.5rem; line-height: 2rem; font-weight: 600; letter-spacing: -0.025em; overflow-wrap: anywhere; }
