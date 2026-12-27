@@ -20,6 +20,7 @@ Use the existing system sans font for content and monospace for Career's branch 
 - Comparable marks render at 16px through `BRAND_ICON_CLASS`. Layout and interaction targets may be larger; a small glyph must not shrink the clickable target.
 - Contact and repository buttons may retain their shared interactive surface and hover feedback. Those are button boundaries, not baked-in logo backgrounds.
 - Equivalent icon links use `ICON_LINK_COLOR_CLASS`: black at 65% in light mode, white at 65% in dark mode, and full text color on hover or visible keyboard focus. Icons inherit their link's color without an extra opacity layer; adjacent labels share it. Technology logos retain their official artwork colors.
+- In Journey links to related experiences and projects, only the branch or commit icon may use the corresponding branch color at rest. Labels keep the standard link color. On hover, visible keyboard focus, or in forced colors, the icon inherits the link color.
 
 ## Surfaces and scrolling
 
