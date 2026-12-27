@@ -246,6 +246,43 @@ test("Experience fits the desktop viewport and uses page scroll on narrow or sho
 });
 
 for (const theme of ["light", "dark"] as const) {
+  test(`desktop ${theme}: scrolled Home header and keyboard focus`, async ({ page }, testInfo) => {
+    await page.setViewportSize({ width: 1024, height: 560 });
+    await page.emulateMedia({ colorScheme: theme, reducedMotion: "no-preference" });
+    await page.addInitScript(value => localStorage.setItem("theme", value), theme);
+    await page.goto("/it");
+    await stablePage(page);
+    const header = page.getByRole("banner");
+    const home = header.getByRole("link", { name: "Home di Massimo Stefan" });
+    const menu = header.getByRole("button", { name: /^(Apri|Chiudi) navigazione$/ });
+    const capture = async (state: string) => {
+      await page.evaluate(() => window.scrollTo(0, 200));
+      await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+      await expect(header.locator(":focus-visible")).toBeVisible();
+      await expect(header).toBeInViewport({ ratio: 1 });
+      await page.screenshot({ path: testInfo.outputPath(`header-desktop-scrolled-${state}-${theme}.png`), animations: "disabled" });
+    };
+    await page.keyboard.press("Tab");
+    await home.focus();
+    await expect(home).toBeFocused();
+    await capture("home-focus");
+    await expect(header.locator("img:visible")).toHaveCSS("width", "34px");
+    if (theme === "light") {
+      await page.emulateMedia({ forcedColors: "active" });
+      await expect(home).toHaveCSS("outline-style", "solid");
+      await capture("home-focus-forced-colors");
+      await page.emulateMedia({ forcedColors: "none" });
+    }
+    await menu.press("Enter");
+    await expect(menu).toHaveAttribute("aria-expanded", "true");
+    await capture("menu-focus");
+    await page.keyboard.press("Escape");
+    await home.focus();
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await expect(header.locator("img:visible")).toHaveCSS("width", "44px");
+    await capture("reduced-motion");
+  });
+
   test(`mobile ${theme}: Journey focus and scrolled navigation`, async ({ page }, testInfo) => {
     await page.setViewportSize({ width: 390, height: 640 });
     await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
