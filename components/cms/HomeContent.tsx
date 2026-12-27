@@ -82,7 +82,9 @@ export function HomeContent({ content, locale, current, selectedWork, activity }
 
   useEffect(() => {
     if (contactOpen && window.location.hash === "#home-contact") {
-      document.getElementById("home-contact")?.focus();
+      const contact = document.getElementById("home-contact");
+      contact?.focus({ preventScroll: true });
+      contact?.scrollIntoView();
     }
   }, [contactOpen]);
 
@@ -115,7 +117,7 @@ export function HomeContent({ content, locale, current, selectedWork, activity }
             {content.projectsAction} <span aria-hidden>↗</span>
           </Link>
         </div>
-        <div id="home-contact" tabIndex={-1} hidden={!contactOpen}><ContactForm locale={locale} /></div>
+        <div id="home-contact" className="scroll-mt-[max(5rem,calc(50svh-9.5rem))]" tabIndex={-1} hidden={!contactOpen}><ContactForm locale={locale} /></div>
       </header>
 
       <section className="col-span-full min-w-0" aria-labelledby="selected-work-heading">

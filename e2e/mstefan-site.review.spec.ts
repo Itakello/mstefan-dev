@@ -36,7 +36,12 @@ test.describe("Public website review", () => {
       await expect(page).toHaveURL(new RegExp(`/${locale}#home-contact$`));
       const field = page.locator('#home-contact input[name="email"]');
       await expect(field).toBeInViewport();
-      await page.locator('[aria-controls="home-contact"]').click();
+      const toggle = page.locator('[aria-controls="home-contact"]');
+      await expect(toggle).toBeInViewport({ ratio: 1 });
+      const initialTop = await toggle.evaluate(node => node.getBoundingClientRect().top);
+      await email.click();
+      await expect.poll(() => toggle.evaluate(node => node.getBoundingClientRect().top)).toBeCloseTo(initialTop, 0);
+      await toggle.click();
       await expect(field).toBeHidden();
       await email.click();
       await expect(field).toBeInViewport();
