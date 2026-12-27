@@ -1,0 +1,21 @@
+lib/i18n/copy.ts
+  s_2fedccfc370fcf::t_b2e59145ef8def 187,256,279,283,285
+tests/localized-public-site.test.ts
+  s_2fedccfc370fcf::t_8a9edfb5c27659 46
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "9c1835015b42b92c02e9b4f0bff9bee4e3517619",
+  "prompts": {},
+  "sessions": {
+    "s_2fedccfc370fcf": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b530-d4d7-7d03-b636-ea3f1d33db3f",
+        "model": "unknown"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
