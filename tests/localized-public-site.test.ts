@@ -43,7 +43,7 @@ test("public copy and metadata are locale-aware", () => {
   const english = getCopy("en").home;
   const italian = getCopy("it").home;
   assert.equal(english.eyebrow, "Software Engineer");
-  assert.equal(italian.eyebrow, "Sviluppatore");
+  assert.equal(italian.eyebrow, "Sviluppatore software");
   assert.equal(english.title, "Tell me about the problem. Let's figure out the solution together.");
   assert.equal(italian.title, "Raccontami il problema. Alla soluzione ci pensiamo insieme.");
   assert.notEqual(english.introduction, italian.introduction);
