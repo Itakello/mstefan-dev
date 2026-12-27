@@ -142,7 +142,8 @@ verified local image proofs when reverting transport selection.
 Install the reviewed `public_snapshot.py` and `public-activity.mjs` beside the
 matching host and startup scripts, plus `lib/activityData.ts` as
 `/opt/mstefan-private-previews/activityData.ts`. Keep this projection pinned to
-the production schema. The trusted host reads the production Payload volume
+the production schema. Restart the proxy with the matching `private-proxy.mjs`
+for public file routes and screenshot redirects. The trusted host reads the production Payload volume
 `openship-mstefan-payload-data` in a SQLite read transaction, selects published
 fields and linked files, and projects Activity with the trusted Node image.
 Only the resulting temporary directory is bound read-only into the offline
