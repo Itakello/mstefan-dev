@@ -154,6 +154,11 @@ test("desktop header stays centered while the Journey timeline scrolls", async (
   const box = await logo.boundingBox();
   const bounds = await header.boundingBox();
   expect(box!.x + box!.width / 2).toBeCloseTo(bounds!.x + bounds!.width / 2);
+  await header.getByRole("link", { name: "Home di Massimo Stefan" }).click();
+  await expect(page).toHaveURL(/\/it\/?$/);
+  await expect(logo).toHaveCSS("rotate", "0deg");
+  await page.evaluate(() => window.scrollTo(0, 100));
+  await expect(logo).toHaveCSS("rotate", "55deg");
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expect(logo).toHaveCSS("rotate", "0deg");
 });

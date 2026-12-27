@@ -63,7 +63,7 @@ export function Header({ locale }: { locale: Locale }) {
       motion.removeEventListener("change", sync);
       window.removeEventListener("scroll", update, true);
     };
-  }, []);
+  }, [pathname]);
 
   function toggleTheme() {
     const nextDark = !document.documentElement.classList.contains("dark");
