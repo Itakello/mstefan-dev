@@ -1,0 +1,19 @@
+e2e/design.consistency.spec.ts
+  s_93285bf8ee225b::t_1321b4f6bc12bb 283
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c94e0aaa3a4b4c7869bebd2acfc1bca77b947a15",
+  "prompts": {},
+  "sessions": {
+    "s_93285bf8ee225b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b502-32ca-7210-82de-cc85b691f1b7",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
