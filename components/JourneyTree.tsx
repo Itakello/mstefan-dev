@@ -1,7 +1,6 @@
 "use client";
 
 import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
-import { X } from "lucide-react";
 import { BranchTag } from "./Branch";
 import { Graph, CalendarYears, careerEntryKey, MAIN_KEY, DEFAULT_MAINLINE_COLOR } from "./CareerGraph";
 import { careerSpan, layoutCareerRows, careerBranchColor, formatCareerMonth, formatCareerPeriod, monthStart } from "@/lib/career-timeline";
@@ -45,7 +44,6 @@ function useFilterMix(filter: string | null) {
 
 export function JourneyTree({ locale, jobs, projects, home, selected, onSelect, now = Date.now(), filter, expanded, setExpanded, search = "", profileSearchText = [] }: Props) {
   const [hover, setHover] = useState("");
-  const toggle = useRef<HTMLButtonElement>(null);
   const list = useRef<HTMLOListElement>(null);
   const [metrics, setMetrics] = useState<{height: number; center: number}[]>([]);
   const it = locale === "it";
@@ -256,12 +254,8 @@ export function JourneyTree({ locale, jobs, projects, home, selected, onSelect, 
     onSelect={key => choose("job:" + key)} rowBands={false} className={styles.svg} />;
   return <nav aria-label={it ? "Esperienze e progetti" : "Experience and projects"}
     className={`${styles.tree} ${home ? styles.recent : ""} ${expanded ? styles.expanded : ""} ${emptySearch ? styles.emptySearch : ""}`}
-    onKeyDown={event => { if (event.key === "Escape" && expanded) {
-      setExpanded(false);
-      toggle.current?.focus({ preventScroll: true });
-    } }}
     style={{"--graph-width": layout.width+"px", "--career-main": DEFAULT_MAINLINE_COLOR} as CSSProperties}>
-    <button type="button" ref={toggle} className={styles.toggle} aria-expanded={expanded} aria-label={expanded ? (it ? "Chiudi percorso" : "Close journey") : (it ? "Espandi percorso" : "Expand journey")} onClick={() => setExpanded(!expanded)}>{expanded && <X size={18}/>}</button>
+    {!home && !expanded && <button type="button" className={styles.toggle} aria-label={it ? "Apri timeline" : "Open timeline"} onClick={() => setExpanded(true)} />}
     {searching && <p role="status" className={`${styles.searchStatus} px-2 py-2 text-sm text-[var(--page-muted)]`}>{resultCount ? (it ? `${resultCount} ${resultCount === 1 ? "risultato" : "risultati"}` : `${resultCount} ${resultCount === 1 ? "result" : "results"}`) : (it ? "Nessun risultato" : "No results")}</p>}
     <div className={styles.body} style={{minHeight: height}}>
       <CalendarYears layout={{...layout,yearMarkers:years}} label={it ? "Anni" : "Years"} locale={locale} now={now}/>
@@ -288,7 +282,7 @@ export function JourneyTree({ locale, jobs, projects, home, selected, onSelect, 
             onMouseEnter={()=>setHover(r.key)} onMouseLeave={()=>setHover("")} onClick={()=>choose(r.key)}>
             {r.job ? <>
               <BranchTag name={r.job.branchName} color={r.job.color} showIcon={false}/>
-              <strong>{r.job.role}</strong>{r.project && <span>{r.project.name}</span>}<span>{r.job.company}</span>
+              <strong>{r.job.role}</strong>{r.project && <span data-project-title>{r.project.name}</span>}<span>{r.job.company}</span>
               <time>{formatCareerPeriod(r.job,locale,now)}</time>
             </> : r.project && <>
               <strong>{r.project.name}</strong>
