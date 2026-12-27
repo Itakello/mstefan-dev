@@ -1,9 +1,10 @@
 "use client";
 
-import { AppWindow, BriefcaseBusiness, Check, Filter, GitBranch, GitCommitHorizontal, Globe, GraduationCap, Layers, Microscope, Search, Wrench, X } from "lucide-react";
+import { AppWindow, BriefcaseBusiness, Check, Filter, GitBranch, GitCommitHorizontal, Globe, GraduationCap, Layers, Microscope, Minus, Search, Wrench, X } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState, type ComponentProps } from "react";
 import { flushSync } from "react-dom";
+import { filterState, readJourneyFilters, toggleJourneyFilter, writeJourneyFilters } from "@/lib/journeyFilters";
 import { PROJECT_TYPES } from "@/lib/projectPublication";
 import { getCopy } from "@/lib/i18n/copy";
 import { experienceProjects, experienceSlugs, experienceTitle, journeySelection, projectOriginExperience } from "@/lib/journeyResearch";
@@ -46,10 +47,13 @@ export function Journey({career, content, locale, now, items, stackCatalog}: Pro
         .map(type => ({ value: type.toLowerCase(), icon: projectIcons[type], label: projectLabels[type] })),
     },
   ] as const;
-  const group = groups.find(option => option.key === query.get("show"));
-  const subtype = group?.types.find(type => type.value === query.get("type"));
+  const filters = readJourneyFilters(query, groups);
   const filterLabel = it ? "Filtra percorso" : "Filter journey";
-  const filterTitle = [filterLabel, group?.label, subtype?.label].filter(Boolean).join(" · ");
+  const filterTitle = [filterLabel, ...groups.flatMap(group => {
+    if (filters.includes(group.key)) return [group.label];
+    const labels = group.types.filter(type => filters.includes(`${group.key}:${type.value}`)).map(type => type.label);
+    return labels.length ? [group.label, labels.join(", ")] : [];
+  })].join(" · ");
   const { project, experience } = journeySelection(items, jobs, query.get("project"), query.get("experience"));
   const origin = project && projectOriginExperience(project, jobs);
   const originSlugs = experienceSlugs(jobs);
@@ -68,29 +72,28 @@ export function Journey({career, content, locale, now, items, stackCatalog}: Pro
   </div>);
   type Group = (typeof groups)[number];
   function changeFilter(next?: Group, type?: string) {
-    closeFilter();
-    if (next === group && type === subtype?.value) return;
+    if (!next && !filters.length) return;
     if (window.matchMedia("(max-width: 959px)").matches) setExpanded(true);
     const url = new URL(window.location.href);
-    const params = url.searchParams;
-    if (next) params.set("show", next.key);
-    else params.delete("show");
-    if (type) params.set("type", type);
-    else params.delete("type");
+    writeJourneyFilters(url.searchParams, next ? toggleJourneyFilter(groups, filters, next, type) : []);
     window.history.pushState(null, "", url);
   }
   function filterButton(option?: Group, type?: Group["types"][number]) {
-    const pressed = group === option && subtype === type;
+    const pressed = option ? filterState(filters, option, type?.value) : !filters.length;
+    const Indicator = pressed === "mixed" ? Minus : Check;
+    const highlight = pressed === true && !type
+      ? "bg-[hsl(var(--accent))] text-white forced-colors:outline forced-colors:outline-2 forced-colors:outline-offset-[-2px] forced-colors:outline-[Highlight]"
+      : pressed ? "text-[var(--nav-accent)] hover:bg-[var(--surface-hover)]" : "hover:bg-[var(--surface-hover)]";
     const Icon = type?.icon ?? option?.icon ?? Layers;
     const label = type?.label ?? option?.label ?? (it ? "Tutto" : "All");
     return (
       <button key={type?.value ?? "group"} type="button" data-filter-group={!type || undefined}
         aria-label={type ? `${option?.label} · ${label}` : undefined}
         aria-pressed={pressed} onClick={() => changeFilter(option, type?.value)}
-        className={`flex min-h-11 w-full items-center gap-1 rounded-md px-1.5 text-left sm:gap-2 sm:px-2 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-[hsl(var(--accent))] ${type ? "font-normal" : "font-semibold"} ${pressed ? "bg-[hsl(var(--accent))] text-white forced-colors:outline forced-colors:outline-2 forced-colors:outline-[Highlight] forced-colors:outline-offset-[-2px]" : "hover:bg-[var(--surface-hover)]"}`}>
+        className={`flex min-h-11 w-full items-center gap-1 rounded-md px-1.5 text-left sm:gap-2 sm:px-2 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-[hsl(var(--accent))] ${type ? "font-normal" : "font-semibold"} ${highlight}`}>
         <Icon size={option && !type ? 16 : 15} aria-hidden="true" className="shrink-0" />
         {label}
-        {pressed && <Check size={14} className="ml-auto shrink-0" aria-hidden="true" />}
+        {pressed && <Indicator size={14} strokeWidth={2.5} className="ml-auto shrink-0" aria-hidden="true" />}
       </button>
     );
   }
@@ -151,8 +154,8 @@ export function Journey({career, content, locale, now, items, stackCatalog}: Pro
               aria-label={filterTitle} title={filterTitle}
               onClick={filterOpen ? closeFilter : openFilter}
               onKeyDown={event => { if (event.key === "ArrowDown") { event.preventDefault(); openFilter(); } }}
-              className={`flex size-11 items-center justify-center rounded-lg hover:bg-[var(--surface-hover)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-[hsl(var(--accent))] ${!group ? "text-[var(--page-muted)] hover:text-[var(--page-text)]" : "text-[hsl(var(--accent))]"}`}>
-              <Filter size={18} fill={!group ? "none" : "currentColor"} aria-hidden="true" />
+              className={`flex size-11 items-center justify-center rounded-lg hover:bg-[var(--surface-hover)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-[hsl(var(--accent))] ${!filters.length ? "text-[var(--page-muted)] hover:text-[var(--page-text)]" : "text-[hsl(var(--accent))]"}`}>
+              <Filter size={18} fill={!filters.length ? "none" : "currentColor"} aria-hidden="true" />
             </button>
             <div id="journey-filter-options" role="group" aria-label={filterLabel} hidden={!filterOpen}
               className="absolute right-0 top-full z-30 mt-2 max-h-[60dvh] w-80 max-w-[calc(100vw-4rem)] overflow-y-auto overscroll-contain rounded-lg border border-[var(--surface-border)] bg-[var(--page-bg)] p-1 shadow-lg"
@@ -191,7 +194,7 @@ export function Journey({career, content, locale, now, items, stackCatalog}: Pro
         </div>
       </div>
       <div className="journey-layout" data-expanded={expanded}>
-        <JourneyNav filterType={subtype?.value} expanded={expanded} setExpanded={setExpanded} jobs={career.jobs ?? []} projects={items} locale={locale} now={now} search={search} profileSearchText={[content.firstParagraph, content.secondParagraph]} />
+        <JourneyNav filters={filters} expanded={expanded} setExpanded={setExpanded} jobs={career.jobs ?? []} projects={items} locale={locale} now={now} search={search} profileSearchText={[content.firstParagraph, content.secondParagraph]} />
         <div id="journey-detail" className="min-w-0 scroll-mt-4">
           <div key={selection} className="journey-selection">
             {project

@@ -49,7 +49,10 @@ test.describe("Public website review", () => {
       const filters = filterPanel.locator("button[data-filter-group]");
       const chooseFilter = async (index: number) => {
         await filterToggle.click();
-        await filters.nth(index).click();
+        await filters.nth(0).click();
+        if (index !== 0) await filters.nth(index).click();
+        await expect(filterPanel).toBeVisible();
+        await page.keyboard.press("Escape");
         await expect(filterPanel).toBeHidden();
         await expect(filterToggle).toBeFocused();
       };
@@ -81,7 +84,20 @@ test.describe("Public website review", () => {
       await expect(page.locator("#selected-work-title")).toHaveText("mstefan.dev");
       await expect(page.getByRole("link", { name: it ? "Visita il sito" : "Visit website", exact: true })).toHaveAttribute("href", `https://www.mstefan.dev/${locale}`);
       await filterToggle.click();
+      await filters.nth(0).click();
       await websites.click();
+      await expect(filterPanel).toBeVisible();
+      await expect(websites).toHaveAttribute("aria-pressed", "true");
+      await expect(filters.nth(2)).toHaveAttribute("aria-pressed", "mixed");
+      const research = filterPanel.getByRole("button", { name: it ? "Progetti · Ricerca" : "Projects · Research", exact: true });
+      await research.click();
+      await expect(filters.nth(2)).toHaveAttribute("aria-pressed", "true");
+      await expect(websites).toHaveAttribute("aria-pressed", "true");
+      await expect(research).toHaveAttribute("aria-pressed", "true");
+      await expect(rail.locator("li[data-entry] button", { hasText: "LLM Interaction Simulator" })).toHaveCount(1);
+      await research.click();
+      await expect(filters.nth(2)).toHaveAttribute("aria-pressed", "mixed");
+      await page.keyboard.press("Escape");
       expect(new URL(page.url()).searchParams.get("type")).toBe("website");
       await expect(rail.locator("li[data-entry] button", { hasText: "LLM Interaction Simulator" })).toHaveCount(0);
       await project.click();

@@ -86,9 +86,14 @@ for (const locale of ["en", "it"] as const) {
         const filters = page.getByRole("group", { name: locale === "it" ? "Filtra percorso" : "Filter journey", includeHidden: true });
         const chooseFilter = async (category: string) => {
           await filterToggle.click();
-          await filters.getByRole("button", { name: category, exact: true }).click();
+          const all = filters.getByRole("button", { name: locale === "it" ? "Tutto" : "All", exact: true });
+          await all.click();
+          if (category !== (locale === "it" ? "Tutto" : "All")) {
+            await filters.getByRole("button", { name: category, exact: true }).click();
+          }
+          await expect(filters).toBeVisible();
+          await page.keyboard.press("Escape");
           await expect(filters).toBeHidden();
-          await expect(filters.locator('button[aria-pressed="true"]')).toHaveCount(1);
           await expect(filterToggle).toBeFocused();
         };
         const captureSearch = (state: string, mode = theme) => page.screenshot({
@@ -128,6 +133,46 @@ for (const locale of ["en", "it"] as const) {
         const experienceResearch = locale === "it" ? "Esperienze · Ricerca" : "Experience · Research";
         const projectResearch = locale === "it" ? "Progetti · Ricerca" : "Projects · Research";
         const education = locale === "it" ? "Esperienze · Formazione" : "Experience · Education";
+        await filterToggle.click();
+        const experienceGroup = filters.getByRole("button", { name: locale === "it" ? "Esperienze" : "Experience", exact: true });
+        const projectGroup = filters.getByRole("button", { name: locale === "it" ? "Progetti" : "Projects", exact: true });
+        await experienceGroup.click();
+        await expect(filters).toBeVisible();
+        await expect(experienceGroup).toHaveAttribute("aria-pressed", "true");
+        await expect(filters.getByRole("button", { name: education, exact: true })).toHaveAttribute("aria-pressed", "true");
+        await expect(filters.getByRole("button", { name: experienceResearch, exact: true })).toHaveAttribute("aria-pressed", "true");
+        await filters.getByRole("button", { name: education, exact: true }).click();
+        await expect(experienceGroup).toHaveAttribute("aria-pressed", "mixed");
+        await expect(filters.getByRole("button", { name: education, exact: true })).toHaveAttribute("aria-pressed", "false");
+        await expect(nav.locator("li[data-entry] button", { hasText: "Master’s in AI" })).toHaveCount(0);
+        await filters.getByRole("button", { name: projectResearch, exact: true }).click();
+        await expect(filters).toBeVisible();
+        expect(new URL(page.url()).searchParams.getAll("show")).toEqual(["experience:research", "work:research"]);
+        const combinedResearch = nav.locator("li[data-entry]");
+        await expect(combinedResearch).toHaveCount(6);
+        expect(await combinedResearch.evaluateAll(rows => new Set(rows.map(row => row.textContent)).size)).toBe(6);
+        await page.goBack();
+        await expect(projectGroup).toHaveAttribute("aria-pressed", "false");
+        await page.goForward();
+        await expect(projectGroup).toHaveAttribute("aria-pressed", "true");
+        await page.keyboard.press("Escape");
+        await nav.locator("li[data-entry] button", { hasText: "Co-Voyager" }).click();
+        expect(new URL(page.url()).searchParams.getAll("show")).toEqual(["experience:research", "work:research"]);
+        await page.reload();
+        await expect(nav.locator("li[data-entry]")).toHaveCount(6);
+        await expect(nav.locator("li[data-entry] button", { hasText: "Co-Voyager" })).toHaveAttribute("aria-pressed", "true");
+        await filterToggle.click();
+        await expect(experienceGroup).toHaveAttribute("aria-pressed", "mixed");
+        await expect(projectGroup).toHaveAttribute("aria-pressed", "true");
+        await filters.getByRole("button", { name: projectResearch, exact: true }).click();
+        await experienceGroup.click();
+        await expect(experienceGroup).toHaveAttribute("aria-pressed", "true");
+        await projectGroup.click();
+        await expect(all).toHaveAttribute("aria-pressed", "true");
+        expect(new URL(page.url()).searchParams.getAll("show")).toEqual([]);
+        await expect(experienceGroup).toHaveAttribute("aria-pressed", "false");
+        await expect(projectGroup).toHaveAttribute("aria-pressed", "false");
+        await page.keyboard.press("Escape");
         const expectFilter = (group: string | null, type: string | null) => {
           const query = new URL(page.url()).searchParams;
           expect(query.get("show")).toBe(group);

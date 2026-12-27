@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { X } from "lucide-react";
 import { BranchTag } from "./Branch";
 import { Graph, CalendarYears, careerEntryKey, MAIN_KEY, DEFAULT_MAINLINE_COLOR } from "./CareerGraph";
@@ -8,26 +8,27 @@ import { careerSpan, layoutCareerRows, careerBranchColor, formatCareerMonth, for
 import type { CareerContent } from "@/lib/cms/career-media";
 import { projectBranch, researchBranch, researchExperience } from "@/lib/journeyResearch";
 import { getCopy } from "@/lib/i18n/copy";
+import { matchesJourneyFilters } from "@/lib/journeyFilters";
 import { matchesJourneySearch } from "@/lib/journeySearch";
 import type { Locale } from "@/lib/i18n/config";
 import type { ShowcaseWebsite } from "@/lib/websiteShowcase";
 import styles from "./JourneyTree.module.css";
 
 type Job = NonNullable<CareerContent["jobs"]>[number];
-type Props = { expanded: boolean; setExpanded: (value: boolean) => void; filter: string | null; filterType?: string; locale: Locale; jobs: Job[]; projects: ShowcaseWebsite[]; home: boolean; selected: string; onSelect: (key: string) => void; now?: number; search?: string; profileSearchText?: string[] };
+type Props = { expanded: boolean; setExpanded: (value: boolean) => void; filter: string | null; locale: Locale; jobs: Job[]; projects: ShowcaseWebsite[]; home: boolean; selected: string; onSelect: (key: string) => void; now?: number; search?: string; profileSearchText?: string[] };
 const DAY = 86400000;
 export function journeyProjectKey(project: ShowcaseWebsite) { return `project:${project.slug ?? project.id}`; }
 export function journeyJobKey(job: Job, index: number) { return `job:${careerEntryKey(job, index)}`; }
 export const JOURNEY_PERSONAL_KEY = `job:${MAIN_KEY}`;
 
-type Filter = Pick<Props, "filter" | "filterType">;
-
-function useFilterMix(filter: string | null, filterType?: string) {
-  const [mix, setMix] = useState([{ filter, filterType, weight: 1 }]);
+function useFilterMix(filter: string | null) {
+  const target = useMemo(() => ({
+    filter, filters: filter?.split(",") ?? [], hasTypes: Boolean(filter?.includes(":")), weight: 1,
+  }), [filter]);
+  const [mix, setMix] = useState([target]);
   const current = useRef(mix);
   useLayoutEffect(() => {
-    const target = { filter, filterType, weight: 1 };
-    const from = current.current.filter(item => item.filter !== filter || item.filterType !== filterType);
+    const from = current.current.filter(item => item.filter !== target.filter);
     if (!from.length) return;
     const remaining = from.reduce((sum, item) => sum + item.weight, 0);
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -45,11 +46,11 @@ function useFilterMix(filter: string | null, filterType?: string) {
     }
     tick(start);
     return () => cancelAnimationFrame(frame);
-  }, [filter, filterType]);
-  return mix;
+  }, [target]);
+  return {mix, target};
 }
 
-export function JourneyTree({ locale, jobs, projects, home, selected, onSelect, now = Date.now(), filter, filterType, expanded, setExpanded, search = "", profileSearchText = [] }: Props) {
+export function JourneyTree({ locale, jobs, projects, home, selected, onSelect, now = Date.now(), filter, expanded, setExpanded, search = "", profileSearchText = [] }: Props) {
   const [hover, setHover] = useState("");
   const toggle = useRef<HTMLButtonElement>(null);
   const list = useRef<HTMLOListElement>(null);
@@ -94,17 +95,13 @@ export function JourneyTree({ locale, jobs, projects, home, selected, onSelect, 
     .filter(r => !home || (r.job ? careerSpan(r.job, now).end ?? -Infinity : r.time) >= cutoff)
     .sort((a,b) => (b.time || -Infinity) - (a.time || -Infinity) || Number(Boolean(b.job)) - Number(Boolean(a.job)));
   const searching = !home && Boolean(search.trim());
-  const narrowed = searching || Boolean(filterType);
+  const {mix, target} = useFilterMix(filter);
+  const narrowed = searching || target.hasTypes;
   const profile = getCopy(locale).career;
   const profileMatches = !searching || matchesJourneySearch(search, [profile.mainTitle, profile.mainSubtitle, ...profileSearchText]);
-  const profileVisible = !filterType && filter !== "work" && profileMatches;
-  const included = ({ job, project }: typeof rows[number], { filter, filterType }: Filter) => {
-    if (filterType) return filter === "work"
-      ? project?.type?.toLowerCase() === filterType
-      : Boolean(job?.branchName?.startsWith(filterType + "/"));
-    return Boolean(job && project) || (job ? filter !== "work" : filter !== "experience");
-  };
-  const visible = (row: typeof rows[number]) => included(row, { filter, filterType });
+  const showProfile = (keys: string[]) => profileMatches && (!keys.length || keys.includes("experience"));
+  const profileVisible = showProfile(target.filters);
+  const visible = (row: typeof rows[number]) => matchesJourneyFilters(target.filters, row);
   const renderedRows = searching ? rows.filter(({ job, project }) => matchesJourneySearch(search, [
     job?.role, project?.name, job?.company, job?.positionTitle, job?.place, job && formatCareerPeriod(job, locale, now),
     project?.year, project?.timelineDate && formatCareerMonth(project.timelineDate, locale), project?.type && categories[project.type], project?.language, ...(project?.tags ?? []),
@@ -152,12 +149,11 @@ export function JourneyTree({ locale, jobs, projects, home, selected, onSelect, 
     return () => observer.disconnect();
   }, [signature, expanded, locale, emptySearch]);
 
-  const mix = useFilterMix(filter, filterType);
-  const statusWeight = searching ? 1 : mix.reduce((sum, item) => sum + (item.filterType ? item.weight : 0), 0);
+  const statusWeight = searching ? 1 : mix.reduce((sum, item) => sum + (item.hasTypes ? item.weight : 0), 0);
   // Blend the date scales so paths, junctions, labels and years move together.
   const scales = mix.map(mode => {
     const density = new Map<number, number>();
-    for (const {time} of (home ? [...entries, ...work] : renderedRows).filter(row => included(row, mode))) {
+    for (const {time} of (home ? [...entries, ...work] : renderedRows).filter(row => matchesJourneyFilters(mode.filters, row))) {
       const year = new Date(time).getUTCFullYear();
       density.set(year, (density.get(year) ?? 0) + 1);
     }
@@ -167,19 +163,19 @@ export function JourneyTree({ locale, jobs, projects, home, selected, onSelect, 
         const year = new Date(end - 1).getUTCFullYear();
         const jan = Date.UTC(year, 0);
         const start = Math.max(jan, time);
-        const span = searching || mode.filterType ? 36 + 62 * (density.get(year) ?? 0) : Math.max(78, 72 + 62 * (density.get(year) ?? 0));
+        const span = searching || mode.hasTypes ? 36 + 62 * (density.get(year) ?? 0) : Math.max(78, 72 + 62 * (density.get(year) ?? 0));
         y += span * (end - start) / (Date.UTC(year + 1, 0) - jan);
         end = start;
       }
       return y;
     }
     // Stretch only the intervals where the rendered titles would collide.
-    const profile = mode.filterType || mode.filter === "work" || !profileMatches ? {center: 24, height: 0} : metrics[0] ?? {center: 36, height: 54};
+    const profile = !showProfile(mode.filters) ? {center: 24, height: 0} : metrics[0] ?? {center: 36, height: 54};
     const anchors = [{base: 24, y: profile.center}];
     const centers = new Map<string, number>();
     let bottom = profile.height;
     let occupied = bottom;
-    const events = renderedRows.flatMap((row, i) => included(row, mode) && Number.isFinite(row.time)
+    const events = renderedRows.flatMap((row, i) => matchesJourneyFilters(mode.filters, row) && Number.isFinite(row.time)
       ? [{ time: row.time, row, i }] : []);
     const jobDates = new Set(events.filter(({ row }) => row.job).map(({ time }) => time));
     const markers = [...junctionDates].filter(time => !jobDates.has(time) && time < now)
@@ -220,7 +216,7 @@ export function JourneyTree({ locale, jobs, projects, home, selected, onSelect, 
     const {center, height} = metrics[i + 1] ?? {center: 36, height: 86};
     if (row.job) undated.set(graphJobs.indexOf(row.job), end + center);
     else undatedProjects.set(row.key, end + center);
-    end += height * mix.reduce((sum, item) => sum + (included(row, item) ? item.weight : 0), 0);
+    end += height * mix.reduce((sum, item) => sum + (matchesJourneyFilters(item.filters, row) ? item.weight : 0), 0);
   });
   const rowY = (row: {key: string; time: number}) =>
     scales.reduce((y, scale) => y + scale.weight * (scale.centers.get(row.key) ?? scale.position(row.time)), 0);

@@ -242,8 +242,9 @@ test("Experience fits the desktop viewport and uses page scroll on narrow or sho
   await expect(filter).toHaveAccessibleName("Filter journey · Projects");
   await expect(page.locator("#career-story")).toBeVisible();
   expect(await details.evaluate(element => element.scrollTop)).toBe(detailTop);
-  await filter.click();
+  await expect(choices).toBeVisible();
   await choices.getByRole("button", { name: "All", exact: true }).click();
+  await page.keyboard.press("Escape");
   await expect(footer).toBeInViewport({ ratio: 1 });
   for (const viewport of [{ width: 1280, height: 639 }, { width: 390, height: 844 }]) {
     await page.setViewportSize(viewport);
