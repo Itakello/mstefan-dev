@@ -70,12 +70,14 @@ function ContactForm({ locale }: { locale: Locale }) {
 }
 
 export function HomeContent({ content, locale, current, selectedWork, activity }: Props) {
-  const [contactOpen, setContactOpen] = useState(false);
+  const [contactState, setContactState] = useState<"closed" | "arrival" | "open">("closed");
+  const contactOpen = contactState !== "closed";
+
   useEffect(() => {
     function openContact() {
-      if (window.location.hash === "#home-contact") setContactOpen(true);
+      if (window.location.hash === "#home-contact") setContactState("open");
     }
-    openContact();
+    if (window.location.hash === "#home-contact") setContactState("arrival");
     window.addEventListener("hashchange", openContact);
     return () => window.removeEventListener("hashchange", openContact);
   }, []);
@@ -94,7 +96,7 @@ export function HomeContent({ content, locale, current, selectedWork, activity }
     if (contactOpen && window.location.hash === "#home-contact") {
       window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
     }
-    setContactOpen(!contactOpen);
+    setContactState(contactOpen ? "closed" : "open");
   }
 
   return (
@@ -120,7 +122,12 @@ export function HomeContent({ content, locale, current, selectedWork, activity }
           </Link>
         </div>
         <div id="home-contact" className="scroll-mt-[max(5rem,calc(50svh-9.5rem))]" tabIndex={-1}>
-          <div inert={!contactOpen} className={`grid motion-safe:transition-[grid-template-rows,opacity,visibility] motion-safe:duration-300 motion-safe:ease-out ${contactOpen ? "grid-rows-[1fr] opacity-100" : "invisible grid-rows-[0fr] opacity-0"}`}>
+          <div
+            inert={!contactOpen}
+            className={`grid motion-safe:transition-[grid-template-rows,opacity,visibility] ${
+              contactState === "arrival" ? "motion-safe:duration-500 motion-safe:ease-in-out" : "motion-safe:duration-300 motion-safe:ease-out"
+            } ${contactOpen ? "grid-rows-[1fr] opacity-100" : "invisible grid-rows-[0fr] opacity-0"}`}
+          >
             <div className="min-h-0 overflow-hidden"><ContactForm locale={locale} /></div>
           </div>
         </div>
