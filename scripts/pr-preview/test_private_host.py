@@ -474,5 +474,55 @@ class PersistentTests(unittest.TestCase):
                 host.image_headroom(host.MAX_IMAGE_ALLOCATION + 1)
 
 
+
+class PublicSnapshotTests(unittest.TestCase):
+    def test_only_published_content_and_reachable_files_cross_the_boundary(self):
+        import sqlite3
+        import subprocess
+        import secrets
+        import json
+
+        with tempfile.TemporaryDirectory() as root:
+            data = Path(root)
+            subprocess.run(["pnpm", "migrate"], check=True, stdout=subprocess.PIPE,
+                           cwd=Path(__file__).resolve().parents[2],
+                           env=dict(os.environ, PAYLOAD_SECRET=secrets.token_hex(32),
+                                    PAYLOAD_DATA_DIR=str(data), NODE_ENV="production"))
+            for folder in (".payload-media", ".payload-documents"):
+                (data / folder).mkdir(exist_ok=True)
+            db = sqlite3.connect(data / ".payload-local.db")
+            for slug in ("home", "career", "about"):
+                db.execute(f"INSERT INTO {slug} (id,_status) VALUES (1,'published')")
+                db.execute(f"INSERT INTO {slug}_locales (_parent_id,_locale) VALUES (1,'it'),(1,'en')")
+            db.executescript("""
+                INSERT INTO technologies (id,name,_status,source_id) VALUES (1,'Python','published','private'),(2,'private','draft',NULL);
+                INSERT INTO projects (id,title,_status) VALUES (1,'Site','published'),(2,'private','draft');
+                INSERT INTO projects_locales (_parent_id,_locale,summary) VALUES (2,'it','private');
+                INSERT INTO projects_preview_images (_parent_id,_order,id,url) VALUES
+                    (1,1,'a','/api/media/file/site.png'),(2,1,'b','/api/media/file/private.png');
+                INSERT INTO media (id,filename,filesize) VALUES (1,'site.png',3),(2,'private.png',1);
+                INSERT INTO career_jobs (_parent_id,_order,_locale,id,branch_name) VALUES (1,1,'it','c','work/dev');
+                INSERT INTO career_assets (_parent_id,_order,id,branch_name,photo_id) VALUES
+                    (1,1,'d','work/dev',2),(1,2,'e','private',2);
+                INSERT INTO documents (id,filename) VALUES (1,'private.pdf');
+                INSERT INTO career_assets_documents (_parent_id,_order,id,file_id) VALUES ('e',1,'f',1);
+            """)
+            (data / ".payload-media/site.png").write_bytes(b"png")
+            target = data / "snapshot"
+            target.mkdir()
+            host._snapshot.export(target, data)
+            text = (target / "publication.json").read_text()
+            self.assertNotIn("private", text)
+            rows = json.loads(text)
+            self.assertEqual([row["name"] for row in rows["technologies"]], ["Python"])
+            self.assertEqual(rows["career_assets"][0]["photo_id"], None)
+            self.assertEqual((target / ".payload-media/site.png").read_bytes(), b"png")
+            self.assertEqual(rows["documents"], [])
+            db.execute("UPDATE career SET _status='draft'")
+            with self.assertRaisesRegex(ValueError, "Missing published career"):
+                host._snapshot.publication(db)
+            db.close()
+
+
 if __name__ == "__main__":
     unittest.main()

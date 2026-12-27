@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
@@ -72,4 +73,20 @@ test("activity number formatting uses consistent English and Italian compact uni
   assert.equal(formatActivityNumber(62345678901, "it"), "62,3 Mld");
   assert.equal(formatActivityNumber(0.0333, "it", false, 2), "0,03");
   assert.equal(formatActivityNumber(456789, "it", false), "456.789");
+});
+
+test("offline previews retain only the public Activity projection", () => {
+  const data = fixture();
+  Object.assign(data.agents[0], { model: "private", claudeTokens: 111, claudeSessions: 42 });
+  Object.assign(data.services.website.daily[0], { changes: 23, leadTimeSeconds: 120, internal: "private" });
+  const output = execFileSync(process.execPath, ["--import", "tsx", "scripts/pr-preview/public-activity.mjs"], {
+    input: JSON.stringify(data), encoding: "utf8",
+  });
+  assert.ok(!output.includes("private"));
+  const preview = JSON.parse(output);
+  assert.equal(preview.agents[0].claudeTokens, null);
+  assert.equal(preview.agents[0].claudeSessions, null);
+  assert.equal(preview.services.website.daily[0].changes, null);
+  assert.equal(preview.services.website.daily[0].leadTimeSeconds, null);
+  assert.deepEqual(activityView(parseActivityData(preview)), activityView(parseActivityData(data)));
 });
