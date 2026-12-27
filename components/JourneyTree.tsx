@@ -1,7 +1,6 @@
 "use client";
 
 import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
-import { X } from "lucide-react";
 import { BranchTag } from "./Branch";
 import { Graph, CalendarYears, careerEntryKey, MAIN_KEY, DEFAULT_MAINLINE_COLOR } from "./CareerGraph";
 import { careerSpan, layoutCareerRows, careerBranchColor, formatCareerMonth, formatCareerPeriod, monthStart } from "@/lib/career-timeline";
@@ -52,7 +51,6 @@ function useFilterMix(filter: string | null) {
 
 export function JourneyTree({ locale, jobs, projects, home, selected, onSelect, now = Date.now(), filter, expanded, setExpanded, search = "", profileSearchText = [] }: Props) {
   const [hover, setHover] = useState("");
-  const toggle = useRef<HTMLButtonElement>(null);
   const list = useRef<HTMLOListElement>(null);
   const revealedSelection = useRef<string | null>(null);
   const [metrics, setMetrics] = useState<{height: number; center: number}[]>([]);
@@ -273,12 +271,8 @@ export function JourneyTree({ locale, jobs, projects, home, selected, onSelect, 
     onSelect={key => choose("job:" + key)} rowBands={false} className={styles.svg} />;
   return <nav aria-label={it ? "Esperienze e progetti" : "Experience and projects"}
     className={`${styles.tree} ${home ? styles.recent : ""} ${expanded ? styles.expanded : ""} ${emptySearch ? styles.emptySearch : ""}`}
-    onKeyDown={event => { if (event.key === "Escape" && expanded) {
-      setExpanded(false);
-      toggle.current?.focus({ preventScroll: true });
-    } }}
     style={{"--graph-width": layout.width+"px", "--career-main": DEFAULT_MAINLINE_COLOR} as CSSProperties}>
-    <button type="button" ref={toggle} className={styles.toggle} aria-expanded={expanded} aria-label={expanded ? (it ? "Chiudi percorso" : "Close journey") : (it ? "Espandi percorso" : "Expand journey")} onClick={() => setExpanded(!expanded)}>{expanded && <X size={18}/>}</button>
+    {!home && !expanded && <button type="button" className={styles.toggle} aria-label={it ? "Apri timeline" : "Open timeline"} onClick={() => setExpanded(true)} />}
     {(narrowed || statusWeight > 0) && <p role="status" aria-hidden={!narrowed} style={{ height: `${statusWeight * 2.25}rem`, opacity: statusWeight }}
       className={`${styles.searchStatus} flex items-center overflow-hidden px-2 text-sm text-[var(--page-muted)]`}>{resultCount ? (it ? `${resultCount} ${resultCount === 1 ? "risultato" : "risultati"}` : `${resultCount} ${resultCount === 1 ? "result" : "results"}`) : (it ? "Nessun risultato" : "No results")}</p>}
     <div className={styles.body} style={{minHeight: height}}>

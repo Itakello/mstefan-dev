@@ -38,6 +38,30 @@ export function Header({ locale }: { locale: Locale }) {
 
   useEffect(() => { setMenuOpen(false); }, [pathname]);
 
+  useEffect(() => {
+    const header = headerRef.current;
+    if (!header) return;
+    const mobile = window.matchMedia("(width < 640px) and (prefers-reduced-motion: no-preference)");
+    function update() {
+      header?.style.setProperty("--header-scroll", String(Math.max(0, window.scrollY)));
+    }
+    function sync() {
+      if (mobile.matches) {
+        update();
+        window.addEventListener("scroll", update, { passive: true });
+      } else {
+        window.removeEventListener("scroll", update);
+        header?.style.removeProperty("--header-scroll");
+      }
+    }
+    sync();
+    mobile.addEventListener("change", sync);
+    return () => {
+      mobile.removeEventListener("change", sync);
+      window.removeEventListener("scroll", update);
+    };
+  }, []);
+
   function toggleTheme() {
     const nextDark = !document.documentElement.classList.contains("dark");
     setIsDark(nextDark);
@@ -58,13 +82,13 @@ export function Header({ locale }: { locale: Locale }) {
         setMenuOpen(false);
         menuButtonRef.current?.focus();
       }
-    }} className="relative flex items-center justify-between pt-8">
+    }} className="site-header relative flex items-center justify-between sm:pt-8">
       <Link href={localizedPath(locale, "/")} aria-label={copy.header.homeLabel} onClick={() => setMenuOpen(false)} className="group min-w-0 no-underline">
         <div className="flex min-w-0 items-center gap-3">
           <Image src="/icon-light.png" alt="" width={44} height={44} className="header-logo-image size-11 shrink-0 dark:hidden" priority unoptimized />
           <Image src="/icon.png" alt="" width={44} height={44} className="header-logo-image hidden size-11 shrink-0 dark:block" priority unoptimized />
           <span aria-hidden="true" className="header-mark-forced hidden size-11 shrink-0" />
-          <div className="truncate font-semibold tracking-tight">Massimo Stefan</div>
+          <div className="font-semibold tracking-tight max-sm:text-sm max-sm:leading-tight max-[365px]:max-w-20 sm:truncate">Massimo Stefan</div>
         </div>
       </Link>
       <nav aria-label={copy.header.primaryNavigation} className="ml-auto mr-6 hidden items-center gap-6 text-sm sm:flex">
@@ -90,13 +114,13 @@ export function Header({ locale }: { locale: Locale }) {
           aria-label={menuOpen ? copy.header.closeNavigation : copy.header.openNavigation}
           aria-expanded={menuOpen}
           onClick={() => setMenuOpen((open) => !open)}
-          className="grid size-9 place-items-center rounded-md border border-black/10 dark:border-white/10"
+          className="grid size-11 place-items-center sm:size-9 sm:rounded-md sm:border sm:border-black/10 dark:sm:border-white/10"
         >
           {menuOpen ? <X className="size-4" /> : <Menu className="size-4" />}
         </button>
       </div>
       {menuOpen && (
-        <nav aria-label={copy.header.navigationPreferences} className="absolute right-0 top-[4.75rem] z-20 grid min-w-44 gap-1 rounded-xl border border-black/10 bg-[var(--page-bg)] p-2 text-sm shadow-soft dark:border-white/10 dark:shadow-softDark">
+        <nav aria-label={copy.header.navigationPreferences} className="absolute right-0 top-full max-sm:right-6 z-20 grid min-w-44 gap-1 rounded-xl border border-black/10 bg-[var(--page-bg)] p-2 text-sm shadow-soft dark:border-white/10 dark:shadow-softDark">
           <div className="grid gap-1 sm:hidden">
           {links.map((link) => (
             <Link

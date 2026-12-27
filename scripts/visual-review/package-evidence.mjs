@@ -63,7 +63,7 @@ for (const root of [resultsDirectory, workshopEvidenceDirectory]) {
   const originals = join(evidenceDirectory, "originals", basename(root));
   for (const light of images) {
     const name = basename(light);
-    if (!/^(work-integrated|work-media|dense-stack|stack-journey|journey-search|journey-filter|journey-junction|journey-degree|portfolio-selected-and-incomplete-draft|experience-child-relation|experience-parent-relation-focus|portrait-(?:download-failed|profile-expanded|role-expanded)|image-download-failed|career-completed|contact|rec-comparison)-.*-light\.png$/.test(name)) continue;
+    if (!/^(work-integrated|work-media|dense-stack|stack-journey|journey-search|journey-filter|journey-mobile|journey-junction|journey-degree|portfolio-selected-and-incomplete-draft|experience-child-relation|experience-parent-relation-focus|portrait-(?:download-failed|profile-expanded|role-expanded)|image-download-failed|career-completed|contact|rec-comparison)-.*-light\.png$/.test(name)) continue;
     const dark = images.find(file => basename(file) === name.replace(/-light\.png$/, "-dark.png"));
     if (!dark) continue;
     const output = light.replace(/-light\.png$/, "-light-dark.png");
@@ -73,6 +73,7 @@ for (const root of [resultsDirectory, workshopEvidenceDirectory]) {
 
 const pageImages = findFiles(resultsDirectory, ".png");
 const supplementalGroups = [
+  ["journey-mobile-menu-and-filter-states", /^journey-(?:mobile-(?:escape-focus|menu-compact|menu-reduced-motion)-light-dark|mobile-escape-focus-forced-colors-light|filter-open-en-mobile-forced-colors)\.png$/],
   ["first-gallery-mobile-tap-before-and-after-keyboard-replay", /^work-media-first-(?:tap-before-hydration|tap-after-replay|keyboard-after-replay)-light-dark\.png$/],
   ["first-journey-selection-before-and-after-replay", /^stack-journey-selection-(?:before-hydration|after-replay)-light-dark\.png$/],
   ["career-completed-selection-states", /^career-completed-(?:selection-)?desktop-light-dark\.png$/],

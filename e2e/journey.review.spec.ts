@@ -202,11 +202,20 @@ for (const locale of ["en", "it"] as const) {
           expect(query.get("type")).toBe(type);
         };
         if (width === 390) {
+          const journeyToggle = page.locator("h1 button");
+          await journeyToggle.click();
+          await expect(journeyToggle).toHaveAttribute("aria-expanded", "false");
+          await filterToggle.focus();
           await page.evaluate(() => window.scrollTo(0, 48));
           expect(await page.evaluate(() => window.scrollY)).toBe(48);
+          await page.keyboard.press("Enter");
+          await filters.getByRole("button", { name: experienceResearch, exact: true }).click();
+          await page.keyboard.press("Escape");
+          await expect(journeyToggle).toHaveAttribute("aria-expanded", "true");
+          expect(await page.evaluate(() => window.scrollY)).toBe(48);
+        } else {
+          await chooseFilter(experienceResearch);
         }
-        await chooseFilter(experienceResearch);
-        if (width === 390) expect(await page.evaluate(() => window.scrollY)).toBe(48);
         expectFilter("experience", "research");
         await expect(profileRow).toBeVisible();
         await expect(nav.getByRole("status")).toHaveText(locale === "it" ? "2 risultati" : "2 results");
