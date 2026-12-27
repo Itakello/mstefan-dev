@@ -296,7 +296,7 @@ for (const mode of modes) {
       await compareScreenshot(footer, `footer-${mode.name}-${theme}.png`, testInfo, {
         animations: "disabled",
       }, 20);
-      for (const brand of ["github", "linkedin", "x"]) {
+      for (const brand of ["github", "linkedin", "x", "instagram"]) {
         const icon = footer.locator(`[data-brand-icon="${brand}"]`);
         await expectDrawnIcons(icon);
         const link = icon.locator("..");

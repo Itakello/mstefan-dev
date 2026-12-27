@@ -3,6 +3,7 @@
 import { IconLink } from "@/components/IconLink";
 import { BrandIcon } from "@/components/BrandIcon";
 import { BRAND_ICON_CLASS } from "@/lib/iconStyles";
+import { localizedPath } from "@/lib/i18n/routing";
 import { getCopy } from "@/lib/i18n/copy";
 import type { Locale } from "@/lib/i18n/config";
 import { Icon } from "@iconify/react";
@@ -18,7 +19,7 @@ export function Footer({ locale }: { locale: Locale }) {
         </p>
         <div className="flex flex-nowrap gap-1 [&_a]:min-h-11 [&_a]:min-w-11 sm:gap-2 md:shrink-0">
           <IconLink
-            href="mailto:me@mstefan.dev"
+            href={`${localizedPath(locale, "/")}#home-contact`}
             label="Email"
             icon={<Icon icon="lucide:mail" className={BRAND_ICON_CLASS} aria-hidden />}
           />
@@ -36,6 +37,11 @@ export function Footer({ locale }: { locale: Locale }) {
             href="https://x.com/itakello"
             label="X"
             icon={<BrandIcon brand="x" />}
+          />
+          <IconLink
+            href="https://www.instagram.com/itakello/"
+            label="Instagram"
+            icon={<BrandIcon brand="instagram" />}
           />
         </div>
       </div>

@@ -23,6 +23,24 @@ test.describe("Public website review", () => {
     await installOfflineReview(context);
     await fixVisualDate(page);
   });
+  test("Footer opens the localized contact form and lists Instagram after X", async ({ page }) => {
+    for (const locale of ["en", "it"]) {
+      await page.goto(`/${locale}/about`);
+      const footer = page.getByRole("contentinfo");
+      await expect(footer.getByRole("link")).toHaveText(["Email", "GitHub", "LinkedIn", "X", "Instagram"]);
+      await expect(footer.getByRole("link", { name: "Instagram" })).toHaveAttribute("href", "https://www.instagram.com/itakello/");
+      const email = footer.getByRole("link", { name: "Email" });
+      await email.click();
+      await expect(page).toHaveURL(new RegExp(`/${locale}#home-contact$`));
+      const field = page.locator('#home-contact input[name="email"]');
+      await expect(field).toBeInViewport();
+      await page.locator('[aria-controls="home-contact"]').click();
+      await expect(field).toBeHidden();
+      await email.click();
+      await expect(field).toBeInViewport();
+    }
+  });
+
   test("Review the primary bilingual visitor journey", async ({ page }, testInfo) => {
     const errors: string[] = [];
     page.on("pageerror", error => errors.push(error.message));
