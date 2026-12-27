@@ -103,7 +103,10 @@ export function Journey({career, content, locale, now, items, stackCatalog}: Pro
   }
   function openFilter() {
     flushSync(() => setFilterOpen(true));
-    filterControl.current?.querySelector<HTMLButtonElement>('[aria-pressed="true"]')?.focus({ preventScroll: true });
+    const menu = filterControl.current?.querySelector<HTMLElement>("#journey-filter-options");
+    if (!menu) return;
+    menu.style.maxHeight = `max(4rem, 100dvh - ${menu.getBoundingClientRect().top}px - 0.5rem)`;
+    menu.querySelector<HTMLButtonElement>('[aria-pressed="true"]')?.focus();
   }
   useEffect(() => {
     if (!filterOpen) return;
@@ -158,7 +161,7 @@ export function Journey({career, content, locale, now, items, stackCatalog}: Pro
               <Filter size={18} fill={!filters.length ? "none" : "currentColor"} aria-hidden="true" />
             </button>
             <div id="journey-filter-options" role="group" aria-label={filterLabel} hidden={!filterOpen}
-              className="absolute right-0 top-full z-30 mt-2 max-h-[60dvh] w-80 max-w-[calc(100vw-4rem)] overflow-y-auto overscroll-contain rounded-lg border border-[var(--surface-border)] bg-[var(--page-bg)] p-1 shadow-lg"
+              className="absolute right-0 top-full z-30 mt-2 w-80 max-w-[calc(100vw-4rem)] overflow-y-auto overscroll-contain rounded-lg border border-[var(--surface-border)] bg-[var(--page-bg)] p-1 shadow-lg"
               onKeyDown={event => {
                 const buttons = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>("button"));
                 const index = buttons.indexOf(document.activeElement as HTMLButtonElement);

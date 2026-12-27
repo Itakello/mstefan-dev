@@ -185,6 +185,17 @@ for (const locale of ["en", "it"] as const) {
         await chooseFilter(experienceResearch);
         if (width === 390) expect(await page.evaluate(() => window.scrollY)).toBe(48);
         expectFilter("experience", "research");
+        if (width === 1280) {
+          await page.setViewportSize({ width, height: 320 });
+          const before = await page.evaluate(() => window.scrollY);
+          await filterToggle.press("ArrowDown");
+          const selected = filters.getByRole("button", { name: experienceResearch, exact: true });
+          await expect(selected).toBeFocused();
+          await expect(selected).toBeInViewport({ ratio: 1 });
+          expect(await page.evaluate(() => window.scrollY)).toBe(before);
+          await selected.press("Escape");
+          await page.setViewportSize({ width, height: 900 });
+        }
         await expect(nav.locator("li[data-entry] button", { hasText: "research/mobs-fbk" })).toBeVisible();
         await expect(nav.locator("li[data-entry] button", { hasText: "Co-Voyager" })).toHaveCount(0);
         await expect(nav.locator("li[data-entry] button", { hasText: "Master’s in AI" })).toHaveCount(0);
