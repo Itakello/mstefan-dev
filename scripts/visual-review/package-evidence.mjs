@@ -73,6 +73,13 @@ for (const root of [resultsDirectory, workshopEvidenceDirectory]) {
 
 const pageImages = findFiles(resultsDirectory, ".png");
 const supplementalGroups = [
+  ["contact-footer-640-locales-themes", /^contact-footer-640-(?:it|en)-light-dark\.png$/],
+  ...["desktop", "mobile"].map(size => [
+    `contact-keyboard-${size}-arrival-next-tab-normal-forced-colors`, new RegExp(`^contact-keyboard-${size}-(?:active|none)-(?:arrival|next-tab)\\.png$`),
+  ]),
+  ...[390, 1280].map(width => [
+    `activity-expanded-${width}-locales`, new RegExp(`^activity-expanded-(?:en|it)-${width}-light-dark\\.png$`),
+  ]),
   ...["experience-segato", "experience-trento-master", "project-llm-interaction-simulator"].map(card => [
     `share-${card}-locales`, new RegExp(`^share-${card}-(?:en|it)\\.png$`),
   ]),

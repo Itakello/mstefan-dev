@@ -570,6 +570,10 @@ a {
 }
 
 #home-contact:focus-visible { box-shadow: none; }
+#home-contact:focus-visible label:first-child {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
 
 .home-layout { row-gap: 46px; }
 .home-portrait { float: right; width: clamp(140px, 14vw, 184px); aspect-ratio: .77; border-radius: 16px; overflow: hidden; margin: 0 0 12px 26px; }
