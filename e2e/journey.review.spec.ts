@@ -146,7 +146,9 @@ for (const locale of ["en", "it"] as const) {
         await experienceGroup.press("Enter");
         await expect(filters).toBeVisible();
         await expect(experienceGroup).toHaveAttribute("aria-pressed", "true");
+        await expect(experienceGroup).toBeFocused();
         await expect(experienceGroup).toHaveCSS("outline-width", "2px");
+        await expect(experienceGroup).toHaveCSS("outline-color", await experienceGroup.evaluate(button => getComputedStyle(button).color));
         await filters.screenshot({ path: testInfo.outputPath(`journey-filter-group-${viewport}-${theme}.png`), animations: "disabled" });
         await expect(profileRow).toBeVisible();
         await expect(filters.getByRole("button", { name: education, exact: true })).toHaveAttribute("aria-pressed", "true");
@@ -359,6 +361,7 @@ for (const locale of ["en", "it"] as const) {
           await filterToggle.press("Enter");
           await expect(all).toBeFocused();
           await expect(all).toHaveCSS("outline-width", "2px");
+          await expect(all).toHaveCSS("outline-style", "dashed");
           if (width === 390) {
             await page.screenshot({ path: testInfo.outputPath(`journey-filter-open-${locale}-${viewport}-forced-colors.png`), animations: "disabled" });
           }

@@ -88,8 +88,9 @@ export function Journey({career, content, locale, now, items, stackCatalog}: Pro
   function filterButton(option?: Group, type?: Group["types"][number]) {
     const pressed = option ? filterState(filters, option, type?.value) : !filters.length;
     const Indicator = pressed === "mixed" ? Minus : Check;
-    const highlight = pressed === true && !type
-      ? "bg-[hsl(var(--accent))] text-white forced-colors:outline forced-colors:outline-2 forced-colors:outline-offset-[-2px] forced-colors:outline-[Highlight]"
+    const selectedGroup = pressed === true && !type;
+    const highlight = selectedGroup
+      ? "bg-[hsl(var(--accent))] text-white forced-colors:outline forced-colors:outline-2 forced-colors:outline-offset-[-2px] forced-colors:outline-[Highlight] forced-colors:focus-visible:outline-dashed"
       : pressed ? "text-[var(--nav-accent)] hover:bg-[var(--surface-hover)]" : "hover:bg-[var(--surface-hover)]";
     const Icon = type?.icon ?? option?.icon ?? Layers;
     const label = type?.label ?? option?.label ?? (it ? "Tutto" : "All");
@@ -97,7 +98,7 @@ export function Journey({career, content, locale, now, items, stackCatalog}: Pro
       <button key={type?.value ?? "group"} type="button" data-filter-group={!type || undefined}
         aria-label={type ? `${option?.label} · ${label}` : undefined}
         aria-pressed={pressed} onClick={() => changeFilter(option, type?.value)}
-        className={`flex min-h-11 w-full items-center gap-1 rounded-md px-1.5 text-left sm:gap-2 sm:px-2 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-[hsl(var(--accent))] ${type ? "font-normal" : "font-semibold"} ${highlight}`}>
+        className={`flex min-h-11 w-full items-center gap-1 rounded-md px-1.5 text-left sm:gap-2 sm:px-2 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-3px] ${selectedGroup ? "focus-visible:outline-current" : "focus-visible:outline-[hsl(var(--accent))]"} ${type ? "font-normal" : "font-semibold"} ${highlight}`}>
         <Icon size={option && !type ? 16 : 15} aria-hidden="true" className="shrink-0" />
         {label}
         {pressed && <Indicator size={14} strokeWidth={2.5} className="ml-auto shrink-0" aria-hidden="true" />}
