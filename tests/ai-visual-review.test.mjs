@@ -123,7 +123,7 @@ with zipfile.ZipFile(sys.argv[1]+'/artifact.zip','w') as z:
 test('all 160 current captures may retain one base reference each within the total image bound', () => {
   const data = Buffer.from([137,80,78,71,13,10,26,10]);
   const images = Array.from({length:160}, (_, index) => ({name:`media-evidence-${index}.png`,data}));
-  const references = images.map(image => ({...image,name:`base/${image.name}`}));
+  const references = images.map(image => ({name:`base/${image.name}`,data:Buffer.concat([data,Buffer.from([1])])}));
   const body = requestBody('',[...images,...references]);
   assert.equal(body.input[0].content.filter(item => item.type === 'input_image').length,320);
   assert.throws(() => requestBody('',[...images,...references,{name:'overflow.png',data}]),/Review input limit/);
@@ -147,7 +147,10 @@ test('172 validated captures can select 120 current captures after proven identi
   assert.equal(selection.omitted.length,52);
   const selected = new Set(selection.selected);
   const body = requestBody('',[...images,...references].filter(image => selected.has(image.name.replace(/^base\//,''))));
-  assert.equal(body.input[0].content.filter(item => item.type === 'input_image').length,240);
+  assert.equal(body.input[0].content.filter(item => item.type === 'input_image').length,120);
+  const aliases = body.input[0].content.filter(item => item.text?.includes('is byte-identical'));
+  assert.equal(aliases.length,120);
+  assert.ok(aliases.every((item,i) => item.text.includes(`base/${selection.selected[i]} is byte-identical to ${selection.selected[i]}.`)));
   const changed = selectReviewEvidence([...images,...references],storyIds,WORKSHOP_SELECTION_POLICY,[{filename:'DESIGN.md'}]);
   assert.equal(changed.selected.length,172);
   assert.throws(() => requestBody('',images),/Review input limit/);
