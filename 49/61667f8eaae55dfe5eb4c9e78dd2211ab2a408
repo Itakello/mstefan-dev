@@ -1,0 +1,21 @@
+tests/ai-visual-review.test.mjs
+  s_2fedccfc370fcf::t_0dcc8e88049e5a 126,150-153
+scripts/visual-review/ai-review.mjs
+  s_2fedccfc370fcf::t_0dcc8e88049e5a 223,227-230,260,653
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "4961667f8eaae55dfe5eb4c9e78dd2211ab2a408",
+  "prompts": {},
+  "sessions": {
+    "s_2fedccfc370fcf": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b530-d4d7-7d03-b636-ea3f1d33db3f",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
