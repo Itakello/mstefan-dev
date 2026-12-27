@@ -280,6 +280,7 @@ for (const mode of modes) {
       const footerHeight = () => footer.evaluate(node => node.getBoundingClientRect().height);
       const sharedFooterHeight = await footerHeight();
       await expectAccessible(page, testInfo, `work-${mode.name}-${theme}`);
+      await page.evaluate(() => window.scrollTo(0, 0));
       await compareScreenshot(page, `work-${mode.name}-${theme}.png`, testInfo, {
         fullPage: true, animations: "disabled",
       }, 100);
