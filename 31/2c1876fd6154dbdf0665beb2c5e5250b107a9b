@@ -1,0 +1,29 @@
+components/Footer.tsx
+  s_f64d52f51400f4::t_e8e7e549bdc15a 18
+e2e/mstefan-site.review.spec.ts
+  s_62495207626a73::t_ca7b627176f470 30-31
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "312c1876fd6154dbdf0665beb2c5e5250b107a9b",
+  "prompts": {},
+  "sessions": {
+    "s_62495207626a73": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b506-c3f4-7763-a83e-0b6acd8ff011",
+        "model": "unknown"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    },
+    "s_f64d52f51400f4": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b506-3eca-7081-9587-f0e89a7c0c64",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
