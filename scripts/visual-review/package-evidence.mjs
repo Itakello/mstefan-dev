@@ -87,7 +87,7 @@ const supplementalGroups = [
   ["stack-journey-mobile-dense-and-focus-states", /^stack-journey-(?:dense|(?:category-focus|forced-colors-focus|technology-focus)-it(?:-scrolled-resized)?)-320-light-dark\.png$/],
   ...["desktop", "mobile"].flatMap(size => [
     [`experience-relations-${size}`, new RegExp(`^experience-(?:child-relation|parent-relation-focus)-${size}-light-dark\\.png$`)],
-    [`journey-chronology-${size}`, new RegExp(`^journey-(?:degree-projects|junction-(?:experience|focus))-${size}-(?:light-dark|forced-colors)\\.png$`)],
+    [`journey-chronology-${size}`, new RegExp(`^journey-(?:degree-projects|junction-(?:experience|focus|dot-(?:co-voyager|rec|exit)))-${size}-(?:light-dark|forced-colors)\\.png$`)],
     [`journey-filter-open-group-mixed-${size}-light-dark-forced-colors`, new RegExp(`^journey-filter-(?:open-(?:en|it)-${size}-(?:light|dark|forced-colors)|(?:group|mixed)-${size}-(?:light-dark|forced-colors))\\.png$`)],
     [`journey-filter-education-combined-research-${size}-light-dark`, new RegExp(`^journey-filter-(?:education|combined-research)-${size}-light-dark\\.png$`)],
     [`journey-search-focus-${size}-light-dark`, new RegExp(`^journey-search-(?:open-focus|filter-focus|restored-focus|undated-experience-focus|project-focus)-${size}-light-dark\\.png$`)],

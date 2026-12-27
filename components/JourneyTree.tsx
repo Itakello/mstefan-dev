@@ -288,7 +288,7 @@ export function JourneyTree({ locale, jobs, projects, home, selected, onSelect, 
           const color = careerBranchColor(r.branch?.branchName, r.branch?.color) ?? DEFAULT_MAINLINE_COLOR;
           return <button key={r.key} type="button" tabIndex={-1} aria-hidden="true" disabled={!visible(r)} className={styles.dot}
             style={{left:x,top:projectY(r),color}} data-project-dot={r.key} data-active={visible(r) && (r.key===selected || hover===r.key)}
-            onClick={()=>choose(r.key)} />;
+            onMouseEnter={()=>setHover(r.key)} onMouseLeave={()=>setHover("")} onClick={()=>choose(r.key)} />;
         })}
       </div>
       <ol ref={list} className={styles.rows} data-filtering={mix.length > 1 || undefined}>
