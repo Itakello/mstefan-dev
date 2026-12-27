@@ -1,0 +1,68 @@
+scripts/pr-preview/private-proxy.mjs
+  s_2f2a3beace5d87::t_10e0a6503a662f 31-32,55-58
+components/IconLink.tsx
+  s_2f2a3beace5d87::t_10e0a6503a662f 14,18-19
+deploy/private-pr-previews/README.md
+  s_2f2a3beace5d87::t_10e0a6503a662f 139-156
+app/[locale]/layout.tsx
+  s_2f2a3beace5d87::t_10e0a6503a662f 37
+e2e/design.consistency.spec.ts
+  s_2f2a3beace5d87::t_10e0a6503a662f 332-367,420
+app/globals.css
+  s_2f2a3beace5d87::t_10e0a6503a662f 570-579
+scripts/visual-review/native-favicon.mjs
+  s_2f2a3beace5d87::t_10e0a6503a662f 65
+components/BrandIcon.tsx
+  s_2f2a3beace5d87::t_10e0a6503a662f 10
+e2e/mstefan-site.review.spec.ts
+  s_2f2a3beace5d87::t_10e0a6503a662f 26-57
+scripts/pr-preview/private-proxy.test.mjs
+  s_2f2a3beace5d87::t_10e0a6503a662f 98-112
+e2e/visual-ready.ts
+  s_2f2a3beace5d87::t_10e0a6503a662f 24
+scripts/pr-preview/private-start.mjs
+  s_2f2a3beace5d87::t_10e0a6503a662f 2,4-5,23-44
+  s_2f2a3beace5d87::t_4c4700e9107409 45
+scripts/pr-preview/public-activity.mjs
+  s_2f2a3beace5d87::t_10e0a6503a662f 1-11
+scripts/pr-preview/public_snapshot.py
+  s_2f2a3beace5d87::t_10e0a6503a662f 1-113
+scripts/pr-preview/test_private_host.py
+  s_2f2a3beace5d87::t_10e0a6503a662f 477-526
+tests/activityData.test.ts
+  s_2f2a3beace5d87::t_10e0a6503a662f 1,77-91
+  s_2f2a3beace5d87::t_a9651a59032250 92
+tests/fixtures/visual-icons/simple-icons.json
+  s_2f2a3beace5d87::t_10e0a6503a662f 21-23
+components/Footer.tsx
+  s_2f2a3beace5d87::t_10e0a6503a662f 6,18,22,41-44
+  s_2f2a3beace5d87::t_6fd96e6b383ef7 45
+workshop/IconLink.stories.tsx
+  s_2f2a3beace5d87::t_10e0a6503a662f 1-2,16,20
+scripts/visual-review/package-evidence.mjs
+  s_2f2a3beace5d87::t_c9aec67340de98 93-94
+  s_2f2a3beace5d87::t_10e0a6503a662f 1,75-84,86-92
+workshop/BrandIcon.stories.tsx
+  s_2f2a3beace5d87::t_10e0a6503a662f 9-10
+components/cms/HomeContent.tsx
+  s_2f2a3beace5d87::t_10e0a6503a662f 4,73-117,131,140-148
+  s_2f2a3beace5d87::t_b7c1f7f36162a1 149
+scripts/pr-preview/private-host.py
+  s_2f2a3beace5d87::t_10e0a6503a662f 145-147,385-403,423,426
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c9aa2f7e04c2c88bcf2ab011728f7b9dcc7ad360",
+  "prompts": {},
+  "sessions": {
+    "s_2f2a3beace5d87": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2afe4-1940-72b3-9781-6d9992969a48",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
