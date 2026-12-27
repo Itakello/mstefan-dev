@@ -1,0 +1,22 @@
+e2e/design.consistency.spec.ts
+  s_93285bf8ee225b::t_81c5965f30d509 267,274-275
+  s_93285bf8ee225b::t_0c0d27661242f9 248-266,268-273,276-283
+components/Journey.tsx
+  s_93285bf8ee225b::t_81c5965f30d509 105
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "ba8496836d492ea4c9cb3f3b30b862b0dc921a33",
+  "prompts": {},
+  "sessions": {
+    "s_93285bf8ee225b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b502-32ca-7210-82de-cc85b691f1b7",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
