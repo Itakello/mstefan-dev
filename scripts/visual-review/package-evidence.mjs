@@ -73,6 +73,9 @@ for (const root of [resultsDirectory, workshopEvidenceDirectory]) {
 
 const pageImages = findFiles(resultsDirectory, ".png");
 const supplementalGroups = [
+  ...["experience-segato", "experience-trento-master", "project-llm-interaction-simulator"].map(card => [
+    `share-${card}-locales`, new RegExp(`^share-${card}-(?:en|it)\\.png$`),
+  ]),
   ["journey-mobile-escape-focus-themes", /^journey-mobile-escape-focus-(?:dark|light|forced-colors-light)\.png$/],
   ["journey-mobile-menu-compact-themes", /^journey-mobile-menu-compact-(?:dark|light)\.png$/],
   ["journey-mobile-menu-reduced-motion-themes", /^journey-mobile-menu-reduced-motion-(?:dark|light)\.png$/],
