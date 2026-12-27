@@ -657,7 +657,7 @@ with zipfile.ZipFile(sys.argv[1]+'/fixture.zip','w') as z:
       calls.push(url);
       if(new URL(url).origin === 'https://api.openai.com') {
         if(closeDuringModel && !url.endsWith('/input_tokens')) closed=true;
-        const response=url.endsWith('/input_tokens') ? {object:'response.input_tokens',input_tokens:10} : {id:'resp_test',model:'gpt-6.1-sol',service_tier:'default',status:'completed',usage:{input_tokens:10,output_tokens:20,total_tokens:30,input_tokens_details:{cached_tokens:0,cache_write_tokens:0}},output:[{type:'message',content:[{type:'output_text',text:JSON.stringify(modelResult)}]}]};
+        const response=url.endsWith('/input_tokens') ? {object:'response.input_tokens',input_tokens:20} : {id:'resp_test',model:'gpt-6.1-sol',service_tier:'default',status:'completed',usage:{input_tokens:20,output_tokens:20,total_tokens:40,input_tokens_details:{cached_tokens:0,cache_write_tokens:0}},output:[{type:'message',content:[{type:'output_text',text:JSON.stringify(modelResult)}]}]};
         if(staleAfterModel && !url.endsWith('/input_tokens')) stale=true;
         return new Response(JSON.stringify(response));
       }
@@ -786,8 +786,8 @@ with zipfile.ZipFile(sys.argv[1]+'/fixture.zip','w') as z:
     assert.equal(calls.filter(url=>new URL(url).origin === 'https://api.openai.com').length,2);
     assert.equal(writes.at(-1).state,'failure');
     assert.match(writes.at(-1).description,/1 proven design violations/);
-    assert.equal(JSON.parse(readFileSync(join(directory,'ai-visual-usage.json'),'utf8')).response.microUsd,220);
-    assert.match(readFileSync(output,'utf8'),/settled_micro_usd=220\n/);
+    assert.equal(JSON.parse(readFileSync(join(directory,'ai-visual-usage.json'),'utf8')).response.microUsd,240);
+    assert.match(readFileSync(output,'utf8'),/settled_micro_usd=240\n/);
     assert.match(readFileSync(env.GITHUB_STEP_SUMMARY,'utf8'),/^Validated review head against base/);
     modelResult=clean;writeFileSync(event,JSON.stringify({inputs:{source_run_id:'7'}}));
     calls.length=0;writes.length=0;closeDuringModel=true;
@@ -997,16 +997,31 @@ test('rejected reports remain inert diagnostics, never approve and never retry',
 });
 
 
+test('each request reserves its maximum cache-write rate and both batches share the cap', async () => {
+  const body=requestBody('',[],6000);
+  const reserve=tokens=>reviewBudget(body,'opaque',async()=>Response.json({object:'response.input_tokens',input_tokens:tokens}));
+  assert.equal(await reserve(1),90003);
+  assert.equal(await reserve(272000),770000);
+  assert.equal(await reserve(272001),1450005);
+  const history={count:0,microUsd:0};
+  const shortPair=await reserve(200000)+await reserve(210000);
+  assert.equal(shortPair,1205000);
+  checkBudget(history,shortPair);
+  assert.throws(()=>checkBudget(history,shortPair,'1204999'),/dollar cap/);
+  const mixed=await reserve(272001)+await reserve(200000);
+  assert.throws(()=>checkBudget(history,mixed),/Invalid paid reservation/);
+});
+
 test('exact token count reserves all 12000 output tokens and generation cannot exceed its reservation', async () => {
   const body=requestBody('',[]);let tokens=364000;const calls=[];
   const fetcher=async(url)=>{calls.push(url);return new Response(JSON.stringify(url.endsWith('/input_tokens') ? {object:'response.input_tokens',input_tokens:tokens} : {status:'completed'}));};
   assert.equal(await reviewBudget(body,'opaque',fetcher),2000000);
   tokens=364001;await assert.rejects(reviewBudget(body,'opaque',fetcher),/budget/);
-  tokens=10;assert.equal(await reviewBudget(body,'opaque',fetcher),180050);
+  tokens=10;assert.equal(await reviewBudget(body,'opaque',fetcher),180025);
   tokens=11;calls.length=0;
-  await assert.rejects(modelReview(body,'opaque',fetcher,180050),/exceed paid reservation/);
+  await assert.rejects(modelReview(body,'opaque',fetcher,180025),/exceed paid reservation/);
   assert.equal(calls.length,1);assert.equal(calls[0].endsWith('/input_tokens'),true);
-  tokens=10;calls.length=0;await modelReview(body,'opaque',fetcher,180050);
+  tokens=10;calls.length=0;await modelReview(body,'opaque',fetcher,180025);
   assert.equal(calls.length,2);assert.equal(calls[1].endsWith('/responses'),true);
   for (tokens of [0,-1,1.5,'10',Number.MAX_SAFE_INTEGER]) await assert.rejects(reviewBudget(body,'opaque',fetcher),/tokens/);
 });
