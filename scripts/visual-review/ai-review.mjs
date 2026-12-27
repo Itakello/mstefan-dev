@@ -220,9 +220,14 @@ export function requestBody(text, images, maxOutput = MAX_OUTPUT) {
   ensure(Buffer.byteLength(text) <= 500000 && images.length <= 320 && images.filter(image => !image.name.startsWith('base/')).length <= 160, 'Review input limit');
   let bytes = 0;
   const content = [{type:'input_text',text}];
+  const current = new Map(images.filter(image => !image.name.startsWith('base/')).map(image => [image.name,image.data]));
   for (const {name,data} of images) {
     bytes += data.length;
     ensure(bytes <= MAX_BYTES && data.length <= 5*1024*1024 && data.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])), 'Invalid/oversized PNG');
+    if (name.startsWith('base/') && current.get(name.slice(5))?.equals(data)) {
+      content.push({type:'input_text',text:`Image evidence: ${name} is byte-identical to ${name.slice(5)}. Use that image for both names.`});
+      continue;
+    }
     content.push({type:'input_text',text:`Image evidence: ${name}`}, {type:'input_image',detail:'high',image_url:`data:image/png;base64,${data.toString('base64')}`});
   }
   const names = images.map(image => image.name).filter(name => !name.startsWith('base/'));
@@ -252,7 +257,7 @@ export function reviewBatches(text, images) {
   return partitions.map((names,index) => {
     const selected = new Set(names);
     const captures = images.filter(image => selected.has(image.name.replace(/^base\//,'')));
-    const body = requestBody(`${text}\nBatch ${index+1}/${partitions.length}. Inspect every supplied current capture. Assess visual effects visible in this batch. Other validated captures are reviewed in the other batch before the aggregate verdict. Their absence from this request alone is not missing evidence.\nCurrent captures in this batch:\n${names.join('\n')}`,captures,allowance);
+    const body = requestBody(`${text}\nBatch ${index+1}/${partitions.length}. Inspect every supplied current capture. Assess visual effects visible in this batch. Other validated captures are reviewed in the other batch before the aggregate verdict. Their absence from this request alone is not missing evidence.`,captures,allowance);
     return {names,body};
   });
 }
@@ -645,7 +650,7 @@ export async function main({env = process.env, fetcher = fetch, wait = delay, gi
       const selection = selectReviewEvidence(images,inventory.metadata.workshopStoryIds,design,files);
       const selectedNames = new Set(selection.selected);
       const selectedImages = images.filter(image => selectedNames.has(image.name.replace(/^base\//,'')));
-      const batches = reviewBatches(`Base DESIGN.md:\n${design}\nBase AGENTS.md:\n${agents}\nBase .github/PR_POLICY.md:\n${policy}\nValidated exact diff ${base}...${sha} for visual review:\n${context}\nValidated evidence selection:\n${JSON.stringify(selection)}`,selectedImages);
+      const batches = reviewBatches(`Base DESIGN.md:\n${design}\nBase AGENTS.md:\n${agents}\nBase .github/PR_POLICY.md:\n${policy}\nValidated exact diff ${base}...${sha} for visual review:\n${context}\nValidated selection: ${selection.policy}. ${selection.omitted.length} byte-identical Workshop captures omitted. Review all current images supplied below.`,selectedImages);
       batchedReview = batches.length > 1;
       if (!await stillCurrent('request')) return;
       for (const batch of batches) batch.reservedMicroUsd = await reviewBudget(batch.body,env.OPENAI_API_KEY,provider);
