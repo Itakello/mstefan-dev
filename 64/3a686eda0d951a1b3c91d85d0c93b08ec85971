@@ -1,0 +1,19 @@
+components/cms/HomeContent.tsx
+  s_f64d52f51400f4::t_1bbc4ed57d8ea0 73-75,78,80,99,125-130
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "643a686eda0d951a1b3c91d85d0c93b08ec85971",
+  "prompts": {},
+  "sessions": {
+    "s_f64d52f51400f4": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b506-3eca-7081-9587-f0e89a7c0c64",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
