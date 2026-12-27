@@ -295,7 +295,7 @@ export function JourneyTree({ locale, jobs, projects, home, selected, onSelect, 
       </div>
       <ol ref={list} className={styles.rows} data-filtering={mix.length > 1 || undefined}>
         <li className={profileVisible ? undefined : "invisible"}><button className={styles.row} type="button" aria-pressed={selected===JOURNEY_PERSONAL_KEY} onClick={()=>choose(JOURNEY_PERSONAL_KEY)}>
-          <BranchTag name="master"/><strong>{it?"Ingegnere del software":"Software engineer"}</strong>
+          <BranchTag name="master"/><strong>{profile.mainTitle}</strong>
         </button></li>
         {renderedRows.map((r,i) => <li data-entry={visible(r) || undefined} className={visible(r) ? undefined : "invisible"} key={r.key} style={{position:"absolute",width:"100%",top:tops[i]}}>
           <button type="button" className={styles.row} aria-pressed={r.key===selected} data-hover={hover===r.key}

@@ -295,7 +295,7 @@ for (const mode of modes) {
         fullPage: true, animations: "disabled",
       }, 100);
       await page.goto("/en/about");
-      await expect(page.getByRole("heading", { level: 2, name: "Software engineer" })).toBeVisible();
+      await expect(page.getByRole("heading", { level: 2, name: "Software Engineer" })).toBeVisible();
       await stablePage(page);
       await expect(journey(page).locator("svg[data-career-graph]")).toBeVisible();
       await expectAccessible(page, testInfo, `about-${mode.name}-${theme}`);

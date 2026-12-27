@@ -84,7 +84,7 @@ for (const locale of ["en", "it"] as const) {
         const search = page.getByRole("searchbox", { name: locale === "it" ? "Cerca nel percorso" : "Search journey" });
         const filterToggle = page.getByRole("button", { name: locale === "it" ? /^Filtra percorso/ : /^Filter journey/ });
         const filters = page.getByRole("group", { name: locale === "it" ? "Filtra percorso" : "Filter journey", includeHidden: true });
-        const profileTitle = locale === "it" ? "Ingegnere del software" : "Software engineer";
+        const profileTitle = locale === "it" ? "Sviluppatore software" : "Software Engineer";
         const profileRow = nav.getByRole("button", { name: "master " + profileTitle, exact: true });
         const chooseFilter = async (category: string) => {
           await filterToggle.click();
