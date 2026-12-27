@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useLivePreview } from "@payloadcms/live-preview-react";
 import type { Locale } from "@/lib/i18n/config";
 import { localizedPath } from "@/lib/i18n/routing";
@@ -70,7 +70,51 @@ function ContactForm({ locale }: { locale: Locale }) {
 }
 
 export function HomeContent({ content, locale, current, selectedWork, activity }: Props) {
-  const [contactOpen, setContactOpen] = useState(false);
+  const [contactState, setContactState] = useState<"closed" | "scrolling" | "arrival" | "open">("closed");
+  const contactOpen = contactState === "arrival" || contactState === "open";
+
+  useEffect(() => {
+    function openContact() {
+      if (window.location.hash === "#home-contact") setContactState("open");
+      else setContactState(state => state === "scrolling" ? "closed" : state);
+    }
+    if (window.location.hash === "#home-contact") setContactState("scrolling");
+    window.addEventListener("hashchange", openContact);
+    return () => window.removeEventListener("hashchange", openContact);
+  }, []);
+
+  useEffect(() => {
+    if (contactState === "closed" || contactState === "arrival") return;
+    const contact = document.getElementById("home-contact");
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (window.location.hash === "#home-contact") contact?.focus({ preventScroll: true });
+    contact?.scrollIntoView({ behavior: reduced ? "instant" : "smooth" });
+    if (contactState !== "scrolling") return;
+    if (reduced) {
+      setContactState("arrival");
+      return;
+    }
+
+    let timer: number;
+    function revealAfterScroll() {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => setContactState("arrival"), 150);
+    }
+    revealAfterScroll();
+    window.addEventListener("scroll", revealAfterScroll);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("scroll", revealAfterScroll);
+    };
+  }, [contactState]);
+
+  function toggleContact() {
+    if (contactOpen && window.location.hash === "#home-contact") {
+      window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
+    }
+    setContactState(contactOpen ? "closed" : "open");
+  }
+
   return (
     <div className="journey-layout home-layout">
       <header className="min-w-0">
@@ -84,7 +128,7 @@ export function HomeContent({ content, locale, current, selectedWork, activity }
             type="button"
             aria-expanded={contactOpen}
             aria-controls="home-contact"
-            onClick={() => setContactOpen(open => !open)}
+            onClick={toggleContact}
             className={`${focus} rounded-xl bg-[hsl(var(--accent))] px-4 py-2.5 font-medium text-white hover:opacity-90`}
           >
             {content.contactAction}
@@ -93,7 +137,16 @@ export function HomeContent({ content, locale, current, selectedWork, activity }
             {content.projectsAction} <span aria-hidden>↗</span>
           </Link>
         </div>
-        <div id="home-contact" hidden={!contactOpen}><ContactForm locale={locale} /></div>
+        <div id="home-contact" className="scroll-mt-[max(5rem,calc(50svh-9.5rem))]" tabIndex={-1}>
+          <div
+            inert={!contactOpen}
+            className={`grid motion-safe:transition-[grid-template-rows,opacity,visibility] ${
+              contactState === "arrival" ? "motion-safe:duration-500 motion-safe:ease-in-out" : "motion-safe:duration-300 motion-safe:ease-out"
+            } ${contactOpen ? "grid-rows-[1fr] opacity-100" : "invisible grid-rows-[0fr] opacity-0"}`}
+          >
+            <div className="min-h-0 overflow-hidden"><ContactForm locale={locale} /></div>
+          </div>
+        </div>
       </header>
 
       <section className="col-span-full min-w-0" aria-labelledby="selected-work-heading">

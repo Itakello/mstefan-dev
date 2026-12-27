@@ -318,6 +318,42 @@ for (const theme of ["light", "dark"] as const) {
   });
 }
 
+for (const theme of ["light", "dark"] as const) {
+  test(`Footer labels at 640px and keyboard contact arrival in ${theme}`, async ({ page }, testInfo) => {
+    await page.addInitScript(value => localStorage.setItem("theme", value), theme);
+    await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
+    const footer = page.getByRole("contentinfo");
+    const email = footer.getByRole("link", { name: "Email" });
+    for (const locale of ["en", "it"]) {
+      await page.setViewportSize({ width: 640, height: 800 });
+      await page.goto(`/${locale}/about`);
+      await stablePage(page);
+      await expectDrawnIcons(footer.locator("a svg"));
+      await footer.scrollIntoViewIfNeeded();
+      await expect(footer.getByRole("link", { name: "Instagram" })).toBeInViewport({ ratio: 1 });
+      await page.screenshot({ path: testInfo.outputPath(`contact-footer-640-${locale}-${theme}.png`) });
+    }
+    const mode = theme === "light" ? "desktop" : "mobile";
+    await page.setViewportSize({ width: mode === "desktop" ? 1280 : 390, height: 800 });
+    for (const forcedColors of ["none", "active"] as const) {
+      await page.emulateMedia({ forcedColors });
+      await page.goto(mode === "desktop" ? "/en/about" : "/it/about");
+      await stablePage(page);
+      await email.focus();
+      await email.press("Enter");
+      const contact = page.locator("#home-contact");
+      await expect(contact).toBeFocused();
+      const field = contact.locator('input[name="email"]');
+      await expect(field).toBeInViewport({ ratio: 1 });
+      const prefix = `contact-keyboard-${mode}-${forcedColors}`;
+      await page.screenshot({ path: testInfo.outputPath(`${prefix}-arrival.png`) });
+      await page.keyboard.press("Tab");
+      await expect(field).toBeFocused();
+      await page.screenshot({ path: testInfo.outputPath(`${prefix}-next-tab.png`) });
+    }
+  });
+}
+
 for (const mode of modes) {
   for (const theme of ["light", "dark"] as const) {
     test(`${mode.name} ${theme}: Home, unified Journey and footer remain consistent`, async ({ page }, testInfo) => {
@@ -370,7 +406,7 @@ for (const mode of modes) {
       await compareScreenshot(footer, `footer-${mode.name}-${theme}.png`, testInfo, {
         animations: "disabled",
       }, 20);
-      for (const brand of ["github", "linkedin", "x"]) {
+      for (const brand of ["github", "linkedin", "x", "instagram"]) {
         const icon = footer.locator(`[data-brand-icon="${brand}"]`);
         await expectDrawnIcons(icon);
         const link = icon.locator("..");
