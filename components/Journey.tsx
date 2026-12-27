@@ -102,7 +102,7 @@ export function Journey({career, content, locale, now, items, stackCatalog}: Pro
           <span className="hidden min-[960px]:inline">{heading}</span>
           <button ref={journeyToggle} type="button" aria-expanded={expanded}
             aria-label={expanded ? (locale === "it" ? "Chiudi percorso" : "Close journey") : (locale === "it" ? "Espandi percorso" : "Expand journey")}
-            className="group flex min-h-11 items-center gap-2 rounded-md min-[960px]:hidden"
+            className="group flex min-h-11 items-center gap-2 rounded-md min-[960px]:hidden forced-colors:focus-visible:outline forced-colors:focus-visible:outline-2 forced-colors:focus-visible:outline-offset-2"
             onClick={() => setExpanded(!expanded)} onKeyDown={closeOnEscape}>
             {heading}
             <ChevronDown aria-hidden="true" size={20} className="group-aria-expanded:rotate-180 motion-safe:transition-transform motion-safe:duration-200" />

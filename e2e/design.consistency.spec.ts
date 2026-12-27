@@ -245,6 +245,42 @@ test("Experience fits the desktop viewport and uses page scroll on narrow or sho
   }
 });
 
+for (const theme of ["light", "dark"] as const) {
+  test(`mobile ${theme}: Journey focus and scrolled navigation`, async ({ page }, testInfo) => {
+    await page.setViewportSize({ width: 390, height: 640 });
+    await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
+    await page.addInitScript(value => localStorage.setItem("theme", value), theme);
+    await page.goto("/it/about");
+    await stablePage(page);
+    const capture = (state: string) => page.screenshot({
+      path: testInfo.outputPath(`journey-mobile-${state}-${theme}.png`), animations: "disabled",
+    });
+    const toggle = page.locator("h1 button");
+    await toggle.press("Enter");
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
+    await toggle.press("Escape");
+    await expect(toggle).toBeFocused();
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await capture("escape-focus");
+    if (theme === "light") {
+      await page.emulateMedia({ forcedColors: "active" });
+      await expect(toggle).toHaveCSS("outline-style", "solid");
+      await capture("escape-focus-forced-colors");
+      await page.emulateMedia({ forcedColors: "none" });
+    }
+    const header = page.getByRole("banner");
+    await header.getByRole("button", { name: "Apri navigazione" }).click();
+    await expect(header.getByRole("navigation")).toBeVisible();
+    await page.evaluate(() => window.scrollTo(0, 200));
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(125);
+    await expect(header).toHaveCSS("height", "68px");
+    await capture("menu-reduced-motion");
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await expect(header).toHaveCSS("height", "56px");
+    await capture("menu-compact");
+  });
+}
+
 for (const mode of modes) {
   for (const theme of ["light", "dark"] as const) {
     test(`${mode.name} ${theme}: Home, unified Journey and footer remain consistent`, async ({ page }, testInfo) => {
