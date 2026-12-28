@@ -76,7 +76,8 @@ test("the D1 selector and M2 header use inline SVG flags without emoji", async (
   assert.match(selector, /role="menuitemradio"/);
   assert.match(selector, /document\.cookie/);
   assert.doesNotMatch(selector, /🇮🇹|🇬🇧/u);
-  assert.match(header, /sm:hidden/);
+  assert.match(header, /md:hidden/);
+  assert.match(header, /md:flex/);
   assert.match(header, /LanguageSelector/);
 });
 
