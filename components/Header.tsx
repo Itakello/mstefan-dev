@@ -17,6 +17,7 @@ export function Header({ locale }: { locale: Locale }) {
   const pathname = usePathname();
   const copy = getCopy(locale);
   const [isDark, setIsDark] = useState<boolean>(false);
+  const [turns, setTurns] = useState(0);
   const [menuOpen, setMenuOpen] = useState(false);
   const [ready, setReady] = useState(false);
   const headerRef = useRef<HTMLElement>(null);
@@ -86,14 +87,24 @@ export function Header({ locale }: { locale: Locale }) {
         menuButtonRef.current?.focus();
       }
     }} className="site-header relative flex items-center justify-between sm:pt-8 sm:h-[76px]">
-      <Link href={localizedPath(locale, "/")} aria-label={copy.header.homeLabel} onClick={() => setMenuOpen(false)} className="group min-w-0 no-underline">
-        <div className="flex min-w-0 items-center gap-3">
+      <Link href={localizedPath(locale, "/")} aria-label={copy.header.homeLabel} onClick={() => setMenuOpen(false)} className="min-w-0 font-semibold tracking-tight no-underline max-sm:text-sm max-sm:leading-tight max-[365px]:max-w-20 sm:truncate">
+        Massimo Stefan
+      </Link>
+      <button
+        type="button"
+        aria-label={copy.header.spinLogo}
+        className="header-logo grid size-11 place-items-center rounded-full active:opacity-70"
+        onClick={() => {
+          setMenuOpen(false);
+          setTurns(count => count + 1);
+        }}
+      >
+        <span className="grid size-full place-items-center motion-safe:transition-transform motion-safe:duration-700 motion-safe:ease-out motion-reduce:!transform-none" style={{ transform: `rotate(${turns}turn)` }}>
           <Image src="/icon-light.png" alt="" width={44} height={44} className="header-logo-image size-11 shrink-0 dark:hidden" priority unoptimized />
           <Image src="/icon.png" alt="" width={44} height={44} className="header-logo-image hidden size-11 shrink-0 dark:block" priority unoptimized />
           <span aria-hidden="true" className="header-mark-forced hidden size-11 shrink-0" />
-          <div className="font-semibold tracking-tight max-sm:text-sm max-sm:leading-tight max-[365px]:max-w-20 sm:truncate">Massimo Stefan</div>
-        </div>
-      </Link>
+        </span>
+      </button>
       <nav aria-label={copy.header.primaryNavigation} className="ml-auto mr-6 hidden items-center gap-6 text-sm sm:flex">
         {links.map((link) => (
           <Link

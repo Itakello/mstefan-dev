@@ -50,6 +50,11 @@ for (const locale of ["en", "it"]) {
       await expect.poll(() => icon.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0)).toBe(true);
       await expect(favicon).toHaveAttribute("href", "/icon-light.png");
       await expect(toggle).toBeHidden();
+      const logo = page.getByRole("button", { name: locale === "it" ? "Fai girare il logo" : "Spin the logo" });
+      await logo.click();
+      await logo.press("Space");
+      await expect(logo.locator("span").first()).toHaveAttribute("style", /rotate\(2turn\)/);
+      await expect(page).toHaveURL(new RegExp(`/${locale}/icon-check$`));
       await open.click();
       await expect(toggle).toHaveAttribute("aria-pressed", "false");
       await expect(switchLanguage).toBeVisible();
