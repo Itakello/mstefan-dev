@@ -44,7 +44,12 @@ export function applyLanguageChange(header: HTMLElement) {
   if (before.headerScroll) header.style.setProperty("--header-scroll", before.headerScroll);
   if (!animate) return;
 
-  if (CSS.highlights) {
+  // The locale layout remounts the story and timeline. Skip their entrance effects.
+  for (const animation of document.querySelector("main")?.getAnimations({ subtree: true }) ?? []) {
+    if (animation instanceof CSSAnimation && animation.effect?.getTiming().iterations === 1) animation.finish();
+  }
+
+  if (CSS.highlights && !matchMedia("(forced-colors: active)").matches) {
     const translated = new Highlight();
     const colors = new Map<HTMLElement, string>();
     for (const node of pageText()) {

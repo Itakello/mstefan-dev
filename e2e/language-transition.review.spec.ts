@@ -15,6 +15,10 @@ for (const width of [1280, 390]) {
       });
       const path = "/about?project=mstefan-dev";
       await page.goto(`/it${path}`);
+      await expect(page.locator("#selected-work-title")).toHaveText("mstefan.dev");
+      await expect.poll(() => page.evaluate(() => document.getAnimations().some(animation =>
+        animation instanceof CSSAnimation && /showLabel|reveal-story/.test(animation.animationName),
+      ))).toBe(false);
       for (const locale of ["en", "it"]) {
         const capture = (ms: number) => page.screenshot({
           path: testInfo.outputPath(`language-transition-${width}-${mode}-to-${locale}-${String(ms).padStart(3, "0")}.png`),
@@ -48,11 +52,18 @@ for (const width of [1280, 390]) {
           expect(await names()).not.toContain("translation");
           expect(await names()).not.toContain("flag-reveal");
         } else {
-          await expect.poll(names).toEqual(expect.arrayContaining(["flag-turn", "flag-reveal", "translation"]));
-          const faded = await page.evaluate(() => Array.from(CSS.highlights.get("translation")!, range => range.toString()));
-          expect(faded).toContain(locale === "it" ? "Percorso" : "Journey");
-          expect(faded).not.toContain("Massimo Stefan");
-          expect(faded).not.toContain("mstefan.dev");
+          await expect.poll(names).toEqual(expect.arrayContaining(["flag-turn", "flag-reveal"]));
+          expect(await names()).not.toEqual(expect.arrayContaining([expect.stringMatching(/showLabel|reveal-story/)]));
+          if (mode === "forced") {
+            expect(await names()).not.toContain("translation");
+            expect(await page.evaluate(() => CSS.highlights.has("translation"))).toBe(false);
+          } else {
+            expect(await names()).toContain("translation");
+            const faded = await page.evaluate(() => Array.from(CSS.highlights.get("translation")!, range => range.toString()));
+            expect(faded).toContain(locale === "it" ? "Percorso" : "Journey");
+            expect(faded).not.toContain("Massimo Stefan");
+            expect(faded).not.toContain("mstefan.dev");
+          }
           for (const ms of [90, 140, 210, 280, null]) {
             await page.evaluate(time => {
               for (const animation of (window as ReviewWindow).languageAnimations!) {
