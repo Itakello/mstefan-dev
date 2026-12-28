@@ -29,6 +29,32 @@ class LifecycleTests(unittest.TestCase):
         self.effects.healthy.return_value = False
         self.effects.cached_image.return_value = None
 
+    def test_publication_mount_survives_bootstrap_until_container_removal(self):
+        head = self.artifact["head"]
+        with patch.object(host, "STATE", Path(self.temp.name)), patch.object(host._snapshot, "DATA", Path(self.temp.name)), \
+             patch.object(host._snapshot, "export"), patch.object(host.Pilot, "start_with_snapshot") as start:
+            pilot = host.Pilot(self.config, "dummy-test-value")
+            pilot.start(head, "image")
+            source = Path(start.call_args.args[2])
+            self.assertTrue(source.is_dir())
+            pilot.start("b" * 40, "candidate")
+            candidate = Path(start.call_args.args[2])
+            self.assertNotEqual(source, candidate)
+            with patch.object(pilot, "children", return_value=[]):
+                pilot.drop_children(keep=head)
+                self.assertTrue(source.is_dir())
+                self.assertFalse(candidate.exists())
+            child = {"Config": {"Labels": {host.OWNER + ".head": head}}, "State": {"Running": True}, "Id": "container"}
+            with patch.object(pilot, "children", return_value=[child]), patch.object(host, "command") as command:
+                command.side_effect = TimeoutError
+                with self.assertRaises(TimeoutError):
+                    pilot.drop_children()
+                self.assertTrue(source.is_dir())
+                command.side_effect = None
+                command.return_value = b""
+                pilot.drop_children()
+                self.assertFalse(source.exists())
+
     def test_controller_makes_socket_ancestors_traversable_under_systemd_umask(self):
         state = Path(self.temp.name)
         (state / "github-token").write_text("dummy-test-value")

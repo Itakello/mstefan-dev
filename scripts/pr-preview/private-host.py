@@ -315,6 +315,13 @@ class Pilot:
                     time.sleep(0.25)
                 shutil.rmtree(self.directory / head, ignore_errors=True)
 
+        # A failed export or a crashed container can leave a publication without a child.
+        prefix = f"public-{self.key}-"
+        for path in STATE.glob(f"{prefix}*"):
+            head = path.name.removeprefix(prefix)
+            if HEAD.fullmatch(head) and head != keep:
+                shutil.rmtree(path)
+
     def drop_orphan_sockets(self):
         if not self.directory.exists():
             return
@@ -382,23 +389,24 @@ class Pilot:
             proof.unlink()
 
     def start(self, head, image):
-        with tempfile.TemporaryDirectory(prefix="public-", dir=STATE) as directory:
-            _snapshot.export(Path(directory))
-            activity = _snapshot.DATA / "activity/activity.json"
-            if activity.is_file():
-                with activity.open("rb") as stream:
-                    raw = stream.read(10 * 1024 * 1024 + 1)
-                if len(raw) > 10 * 1024 * 1024:
-                    raise ValueError("Oversized Activity snapshot")
-                public = command("docker", "run", "--rm", "-i", "--pull", "never", "--network", "none",
-                    "--memory", "128m", "--read-only", "--cap-drop", "ALL", "--security-opt", "no-new-privileges",
-                    "--mount", f"type=bind,source={INSTALL}/public-activity.mjs,target=/opt/scripts/pr-preview/public-activity.mjs,readonly",
-                    "--mount", f"type=bind,source={INSTALL}/activityData.ts,target=/opt/lib/activityData.ts,readonly",
-                    "--entrypoint", "node", self.config["tool_image"], "/opt/scripts/pr-preview/public-activity.mjs", data=raw)
-                output = Path(directory) / "activity.json"
-                output.write_bytes(public)
-                output.chmod(0o444)
-            self.start_with_snapshot(head, image, directory)
+        directory = STATE / f"public-{self.key}-{head}"
+        directory.mkdir(mode=0o700)
+        _snapshot.export(directory)
+        activity = _snapshot.DATA / "activity/activity.json"
+        if activity.is_file():
+            with activity.open("rb") as stream:
+                raw = stream.read(10 * 1024 * 1024 + 1)
+            if len(raw) > 10 * 1024 * 1024:
+                raise ValueError("Oversized Activity snapshot")
+            public = command("docker", "run", "--rm", "-i", "--pull", "never", "--network", "none",
+                "--memory", "128m", "--read-only", "--cap-drop", "ALL", "--security-opt", "no-new-privileges",
+                "--mount", f"type=bind,source={INSTALL}/public-activity.mjs,target=/opt/scripts/pr-preview/public-activity.mjs,readonly",
+                "--mount", f"type=bind,source={INSTALL}/activityData.ts,target=/opt/lib/activityData.ts,readonly",
+                "--entrypoint", "node", self.config["tool_image"], "/opt/scripts/pr-preview/public-activity.mjs", data=raw)
+            output = directory / "activity.json"
+            output.write_bytes(public)
+            output.chmod(0o444)
+        self.start_with_snapshot(head, image, directory)
 
     def start_with_snapshot(self, head, image, directory):
         target = self.directory / head
