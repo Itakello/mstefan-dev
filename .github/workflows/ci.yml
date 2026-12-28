@@ -11,6 +11,8 @@ permissions:
 
 jobs:
   project-technologies:
+    name: ${{ github.event.action == 'edited' && !github.event.changes.base && 'project-technologies (text edit)' || 'project-technologies' }}
+    if: github.event.action != 'edited' || github.event.changes.base
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -114,7 +116,8 @@ jobs:
             }
 
   docs-workflow-integrity:
-    if: github.event_name == 'pull_request'
+    name: ${{ github.event.action == 'edited' && !github.event.changes.base && 'docs-workflow-integrity (text edit)' || 'docs-workflow-integrity' }}
+    if: github.event_name == 'pull_request' && (github.event.action != 'edited' || github.event.changes.base)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -135,6 +138,8 @@ jobs:
           fi
 
   verify:
+    name: ${{ github.event.action == 'edited' && !github.event.changes.base && 'verify (text edit)' || 'verify' }}
+    if: github.event.action != 'edited' || github.event.changes.base
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:

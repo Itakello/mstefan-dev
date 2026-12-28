@@ -11,11 +11,6 @@ on:
         required: true
         type: string
 
-# Shared with the existing paid reviewer to serialize dollar admission.
-concurrency:
-  group: ai-visual-review
-  cancel-in-progress: false
-
 permissions:
   contents: read
   actions: read
@@ -25,7 +20,11 @@ permissions:
 
 jobs:
   explore:
-    if: github.event_name == 'workflow_dispatch' || (vars.MSTEFAN_CODEX_UI_EXPLORATION_ENABLED == 'true' && github.event.workflow_run.conclusion == 'success')
+    # Shared with the existing paid reviewer to serialize dollar admission.
+    concurrency:
+      group: ai-visual-review
+      cancel-in-progress: false
+    if: github.event_name == 'workflow_dispatch' || (vars.MSTEFAN_CODEX_UI_EXPLORATION_ENABLED == 'true' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.display_title != 'PR text edit')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
