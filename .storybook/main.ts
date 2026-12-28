@@ -6,6 +6,7 @@ const config: StorybookConfig = {
   core: { disableTelemetry: true },
   viteFinal: async config => ({ ...config, publicDir: false }),
   staticDirs: [
+    { from: "../public/journey", to: "/journey" },
     { from: "../public/portrait-2.webp", to: "/portrait-2.webp" },
     { from: "../public/profile-photo.webp", to: "/profile-photo.webp" },
     { from: "../public/profile-photo.jpg", to: "/workshop-portrait.jpg" },

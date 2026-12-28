@@ -11,7 +11,9 @@
 .dot:enabled:hover::before, .dot[data-active=true]::before { outline: 1px solid currentColor; outline-offset: 2px; }
 .rows { position: relative; grid-column: 3; margin: 0; padding: 0 0 6px; list-style: none; min-width: 0; }
 
-.row { padding: 7px 8px; display: flex; align-items: flex-start; flex-direction: column; width: 100%; border-radius: 8px; text-align: left; line-height: 1.3; font-size: 13px; }
+.icon { position: absolute; left: 8px; top: 50%; transform: translateY(-50%); }
+.row { position: relative; padding: 7px 8px; display: flex; align-items: flex-start; flex-direction: column; width: 100%; border-radius: 8px; text-align: left; line-height: 1.3; font-size: 13px; }
+.row:has(.icon img) { padding-left: 32px; }
 .row strong { font-size: 14px; font-weight: 550; overflow-wrap: anywhere; }
 .row span:not(:first-child), .row time { color: var(--page-muted); }
 .row time { font: 11px/1.5 ui-monospace,monospace; }
@@ -67,6 +69,12 @@
   .recent .explore { display: block; }
   .recent .rows, .expanded .rows { visibility: visible; }
   .expanded .explore { display: block; }
+}
+@media (max-width: 360px) {
+  .tree:not(.recent) .rows { padding-right: 0; }
+  .row { padding-inline: 4px; }
+  .icon { left: 4px; }
+  .row:has(.icon img) { padding-left: 24px; }
 }
 @media (forced-colors: active) {
   .graph g > path:not([stroke-width]) { stroke: CanvasText; }

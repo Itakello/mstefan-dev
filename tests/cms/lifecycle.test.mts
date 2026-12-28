@@ -505,7 +505,7 @@ test('nested career branches share junctions and synchronize graph and Experienc
     });
     await expect(page.locator('#career-story')).toHaveAttribute('aria-label', 'Experience');
     await expect(page.locator('#career-story h2')).toHaveText('Software Engineer');
-    await expect(page.locator('#career-story img')).toHaveAttribute('src', /\/profile-photo\.webp$/);
+    await expect(page.locator('#career-story figure img')).toHaveAttribute('src', /\/profile-photo\.webp$/);
     await expect(page.getByRole('link', { name: /Read story/i })).toHaveCount(0);
     await expect(graph.locator('[data-career-label]')).toHaveCount(0);
     await projectTitle.hover();
@@ -518,8 +518,8 @@ test('nested career branches share junctions and synchronize graph and Experienc
     await page.route(`**${photo.url}`, async route => { await photoGate; await route.continue(); });
     await page.route(`**${pdfFile.url}`, async route => { await pdfGate; await route.continue(); });
     await projectTitle.click();
-    await expect(page.locator('#career-story img')).toHaveAttribute('src', new URL(photo.url, base).href);
-    await expect(page.locator('#career-story img')).toHaveAttribute('alt', 'Synthetic experience portrait');
+    await expect(page.locator('#career-story figure img')).toHaveAttribute('src', new URL(photo.url, base).href);
+    await expect(page.locator('#career-story figure img')).toHaveAttribute('alt', 'Synthetic experience portrait');
     const pdfPreview = page.locator('#career-story [data-pdf-document]');
     await expect(pdfPreview.getByRole('heading', { name: 'Synthetic project PDF' })).toBeVisible();
     await expect(pdfPreview.getByRole('link', { name: 'Download PDF' }).first()).toHaveAttribute('href', new RegExp(pdfFile.url!.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$'));
@@ -562,9 +562,9 @@ test('nested career branches share junctions and synchronize graph and Experienc
     await graph.locator('button[data-career-job="work/next"]').click();
     await expect(page.locator('#career-story h2')).toHaveText('Synthetic test experience');
     await expect(page.locator('#career-story')).toHaveAttribute('aria-label', 'H');
-    await expect(page.locator('#career-story img')).toHaveAttribute('src', new URL(documentPhoto.url, base).href);
-    await expect(page.locator('#career-story img')).toHaveAttribute('alt', 'Document-only experience photo');
-    const landscape = page.locator('#career-story img');
+    await expect(page.locator('#career-story figure img')).toHaveAttribute('src', new URL(documentPhoto.url, base).href);
+    await expect(page.locator('#career-story figure img')).toHaveAttribute('alt', 'Document-only experience photo');
+    const landscape = page.locator('#career-story figure img');
     await expect(landscape).toBeVisible();
     const landscapeBox = (await landscape.boundingBox())!;
     assert.ok(Math.abs(landscapeBox.width / landscapeBox.height - 1.6) < 0.01, 'Landscape photo must preserve its proportions');
@@ -575,7 +575,7 @@ test('nested career branches share junctions and synchronize graph and Experienc
     await projectTitle.click();
     await expect(page.locator('#career-story article header').getByText('F', { exact: true })).toBeVisible();
 
-    await expect.poll(() => page.locator('#career-story img').evaluate((image) => (image as HTMLImageElement).complete && (image as HTMLImageElement).naturalWidth > 0)).toBe(true);
+    await expect.poll(() => page.locator('#career-story figure img').evaluate((image) => (image as HTMLImageElement).complete && (image as HTMLImageElement).naturalWidth > 0)).toBe(true);
     await page.setViewportSize({ width: 1440, height: 900 });
     assert.ok(await page.locator('#career-story').evaluate((story) => story.querySelector('figure')!.getBoundingClientRect().width < story.getBoundingClientRect().width));
     assert.ok(await page.locator('#career-story article').evaluate((article) => {
@@ -591,7 +591,7 @@ test('nested career branches share junctions and synchronize graph and Experienc
     const mainRow = graph.locator('[data-career-main-row]');
     const mainline = graph.locator('svg[role="group"] [data-career-main-branch]');
     await mainRow.click();
-    await expect(page.locator('#career-story img')).toHaveAttribute('src', /\/profile-photo\.webp$/);
+    await expect(page.locator('#career-story figure img')).toHaveAttribute('src', /\/profile-photo\.webp$/);
     await expect(page.locator('#career-story [data-pdf-document]')).toHaveCount(0);
     await expect(page.getByRole('link', { name: /Read story/i })).toHaveCount(0);
     assert.ok(await page.locator('#career-story article').evaluate((article) => {
@@ -645,7 +645,7 @@ test('nested career branches share junctions and synchronize graph and Experienc
     await emptyStory.click();
     await expect(emptyStory).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('#career-story article header').getByText('E', { exact: true })).toBeVisible();
-    await expect(page.locator('#career-story img')).toHaveAttribute('src', new URL(hiddenPhoto.url, base).href);
+    await expect(page.locator('#career-story figure img')).toHaveAttribute('src', new URL(hiddenPhoto.url, base).href);
     assert.ok([401, 403, 404].includes((await fetch(new URL(hiddenPhoto.url, base))).status), 'Authenticated draft photo remains unavailable publicly');
     await expect(page.getByRole('link', { name: /Read story/i })).toHaveCount(0);
     await page.setViewportSize({ width: 320, height: 800 });
@@ -667,11 +667,11 @@ test('nested career branches share junctions and synchronize graph and Experienc
     const italianGraph = page.locator('#career');
     await italianGraph.locator('button[data-career-job="work/company/project"]').click();
     await expect(page.locator('#career-story figure').getByRole('status')).toHaveText('Foto non disponibile.');
-    await expect(page.locator('#career-story img')).toBeHidden();
+    await expect(page.locator('#career-story figure img')).toBeHidden();
     await expect(reader.getByRole('status')).toContainText('Anteprima non disponibile.');
     await expect(reader.getByRole('link', { name: 'Scarica PDF' })).toBeVisible();
     await italianGraph.locator('[data-career-main-row]').click();
-    await expect(page.locator('#career-story img')).toBeVisible();
+    await expect(page.locator('#career-story figure img')).toBeVisible();
     await page.unroute(`**${photo.url}`);
     await page.unroute(`**${pdfFile.url}`);
     let releaseItalianPhoto!: () => void;
@@ -702,8 +702,8 @@ test('nested career branches share junctions and synchronize graph and Experienc
     for (const locale of ['en', 'it']) {
       await page.goto(`${base}/${locale}/about?preview=1&previewSource=career#career`);
       await page.locator('button[data-career-job="work/next"]').click();
-      await expect(page.locator('#career-story img')).toHaveAttribute('src', new URL(documentPhoto.url, base).href);
-      await expect(page.locator('#career-story img')).toHaveAttribute('alt', locale === 'en' ? 'Document-only experience photo' : 'Foto esperienza con documento');
+      await expect(page.locator('#career-story figure img')).toHaveAttribute('src', new URL(documentPhoto.url, base).href);
+      await expect(page.locator('#career-story figure img')).toHaveAttribute('alt', locale === 'en' ? 'Document-only experience photo' : 'Foto esperienza con documento');
       await mkdir('.artifacts/career-document-photo-shared', { recursive: true });
       await page.screenshot({ path: `.artifacts/career-document-photo-shared/${locale}-document-only-photo.png`, fullPage: true });
       const html = await (await request(`/${locale}/about`)).text();
@@ -854,7 +854,7 @@ test('degree results follow stories while other attachments retain previews', { 
               await expect(page.locator('footer a').first()).toHaveCSS('color', theme === 'dark' ? 'rgba(255, 255, 255, 0.65)' : 'rgba(0, 0, 0, 0.65)');
               await stablePage(page);
               if (degree === 'bachelor') {
-                const photo = page.locator('#career-story img');
+                const photo = page.locator('#career-story figure img');
                 await expect(photo).toHaveAttribute('src', new URL(degreePhoto.url, base).href);
                 await expect(photo).toBeVisible();
                 assert.ok(await photo.evaluate((image) => (image as HTMLImageElement).complete && (image as HTMLImageElement).naturalWidth > 0), 'Document-only degree photo must decode before every capture');

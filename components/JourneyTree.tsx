@@ -1,6 +1,7 @@
 "use client";
 
 import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { JourneyIcon } from "./JourneyIcon";
 import { BranchTag } from "./Branch";
 import { Graph, CalendarYears, careerEntryKey, MAIN_KEY, DEFAULT_MAINLINE_COLOR } from "./CareerGraph";
 import { careerSpan, layoutCareerRows, careerBranchColor, formatCareerMonth, formatCareerPeriod, monthStart } from "@/lib/career-timeline";
@@ -294,6 +295,7 @@ export function JourneyTree({ locale, jobs, projects, home, selected, onSelect, 
       <ol ref={list} className={styles.rows} data-filtering={mix.length > 1 || undefined}>
         <li className={profileVisible ? undefined : "invisible"}><button className={styles.row} type="button" aria-pressed={selected===JOURNEY_PERSONAL_KEY} onClick={()=>choose(JOURNEY_PERSONAL_KEY)}>
           <BranchTag name="master"/><strong>{profile.mainTitle}</strong>
+          <span className={styles.icon}><JourneyIcon entry="profile" /></span>
         </button></li>
         {renderedRows.map((r,i) => <li data-entry={visible(r) || undefined} className={visible(r) ? undefined : "invisible"} key={r.key} style={{position:"absolute",width:"100%",top:tops[i]}}>
           <button type="button" className={styles.row} aria-pressed={r.key===selected} data-hover={hover===r.key}
@@ -309,6 +311,7 @@ export function JourneyTree({ locale, jobs, projects, home, selected, onSelect, 
                 {r.project.type && <> · {categories[r.project.type]}</>}
               </span>
             </>}
+            <span className={styles.icon}><JourneyIcon entry={r.job ?? r.project} /></span>
           </button>
         </li>)}
       </ol>

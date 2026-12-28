@@ -492,15 +492,12 @@ a {
   color: color-mix(in srgb, var(--page-text) 76%, var(--badge-color));
   background: color-mix(in srgb, var(--badge-color) 12%, transparent);
 }
-.work-category { --badge-color: var(--category-color); }
-.work-category[data-category="Website"] { --category-color: #055d7d; }
-.work-category[data-category="App"] { --category-color: #7545b9; }
-.work-category[data-category="Tool"] { --category-color: #066b54; }
-.work-category[data-category="Research"] { --category-color: #805718; }
-.dark .work-category[data-category="Website"] { --category-color: #25b8f3; }
-.dark .work-category[data-category="App"] { --category-color: #c084fc; }
-.dark .work-category[data-category="Tool"] { --category-color: #34d399; }
-.dark .work-category[data-category="Research"] { --category-color: #bf8a2b; }
+.work-category {
+  gap: 4px;
+  color: var(--page-muted);
+  border: 1px solid color-mix(in srgb, currentColor 50%, transparent);
+  background: color-mix(in srgb, currentColor 5%, transparent);
+}
 .career-tag { --branch-color: var(--career-main, #25b8f3); --badge-color: var(--branch-color); flex-shrink: 0; max-width: 100%; gap: 5px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
 .career-tag svg { flex-shrink: 0; color: color-mix(in srgb, var(--branch-color) 63%, var(--page-text)); }
 .career-tag > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

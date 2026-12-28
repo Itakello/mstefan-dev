@@ -7,7 +7,8 @@ import { AcademicMaterials, projectAcademicDocumentUrls, projectMaterialsScope }
 import { JourneyRelationLink } from "./JourneyRelationLink";
 
 import { useSelectionQuery } from "./useSelectionQuery";
-import { BookOpen, Images, Presentation, ExternalLink, Monitor, Smartphone, Trophy, Building2, MapPin, CalendarDays } from "lucide-react";
+import { JourneyIcon } from "@/components/JourneyIcon";
+import { BookOpen, Images, Presentation, ExternalLink, Monitor, Smartphone, Trophy, MapPin, CalendarDays } from "lucide-react";
 import { AnimatePresence, motion, useIsPresent, useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
@@ -19,6 +20,7 @@ import { MediaPreview } from "@/components/MediaPreview";
 import { PreviewArrows } from "@/components/PreviewArrows";
 import { StackBadge } from "@/components/StackBadge";
 import { BrandIcon } from "@/components/BrandIcon";
+import { JourneyCategory } from "@/components/JourneyCategory";
 import { BranchTag, RepoToolbar } from "@/components/Branch";
 import { formatCareerPeriod } from "@/lib/career-timeline";
 import type { CareerContent } from "@/lib/cms/career-media";
@@ -185,7 +187,7 @@ export function WorkExplorer({ locale, items, stackCatalog, detail, experience, 
             {projects.map(item => <button key={item.id} type="button" onClick={() => selectProject(item.id)}
               aria-label={copy.websites.selectSite(item.name)} aria-current={item.id === selected.id ? "true" : undefined}
               className={`block w-full border-b border-black/10 px-4 py-3 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[hsl(var(--accent))] dark:border-white/10 ${item.id === selected.id ? "bg-[var(--surface-selected)]" : "hover:bg-[var(--surface-hover)]"}`}>
-              <span className="flex flex-wrap items-center gap-2"><span className="font-semibold [overflow-wrap:anywhere]">{item.name}</span>{item.type && <span className="work-category" data-category={item.type}>{copy.work.types[item.type]}</span>}</span>
+              <span className="flex flex-wrap items-center gap-2"><span className="font-semibold [overflow-wrap:anywhere]">{item.name}</span>{item.type && <span className="work-category">{copy.work.types[item.type]}</span>}</span>
               <span className="mt-1 line-clamp-1 text-sm leading-5 text-black/60 dark:text-white/60">{item.shortDescription || item.description}</span>
             </button>)}
           </section>
@@ -198,16 +200,16 @@ export function WorkExplorer({ locale, items, stackCatalog, detail, experience, 
         <div className="grid grid-cols-1 gap-5">
           <div className="min-w-0">
             {experience && <BranchTag as="p" name={experience.branchName} color={experience.color} className="mb-2" />}
-            <h2 id="selected-work-title" className="text-2xl font-semibold tracking-tight [overflow-wrap:anywhere]">{selected.name}</h2>
+            <h2 id="selected-work-title" className="text-2xl font-semibold tracking-tight [overflow-wrap:anywhere]">{detail && !experience && <span className="mr-2 inline-block align-middle empty:hidden"><JourneyIcon entry={selected} /></span>}{selected.name}</h2>
             {experience && <div className="mt-2 flex flex-wrap gap-x-4 gap-y-2 text-sm text-[var(--page-muted)]">
-              <span className="inline-flex items-center gap-1.5"><Building2 size={16} aria-hidden />{experience.company}</span>
+              <span className="inline-flex items-center gap-1.5"><JourneyIcon entry={experience} organizationMetadata />{experience.company}</span>
               {experience.place && <span className="inline-flex items-center gap-1.5"><MapPin size={16} aria-hidden />{experience.place}</span>}
               <span className="inline-flex items-center gap-1.5"><CalendarDays size={16} aria-hidden />{formatCareerPeriod(experience, locale, now)}</span>
               <span>{experience.role}</span>
             </div>}
             {(selected.type || metadata.length > 0) && <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-black/55 dark:text-white/55">
               {metadata.length > 0 && <span>{metadata.join(" · ")}</span>}
-              {selected.type && <span className="work-category" data-category={selected.type}>{copy.work.types[selected.type]}</span>}
+              {selected.type && <JourneyCategory project={selected.type} locale={locale} />}
             </div>}
             {(screenshotUrl || selected.paperUrl || selected.slidesUrl) && <section aria-label={selected.paperUrl || selected.slidesUrl ? copy.work.research : copy.work.media} className="my-4">
             <MediaPreview mediaKind={activeKind} key={selected.id} title={selected.name} locale={locale} controls={mediaControls}>{enlarge => <>

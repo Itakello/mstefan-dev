@@ -1,6 +1,6 @@
 "use client";
 
-import { AppWindow, BriefcaseBusiness, Check, ChevronDown, Filter, GitBranch, GitCommitHorizontal, Globe, GraduationCap, Layers, Microscope, Minus, Search, Wrench, X } from "lucide-react";
+import { Check, ChevronDown, Filter, GitBranch, GitCommitHorizontal, Layers, Minus, Search, X } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState, type ComponentProps } from "react";
 import { flushSync } from "react-dom";
@@ -9,6 +9,7 @@ import { PROJECT_TYPES } from "@/lib/projectPublication";
 import { getCopy } from "@/lib/i18n/copy";
 import { experienceProjects, experienceSlugs, experienceTitle, journeySelection, projectOriginExperience } from "@/lib/journeyResearch";
 import { careerBranchColor } from "@/lib/career-timeline";
+import { experienceCategories, projectIcons } from "./JourneyCategory";
 import { JourneyNav } from "./JourneyNav";
 import { AboutContent } from "./cms/AboutContent";
 import { WorkExplorer } from "./WorkExplorer";
@@ -38,15 +39,10 @@ export function Journey({career, content, locale, now, items, stackCatalog}: Pro
   const jobs = career.jobs ?? [];
   const it = locale === "it";
   const projectLabels = getCopy(locale).work.types;
-  const projectIcons = { Website: Globe, App: AppWindow, Tool: Wrench, Research: Microscope };
   const groups = [
     {
       key: "experience", icon: GitBranch, label: it ? "Esperienze" : "Experience",
-      types: [
-        { value: "work", icon: BriefcaseBusiness, label: it ? "Lavoro" : "Work" },
-        { value: "education", icon: GraduationCap, label: it ? "Formazione" : "Education" },
-        { value: "research", icon: Microscope, label: it ? "Ricerca" : "Research" },
-      ].filter(type => jobs.some(job => job.branchName?.startsWith(type.value + "/"))),
+      types: experienceCategories(locale).filter(type => jobs.some(job => job.branchName?.startsWith(type.value + "/"))),
     },
     {
       key: "work", icon: GitCommitHorizontal, label: it ? "Progetti" : "Projects",
