@@ -1,0 +1,27 @@
+components/cms/AboutContent.tsx
+  s_9b2329560f73a5::t_c5b5e83729b85f 98
+components/JourneyIcon.tsx
+  s_9b2329560f73a5::t_c5b5e83729b85f 2,5-6,19,27
+components/WorkExplorer.tsx
+  s_9b2329560f73a5::t_c5b5e83729b85f 205
+e2e/design.consistency.spec.ts
+  s_9b2329560f73a5::t_c5b5e83729b85f 126-127
+  s_9b2329560f73a5::t_bd22e1aca7000c 128
+  s_9b2329560f73a5::t_24274cc8749369 130
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c0d12d54b0fdf2e1c5ea2f3710624ac7645d27a5",
+  "prompts": {},
+  "sessions": {
+    "s_9b2329560f73a5": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba6a-79b1-7001-97ed-3f8ce0a48457",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
