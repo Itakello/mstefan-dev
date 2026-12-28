@@ -20,6 +20,7 @@ type SiteCopy = {
   metadata: Record<PublicPage, { title: string; description: string }>;
   header: {
     homeLabel: string;
+    spinLogo: string;
     primaryNavigation: string;
     navigationPreferences: string;
     portraitAlt: string;
@@ -95,6 +96,7 @@ export const copy = {
       },
     },
     header: {
+      spinLogo: "Spin the logo",
       homeLabel: "Massimo Stefan home",
       primaryNavigation: "Main navigation",
       navigationPreferences: "Navigation and preferences",
@@ -200,6 +202,7 @@ export const copy = {
       },
     },
     header: {
+      spinLogo: "Fai girare il logo",
       homeLabel: "Home di Massimo Stefan",
       primaryNavigation: "Navigazione principale",
       navigationPreferences: "Navigazione e preferenze",

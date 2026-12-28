@@ -125,12 +125,15 @@ a {
   backdrop-filter: blur(var(--header-compact));
 }
 
-.site-header :is(.header-logo-image, .header-mark-forced) {
+.site-header .header-logo {
   position: absolute;
   top: 50%;
   @media (width >= 640px) { top: 54px; }
   left: 50%;
   translate: -50% -50%;
+}
+
+.site-header :is(.header-logo-image, .header-mark-forced) {
   rotate: calc(var(--header-scroll, 0) * 0.55deg);
   width: calc(44px - 10px * var(--header-progress));
   height: calc(44px - 10px * var(--header-progress));

@@ -30,7 +30,7 @@ for (const systemTheme of ["light", "dark"] as const) {
 }
 
 for (const locale of ["en", "it"]) {
-  for (const width of [1280, 390]) {
+  for (const width of [1280, 768, 640, 390]) {
     test(`${locale} ${width}px menu, header and favicon follow the selected theme`, async ({ page }) => {
       await page.setViewportSize({ width, height: 800 });
       await page.setExtraHTTPHeaders({ "x-real-ip": "127.0.0.1" });
@@ -49,28 +49,42 @@ for (const locale of ["en", "it"]) {
       await expect(icon).toHaveAttribute("src", "/icon-light.png");
       await expect.poll(() => icon.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0)).toBe(true);
       await expect(favicon).toHaveAttribute("href", "/icon-light.png");
-      await expect(toggle).toBeHidden();
-      await open.click();
+      if (width < 768) await expect(toggle).toBeHidden();
+      else {
+        await expect(open).toHaveCount(0);
+        await expect(page.getByRole("navigation", { name: locale === "it" ? "Navigazione principale" : "Main navigation", exact: true })).toBeVisible();
+        await expect(page.getByRole("navigation", { name: locale === "it" ? "Navigazione e preferenze" : "Navigation and preferences", exact: true })).toHaveCount(0);
+        await expect(toggle).toBeVisible();
+        await expect(switchLanguage).toBeVisible();
+      }
+      const logo = page.getByRole("button", { name: locale === "it" ? "Fai girare il logo" : "Spin the logo" });
+      await logo.click();
+      await logo.press("Space");
+      await expect(logo.locator("span").first()).toHaveAttribute("style", /rotate\(2turn\)/);
+      await expect(page).toHaveURL(new RegExp(`/${locale}/icon-check$`));
+      if (width < 768) await open.click();
       await expect(toggle).toHaveAttribute("aria-pressed", "false");
       await expect(switchLanguage).toBeVisible();
       await expect(currentLanguage).toHaveCount(0);
       await expect(page.getByRole("menuitemradio")).toHaveCount(0);
-      await switchLanguage.press("Escape");
-      await expect(open).toBeFocused();
-      await expect(toggle).toBeHidden();
-      await open.click();
-      await page.locator("main").click({ position: { x: 5, y: 5 } });
-      await expect(toggle).toBeHidden();
-      await open.click();
+      if (width < 768) {
+        await switchLanguage.press("Escape");
+        await expect(open).toBeFocused();
+        await expect(toggle).toBeHidden();
+        await open.click();
+        await page.locator("main").click({ position: { x: 5, y: 5 } });
+        await expect(toggle).toBeHidden();
+        await open.click();
+      }
       await toggle.click();
       await expect(toggle).toHaveAttribute("aria-pressed", "true");
       await expect(icon).toHaveAttribute("src", "/icon.png");
       await expect(favicon).toHaveAttribute("href", "/icon.png");
-      await close.click();
+      if (width < 768) await close.click();
       await page.getByRole("link", { name: locale === "it" ? "Home di Massimo Stefan" : "Massimo Stefan home", exact: true }).click();
       await expect(page).toHaveURL(new RegExp(`/${locale}$`));
       await expect(favicon).toHaveAttribute("href", "/icon.png");
-      if (width < 640) await open.click();
+      if (width < 768) await open.click();
       await page.locator("header").getByRole("link", { name: locale === "it" ? "Percorso" : "Journey", exact: true }).click();
       await expect(page).toHaveURL(new RegExp(`/${locale}/about$`));
       await expect(icon).toHaveAttribute("src", "/icon.png");
@@ -78,7 +92,7 @@ for (const locale of ["en", "it"]) {
       await page.reload();
       await expect(icon).toHaveAttribute("src", "/icon.png");
       await expect(favicon).toHaveAttribute("href", "/icon.png");
-      await open.click();
+      if (width < 768) await open.click();
       await toggle.click();
       await expect(icon).toHaveAttribute("src", "/icon-light.png");
       await expect(favicon).toHaveAttribute("href", "/icon-light.png");
@@ -87,14 +101,14 @@ for (const locale of ["en", "it"]) {
       await expect(page).toHaveURL(new RegExp(`/${nextLocale}/about$`));
       await expect(favicon).toHaveAttribute("href", "/icon-light.png");
       await expect(switchLanguage).toBeHidden();
-      await page.getByRole("button", { name: nextLocale === "it" ? "Apri navigazione" : "Open navigation", exact: true }).click();
+      if (width < 768) await page.getByRole("button", { name: nextLocale === "it" ? "Apri navigazione" : "Open navigation", exact: true }).click();
       await expect(currentLanguage).toBeVisible();
       await expect(switchLanguage).toHaveCount(0);
     });
   }
 }
 
-for (const width of [1280, 390]) {
+for (const width of [640, 390]) {
   test(`${width}px menu closes when keyboard focus leaves`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
     await page.goto("/en/icon-check");
@@ -109,7 +123,7 @@ for (const width of [1280, 390]) {
     await page.setViewportSize({ width, height: 800 });
     await page.goto("/en/icon-check");
     await page.getByRole("button", { name: "Open navigation", exact: true }).click();
-    if (width >= 640) await expect(page.getByRole("navigation", { name: "Main navigation", exact: true })).toBeVisible();
+    await expect(page.getByRole("navigation", { name: "Main navigation", exact: true })).toBeHidden();
     await expect(page.getByRole("navigation", { name: "Navigation and preferences", exact: true })).toBeVisible();
   });
 
@@ -138,7 +152,6 @@ test("system theme and manual toggle work when local storage is blocked", async 
   });
   await page.goto("/en");
   await expect(page.locator("html")).toHaveClass(/\bdark\b/);
-  await page.getByRole("button", { name: "Open navigation", exact: true }).click();
   await page.getByRole("button", { name: "Toggle theme", exact: true }).click();
   await expect(page.locator("html")).not.toHaveClass(/\bdark\b/);
 });
@@ -148,7 +161,7 @@ test("desktop header tracks Journey detail scrolling and resets on Home", async 
   await page.goto("/it/about");
   const header = page.getByRole("banner");
   const logo = header.locator("img:visible");
-  await expect(header.getByRole("button", { name: "Apri navigazione" })).toBeEnabled();
+  await expect(header.getByRole("button", { name: "Cambia tema" })).toBeEnabled();
   await page.locator("#journey-detail").evaluate(element => element.scrollTop = 100);
   await expect(logo).toHaveCSS("rotate", "55deg");
   const box = await logo.boundingBox();
