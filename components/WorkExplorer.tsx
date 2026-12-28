@@ -202,7 +202,7 @@ export function WorkExplorer({ locale, items, stackCatalog, detail, experience, 
             {experience && <BranchTag as="p" name={experience.branchName} color={experience.color} className="mb-2" />}
             <h2 id="selected-work-title" className="text-2xl font-semibold tracking-tight [overflow-wrap:anywhere]">{detail && !experience && <span className="mr-2 inline-block align-middle empty:hidden"><JourneyIcon entry={selected} /></span>}{selected.name}</h2>
             {experience && <div className="mt-2 flex flex-wrap gap-x-4 gap-y-2 text-sm text-[var(--page-muted)]">
-              <span className="inline-flex items-center gap-1.5"><JourneyIcon entry={experience} />{experience.company}</span>
+              <span className="inline-flex items-center gap-1.5"><JourneyIcon entry={experience} organizationMetadata />{experience.company}</span>
               {experience.place && <span className="inline-flex items-center gap-1.5"><MapPin size={16} aria-hidden />{experience.place}</span>}
               <span className="inline-flex items-center gap-1.5"><CalendarDays size={16} aria-hidden />{formatCareerPeriod(experience, locale, now)}</span>
               <span>{experience.role}</span>
