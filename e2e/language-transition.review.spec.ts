@@ -40,7 +40,7 @@ for (const width of [1280, 390]) {
           }
           if (!matchMedia("(prefers-reduced-motion: reduce)").matches) pause();
         });
-        await language.click();
+        await language.press("Enter");
         await expect(page).toHaveURL(`/${locale}${path}`);
         const root = page.locator("html");
         await expect.poll(() => root.evaluate(el => el.classList.contains("dark"))).toBe(mode === "dark");
@@ -77,7 +77,12 @@ for (const width of [1280, 390]) {
         await expect(page.locator("#selected-work-title")).toHaveText("mstefan.dev");
         await expect(page.locator("header[data-translating]")).toHaveCount(0);
         if (width === 390) await expect(page.locator("header .lucide-menu")).toHaveCSS("opacity", "1");
+        const focus = width === 390 ? 'header [aria-controls="site-navigation"]' : "header button[lang]";
+        await expect(page.locator(focus + ":focus-visible")).toHaveCount(1);
         await capture(400);
+        await page.keyboard.press("Tab");
+        await expect(page.locator(width === 390 ? "main h1 button:focus-visible" : "header button[aria-pressed]:focus-visible")).toHaveCount(1);
+        await capture(500);
       }
     });
   }

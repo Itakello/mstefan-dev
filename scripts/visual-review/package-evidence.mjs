@@ -95,7 +95,7 @@ for (const locale of ["en", "it"]) {
       columns.push(column);
     }
     if (columns.length === 2) {
-      packPngs(columns, join(dirname(columns[0]), `language-transition-desktop-mobile-${mode}-to-${locale}.png`), originals, "hstack");
+      packPngs(columns, join(dirname(columns[0]), `language-transition-desktop-mobile-${mode}-to-${locale}-keyboard-focus-next-tab.png`), originals, "hstack");
     }
   }
 }

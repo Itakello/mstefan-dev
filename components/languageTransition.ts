@@ -14,6 +14,7 @@ function snapshot(path: string) {
   return {
     path,
     text: new Set(Array.from(pageText(), node => node.textContent)),
+    keyboard: document.activeElement?.matches("button[lang]:focus-visible"),
     dark: document.documentElement.classList.contains("dark"),
     top: window.scrollY,
     offsets: panels.map(selector => document.querySelector(selector)?.scrollTop),
@@ -42,6 +43,10 @@ export function applyLanguageChange(header: HTMLElement) {
   });
   window.scrollTo({ top: before.top, behavior: "instant" });
   if (before.headerScroll) header.style.setProperty("--header-scroll", before.headerScroll);
+  if (before.keyboard) {
+    const target = before.menuOpen ? '[aria-controls="site-navigation"]' : "button[lang]";
+    header.querySelector<HTMLButtonElement>(target)?.focus({ preventScroll: true });
+  }
   if (!animate) return;
 
   // The locale layout remounts the story and timeline. Skip their entrance effects.
