@@ -1,0 +1,21 @@
+components/Header.tsx
+  s_d5ca9fdbf204cc::t_3e595684c347df 18-19,48-50,93
+e2e/language-transition.review.spec.ts
+  s_d5ca9fdbf204cc::t_18ab3c126510ec 139-153
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "4d08fac98fec0c07cadceea4c44879bbaae0997f",
+  "prompts": {},
+  "sessions": {
+    "s_d5ca9fdbf204cc": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba59-d587-7900-892f-5830407477f0",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
