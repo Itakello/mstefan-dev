@@ -11,7 +11,7 @@ test.afterEach(async () => { await seedPortfolio(previousFixtureState.trim()); }
 
 for (const size of ["desktop", "mobile"] as const) {
   for (const theme of ["light", "dark"] as const) {
-    test(`${size} ${theme}: academic projects and expanded portraits`, async ({ page, context, request }, testInfo) => {
+    test(`${size} ${theme}: academic projects and static portraits`, async ({ page, context, request }, testInfo) => {
       test.setTimeout(120_000);
       await installOfflineReview(context);
       await seedPortfolio("academic-projects");

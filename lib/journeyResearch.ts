@@ -42,7 +42,7 @@ export function experienceProjects(experience: JourneyExperience | undefined, jo
 export function journeyRelations(projects: ShowcaseWebsite[], children: JourneyExperience[], jobs: JourneyExperience[]) {
   const start = (value?: string | null) => {
     const date = Date.parse(value ?? "");
-    return Number.isFinite(date) ? date : Infinity;
+    return Number.isFinite(date) ? date : -Infinity;
   };
   return [
     ...projects.map(project => {
@@ -50,7 +50,7 @@ export function journeyRelations(projects: ShowcaseWebsite[], children: JourneyE
       return { project, combined, time: start(combined?.startDate ?? project.timelineDate ?? project.year) };
     }),
     ...children.map(child => ({ child, time: start(child.startDate) })),
-  ].sort((a, b) => a.time - b.time);
+  ].sort((a, b) => b.time - a.time);
 }
 
 export function experienceSlugs(jobs: JourneyExperience[]) {
