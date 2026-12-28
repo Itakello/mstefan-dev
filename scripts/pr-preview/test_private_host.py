@@ -248,7 +248,7 @@ class PersistentTests(unittest.TestCase):
             ('docker', 'ps', '-aq', '--no-trunc', '--filter', f'id={container}'),
             ('docker', 'image', 'inspect', '--format', '{{.Id}}', f'mstefan-dev-preview:{head}'),
             ('docker', 'ps', '-aq', '--filter', f'ancestor={image}'),
-            ('docker', 'image', 'rm', f'mstefan-dev-preview:{head}'),
+            ('docker', 'image', 'rm', '--no-prune', f'mstefan-dev-preview:{head}'),
         ])
         self.assertFalse(proof.exists())
 
