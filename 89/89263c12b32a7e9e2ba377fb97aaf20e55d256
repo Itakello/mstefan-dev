@@ -1,0 +1,27 @@
+e2e/journey.review.spec.ts
+  s_645f5568bb06f2::t_7f2de513e6ca0b 501-503
+e2e/portfolio-evidence.consistency.spec.ts
+  s_645f5568bb06f2::t_7b68a0b4e8bd38 14
+tests/journey-research.test.ts
+  s_645f5568bb06f2::t_7f2de513e6ca0b 42,89,95
+lib/journeyResearch.ts
+  s_645f5568bb06f2::t_7f2de513e6ca0b 45,53
+tests/cms/lifecycle.test.mts
+  s_645f5568bb06f2::t_8a41a775e55bc8 601,605
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "8989263c12b32a7e9e2ba377fb97aaf20e55d256",
+  "prompts": {},
+  "sessions": {
+    "s_645f5568bb06f2": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba02-3d06-7ab0-af56-0a805385f9e4",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
