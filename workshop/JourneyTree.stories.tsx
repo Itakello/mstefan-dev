@@ -30,6 +30,20 @@ export const ResearchJunction: Story = {
         const { top, height } = canvasElement.querySelector(selector)!.getBoundingClientRect();
         return top + height / 2;
       };
+      for (const row of canvasElement.querySelectorAll("li button")) {
+        if (!row.querySelector(".career-tag")) {
+          expect(row.querySelector("img, svg")).toBeNull();
+          expect(getComputedStyle(row).paddingLeft).toBe(getComputedStyle(row).paddingRight);
+          continue;
+        }
+        const visible = Array.from(row.querySelectorAll("img")).find(node => node.getBoundingClientRect().width);
+        expect(visible).toBeDefined();
+        const bounds = row.getBoundingClientRect();
+        const mark = visible!.getBoundingClientRect();
+        expect(mark.width).toBe(16);
+        expect(mark.top + mark.height / 2).toBeCloseTo(bounds.top + bounds.height / 2, 0);
+        if (visible instanceof HTMLImageElement) expect(visible.naturalWidth).toBeGreaterThan(0);
+      }
       const merge = center('[data-career-branch="internship"] [data-career-head]');
       const coVoyager = center('[data-project-dot="project:co-voyager"]');
       const rec = center('[data-project-dot="project:rec"]');

@@ -143,6 +143,8 @@ for (const theme of ["light", "dark"] as const) {
         else await page.getByRole("button", { name: `Select ${category} project`, exact: true }).click();
         const badge = page.locator('section[aria-labelledby="selected-work-title"]').getByText(category, { exact: true });
         await expect(badge).toBeVisible();
+        const icon = ["globe", "app-window", "wrench", "microscope"][index];
+        await expect(badge.locator(`svg.lucide-${icon}[aria-hidden="true"]`)).toBeVisible();
         await expect(badge).toHaveCSS("border-top-width", "1px");
         await expect(badge).toHaveCSS("font-family", await page.locator("main").evaluate(node => getComputedStyle(node).fontFamily));
         const contrast = await badge.evaluate(node => {
@@ -170,7 +172,7 @@ for (const theme of ["light", "dark"] as const) {
         categoryColors.add(await badge.evaluate(node => getComputedStyle(node).color));
         if (size === "desktop") await expect(page.getByRole("button", { name: `Select ${category} project`, exact: true }).getByText(category, { exact: true })).toHaveCSS("color", await badge.evaluate(node => getComputedStyle(node).color));
       }
-      expect(categoryColors.size).toBe(4);
+      expect(categoryColors.size).toBe(1);
 
       await story(page, "workshop-workexplorer--populated-selection", theme);
       if (size === "mobile") await page.getByRole("combobox").selectOption("workshop-data-notebook");
