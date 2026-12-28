@@ -83,6 +83,13 @@ if (existsSync(workshopEvidenceDirectory)) {
   }
 }
 const supplementalGroups = [
+  ...["en", "it"].flatMap(locale => [1280, 390].flatMap(width =>
+    ["light", "dark", "forced", "reduced"].map(mode => [
+      `language-transition-${width}-${mode}-to-${locale}`,
+      new RegExp(`^language-transition-${width}-${mode}-to-${locale}-[0-9]+[.]png$`),
+      width === 390 ? "hstack" : "vstack",
+    ]),
+  )),
   ["contact-footer-640-locales-themes-and-workshop-brand-marks-contact-links", /^(?:contact-footer-640-(?:it|en)-light-dark|workshop-.+)\.png$/],
   ...["desktop", "mobile"].map(size => [
     `contact-keyboard-${size}-arrival-next-tab-normal-forced-colors`, new RegExp(`^contact-keyboard-${size}-(?:active|none)-(?:arrival|next-tab)\\.png$`),

@@ -158,8 +158,8 @@ export function Header({ locale }: { locale: Locale }) {
             className="flex items-center gap-2 rounded-md px-3 py-2 text-left transition-colors hover:bg-black/5 max-md:mt-1 max-md:border-t max-md:border-black/10 md:size-9 md:justify-center md:p-0 dark:hover:bg-white/10 dark:max-md:border-white/10"
           >
             <span aria-hidden="true" className={clsx(iconTransition, "motion-safe:[&>svg]:duration-300")}>
-              <Moon className={isDark ? "rotate-90 scale-50 opacity-0" : ""} />
-              <Sun className={isDark ? "" : "-rotate-90 scale-50 opacity-0"} />
+              <Moon className="dark:rotate-90 dark:scale-50 dark:opacity-0" />
+              <Sun className="-rotate-90 scale-50 opacity-0 dark:rotate-0 dark:scale-100 dark:opacity-100" />
             </span>
             <span className="md:hidden">{isDark ? copy.header.lightMode : copy.header.darkMode}</span>
           </button>
