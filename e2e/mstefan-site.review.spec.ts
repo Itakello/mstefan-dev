@@ -72,7 +72,7 @@ test.describe("Public website review", () => {
       await page.getByRole("link", { name: it ? /Esplora il mio percorso/ : /Explore my journey/ }).click();
       await expect(page).toHaveURL(new RegExp(`/${locale}/about$`));
       await expect(page.locator("#career-story")).toBeVisible();
-      const portrait = page.locator("#career-story img").first();
+      const portrait = page.locator("#career-story").getByRole("img").first();
       await expect(portrait).toBeVisible();
       await expect.poll(() => portrait.evaluate(image => (image as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
       const portraitAlt = (await portrait.getAttribute("alt"))!;

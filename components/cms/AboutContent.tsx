@@ -14,7 +14,8 @@ import { experienceChildren, projectExperience, journeyRelations } from "@/lib/j
 import { useSelectionQuery } from "@/components/useSelectionQuery";
 import { selectionSlugs } from "@/lib/selectionSlugs";
 import { useEffect, useRef } from "react";
-import { Building2, CalendarDays, Download, MapPin, UserRound } from "lucide-react";
+import { JourneyIcon } from "@/components/JourneyIcon";
+import { CalendarDays, Download, MapPin, UserRound } from "lucide-react";
 import { useLivePreview } from "@payloadcms/live-preview-react";
 import { PdfPreview } from "@/components/PdfPreview";
 import { BranchTag, RepoToolbar } from "@/components/Branch";
@@ -93,7 +94,7 @@ export function AboutContent({ detail, filters = [], relatedProjects, className,
                     <h2>{selected?.role ?? copy.career.mainTitle}</h2>
                     {selected
                       ? <span className={styles.metadata}>
-                        <span><Building2 size={16} aria-hidden="true" />{selected.company}</span>
+                        <span><JourneyIcon entry={selected} size={18} />{selected.company}</span>
                         {selected.place && <span><MapPin size={16} aria-hidden="true" />{selected.place}</span>}
                         <span><CalendarDays size={16} aria-hidden="true" />{formatCareerPeriod(selected, locale, now)}</span>
                         {selected.positionTitle && <span><UserRound size={16} aria-hidden="true" />{selected.positionTitle}</span>}
