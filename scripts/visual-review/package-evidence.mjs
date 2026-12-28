@@ -82,14 +82,24 @@ if (existsSync(workshopEvidenceDirectory)) {
     pageImages.push(panel);
   }
 }
+const originals = join(evidenceDirectory, "originals", basename(resultsDirectory));
+for (const locale of ["en", "it"]) {
+  for (const mode of ["light", "dark", "forced", "reduced"]) {
+    const columns = [];
+    for (const width of [1280, 390]) {
+      const prefix = `language-transition-${width}-${mode}-to-${locale}`;
+      const frames = pageImages.filter(file => basename(file).startsWith(`${prefix}-`)).sort();
+      if (!frames.length) continue;
+      const column = join(dirname(frames[0]), `${prefix}.png`);
+      packPngs(frames, column, originals, "vstack");
+      columns.push(column);
+    }
+    if (columns.length === 2) {
+      packPngs(columns, join(dirname(columns[0]), `language-transition-desktop-mobile-${mode}-to-${locale}.png`), originals, "hstack");
+    }
+  }
+}
 const supplementalGroups = [
-  ...["en", "it"].flatMap(locale => [1280, 390].flatMap(width =>
-    ["light", "dark", "forced", "reduced"].map(mode => [
-      `language-transition-${width}-${mode}-to-${locale}`,
-      new RegExp(`^language-transition-${width}-${mode}-to-${locale}-[0-9]+[.]png$`),
-      width === 390 ? "hstack" : "vstack",
-    ]),
-  )),
   ["contact-footer-640-locales-themes-and-workshop-brand-marks-contact-links", /^(?:contact-footer-640-(?:it|en)-light-dark|workshop-.+)\.png$/],
   ...["desktop", "mobile"].map(size => [
     `contact-keyboard-${size}-arrival-next-tab-normal-forced-colors`, new RegExp(`^contact-keyboard-${size}-(?:active|none)-(?:arrival|next-tab)\\.png$`),
@@ -133,7 +143,7 @@ const supplementalGroups = [
 for (const [name, pattern, axis = "vstack"] of supplementalGroups) {
   const images = pageImages.filter(file => pattern.test(basename(file))).sort();
   if (images.length < 2) continue;
-  packPngs(images, join(dirname(images[0]), `${name}.png`), join(evidenceDirectory, "originals", basename(resultsDirectory)), axis);
+  packPngs(images, join(dirname(images[0]), `${name}.png`), originals, axis);
 }
 metadata.captures = [...findFiles(resultsDirectory, ".png"), ...(existsSync(workshopEvidenceDirectory) ? findFiles(workshopEvidenceDirectory, ".png") : [])].map(path => basename(path)).filter(name => !/-(actual|expected|diff)\.png$/.test(name) && !name.startsWith("test-failed-")).sort();
 const nativeFaviconProof = join(resultsDirectory, "native-favicon", "proof.json");

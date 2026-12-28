@@ -7,7 +7,7 @@ for (const width of [1280, 390]) {
   for (const mode of ["light", "dark", "forced", "reduced"]) {
     test(`${width}px language transition in ${mode} mode`, async ({ page, context }, testInfo) => {
       await installOfflineReview(context);
-      await page.setViewportSize({ width, height: width === 390 ? 340 : 224 });
+      await page.setViewportSize({ width, height: 340 });
       await page.emulateMedia({
         colorScheme: mode === "dark" ? "dark" : "light",
         forcedColors: mode === "forced" ? "active" : "none",
