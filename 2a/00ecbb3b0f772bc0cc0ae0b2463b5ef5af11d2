@@ -1,0 +1,21 @@
+scripts/pr-preview/test_private_host.py
+  s_645f5568bb06f2::t_ad6131e5d99e55 32-57
+scripts/pr-preview/private-host.py
+  s_645f5568bb06f2::t_264489473a8c4f 318-324,392-409
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "2a00ecbb3b0f772bc0cc0ae0b2463b5ef5af11d2",
+  "prompts": {},
+  "sessions": {
+    "s_645f5568bb06f2": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba02-3d06-7ab0-af56-0a805385f9e4",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
