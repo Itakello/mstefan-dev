@@ -378,7 +378,7 @@ class Pilot:
                 users = command("docker", "ps", "-aq", "--filter", f"ancestor={image}").strip()
                 if users:
                     continue
-                command("docker", "image", "rm", f"mstefan-dev-preview:{head}", timeout=90)
+                command("docker", "image", "rm", "--no-prune", f"mstefan-dev-preview:{head}", timeout=90)
             proof.unlink()
 
     def start(self, head, image):
@@ -540,9 +540,11 @@ class Pilot:
             if previous and previous["expiresAt"] > time.time() * 1000:
                 atomic_json(self.manifest, previous, gid=self.config["proxy_gid"], mode=0o640)
                 self.drop_children(keep=previous["head"])
+                self.drop_images(keep=previous["head"])
             else:
                 self.manifest.unlink(missing_ok=True)
                 self.drop_children()
+                self.drop_images()
             raise
         self.drop_children(keep=head)
         self.drop_images(keep=head)
@@ -571,16 +573,18 @@ class Pilot:
             raise ValueError("Unknown artifact state")
         image = self.cached_image(head)
         if image is None and desired["state"] == "pending":
+            if live and self.healthy(live["head"]):
+                self.serve(live["head"])
             return "waiting for trusted artifact"
         old = live["head"] if live and self.healthy(live["head"]) else None
         if old is None:
             self.manifest.unlink(missing_ok=True)
         self.drop_children(keep=old)
-        if image is None:
-            image = (download_image(desired, self.token, persistent=True, proof_path=self.image_proof(head))
-                     if self.config.get("mode") == "opt-in" else download_image(desired, self.token))
-            atomic_json(self.image_proof(head), {"image": image, "digest": desired["digest"]})
         try:
+            if image is None:
+                image = (download_image(desired, self.token, persistent=True, proof_path=self.image_proof(head))
+                         if self.config.get("mode") == "opt-in" else download_image(desired, self.token))
+                atomic_json(self.image_proof(head), {"image": image, "digest": desired["digest"]})
             self.start(head, image)
             if self.config["expires_at"] <= time.time():
                 self.withdraw()
@@ -598,6 +602,9 @@ class Pilot:
         except Exception:
             self.drop_children(keep=old)
             shutil.rmtree(self.directory / head, ignore_errors=True)
+            self.drop_images(keep=old)
+            if old:
+                self.serve(old)
             raise
         self.serve(head)
         return "ready"
