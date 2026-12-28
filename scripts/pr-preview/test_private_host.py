@@ -79,6 +79,92 @@ class LifecycleTests(unittest.TestCase):
         self.effects.withdraw.assert_called_once()
         self.effects.serve.assert_not_called()
 
+    def test_failed_candidate_load_or_start_removes_its_image_and_preserves_working_head(self):
+        old = "c" * 40
+        self.pilot.manifest.write_text(host.json.dumps({"head": old}))
+        self.effects.resolve.return_value = self.artifact
+        self.effects.healthy.return_value = True
+        for stage in ("load", "start"):
+            with self.subTest(stage=stage):
+                self.effects.drop_images.reset_mock()
+                self.effects.start.side_effect = ValueError("failed start") if stage == "start" else None
+                with patch.object(host, "download_image", return_value="image",
+                                  side_effect=ValueError("failed load") if stage == "load" else None), \
+                     patch.object(host, "atomic_json"):
+                    with self.assertRaises(ValueError):
+                        self.pilot.reconcile()
+                self.effects.drop_children.assert_called_with(keep=old)
+                self.effects.drop_images.assert_called_once_with(keep=old)
+                self.assertEqual(host.read_json(self.pilot.manifest), {"head": old})
+        self.assertEqual(self.effects.serve.call_args_list, [unittest.mock.call(old), unittest.mock.call(old)])
+
+    def test_pending_build_renews_the_working_preview_without_loading_a_candidate(self):
+        old = "c" * 40
+        self.pilot.manifest.write_text(host.json.dumps({"head": old}))
+        self.effects.resolve.return_value = {"state": "pending", "head": self.artifact["head"]}
+        self.effects.healthy.return_value = True
+        with patch.object(host, "download_image") as download:
+            self.assertEqual(self.pilot.reconcile(), "waiting for trusted artifact")
+        download.assert_not_called()
+        self.effects.serve.assert_called_once_with(old)
+
+    def test_expired_healthy_preview_survives_pending_renewal_gateway_failure(self):
+        old = "c" * 40
+        previous = {"head": old, "expiresAt": (time.time() - 60) * 1000}
+        self.pilot.manifest.write_text(host.json.dumps(previous))
+        self.effects.resolve.return_value = {"state": "pending", "head": self.artifact["head"]}
+        self.effects.healthy.return_value = True
+        self.pilot.serve = host.Pilot.serve.__get__(self.pilot)
+        with patch.object(host.os, "fchown"), \
+             patch.object(host.http.client, "HTTPConnection", side_effect=OSError("gateway unavailable")), \
+             patch.object(host, "download_image") as download:
+            with self.assertRaises(OSError):
+                self.pilot.reconcile()
+        download.assert_not_called()
+        self.assertEqual(host.read_json(self.pilot.manifest), previous)
+        self.effects.drop_children.assert_called_once_with(keep=old)
+        self.effects.drop_images.assert_called_once_with(keep=old)
+
+    def test_first_preview_gateway_failure_removes_its_candidate(self):
+        self.pilot.serve = host.Pilot.serve.__get__(self.pilot)
+        with patch.object(host.os, "fchown"), \
+             patch.object(host.http.client, "HTTPConnection", side_effect=OSError("gateway unavailable")):
+            with self.assertRaises(OSError):
+                self.pilot.serve(self.artifact["head"])
+        self.assertFalse(self.pilot.manifest.exists())
+        self.effects.drop_children.assert_called_once_with()
+        self.effects.drop_images.assert_called_once_with()
+
+    def test_failed_gateway_removes_candidate_image_after_restoring_old_route(self):
+        old = "c" * 40
+        self.pilot.serve = host.Pilot.serve.__get__(self.pilot)
+        for seconds in (-60, 60):
+            with self.subTest(previous_lease_seconds=seconds):
+                self.effects.drop_children.reset_mock()
+                self.effects.drop_images.reset_mock()
+                previous = {"head": old, "expiresAt": (time.time() + seconds) * 1000}
+                self.pilot.manifest.write_text(host.json.dumps(previous))
+                with patch.object(host.os, "fchown"), \
+                     patch.object(host.http.client, "HTTPConnection", side_effect=OSError("gateway unavailable")):
+                    with self.assertRaises(OSError):
+                        self.pilot.serve(self.artifact["head"])
+                self.assertEqual(host.read_json(self.pilot.manifest), previous)
+                self.effects.drop_children.assert_called_once_with(keep=old)
+                self.effects.drop_images.assert_called_once_with(keep=old)
+
+    def test_successful_gateway_switch_removes_old_containers_before_old_images(self):
+        head = self.artifact["head"]
+        self.pilot.serve = host.Pilot.serve.__get__(self.pilot)
+        response = Mock(status=200)
+        response.getheader.return_value = head
+        with patch.object(host.os, "fchown"), patch.object(host.http.client, "HTTPConnection") as connection, \
+             patch.object(self.pilot, "deployment_status") as status:
+            connection.return_value.getresponse.return_value = response
+            self.pilot.serve(head)
+        self.assertEqual(self.effects.mock_calls, [
+            unittest.mock.call.drop_children(keep=head), unittest.mock.call.drop_images(keep=head)])
+        status.assert_called_once_with(head)
+
     def test_recover_current_head_from_verified_image_after_artifact_expires(self):
         pending = {"state": "pending", "head": self.artifact["head"]}
         self.effects.resolve.return_value = pending
@@ -194,7 +280,7 @@ class PersistentTests(unittest.TestCase):
             ('docker', 'ps', '-aq', '--no-trunc', '--filter', f'id={container}'),
             ('docker', 'image', 'inspect', '--format', '{{.Id}}', f'mstefan-dev-preview:{head}'),
             ('docker', 'ps', '-aq', '--filter', f'ancestor={image}'),
-            ('docker', 'image', 'rm', f'mstefan-dev-preview:{head}'),
+            ('docker', 'image', 'rm', '--no-prune', f'mstefan-dev-preview:{head}'),
         ])
         self.assertFalse(proof.exists())
 
@@ -314,7 +400,7 @@ class PersistentTests(unittest.TestCase):
         # Docker load succeeded, then the process died before returning to reconcile.
         with patch.object(host, 'command', side_effect=[image.encode(), b'', b'']) as command:
             pilot.drop_images()
-        command.assert_called_with('docker', 'image', 'rm', 'mstefan-dev-preview:' + head, timeout=90)
+        command.assert_called_with('docker', 'image', 'rm', '--no-prune', 'mstefan-dev-preview:' + head, timeout=90)
         self.assertFalse(pilot.image_proof(head).exists())
         # The normal Docker save form tags the manifest directly, not an index.
         manifest['annotations'] = root['annotations']
