@@ -11,7 +11,7 @@ test.afterEach(async () => { await seedPortfolio(previousFixtureState.trim()); }
 
 for (const size of ["desktop", "mobile"] as const) {
   for (const theme of ["light", "dark"] as const) {
-    test(`${size} ${theme}: academic projects and expanded portraits`, async ({ page, context, request }, testInfo) => {
+    test(`${size} ${theme}: academic projects and static portraits`, async ({ page, context, request }, testInfo) => {
       test.setTimeout(120_000);
       await installOfflineReview(context);
       await seedPortfolio("academic-projects");
@@ -114,7 +114,7 @@ for (const size of ["desktop", "mobile"] as const) {
           await page.goto("/en/about?experience=trento-internship");
           const media = page.locator("#career-story [data-media-preview]");
           await expect(media.locator("figure")).toHaveAttribute("aria-busy", "false");
-          await expect(media.locator("dialog, [data-standalone-photo]")).toHaveCount(0);
+          await expect(media.locator("dialog")).toHaveCount(0);
           const download = media.locator("[data-media-download]");
           await expect(download).toHaveCount(1);
           if (mode === "expanded") {
@@ -163,76 +163,15 @@ for (const size of ["desktop", "mobile"] as const) {
         }
         execFileSync("ffmpeg", ["-loglevel", "error", "-y", ...panels.flatMap(file => ["-i", file]), "-filter_complex", `vstack=inputs=${panels.length}`, "-frames:v", "1", "-threads", "1", testInfo.outputPath(`work-media-internship-chart-${size}-${theme}.png`)]);
         if (size === "mobile") await page.setViewportSize({ width: 390, height: 844 });
-        // A short desktop viewport exercises the portrait modal's height constraint.
         if (size === "desktop") await page.setViewportSize({ width: 1280, height: 600 });
         for (const [name, query] of [["profile", ""], ["role", "?experience=trento-bachelor"]]) {
           await page.goto(`/en/about${query}`);
           await expect(page.locator("#career-story .repo-toolbar-ref")).toHaveText(name === "role" ? "education/trento-bachelor" : "master");
-          const portrait = page.locator("[data-standalone-photo]").first();
+          const portrait = page.locator("#career-story figure").first();
           await expect.poll(() => portrait.locator("img").evaluate(image => (image as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
-          await portrait.locator("[data-media-enlarge]").click();
-          await expect(page.locator("dialog:modal")).toBeVisible();
-          await page.evaluate(() => document.fonts.ready);
-          await page.screenshot({ path: testInfo.outputPath(`portrait-${name}-expanded-${size}-${theme}.png`), animations: "disabled" });
-          await page.keyboard.press("Escape");
-          await expect(portrait.locator("[data-media-enlarge]")).toBeFocused();
-          if (name === "role") {
-            if (size === "mobile") await page.setViewportSize({ width: 320, height: 844 });
-            else await portrait.locator("[data-media-enlarge]").click();
-            const download = portrait.locator("[data-media-download]");
-            const focusControls = size === "mobile"
-              ? [["inline-download", download], ["inline-enlarge", portrait.locator("[data-media-enlarge]")]] as const
-              : [["expanded-download", download]] as const;
-            for (const forcedColors of theme === "light" ? ["none", "active"] as const : ["none"] as const) {
-              await page.emulateMedia({ forcedColors });
-              for (const [label, control] of focusControls) {
-                await page.keyboard.press("Tab");
-                await control.focus();
-                await control.evaluate(node => node.scrollIntoView({ block: "center", inline: "nearest" }));
-                await expect(control).toBeFocused();
-                await expect.poll(() => control.evaluate(node => node.matches(":focus-visible"))).toBe(true);
-                await expect(control).toHaveCSS("outline-style", "solid");
-                await expect(control).toHaveCSS("outline-width", "2px");
-                await expect(control).toHaveCSS("outline-offset", "-2px");
-                await expect(control).toBeInViewport({ ratio: 0.98 });
-                const suffix = forcedColors === "active" ? "forced-colors" : theme;
-                await page.screenshot({ path: testInfo.outputPath(`work-media-portrait-${label}-focus-${size}-${suffix}.png`), animations: "disabled" });
-              }
-            }
-            await page.emulateMedia({ forcedColors: "none" });
-            const source = await download.getAttribute("data-download-url");
-            await page.route(`**${source}`, route => route.fulfill({ status: 503, body: "Synthetic download failure" }));
-            await download.click();
-            const status = portrait.getByRole("status");
-            const fallback = status.getByRole("link", { name: "Open image" });
-            await expect(status).toContainText("Download failed.");
-            await expect(download).toBeEnabled();
-            await page.keyboard.press("Tab");
-            await fallback.focus();
-            await expect.poll(() => fallback.evaluate(node => node.matches(":focus-visible"))).toBe(true);
-            await expect(fallback).toHaveCSS("outline-style", "solid");
-            await expect(fallback).toHaveCSS("outline-offset", "-2px");
-            await status.evaluate(node => node.scrollIntoView({ block: "center", inline: "nearest" }));
-            for (const control of [download, status, fallback]) {
-              await expect(control).toBeInViewport({ ratio: 0.98 });
-              expect(await control.evaluate(node => {
-                const bounds = node.getBoundingClientRect();
-                const frame = node.closest("figure")!.getBoundingClientRect();
-                return bounds.left >= frame.left && bounds.right <= frame.right && bounds.bottom <= frame.bottom
-                  && bounds.left >= -1 && bounds.top >= -1 && bounds.right <= window.innerWidth + 1 && bounds.bottom <= window.innerHeight + 1;
-              })).toBe(true);
-            }
-            await page.screenshot({ path: testInfo.outputPath(`portrait-download-failed-${size}-${theme}.png`), animations: "disabled" });
-            if (theme === "light") {
-              await page.emulateMedia({ forcedColors: "active" });
-              await expect(fallback).toBeFocused();
-              await expect(fallback).toHaveCSS("outline-style", "solid");
-              await page.screenshot({ path: testInfo.outputPath(`work-media-portrait-recovery-link-focus-${size}-forced-colors.png`), animations: "disabled" });
-              await page.emulateMedia({ forcedColors: "none" });
-            }
-            await page.unroute(`**${source}`);
-            if (size === "desktop") await page.keyboard.press("Escape");
-          }
+          await expect(portrait.locator("button, a")).toHaveCount(0);
+          await expect(portrait.locator("img")).toBeVisible();
+          await portrait.screenshot({ path: testInfo.outputPath(`portrait-${name}-${size}-${theme}.png`), animations: "disabled" });
         }
       } finally {
         expect((await publish(original.jobs, original.assets)).status()).toBe(200);
