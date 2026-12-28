@@ -1,0 +1,21 @@
+app/globals.css
+  s_9b2329560f73a5::t_5c569711d53d7b 495
+e2e/components.workshop.spec.ts
+  s_9b2329560f73a5::t_5c569711d53d7b 146-147,175
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "44643b23a3197635de3a915510792e34c1a05cc6",
+  "prompts": {},
+  "sessions": {
+    "s_9b2329560f73a5": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba6a-79b1-7001-97ed-3f8ce0a48457",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
