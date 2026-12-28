@@ -95,7 +95,7 @@ export function AboutContent({ detail, filters = [], relatedProjects, className,
                     <h2>{selected?.role ?? copy.career.mainTitle}</h2>
                     {selected
                       ? <span className={styles.metadata}>
-                        <span><JourneyIcon entry={selected} size={18} />{selected.company}</span>
+                        <span><JourneyIcon entry={selected} />{selected.company}</span>
                         {selected.place && <span><MapPin size={16} aria-hidden="true" />{selected.place}</span>}
                         <span><CalendarDays size={16} aria-hidden="true" />{formatCareerPeriod(selected, locale, now)}</span>
                         <JourneyCategory branch={selected.branchName} locale={locale} />

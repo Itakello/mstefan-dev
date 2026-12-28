@@ -1,5 +1,7 @@
 import Image from "next/image";
 
+import { BRAND_ICON_CLASS } from "@/lib/iconStyles";
+
 const organizations = new Map([
   ["work/amazon", "amazon"],
   ["education/trento-master", "unitn"],
@@ -12,15 +14,15 @@ const organizations = new Map([
 
 type Entry = { branchName: string } | { url?: string } | "profile";
 
-export function JourneyIcon({ entry, size = 24 }: { entry: Entry; size?: number }) {
+export function JourneyIcon({ entry }: { entry: Entry }) {
   const host = entry !== "profile" && "url" in entry ? entry.url?.match(/^https:\/\/(?:www\.)?([^/]+)/i)?.[1].toLowerCase() : undefined;
-  const dimensions = { width: size, height: size, alt: "", unoptimized: true };
+  const dimensions = { width: 16, height: 16, alt: "", unoptimized: true };
   if (entry === "profile" || host === "mstefan.dev") return <>
-    <Image {...dimensions} src="/icon-light.png" className="dark:hidden" />
-    <Image {...dimensions} src="/icon.png" className="hidden dark:block" />
+    <Image {...dimensions} src="/icon-light.png" className={`${BRAND_ICON_CLASS} dark:hidden`} />
+    <Image {...dimensions} src="/icon.png" className={`${BRAND_ICON_CLASS} hidden dark:block`} />
   </>;
   const mark = "branchName" in entry ? organizations.get(entry.branchName) : host === "thekarakaltimes.com" ? "karakal" : undefined;
   if (!mark) return null;
-  return <Image {...dimensions} src={`/journey/${mark}.png`} style={{ height: size }}
-    className={mark === "uva" ? "object-contain dark:invert" : "object-contain"} />;
+  return <Image {...dimensions} src={`/journey/${mark}.png`}
+    className={`${BRAND_ICON_CLASS} object-contain${mark === "uva" ? " dark:invert" : ""}`} />;
 }
