@@ -1,0 +1,21 @@
+e2e/mstefan-site.review.spec.ts
+  s_9b2329560f73a5::t_b945ce7fc64cae 75
+tests/cms/lifecycle.test.mts
+  s_9b2329560f73a5::t_b945ce7fc64cae 508,521-522,565-567,578,594,648,670,674,705-706,857
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "ad8c302884ddce21bf8e580aed22b92211a43f3d",
+  "prompts": {},
+  "sessions": {
+    "s_9b2329560f73a5": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba6a-79b1-7001-97ed-3f8ce0a48457",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
