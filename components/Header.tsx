@@ -4,13 +4,14 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { Moon, Sun } from "lucide-react";
+import { Menu, Moon, Sun, X } from "lucide-react";
 import { LanguageSelector } from "@/components/LanguageSelector";
 import { getCopy, publicPagePaths, type PublicPage } from "@/lib/i18n/copy";
 import type { Locale } from "@/lib/i18n/config";
 import { localizedPath } from "@/lib/i18n/routing";
 import clsx from "clsx";
 
+const iconTransition = "grid size-4 place-items-center [&>svg]:col-start-1 [&>svg]:row-start-1 [&>svg]:size-4 motion-safe:[&>svg]:transition-[transform,opacity]";
 const pages: PublicPage[] = ["home", "about", "activity"];
 
 export function Header({ locale }: { locale: Locale }) {
@@ -121,11 +122,10 @@ export function Header({ locale }: { locale: Locale }) {
         onClick={() => setMenuOpen(open => !open)}
         className="grid size-11 place-items-center md:hidden"
       >
-        <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-          <path d="M4 12h16" className={clsx("origin-center motion-safe:transition-transform", menuOpen ? "rotate-45" : "-translate-y-[6px]")} />
-          <path d="M4 12h16" className={clsx("motion-safe:transition-opacity", menuOpen && "opacity-0")} />
-          <path d="M4 12h16" className={clsx("origin-center motion-safe:transition-transform", menuOpen ? "-rotate-45" : "translate-y-[6px]")} />
-        </svg>
+        <span aria-hidden="true" className={clsx(iconTransition, "motion-safe:[&>svg]:duration-150")}>
+          <Menu className={menuOpen ? "rotate-90 scale-50 opacity-0" : ""} />
+          <X className={menuOpen ? "" : "-rotate-90 scale-50 opacity-0"} />
+        </span>
       </button>
       <nav
         id="site-navigation"
@@ -157,7 +157,7 @@ export function Header({ locale }: { locale: Locale }) {
             onClick={toggleTheme}
             className="flex items-center gap-2 rounded-md px-3 py-2 text-left transition-colors hover:bg-black/5 max-md:mt-1 max-md:border-t max-md:border-black/10 md:size-9 md:justify-center md:p-0 dark:hover:bg-white/10 dark:max-md:border-white/10"
           >
-            <span aria-hidden="true" className="grid size-4 place-items-center [&>svg]:col-start-1 [&>svg]:row-start-1 [&>svg]:size-4 motion-safe:[&>svg]:transition-[transform,opacity] motion-safe:[&>svg]:duration-300">
+            <span aria-hidden="true" className={clsx(iconTransition, "motion-safe:[&>svg]:duration-300")}>
               <Moon className={isDark ? "rotate-90 scale-50 opacity-0" : ""} />
               <Sun className={isDark ? "" : "-rotate-90 scale-50 opacity-0"} />
             </span>
