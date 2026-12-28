@@ -1,0 +1,19 @@
+scripts/pr-preview/test_private_host.py
+  s_a9cd8ffd2ba7cd::t_4ffc495876579b 251
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e1477cb9d9f7bfa903cad2d3330a716e1c612bb2",
+  "prompts": {},
+  "sessions": {
+    "s_a9cd8ffd2ba7cd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b875-5f46-76e1-a5ca-d5e7e27410ab",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
