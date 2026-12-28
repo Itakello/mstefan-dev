@@ -1,0 +1,39 @@
+components/cms/AboutContent.tsx
+  s_645f5568bb06f2::t_4e55c03d00dec1 13,72,126-136
+components/cms/CareerPhoto.tsx
+  s_058d2f40f0f8db::t_b6ab0c96035a91 4,8,10
+e2e/journey.review.spec.ts
+  s_645f5568bb06f2::t_cf424d372dba8b 501-503
+e2e/portfolio-evidence.consistency.spec.ts
+  s_645f5568bb06f2::t_04c50af44b282c 117,170,172-174
+lib/journeyResearch.ts
+  s_645f5568bb06f2::t_6a8835b482e972 39-53
+scripts/visual-review/package-evidence.mjs
+  s_058d2f40f0f8db::t_7720d59777503c 66
+tests/journey-research.test.ts
+  s_645f5568bb06f2::t_4258a5d3b80d43 3,41-42,85,88-96
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "8b6d461833efb5a8df6daef99214593ff51984bd",
+  "prompts": {},
+  "sessions": {
+    "s_058d2f40f0f8db": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a241-616d-7940-88c1-a9d019395e0a",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    },
+    "s_645f5568bb06f2": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba02-3d06-7ab0-af56-0a805385f9e4",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
