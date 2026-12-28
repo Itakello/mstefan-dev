@@ -15,6 +15,8 @@ import clsx from "clsx";
 const iconTransition = "grid size-4 place-items-center [&>svg]:col-start-1 [&>svg]:row-start-1 [&>svg]:size-4 motion-safe:[&>svg]:transition-[transform,opacity]";
 const pages: PublicPage[] = ["home", "about", "activity"];
 
+let pageDark: boolean | undefined;
+
 export function Header({ locale }: { locale: Locale }) {
   const pathname = usePathname();
   const copy = getCopy(locale);
@@ -43,6 +45,9 @@ export function Header({ locale }: { locale: Locale }) {
   useLayoutEffect(() => {
     const header = headerRef.current;
     if (!header) return;
+    pageDark ??= document.documentElement.classList.contains("dark");
+    document.documentElement.classList.toggle("dark", pageDark);
+    setIsDark(pageDark);
     setReady(true);
     function cancel(event: AnimationEvent) {
       if (event.animationName === "flag-reveal" && header) delete header.dataset.translating;
@@ -51,7 +56,6 @@ export function Header({ locale }: { locale: Locale }) {
     queueMicrotask(() => {
       if (!header.isConnected) return;
       const change = applyLanguageChange(header);
-      setIsDark(document.documentElement.classList.contains("dark"));
       setMenuOpen(change?.menuOpen ?? false);
     });
     return () => header.removeEventListener("animationcancel", cancel);
@@ -86,6 +90,7 @@ export function Header({ locale }: { locale: Locale }) {
 
   function toggleTheme() {
     const nextDark = !document.documentElement.classList.contains("dark");
+    pageDark = nextDark;
     setIsDark(nextDark);
     document.documentElement.classList.toggle("dark", nextDark);
     document.querySelector('link[rel="icon"]')?.setAttribute("href", nextDark ? "/icon.png" : "/icon-light.png");

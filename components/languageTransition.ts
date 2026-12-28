@@ -15,7 +15,6 @@ function snapshot(path: string) {
     path,
     text: new Set(Array.from(pageText(), node => node.textContent)),
     keyboard: document.activeElement?.matches("button[lang]:focus-visible"),
-    dark: document.documentElement.classList.contains("dark"),
     top: window.scrollY,
     offsets: panels.map(selector => document.querySelector(selector)?.scrollTop),
     headerScroll: document.querySelector<HTMLElement>(".site-header")?.style.getPropertyValue("--header-scroll"),
@@ -36,7 +35,6 @@ export function applyLanguageChange(header: HTMLElement) {
 
   const animate = !matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (animate) header.dataset.translating = "";
-  document.documentElement.classList.toggle("dark", before.dark);
   panels.forEach((selector, index) => {
     const panel = document.querySelector(selector);
     if (panel) panel.scrollTop = before.offsets[index] ?? 0;

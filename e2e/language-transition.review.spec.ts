@@ -136,3 +136,18 @@ test("closing the mobile menu during the flip does not replay it on reopen", asy
   await expect(page.getByRole("button", { name: "Italiano", exact: true })).toBeVisible();
   await expect(page.locator(".language-flag svg:last-child")).toHaveCSS("animation-name", "none");
 });
+
+test("locale history preserves the selected dark theme", async ({ page, context }) => {
+  await installOfflineReview(context);
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.goto("/it/about");
+  await page.getByRole("button", { name: "Cambia tema" }).click();
+  await page.getByRole("button", { name: "English", exact: true }).click();
+  await expect(page).toHaveURL("/en/about");
+  await page.goBack();
+  await expect(page).toHaveURL("/it/about");
+  await expect(page.locator("html")).toHaveClass(/\bdark\b/);
+  await page.goForward();
+  await expect(page).toHaveURL("/en/about");
+  await expect(page.locator("html")).toHaveClass(/\bdark\b/);
+});
