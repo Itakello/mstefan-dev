@@ -537,7 +537,8 @@ class Pilot:
                 finally:
                     client.close()
         except Exception:
-            if previous and previous["expiresAt"] > time.time() * 1000:
+            if previous:
+                # The gateway enforces lease expiry. A failed renewal must retain the working build.
                 atomic_json(self.manifest, previous, gid=self.config["proxy_gid"], mode=0o640)
                 self.drop_children(keep=previous["head"])
                 self.drop_images(keep=previous["head"])

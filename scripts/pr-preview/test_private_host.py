@@ -108,17 +108,49 @@ class LifecycleTests(unittest.TestCase):
         download.assert_not_called()
         self.effects.serve.assert_called_once_with(old)
 
-    def test_failed_gateway_removes_candidate_image_after_restoring_old_route(self):
+    def test_expired_healthy_preview_survives_pending_renewal_gateway_failure(self):
         old = "c" * 40
-        previous = {"head": old, "expiresAt": (time.time() + 60) * 1000}
+        previous = {"head": old, "expiresAt": (time.time() - 60) * 1000}
         self.pilot.manifest.write_text(host.json.dumps(previous))
+        self.effects.resolve.return_value = {"state": "pending", "head": self.artifact["head"]}
+        self.effects.healthy.return_value = True
         self.pilot.serve = host.Pilot.serve.__get__(self.pilot)
-        with patch.object(host.os, "fchown"), patch.object(host.http.client, "HTTPConnection", side_effect=OSError("gateway unavailable")):
+        with patch.object(host.os, "fchown"), \
+             patch.object(host.http.client, "HTTPConnection", side_effect=OSError("gateway unavailable")), \
+             patch.object(host, "download_image") as download:
             with self.assertRaises(OSError):
-                self.pilot.serve(self.artifact["head"])
+                self.pilot.reconcile()
+        download.assert_not_called()
         self.assertEqual(host.read_json(self.pilot.manifest), previous)
         self.effects.drop_children.assert_called_once_with(keep=old)
         self.effects.drop_images.assert_called_once_with(keep=old)
+
+    def test_first_preview_gateway_failure_removes_its_candidate(self):
+        self.pilot.serve = host.Pilot.serve.__get__(self.pilot)
+        with patch.object(host.os, "fchown"), \
+             patch.object(host.http.client, "HTTPConnection", side_effect=OSError("gateway unavailable")):
+            with self.assertRaises(OSError):
+                self.pilot.serve(self.artifact["head"])
+        self.assertFalse(self.pilot.manifest.exists())
+        self.effects.drop_children.assert_called_once_with()
+        self.effects.drop_images.assert_called_once_with()
+
+    def test_failed_gateway_removes_candidate_image_after_restoring_old_route(self):
+        old = "c" * 40
+        self.pilot.serve = host.Pilot.serve.__get__(self.pilot)
+        for seconds in (-60, 60):
+            with self.subTest(previous_lease_seconds=seconds):
+                self.effects.drop_children.reset_mock()
+                self.effects.drop_images.reset_mock()
+                previous = {"head": old, "expiresAt": (time.time() + seconds) * 1000}
+                self.pilot.manifest.write_text(host.json.dumps(previous))
+                with patch.object(host.os, "fchown"), \
+                     patch.object(host.http.client, "HTTPConnection", side_effect=OSError("gateway unavailable")):
+                    with self.assertRaises(OSError):
+                        self.pilot.serve(self.artifact["head"])
+                self.assertEqual(host.read_json(self.pilot.manifest), previous)
+                self.effects.drop_children.assert_called_once_with(keep=old)
+                self.effects.drop_images.assert_called_once_with(keep=old)
 
     def test_successful_gateway_switch_removes_old_containers_before_old_images(self):
         head = self.artifact["head"]
