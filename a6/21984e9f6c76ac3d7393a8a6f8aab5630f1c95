@@ -1,0 +1,28 @@
+components/JourneyTree.module.css
+  s_9b2329560f73a5::t_ab8db8eba55f40 14-16,73-77
+  s_9b2329560f73a5::t_857967d89e60f4 78
+components/JourneyIcon.tsx
+  s_9b2329560f73a5::t_ab8db8eba55f40 3-4,17,19,21-22,26-27
+components/WorkExplorer.tsx
+  s_9b2329560f73a5::t_ab8db8eba55f40 205
+components/cms/AboutContent.tsx
+  s_9b2329560f73a5::t_ab8db8eba55f40 98
+workshop/JourneyTree.stories.tsx
+  s_9b2329560f73a5::t_ab8db8eba55f40 36,43
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a621984e9f6c76ac3d7393a8a6f8aab5630f1c95",
+  "prompts": {},
+  "sessions": {
+    "s_9b2329560f73a5": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba6a-79b1-7001-97ed-3f8ce0a48457",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
