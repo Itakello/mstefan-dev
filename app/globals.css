@@ -492,7 +492,7 @@ a {
 .work-category {
   gap: 4px;
   color: var(--page-muted);
-  border-color: color-mix(in srgb, currentColor 50%, transparent);
+  border: 1px solid color-mix(in srgb, currentColor 50%, transparent);
   background: color-mix(in srgb, currentColor 5%, transparent);
 }
 .career-tag { --branch-color: var(--career-main, #25b8f3); --badge-color: var(--branch-color); flex-shrink: 0; max-width: 100%; gap: 5px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
