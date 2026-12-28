@@ -1,0 +1,35 @@
+components/Header.tsx
+  s_d5ca9fdbf204cc::t_12e8d34fc192ef 7,31-33,35-38,114-138,144-145,151-152,158,160-164,166-167
+scripts/visual-review/package-evidence.mjs
+  s_d5ca9fdbf204cc::t_12e8d34fc192ef 98
+e2e/design.consistency.spec.ts
+  s_d5ca9fdbf204cc::t_12e8d34fc192ef 303,322-324
+e2e/mstefan-site.review.spec.ts
+  s_d5ca9fdbf204cc::t_f52b2e4b251c1c 16-17,19,186,210
+e2e/theme-icons.smoke.spec.ts
+  s_d5ca9fdbf204cc::t_f52b2e4b251c1c 33,52-59,65,70-78,83,87,95,104,111,126,164
+components/LanguageSelector.tsx
+  s_d5ca9fdbf204cc::t_12e8d34fc192ef 37,59,61
+e2e/not-found.smoke.spec.ts
+  s_d5ca9fdbf204cc::t_f52b2e4b251c1c 35,45,53,58,67
+tests/cms/lifecycle.test.mts
+  s_d5ca9fdbf204cc::t_f52b2e4b251c1c 841,843
+workshop/Header.stories.tsx
+  s_d5ca9fdbf204cc::t_12e8d34fc192ef 26-28
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "00491e87655b4239ae7527769a354da0abeb0009",
+  "prompts": {},
+  "sessions": {
+    "s_d5ca9fdbf204cc": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba59-d587-7900-892f-5830407477f0",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
