@@ -93,6 +93,7 @@ const supplementalGroups = [
   ["share-experience-segato-trento-master-locales", /^share-experience-(?:segato|trento-master)-(?:en|it)\.png$/],
   ["share-project-llm-interaction-simulator-locales", /^share-project-llm-interaction-simulator-(?:en|it)\.png$/],
   ["journey-mobile-escape-focus-and-menu-themes", /^journey-mobile-(?:escape-focus|menu-compact|menu-reduced-motion)-(?:dark|light|forced-colors-light)\.png$/, "hstack"],
+  ...["en", "it"].map(locale => [`header-logo-focus-${locale}-themes`, new RegExp(`^header-logo-${locale}-.*[.]png$`)]),
   ["header-desktop-scrolled-home-focus-themes", /^header-desktop-scrolled-home-focus-(?:light|dark|forced-colors-light)\.png$/],
   ["header-desktop-scrolled-menu-and-reduced-motion-themes", /^header-desktop-scrolled-(?:menu-focus|reduced-motion)-(?:light|dark)\.png$/],
   ["first-gallery-mobile-tap-before-and-after-keyboard-replay", /^work-media-first-(?:tap-before-hydration|tap-after-replay|keyboard-after-replay)-light-dark\.png$/],

@@ -257,6 +257,41 @@ test("Experience fits the desktop viewport and uses page scroll on narrow or sho
 });
 
 for (const theme of ["light", "dark"] as const) {
+  for (const locale of ["it", "en"]) {
+    test(`${locale} ${theme}: keyboard focus on the logo before and after scrolling`, async ({ page }, testInfo) => {
+      await page.emulateMedia({ colorScheme: theme, reducedMotion: "no-preference" });
+      await page.addInitScript(value => localStorage.setItem("theme", value), theme);
+      await page.goto(`/${locale}`);
+      await stablePage(page);
+      const header = page.getByRole("banner");
+      const logo = header.getByRole("button", { name: locale === "it" ? "Fai girare il logo" : "Spin the logo" });
+      for (const width of [1024, 320]) {
+        await page.setViewportSize({ width, height: 560 });
+        await header.getByRole("link", { name: /Massimo Stefan/ }).press("Tab");
+        await expect(logo).toBeFocused();
+        for (const offset of [0, 200]) {
+          await page.evaluate(y => window.scrollTo({ top: y, behavior: "instant" }), offset);
+          await expect(logo.locator("img:visible")).toHaveCSS("width", offset ? "34px" : "44px");
+          const capture = async (mode: string) => {
+            if (mode === "forced-colors") await expect(logo).toHaveCSS("outline-style", "solid");
+            else await expect(logo).not.toHaveCSS("box-shadow", "none");
+            await expect(logo).toBeInViewport({ ratio: 1 });
+            await page.screenshot({
+              path: testInfo.outputPath(`header-logo-${locale}-${width}-${offset}-${mode}.png`),
+              clip: { x: 0, y: 0, width, height: 84 }, animations: "disabled",
+            });
+          };
+          await capture(theme);
+          if (theme === "light") {
+            await page.emulateMedia({ forcedColors: "active" });
+            await capture("forced-colors");
+            await page.emulateMedia({ forcedColors: "none" });
+          }
+        }
+      }
+    });
+  }
+
   test(`desktop ${theme}: scrolled Home header and keyboard focus`, async ({ page }, testInfo) => {
     await page.setViewportSize({ width: 1024, height: 560 });
     await page.emulateMedia({ colorScheme: theme, reducedMotion: "no-preference" });
