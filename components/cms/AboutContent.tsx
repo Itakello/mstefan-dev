@@ -10,7 +10,7 @@ import { CareerPhoto } from "./CareerPhoto";
 import type { ShowcaseWebsite } from "@/lib/websiteShowcase";
 import { JourneyRelationLink } from "@/components/JourneyRelationLink";
 import { writeJourneyFilters } from "@/lib/journeyFilters";
-import { experienceChildren, projectExperience, researchExperience } from "@/lib/journeyResearch";
+import { experienceChildren, projectExperience, journeyRelations } from "@/lib/journeyResearch";
 import { useSelectionQuery } from "@/components/useSelectionQuery";
 import { selectionSlugs } from "@/lib/selectionSlugs";
 import { useEffect, useRef } from "react";
@@ -69,7 +69,7 @@ export function AboutContent({ detail, filters = [], relatedProjects, className,
   const photo = selected ? experiencePhoto : profilePhoto;
   const photoURL = selected ? photo?.url : photo?.url || "/profile-photo.webp";
   const imageAlt = selected ? experiencePhoto?.alt || `${selected.company} · ${selected.role}` : content.imageAlt;
-  const picture = photoURL && <CareerPhoto key={photoURL} src={photoURL} alt={imageAlt} width={photo?.width || 1530} height={photo?.height || 2054} locale={locale} preview={selected?.branchName !== "work/trento-internship" || !selected.summary?.includes("pandas-profiling")} />;
+  const picture = photoURL && <CareerPhoto key={photoURL} src={photoURL} alt={imageAlt} width={photo?.width || 1530} height={photo?.height || 2054} locale={locale} />;
   const paragraphs = selected?.summary?.split(/\r?\n\s*\r?\n/) ?? [];
   const report = selected?.branchName === "work/trento-internship" && picture
     ? paragraphs.findIndex(paragraph => paragraph.includes("pandas-profiling"))
@@ -123,8 +123,17 @@ export function AboutContent({ detail, filters = [], relatedProjects, className,
                 {(Boolean(relatedProjects?.length) || children.length > 0) && <section className="w-full min-w-0 text-sm" aria-label={locale === "it" ? "Progetti ed esperienze" : "Projects and experiences"}>
                   <h3 className="mb-1 font-semibold">{locale === "it" ? "Progetti ed esperienze" : "Projects and experiences"}</h3>
                   <ul className={`divide-y divide-[var(--surface-border)] ${selected ? "" : styles.profileLinks}`}>
-                    {relatedProjects?.map(project => {
-                      const combined = researchExperience(project, jobs);
+                    {journeyRelations(relatedProjects ?? [], children, jobs).map(relation => {
+                      if ("child" in relation) {
+                        const { child } = relation;
+                        const slug = slugs[jobs.indexOf(child)];
+                        return <li key={`experience:${slug}`}>
+                          <JourneyRelationLink href={relationHref({ experience: slug })}
+                            kind="experience" title={child.role} context={child.company}
+                            color={careerBranchColor(child.branchName, child.color)} />
+                        </li>;
+                      }
+                      const { project, combined } = relation;
                       const owner = projectExperience(project, jobs);
                       return <li key={project.id}>
                         <JourneyRelationLink href={relationHref({ project: project.slug ?? project.id })}
@@ -133,11 +142,6 @@ export function AboutContent({ detail, filters = [], relatedProjects, className,
                           color={careerBranchColor(owner?.branchName, owner?.color) ?? DEFAULT_MAINLINE_COLOR} />
                       </li>;
                     })}
-                    {children.map(child => <li key={slugs[jobs.indexOf(child)]}>
-                      <JourneyRelationLink href={relationHref({ experience: slugs[jobs.indexOf(child)] })}
-                        kind="experience" title={child.role} context={child.company}
-                        color={careerBranchColor(child.branchName, child.color)} />
-                    </li>)}
                   </ul>
                 </section>}
                 <AcademicMaterials scope={selected?.branchName} locale={locale} />

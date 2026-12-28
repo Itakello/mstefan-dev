@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { experienceChildren, experienceProjects, journeySelection, projectBranch, projectExperience, projectOriginExperience, researchBranch, researchExperience, type JourneyExperience } from "../lib/journeyResearch";
+import { experienceChildren, experienceProjects, journeyRelations, journeySelection, projectBranch, projectExperience, projectOriginExperience, researchBranch, researchExperience, type JourneyExperience } from "../lib/journeyResearch";
 import type { ShowcaseWebsite } from "../lib/websiteShowcase";
 
 const experience = { branchName: "research/amsterdam", parentBranchName: "education/trento-master", company: "University of Amsterdam", role: "Thesis research", startDate: "2024-09-01", endDate: "2024-12-31" } as JourneyExperience;
@@ -38,7 +38,8 @@ test("degree stories list their projects and research while each project links b
   const coVoyager = { ...project, id: "co-voyager", year: "2024", timelineDate: "2024-07-08", experienceBranch: "education/trento-master" };
   const rec = { ...project, id: "rec", year: "2024", timelineDate: "2024-07-04", experienceBranch: "education/trento-master" };
   const projects = [simulator, lecture, project, pruning, plantalot, nevegapp, rec, coVoyager];
-  assert.deepEqual(experienceProjects(master, jobs, projects), [pruning, project, coVoyager, rec, simulator, lecture]);
+  const links = journeyRelations(experienceProjects(master, jobs, projects), [], jobs);
+  assert.deepEqual(links.map(link => "project" in link && link.project), [lecture, simulator, rec, coVoyager, project, pruning]);
   assert.deepEqual(experienceProjects(bachelor, jobs, projects), [plantalot]);
   assert.deepEqual(experienceProjects(school, jobs, projects), [nevegapp]);
   assert.deepEqual(experienceProjects(experience, jobs, projects), []);
@@ -81,6 +82,15 @@ test("the personal branch lists direct projects and experiences without pulling 
   const website = { ...project, id: "site", year: "2026", experienceBranch: undefined };
   const tool = { ...website, id: "tool", year: "2025" };
   const projects = [tool, project, { ...project, experienceBranch: job.branchName }, website];
-  assert.deepEqual(experienceProjects(undefined, jobs, projects), [website, tool]);
+  assert.deepEqual(experienceProjects(undefined, jobs, projects), [tool, website]);
   assert.deepEqual(experienceChildren(null, jobs, projects), [job]);
+});
+
+test("profile links interleave projects and roles by start, with undated entries last", () => {
+  const amazon = { ...experience, branchName: "work/amazon", startDate: "2025-10-01", endDate: "2026-11-09" };
+  const toolkit = { ...project, experienceBranch: undefined, timelineDate: "2025-07-01" };
+  const earlier = { ...amazon, startDate: "2024-01-01", ongoing: true };
+  const undated = { ...toolkit, timelineDate: undefined, year: undefined };
+  const links = journeyRelations([undated, toolkit], [amazon, earlier], [amazon, earlier]);
+  assert.deepEqual(links.map(link => "project" in link ? link.project : link.child), [earlier, toolkit, amazon, undated]);
 });

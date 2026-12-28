@@ -498,9 +498,9 @@ for (const locale of ["en", "it"] as const) {
             const coVoyager = related.findIndex(label => label.startsWith("Co-Voyager"));
             const rec = related.findIndex(label => label.startsWith("Referring Expression Comprehension"));
             const internship = related.findIndex(label => label.startsWith(title));
-            expect(coVoyager).toBeGreaterThanOrEqual(0);
-            expect(rec).toBeGreaterThan(coVoyager);
-            expect(internship).toBeGreaterThan(rec);
+            expect(internship).toBeGreaterThanOrEqual(0);
+            expect(rec).toBeGreaterThan(internship);
+            expect(coVoyager).toBeGreaterThan(rec);
             await relations.screenshot({ path: testInfo.outputPath(`journey-degree-projects-${viewport}-${theme}.png`), animations: "disabled" });
           }
           await expect(research).toHaveAttribute("data-journey-kind", "experience");

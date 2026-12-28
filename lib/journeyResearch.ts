@@ -1,7 +1,6 @@
 import type { CareerContent } from "./cms/career-media";
 import type { ShowcaseWebsite } from "./websiteShowcase";
 import { selectionSlugs } from "./selectionSlugs";
-import { monthStart } from "./career-timeline";
 
 export type JourneyExperience = NonNullable<CareerContent["jobs"]>[number];
 
@@ -33,18 +32,25 @@ export function projectOriginExperience(project: ShowcaseWebsite, jobs: JourneyE
 
 export function experienceProjects(experience: JourneyExperience | undefined, jobs: JourneyExperience[], projects: ShowcaseWebsite[]) {
   if (experience && !experience.branchName) return [];
-  const sortDate = (project: ShowcaseWebsite) => {
-    const research = researchExperience(project, jobs);
-    const date = research?.endDate
-      ? monthStart(Date.parse(research.endDate))
-      : project.timelineDate ? Date.parse(project.timelineDate) : Date.UTC(Number(project.year), 0, 1);
-    return Number.isFinite(date) ? date : -Infinity;
-  };
   return projects.filter(project => {
     if (!experience) return !projectBranch(project);
     if (researchBranch(project)) return projectOriginExperience(project, jobs) === experience;
     return projectBranch(project) === experience.branchName;
-  }).sort((a, b) => sortDate(b) - sortDate(a));
+  });
+}
+
+export function journeyRelations(projects: ShowcaseWebsite[], children: JourneyExperience[], jobs: JourneyExperience[]) {
+  const start = (value?: string | null) => {
+    const date = Date.parse(value ?? "");
+    return Number.isFinite(date) ? date : Infinity;
+  };
+  return [
+    ...projects.map(project => {
+      const combined = researchExperience(project, jobs);
+      return { project, combined, time: start(combined?.startDate ?? project.timelineDate ?? project.year) };
+    }),
+    ...children.map(child => ({ child, time: start(child.startDate) })),
+  ].sort((a, b) => a.time - b.time);
 }
 
 export function experienceSlugs(jobs: JourneyExperience[]) {
