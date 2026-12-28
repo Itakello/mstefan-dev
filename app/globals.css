@@ -143,52 +143,30 @@ a {
   .site-header { background: var(--page-bg); }
 }
 
+@property --translation-opacity {
+  syntax: "<percentage>";
+  inherits: true;
+  initial-value: 100%;
+}
+
+::highlight(translation) {
+  color: color-mix(in srgb, var(--translation-color) var(--translation-opacity), transparent);
+}
+
 @media (prefers-reduced-motion: no-preference) {
-  @view-transition {
-    navigation: auto;
+  .container:has(> .site-header[data-translating]) * {
+    transition: none !important;
   }
 
-  .site-header button[lang] > svg {
-    view-transition-name: language-flag;
-  }
-
-  .site-header [aria-expanded="true"] + #site-navigation {
-    view-transition-name: language-menu;
-  }
-
-  ::view-transition-old(language-menu) {
-    animation: language-menu-out 350ms ease-in both;
-  }
-
-  ::view-transition-old(root),
-  ::view-transition-new(root) {
-    animation-duration: 180ms;
-  }
-
-  ::view-transition-old(language-flag),
-  ::view-transition-new(language-flag) {
+  .site-header[data-translating] .language-flag > svg {
     backface-visibility: hidden;
-    animation: flag-turn 320ms ease-in-out both;
+    animation: flag-reveal 320ms ease-in-out both;
   }
 
-  ::view-transition-new(language-flag) {
-    animation-name: flag-reveal;
+  .site-header[data-translating] .language-flag > svg:first-child {
+    display: block;
+    animation-name: flag-turn;
   }
-
-  ::view-transition-old(language-flag):only-child {
-    backface-visibility: visible;
-    animation: flag-spin 280ms ease-in-out both, language-menu-out 350ms ease-in both;
-  }
-}
-
-@keyframes language-menu-out {
-  0%, 60% { opacity: 1; }
-  to { opacity: 0; }
-}
-
-@keyframes flag-spin {
-  from { transform: perspective(80px) rotateY(0deg); }
-  to { transform: perspective(80px) rotateY(360deg); }
 }
 
 @keyframes flag-turn {

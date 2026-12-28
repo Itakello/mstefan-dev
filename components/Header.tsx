@@ -3,8 +3,9 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Menu, Moon, Sun, X } from "lucide-react";
+import { applyLanguageChange } from "./languageTransition";
 import { LanguageSelector } from "@/components/LanguageSelector";
 import { getCopy, publicPagePaths, type PublicPage } from "@/lib/i18n/copy";
 import type { Locale } from "@/lib/i18n/config";
@@ -39,12 +40,22 @@ export function Header({ locale }: { locale: Locale }) {
     };
   }, [menuOpen]);
 
-  useEffect(() => {
-    setIsDark(document.documentElement.classList.contains("dark"));
+  useLayoutEffect(() => {
+    const header = headerRef.current;
+    if (!header) return;
     setReady(true);
-  }, []);
-
-  useEffect(() => { setMenuOpen(false); }, [pathname]);
+    function cancel(event: AnimationEvent) {
+      if (event.animationName === "flag-reveal" && header) delete header.dataset.translating;
+    }
+    header.addEventListener("animationcancel", cancel);
+    queueMicrotask(() => {
+      if (!header.isConnected) return;
+      const change = applyLanguageChange(header);
+      setIsDark(document.documentElement.classList.contains("dark"));
+      setMenuOpen(change?.menuOpen ?? false);
+    });
+    return () => header.removeEventListener("animationcancel", cancel);
+  }, [pathname]);
 
   useEffect(() => {
     const header = headerRef.current;
@@ -85,7 +96,11 @@ export function Header({ locale }: { locale: Locale }) {
   const links = pages.map((page) => ({ href: localizedPath(locale, publicPagePaths[page]), label: page === "about" ? (locale === "it" ? "Percorso" : "Journey") : copy.nav[page] }));
 
   return (
-    <header ref={headerRef} onBlur={(event) => {
+    <header ref={headerRef} onAnimationEnd={event => {
+      if (event.animationName !== "flag-reveal") return;
+      delete event.currentTarget.dataset.translating;
+      setMenuOpen(false);
+    }} onBlur={(event) => {
       if (!event.currentTarget.contains(event.relatedTarget)) setMenuOpen(false);
     }} onKeyDown={(event) => {
       if (event.key === "Escape" && menuOpen) {

@@ -1,0 +1,70 @@
+const panels = [".journey-layout > nav", "#journey-detail"];
+
+function* pageText() {
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    const parent = node.parentElement;
+    if (node.textContent?.trim() && parent && !parent.closest("script, style, svg, [hidden], [aria-hidden=true]")) {
+      yield node;
+    }
+  }
+}
+
+function snapshot(path: string) {
+  return {
+    path,
+    text: new Set(Array.from(pageText(), node => node.textContent)),
+    dark: document.documentElement.classList.contains("dark"),
+    top: window.scrollY,
+    offsets: panels.map(selector => document.querySelector(selector)?.scrollTop),
+    headerScroll: document.querySelector<HTMLElement>(".site-header")?.style.getPropertyValue("--header-scroll"),
+    menuOpen: document.querySelector('[aria-controls="site-navigation"]')?.ariaExpanded === "true",
+  };
+}
+
+let pending: ReturnType<typeof snapshot> | undefined;
+
+export function prepareLanguageChange(path: string) {
+  pending = snapshot(path);
+}
+
+export function applyLanguageChange(header: HTMLElement) {
+  const before = pending;
+  pending = undefined;
+  if (!before || before.path !== location.pathname) return;
+
+  const animate = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (animate) header.dataset.translating = "";
+  document.documentElement.classList.toggle("dark", before.dark);
+  panels.forEach((selector, index) => {
+    const panel = document.querySelector(selector);
+    if (panel) panel.scrollTop = before.offsets[index] ?? 0;
+  });
+  window.scrollTo({ top: before.top, behavior: "instant" });
+  if (before.headerScroll) header.style.setProperty("--header-scroll", before.headerScroll);
+  if (!animate) return;
+
+  if (CSS.highlights) {
+    const translated = new Highlight();
+    const colors = new Map<HTMLElement, string>();
+    for (const node of pageText()) {
+      const parent = node.parentElement;
+      if (!(parent instanceof HTMLElement) || before.text.has(node.textContent)) continue;
+      colors.set(parent, getComputedStyle(parent).color);
+      const range = new Range();
+      range.selectNodeContents(node);
+      translated.add(range);
+    }
+    colors.forEach((color, el) => el.style.setProperty("--translation-color", color));
+    CSS.highlights.set("translation", translated);
+    const fade = document.documentElement.animate(
+      [{ "--translation-opacity": "0%" }, { "--translation-opacity": "100%" }],
+      { duration: 180, easing: "ease-out", id: "translation" },
+    );
+    fade.onfinish = () => {
+      colors.forEach((_, el) => el.style.removeProperty("--translation-color"));
+      if (CSS.highlights.get("translation") === translated) CSS.highlights.delete("translation");
+    };
+  }
+  return before;
+}

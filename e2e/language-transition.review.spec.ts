@@ -13,17 +13,6 @@ for (const width of [1280, 390]) {
         forcedColors: mode === "forced" ? "active" : "none",
         reducedMotion: mode === "reduced" ? "reduce" : "no-preference",
       });
-      await page.addInitScript(() => {
-        window.addEventListener("pagereveal", async ({ viewTransition }) => {
-          if (viewTransition) await viewTransition.ready;
-          const animations = document.getAnimations().filter(animation =>
-            (animation.effect as KeyframeEffect)?.pseudoElement?.startsWith("::view-transition"),
-          );
-          for (const animation of animations) animation.pause();
-          (window as ReviewWindow).languageAnimations = animations;
-        });
-      });
-
       const path = "/about?project=mstefan-dev";
       await page.goto(`/it${path}`);
       for (const locale of ["en", "it"]) {
@@ -33,17 +22,37 @@ for (const width of [1280, 390]) {
         if (width === 390) await page.getByRole("button", { name: /Apri navigazione|Open navigation/ }).click();
         const language = page.getByRole("button", { name: locale === "en" ? "English" : "Italiano", exact: true });
         await expect(language).toBeVisible();
+        if (width === 390) await expect(page.locator("header .lucide-x")).toHaveCSS("opacity", "1");
         await capture(0);
+        const original = await page.evaluateHandle(() => document);
+        await page.evaluate(() => {
+          function pause() {
+            const animations = document.getAnimations().filter(animation =>
+              animation.id === "translation" || (animation instanceof CSSAnimation && animation.animationName.startsWith("flag-")),
+            );
+            for (const animation of animations) animation.pause();
+            (window as ReviewWindow).languageAnimations = animations;
+            if (!animations.some(a => a instanceof CSSAnimation)) requestAnimationFrame(pause);
+          }
+          if (!matchMedia("(prefers-reduced-motion: reduce)").matches) pause();
+        });
         await language.click();
         await expect(page).toHaveURL(`/${locale}${path}`);
         const root = page.locator("html");
+        await expect.poll(() => root.evaluate(el => el.classList.contains("dark"))).toBe(mode === "dark");
         await expect(root).toHaveAttribute("lang", locale);
-        const names = () => page.evaluate(() => (window as ReviewWindow).languageAnimations
-          ?.filter(a => a instanceof CSSAnimation).map(a => a.animationName));
+        expect(await original.evaluate(previous => previous === document)).toBe(true);
+        const names = () => page.evaluate(() => document.getAnimations().map(a =>
+          a instanceof CSSAnimation ? a.animationName : a.id).filter(Boolean));
         if (mode === "reduced") {
-          await expect.poll(names).toEqual([]);
+          expect(await names()).not.toContain("translation");
+          expect(await names()).not.toContain("flag-reveal");
         } else {
-          await expect.poll(names).toContain(width === 390 ? "flag-spin" : "flag-reveal");
+          await expect.poll(names).toEqual(expect.arrayContaining(["flag-turn", "flag-reveal", "translation"]));
+          const faded = await page.evaluate(() => Array.from(CSS.highlights.get("translation")!, range => range.toString()));
+          expect(faded).toContain(locale === "it" ? "Percorso" : "Journey");
+          expect(faded).not.toContain("Massimo Stefan");
+          expect(faded).not.toContain("mstefan.dev");
           for (const ms of [90, 140, 210, 280, null]) {
             await page.evaluate(time => {
               for (const animation of (window as ReviewWindow).languageAnimations!) {
@@ -55,8 +64,59 @@ for (const width of [1280, 390]) {
           }
         }
         await expect(page.locator("#selected-work-title")).toHaveText("mstefan.dev");
+        await expect(page.locator("header[data-translating]")).toHaveCount(0);
+        if (width === 390) await expect(page.locator("header .lucide-menu")).toHaveCSS("opacity", "1");
         await capture(400);
       }
     });
   }
 }
+
+for (const width of [1280, 390]) {
+  test(`${width}px keeps scroll and logo position across a language change`, async ({ page, context }) => {
+    await installOfflineReview(context);
+    await page.setViewportSize({ width, height: 640 });
+    await page.goto("/it/about");
+    const logo = page.locator("header img:visible");
+    await expect(page.locator("header [aria-controls=site-navigation]")).toBeEnabled();
+    async function clickButton(name: string) {
+      const button = page.getByRole("button", { name, exact: true });
+      await expect(button).toBeInViewport();
+      const box = (await button.boundingBox())!;
+      await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    }
+    if (width === 390) {
+      await page.evaluate(() => window.scrollTo(0, 100));
+      await expect(logo).toHaveCSS("rotate", "55deg");
+      await clickButton("Apri navigazione");
+    } else {
+      await page.locator("#journey-detail").evaluate(el => el.scrollTop = 100);
+    }
+    await expect(logo).toHaveCSS("rotate", "55deg");
+    const position = await logo.boundingBox();
+    await clickButton("English");
+    await expect(page).toHaveURL("/en/about");
+    await expect(page.locator("header[data-translating]")).toHaveCount(0);
+    await expect(logo).toHaveCSS("rotate", "55deg");
+    expect(await logo.boundingBox()).toEqual(position);
+    expect(await page.evaluate(() => window.scrollY || document.getElementById("journey-detail")?.scrollTop)).toBe(100);
+  });
+}
+
+test("closing the mobile menu during the flip does not replay it on reopen", async ({ page, context }) => {
+  await installOfflineReview(context);
+  await page.setViewportSize({ width: 390, height: 640 });
+  await page.goto("/it/about");
+  await page.getByRole("button", { name: "Apri navigazione" }).click();
+  await page.evaluate(() => document.addEventListener("animationstart", event => {
+    if (event.animationName === "flag-reveal") {
+      for (const animation of (event.target as Element).getAnimations()) animation.pause();
+    }
+  }));
+  await page.getByRole("button", { name: "English" }).click();
+  await page.getByRole("button", { name: "Close navigation" }).click();
+  await expect(page.locator("header[data-translating]")).toHaveCount(0);
+  await page.getByRole("button", { name: "Open navigation" }).click();
+  await expect(page.getByRole("button", { name: "Italiano", exact: true })).toBeVisible();
+  await expect(page.locator(".language-flag svg:last-child")).toHaveCSS("animation-name", "none");
+});
