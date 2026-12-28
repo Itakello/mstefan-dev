@@ -34,7 +34,7 @@ function Flag({ locale }: { locale: Locale }) {
 
 const optionClass = "flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm transition-colors hover:bg-black/5 dark:hover:bg-white/10 forced-colors:focus-visible:outline forced-colors:focus-visible:outline-2 forced-colors:focus-visible:outline-offset-2";
 
-export function LanguageSelector({ locale }: { locale: Locale }) {
+export function LanguageSelector({ locale, compactOnDesktop = false }: { locale: Locale; compactOnDesktop?: boolean }) {
   const pathname = usePathname();
   const copy = getCopy(locale);
   const itemRefs = useRef<Array<HTMLButtonElement | null>>([]);
@@ -56,9 +56,9 @@ export function LanguageSelector({ locale }: { locale: Locale }) {
   if (otherLocales.length === 1) {
     const [nextLocale] = otherLocales;
     return (
-      <button type="button" className={optionClass} onClick={() => selectLocale(nextLocale)}>
+      <button type="button" className={compactOnDesktop ? `${optionClass} md:size-9 md:justify-center md:p-0` : optionClass} onClick={() => selectLocale(nextLocale)}>
         <Flag locale={nextLocale} />
-        <span lang={nextLocale}>{copy.language.names[nextLocale]}</span>
+        <span className={compactOnDesktop ? "md:sr-only" : undefined} lang={nextLocale}>{copy.language.names[nextLocale]}</span>
       </button>
     );
   }
