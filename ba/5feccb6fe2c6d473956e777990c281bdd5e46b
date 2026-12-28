@@ -1,0 +1,45 @@
+.github/workflows/ai-visual-review-pending.yml
+  s_058d2f40f0f8db::t_a41aef76ebcfdd 9,19
+.github/workflows/ai-visual-review.yml
+  s_058d2f40f0f8db::t_94aa950cf5abd5 27
+.github/workflows/chromatic.yml
+  s_058d2f40f0f8db::t_7b72da78c1655a 24-27
+.github/workflows/ci.yml
+  s_058d2f40f0f8db::t_1901e6d4581fbd 14-15,119-120,141-142
+.github/workflows/codex-ui-exploration.yml
+  s_058d2f40f0f8db::t_0932e5a801a37f 23-27
+.github/workflows/managed-review.yml
+  s_058d2f40f0f8db::t_5b916a90eff996 39-40
+.github/workflows/pr-previews.yml
+  s_058d2f40f0f8db::t_c38c7e754b86c1 2,21
+.github/workflows/visual-review.yml
+  s_058d2f40f0f8db::t_2732c696156c8f 2,9,19,152,154
+tests/ai-visual-review.test.mjs
+  s_058d2f40f0f8db::t_aa487c4d728c67 582
+tests/pr-edit-workflows.test.mjs
+  s_47a6aae342f24a::t_5311950e7b43b1 1-39
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "ba5feccb6fe2c6d473956e777990c281bdd5e46b",
+  "prompts": {},
+  "sessions": {
+    "s_058d2f40f0f8db": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a241-616d-7940-88c1-a9d019395e0a",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    },
+    "s_47a6aae342f24a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2bed9-3c00-7080-bcba-38cd2f08c2f0",
+        "model": "unknown"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
