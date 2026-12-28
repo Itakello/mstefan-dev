@@ -1,0 +1,21 @@
+e2e/language-transition.review.spec.ts
+  s_d5ca9fdbf204cc::t_d03b2eb6e698dc 10
+scripts/visual-review/package-evidence.mjs
+  s_d5ca9fdbf204cc::t_e5949cab887c9f 85-101,146
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "ee4e4a8a5b21a7311fc9b9c0c6f3b666bd63a918",
+  "prompts": {},
+  "sessions": {
+    "s_d5ca9fdbf204cc": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba59-d587-7900-892f-5830407477f0",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
