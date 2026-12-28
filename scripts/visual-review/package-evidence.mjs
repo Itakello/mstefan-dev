@@ -95,7 +95,7 @@ const supplementalGroups = [
   ["journey-mobile-escape-focus-and-menu-themes", /^journey-mobile-(?:escape-focus|menu-compact|menu-reduced-motion)-(?:dark|light|forced-colors-light)\.png$/, "hstack"],
   ...["en", "it"].map(locale => [`header-logo-focus-${locale}-themes`, new RegExp(`^header-logo-${locale}-.*[.]png$`)]),
   ["header-desktop-scrolled-home-focus-themes", /^header-desktop-scrolled-home-focus-(?:light|dark|forced-colors-light)\.png$/],
-  ["header-desktop-scrolled-menu-and-reduced-motion-themes", /^header-desktop-scrolled-(?:menu-focus|reduced-motion)-(?:light|dark)\.png$/],
+  ["header-desktop-scrolled-theme-and-reduced-motion-themes", /^header-desktop-scrolled-(?:theme-focus|reduced-motion)-(?:light|dark)\.png$/],
   ["first-gallery-mobile-tap-before-and-after-keyboard-replay", /^work-media-first-(?:tap-before-hydration|tap-after-replay|keyboard-after-replay)-light-dark\.png$/],
   ["first-journey-selection-before-and-after-replay", /^stack-journey-selection-(?:before-hydration|after-replay)-light-dark\.png$/],
   ["career-completed-selection-states", /^career-completed-(?:selection-)?desktop-light-dark\.png$/],

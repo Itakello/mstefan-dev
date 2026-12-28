@@ -13,9 +13,10 @@ import { websiteScreenshotPaths } from "../lib/websiteScreenshots";
 import { expect, showReviewStep, test } from "./seed";
 
 async function toggleTheme(page: Page) {
-  await page.getByRole("button", { name: "Open navigation", exact: true }).click();
+  const mobile = (page.viewportSize()?.width ?? 1280) < 768;
+  if (mobile) await page.getByRole("button", { name: "Open navigation", exact: true }).click();
   await page.getByRole("button", { name: "Toggle theme", exact: true }).click();
-  await page.getByRole("button", { name: "Close navigation", exact: true }).click();
+  if (mobile) await page.getByRole("button", { name: "Close navigation", exact: true }).click();
 }
 
 test.describe("Public website review", () => {
@@ -174,7 +175,6 @@ test.describe("Public website review", () => {
     await toggleTheme(page);
     await expect(page.locator("html")).toHaveClass(/dark/);
     await page.goto("/en/about?project=mstefan-dev");
-    await page.getByRole("button", { name: "Open navigation", exact: true }).click();
     const italian = page.getByRole("button", { name: "Italiano", exact: true });
     await expect(italian).toBeVisible();
     await expect(page.getByRole("button", { name: "English", exact: true })).toHaveCount(0);
@@ -183,7 +183,7 @@ test.describe("Public website review", () => {
     await expect(italian).toHaveCSS("background-color", "rgba(255, 255, 255, 0.1)");
     await page.screenshot({ path: testInfo.outputPath("language-switch-en-desktop-dark-hover.png") });
     await page.mouse.move(0, 0);
-    await page.getByRole("button", { name: "Close navigation", exact: true }).press("Tab");
+    await page.getByRole("link", { name: "Activity", exact: true }).press("Tab");
     await expect(italian).toBeFocused();
     await expect(italian).toHaveCSS("box-shadow", /rgb\(/);
     await page.screenshot({ path: testInfo.outputPath("language-switch-en-desktop-dark-focus.png") });
@@ -203,12 +203,11 @@ test.describe("Public website review", () => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await toggleTheme(page);
     await expect(page.locator("html")).not.toHaveClass(/dark/);
-    await page.getByRole("button", { name: "Open navigation", exact: true }).click();
     await italian.hover();
     await expect(italian).toHaveCSS("background-color", "rgba(0, 0, 0, 0.05)");
     await page.screenshot({ path: testInfo.outputPath("language-switch-en-desktop-light-hover.png") });
     await page.mouse.move(0, 0);
-    await page.getByRole("button", { name: "Close navigation", exact: true }).press("Tab");
+    await page.getByRole("link", { name: "Activity", exact: true }).press("Tab");
     await expect(italian).toBeFocused();
     await expect(italian).toHaveCSS("box-shadow", /rgb\(/);
     await page.screenshot({ path: testInfo.outputPath("language-switch-en-desktop-light-focus.png") });

@@ -300,7 +300,7 @@ for (const theme of ["light", "dark"] as const) {
     await stablePage(page);
     const header = page.getByRole("banner");
     const home = header.getByRole("link", { name: "Home di Massimo Stefan" });
-    const menu = header.getByRole("button", { name: /^(Apri|Chiudi) navigazione$/ });
+    const themeButton = header.getByRole("button", { name: "Cambia tema" });
     const capture = async (state: string) => {
       await page.evaluate(() => window.scrollTo(0, 200));
       await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
@@ -319,10 +319,9 @@ for (const theme of ["light", "dark"] as const) {
       await capture("home-focus-forced-colors");
       await page.emulateMedia({ forcedColors: "none" });
     }
-    await menu.press("Enter");
-    await expect(menu).toHaveAttribute("aria-expanded", "true");
-    await capture("menu-focus");
-    await page.keyboard.press("Escape");
+    await themeButton.focus();
+    await expect(themeButton).toBeFocused();
+    await capture("theme-focus");
     await home.focus();
     await page.emulateMedia({ reducedMotion: "reduce" });
     await expect(header.locator("img:visible")).toHaveCSS("width", "44px");

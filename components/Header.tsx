@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { Menu, Moon, Sun, X } from "lucide-react";
+import { Moon, Sun } from "lucide-react";
 import { LanguageSelector } from "@/components/LanguageSelector";
 import { getCopy, publicPagePaths, type PublicPage } from "@/lib/i18n/copy";
 import type { Locale } from "@/lib/i18n/config";
@@ -28,8 +28,14 @@ export function Header({ locale }: { locale: Locale }) {
     function closeOnOutsideClick(event: PointerEvent) {
       if (!headerRef.current?.contains(event.target as Node)) setMenuOpen(false);
     }
+    const desktop = window.matchMedia("(min-width: 768px)");
+    const close = () => setMenuOpen(false);
+    desktop.addEventListener("change", close);
     document.addEventListener("pointerdown", closeOnOutsideClick);
-    return () => document.removeEventListener("pointerdown", closeOnOutsideClick);
+    return () => {
+      desktop.removeEventListener("change", close);
+      document.removeEventListener("pointerdown", closeOnOutsideClick);
+    };
   }, [menuOpen]);
 
   useEffect(() => {
@@ -105,66 +111,60 @@ export function Header({ locale }: { locale: Locale }) {
           <span aria-hidden="true" className="header-mark-forced hidden size-11 shrink-0" />
         </span>
       </button>
-      <nav aria-label={copy.header.primaryNavigation} className="ml-auto mr-6 hidden items-center gap-6 text-sm sm:flex">
-        {links.map((link) => (
+      <button
+        type="button"
+        ref={menuButtonRef}
+        disabled={!ready}
+        aria-label={menuOpen ? copy.header.closeNavigation : copy.header.openNavigation}
+        aria-expanded={menuOpen}
+        aria-controls="site-navigation"
+        onClick={() => setMenuOpen(open => !open)}
+        className="grid size-11 place-items-center md:hidden"
+      >
+        <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+          <path d="M4 12h16" className={clsx("origin-center motion-safe:transition-transform", menuOpen ? "rotate-45" : "-translate-y-[6px]")} />
+          <path d="M4 12h16" className={clsx("motion-safe:transition-opacity", menuOpen && "opacity-0")} />
+          <path d="M4 12h16" className={clsx("origin-center motion-safe:transition-transform", menuOpen ? "-rotate-45" : "translate-y-[6px]")} />
+        </svg>
+      </button>
+      <nav
+        id="site-navigation"
+        aria-label={menuOpen ? copy.header.navigationPreferences : copy.header.primaryNavigation}
+        className={clsx(
+          "text-sm md:flex md:items-center md:gap-4 lg:gap-6",
+          menuOpen ? "absolute right-0 top-full z-20 grid min-w-44 gap-1 rounded-xl border border-black/10 bg-[var(--page-bg)] p-2 shadow-soft max-sm:right-6 dark:border-white/10 dark:shadow-softDark" : "hidden",
+        )}
+      >
+        {links.map(link => (
           <Link
             key={link.href}
             href={link.href}
             onClick={() => setMenuOpen(false)}
             className={clsx(
-              "hover:text-[var(--nav-accent)] transition-colors",
-              pathname === link.href && "text-[var(--nav-accent)]"
+              "no-underline transition-colors max-md:rounded-md max-md:px-3 max-md:py-2 max-md:hover:bg-black/5 dark:max-md:hover:bg-white/10 md:hover:text-[var(--nav-accent)]",
+              pathname === link.href && "text-[var(--nav-accent)]",
             )}
           >
             {link.label}
           </Link>
         ))}
-      </nav>
-      <div className="flex items-center">
-        <button
-          type="button"
-          ref={menuButtonRef}
-          disabled={!ready}
-          aria-label={menuOpen ? copy.header.closeNavigation : copy.header.openNavigation}
-          aria-expanded={menuOpen}
-          onClick={() => setMenuOpen((open) => !open)}
-          className="grid size-11 place-items-center sm:size-9 sm:rounded-md sm:border sm:border-black/10 dark:sm:border-white/10"
-        >
-          {menuOpen ? <X className="size-4" /> : <Menu className="size-4" />}
-        </button>
-      </div>
-      {menuOpen && (
-        <nav aria-label={copy.header.navigationPreferences} className="absolute right-0 top-full max-sm:right-6 z-20 grid min-w-44 gap-1 rounded-xl border border-black/10 bg-[var(--page-bg)] p-2 text-sm shadow-soft dark:border-white/10 dark:shadow-softDark">
-          <div className="grid gap-1 sm:hidden">
-          {links.map((link) => (
-            <Link
-              key={link.href}
-              href={link.href}
-              onClick={() => setMenuOpen(false)}
-              className={clsx(
-                "rounded-md px-3 py-2 no-underline transition-colors hover:bg-black/5 dark:hover:bg-white/10",
-                pathname === link.href && "text-[var(--nav-accent)]",
-              )}
-            >
-              {link.label}
-            </Link>
-          ))}
-          </div>
-          <div className="border-black/10 max-sm:mt-1 max-sm:border-t max-sm:pt-2 dark:border-white/10">
-            <LanguageSelector locale={locale} />
-          </div>
+        <div className="grid gap-1 border-black/10 max-md:mt-1 max-md:border-t max-md:pt-2 md:flex dark:border-white/10">
+          <LanguageSelector locale={locale} compactOnDesktop />
           <button
             type="button"
             aria-label={copy.header.themeToggle}
             aria-pressed={isDark}
             onClick={toggleTheme}
-            className="mt-1 flex items-center gap-2 rounded-md border-t border-black/10 px-3 py-2 text-left transition-colors hover:bg-black/5 dark:border-white/10 dark:hover:bg-white/10"
+            className="flex items-center gap-2 rounded-md px-3 py-2 text-left transition-colors hover:bg-black/5 max-md:mt-1 max-md:border-t max-md:border-black/10 md:size-9 md:justify-center md:p-0 dark:hover:bg-white/10 dark:max-md:border-white/10"
           >
-            {isDark ? <Sun className="size-4" /> : <Moon className="size-4" />}
-            <span>{isDark ? copy.header.lightMode : copy.header.darkMode}</span>
+            <span aria-hidden="true" className="grid size-4 place-items-center [&>svg]:col-start-1 [&>svg]:row-start-1 [&>svg]:size-4 motion-safe:[&>svg]:transition-[transform,opacity] motion-safe:[&>svg]:duration-300">
+              <Moon className={isDark ? "rotate-90 scale-50 opacity-0" : ""} />
+              <Sun className={isDark ? "" : "-rotate-90 scale-50 opacity-0"} />
+            </span>
+            <span className="md:hidden">{isDark ? copy.header.lightMode : copy.header.darkMode}</span>
           </button>
-        </nav>
-      )}
+        </div>
+      </nav>
     </header>
   );
 }

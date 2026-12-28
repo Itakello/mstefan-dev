@@ -32,7 +32,7 @@ test.afterEach(async ({ context }) => {
   expect(unexpectedRequests.get(context)).toEqual([]);
 });
 
-for (const width of [1280, 390]) {
+for (const width of [1280, 640, 390]) {
   for (const { path, locale } of routes) {
     test(`@release-smoke ${width}px ${path} is a localized public 404`, async ({ page, context, baseURL }) => {
       await page.setViewportSize({ width, height: 800 });
@@ -42,7 +42,7 @@ for (const width of [1280, 390]) {
       await expect(page.locator("html")).toHaveAttribute("lang", locale);
       await expect(page.getByRole("heading", { level: 1 })).toHaveText(locale === "it" ? "Questa pagina non c’è." : "This page isn't here.");
       await expect(page.getByRole("link", { name: "Massimo Stefan", exact: false })).toHaveAttribute("href", `/${locale}`);
-      await page.getByRole("button", { name: locale === "it" ? "Apri navigazione" : "Open navigation" }).click();
+      if (width < 768) await page.getByRole("button", { name: locale === "it" ? "Apri navigazione" : "Open navigation" }).click();
       await expect(page.getByRole("link", { name: locale === "it" ? "Percorso" : "Journey", exact: true })).toHaveAttribute("href", `/${locale}/about`);
       await expect(page.getByRole("button", { name: locale === "it" ? "Cambia tema" : "Toggle theme" })).toBeVisible();
       await expect(page.getByRole("button", { name: locale === "it" ? "English" : "Italiano", exact: true })).toBeVisible();
@@ -50,12 +50,12 @@ for (const width of [1280, 390]) {
   }
 }
 
-for (const width of [1280, 390]) {
+for (const width of [1280, 640, 390]) {
   test(`@release-smoke ${width}px language, theme, and Experience recovery work from a 404`, async ({ page, context, baseURL }) => {
     await page.setViewportSize({ width, height: 800 });
     await context.addCookies([{ name: "site-locale", value: "en", url: baseURL! }]);
     await page.goto("/en/old-page");
-    await page.getByRole("button", { name: "Open navigation" }).click();
+    if (width < 768) await page.getByRole("button", { name: "Open navigation" }).click();
     await page.getByRole("button", { name: "Toggle theme" }).click();
     await expect(page.locator("html")).toHaveClass(/dark/);
     expect(await page.evaluate(() => localStorage.getItem("theme"))).toBe("dark");
@@ -64,7 +64,7 @@ for (const width of [1280, 390]) {
     await expect(page.locator("html")).toHaveAttribute("lang", "it");
     await expect(page.locator("html")).toHaveClass(/dark/);
     await page.goto("/it/old-page");
-    await page.getByRole("button", { name: "Apri navigazione" }).click();
+    if (width < 768) await page.getByRole("button", { name: "Apri navigazione" }).click();
     await page.getByRole("link", { name: "Percorso", exact: true }).click();
     await expect(page).toHaveURL(/\/it\/about$/);
     await expect(page.locator("#career-story")).toHaveAttribute("aria-label", "Esperienza");
