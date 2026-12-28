@@ -18,6 +18,7 @@ import { JourneyIcon } from "@/components/JourneyIcon";
 import { CalendarDays, Download, MapPin, UserRound } from "lucide-react";
 import { useLivePreview } from "@payloadcms/live-preview-react";
 import { PdfPreview } from "@/components/PdfPreview";
+import { JourneyCategory } from "@/components/JourneyCategory";
 import { BranchTag, RepoToolbar } from "@/components/Branch";
 import { CareerGraph, DEFAULT_MAINLINE_COLOR, MAIN_KEY, careerEntryKey } from "@/components/CareerGraph";
 import type { Career } from "@/payload-types";
@@ -97,6 +98,7 @@ export function AboutContent({ detail, filters = [], relatedProjects, className,
                         <span><JourneyIcon entry={selected} size={18} />{selected.company}</span>
                         {selected.place && <span><MapPin size={16} aria-hidden="true" />{selected.place}</span>}
                         <span><CalendarDays size={16} aria-hidden="true" />{formatCareerPeriod(selected, locale, now)}</span>
+                        <JourneyCategory branch={selected.branchName} locale={locale} />
                         {selected.positionTitle && <span><UserRound size={16} aria-hidden="true" />{selected.positionTitle}</span>}
                       </span>
                       : <p className={styles.subtitle}>{copy.career.mainSubtitle}</p>}

@@ -31,7 +31,11 @@ export const ResearchJunction: Story = {
         return top + height / 2;
       };
       for (const row of canvasElement.querySelectorAll("li button")) {
-        const visible = Array.from(row.querySelectorAll("img, svg.lucide-microscope")).find(node => node.getBoundingClientRect().width);
+        if (!row.querySelector(".career-tag")) {
+          expect(row.querySelector("img, svg")).toBeNull();
+          continue;
+        }
+        const visible = Array.from(row.querySelectorAll("img")).find(node => node.getBoundingClientRect().width);
         expect(visible).toBeDefined();
         const bounds = row.getBoundingClientRect();
         const mark = visible!.getBoundingClientRect();

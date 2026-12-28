@@ -295,7 +295,7 @@ export function JourneyTree({ locale, jobs, projects, home, selected, onSelect, 
       <ol ref={list} className={styles.rows} data-filtering={mix.length > 1 || undefined}>
         <li className={profileVisible ? undefined : "invisible"}><button className={styles.row} type="button" aria-pressed={selected===JOURNEY_PERSONAL_KEY} onClick={()=>choose(JOURNEY_PERSONAL_KEY)}>
           <BranchTag name="master"/><strong>{profile.mainTitle}</strong>
-          <span className={styles.icon}><JourneyIcon entry={{ profile: true }} /></span>
+          <span className={styles.icon}><JourneyIcon entry="profile" /></span>
         </button></li>
         {renderedRows.map((r,i) => <li data-entry={visible(r) || undefined} className={visible(r) ? undefined : "invisible"} key={r.key} style={{position:"absolute",width:"100%",top:tops[i]}}>
           <button type="button" className={styles.row} aria-pressed={r.key===selected} data-hover={hover===r.key}
@@ -311,7 +311,7 @@ export function JourneyTree({ locale, jobs, projects, home, selected, onSelect, 
                 {r.project.type && <> · {categories[r.project.type]}</>}
               </span>
             </>}
-            {(r.job || r.project) && <span className={styles.icon}><JourneyIcon entry={r.job ?? { project: r.project! }} /></span>}
+            <span className={styles.icon}><JourneyIcon entry={r.job ?? r.project} /></span>
           </button>
         </li>)}
       </ol>

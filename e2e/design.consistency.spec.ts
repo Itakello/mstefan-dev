@@ -121,7 +121,15 @@ test("academic titles fit the timeline and localized share cards", async ({ page
           await expect(heading.getByRole("heading", { level: 2 })).toHaveText(entry[locale]);
           await expect(row.locator(".career-tag")).toHaveText(entry.branchName);
 
-          await expect(organization.locator("svg.lucide-building2")).toHaveAttribute("aria-hidden", "true");
+          for (const target of [row, organization]) {
+            if (entry.branchName === "education/segato") {
+              await expect(target.locator("img, svg")).toHaveCount(0);
+            } else {
+              const logo = target.locator("img");
+              await expect(logo).toHaveAttribute("alt", "");
+              await expect(logo).toHaveAttribute("src", entry.branchName === "research/amsterdam" ? "/journey/uva.png" : "/journey/unitn.png");
+            }
+          }
           const calendar = heading.locator("svg.lucide-calendar-days");
           await expect(calendar).toHaveAttribute("aria-hidden", "true");
           const dates = calendar.locator("..");

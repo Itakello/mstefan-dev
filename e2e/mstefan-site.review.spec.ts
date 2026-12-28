@@ -102,6 +102,9 @@ test.describe("Public website review", () => {
       const rail = page.getByRole("navigation", { name: it ? "Esperienze e progetti" : "Experience and projects", exact: true });
       await rail.locator("li[data-entry] button").filter({ hasText: "Amazon" }).click();
       await expect(page.locator("#career-story h2")).toHaveText("Software Development Engineer I");
+      await expect(page.locator("#career-story .work-category")).toHaveText(it ? "Lavoro" : "Work");
+      await expect(page.locator('#career-story .work-category svg[aria-hidden="true"]')).toBeVisible();
+      await expect(rail.locator(".work-category")).toHaveCount(0);
       await expect(page.locator("#career-story").getByRole("img", {name: portraitAlt, exact: true})).toHaveCount(0);
       await expect(page.locator("#career-story")).toContainText(it ? "Date non indicate" : "Dates not provided");
       const experienceUrl = page.url();
@@ -165,6 +168,9 @@ test.describe("Public website review", () => {
       }
       await page.goto(experienceUrl);
       await expect(page.locator("#career-story h2")).toHaveText("Software Development Engineer I");
+      await expect(page.locator("#career-story .work-category")).toHaveText(it ? "Lavoro" : "Work");
+      await expect(page.locator('#career-story .work-category svg[aria-hidden="true"]')).toBeVisible();
+      await expect(rail.locator(".work-category")).toHaveCount(0);
       await page.goto(`/${locale}/projects?project=mstefan-dev`);
       await expect(page).toHaveURL(new RegExp(`/${locale}/about\\?project=mstefan-dev$`));
       await expect(page.locator("#selected-work-title")).toHaveText("mstefan.dev");
@@ -295,7 +301,9 @@ test.describe("Public website review", () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     await page.goto("/it/about?project=mstefan-dev");
     await page.goto("/it/about?project=mstefan-dev");
-    await expect(page.locator('section[aria-labelledby="selected-work-title"] .work-category')).toHaveText("Sito web");
+    const category = page.locator('section[aria-labelledby="selected-work-title"] .work-category');
+    await expect(category).toHaveText("Sito web");
+    await expect(category.locator('svg[aria-hidden="true"]')).toBeVisible();
     await expect(page.getByRole("group", { name: "Pagina anteprima", exact: true })).toContainText("Pagina iniziale · 1 / 3");
     await page.getByRole("button", { name: "Anteprima successiva", exact: true }).click();
     await expect(page.getByRole("group", { name: "Pagina anteprima", exact: true })).toContainText("Esperienza · 2 / 3");
