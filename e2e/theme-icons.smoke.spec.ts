@@ -215,3 +215,30 @@ test("mobile Journey heading turns the chevron and restores focus when closed", 
   await expect(toggle).toHaveAttribute("aria-expanded", "false");
   await expect(toggle).toBeFocused();
 });
+
+for (const [width, reducedMotion, expected] of [
+  [1280, "no-preference", /flag-reveal/],
+  [390, "no-preference", /flag-spin/],
+  [390, "reduce", "none"],
+] as const) {
+  test(`${width}px language switch preserves the selection with motion set to ${reducedMotion}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.emulateMedia({ reducedMotion });
+    await page.addInitScript(() => {
+      window.addEventListener("pagereveal", async ({ viewTransition }) => {
+        if (viewTransition) await viewTransition.ready;
+        const root = document.documentElement;
+        root.dataset.languageAnimations = viewTransition
+          ? document.getAnimations().filter(a => a instanceof CSSAnimation).map(a => a.animationName).join(" ")
+          : "none";
+      });
+    });
+    await page.goto("/it/about?project=mstefan-dev");
+    if (width < 768) await page.getByRole("button", { name: "Apri navigazione" }).click();
+    await page.getByRole("button", { name: "English", exact: true }).click();
+    await expect(page).toHaveURL(/\/en\/about\?project=mstefan-dev$/);
+    const root = page.locator("html");
+    await expect(root).toHaveAttribute("lang", "en");
+    await expect(root).toHaveAttribute("data-language-animations", expected);
+  });
+}
