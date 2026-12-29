@@ -26,7 +26,7 @@ export function equivalentUpdate(...trees) {
   for (const path of new Set(maps.flatMap(map => [...map.keys()]))) {
     if (oldBase.get(path) === base.get(path)) {
       if (oldHead.get(path) !== head.get(path)) return false;
-      if (path.startsWith('deploy/event/') && head.get(path) !== base.get(path)) deploymentInPR = true;
+      if (path.startsWith('deploy/') && head.get(path) !== base.get(path)) deploymentInPR = true;
       continue;
     }
     if (!isolated(path) || oldBase.get(path) !== oldHead.get(path) || base.get(path) !== head.get(path)) return false;
@@ -49,7 +49,33 @@ export function priorVisualStatuses(statuses, number, base) {
     });
 }
 
-async function passedCheck(github, repository, previous, visual) {
+// The Next.js Markdown loader makes prose a possible page input. Only accept
+// inspectable changes in known source areas, with no document or dynamic file access.
+async function independentSources(github, oldBase, oldHead, base) {
+  const original = entries(oldBase);
+  const entriesBase = entries(base);
+  const docsChanged = [...new Set([...original.keys(), ...entriesBase.keys()])]
+    .some(path => path.endsWith('.md') && original.get(path) !== entriesBase.get(path));
+  if (!docsChanged) return true;
+  const sources = [];
+  for (const [path, value] of entries(oldHead)) {
+    if (original.get(path) === value) continue;
+    if (!value.startsWith('100644:')) return false;
+    if (/\.(?:png|jpg|webp|gif|ico|md)$/.test(path)) continue;
+    if (!/^(?:app|components|lib|e2e|tests|workshop)\/.+\.(?:[jt]sx?|mjs|css)$/.test(path)) return false;
+    sources.push(value.slice(7));
+  }
+  if (sources.length > 12) return false;
+  for (const id of sources) {
+    const blob = await github(`/git/blobs/${id}`);
+    if (blob.sha !== id || blob.encoding !== 'base64' || blob.size > 256 * 1024) return false;
+    const bytes = Buffer.from(blob.content, 'base64');
+    if (bytes.length !== blob.size || /\.md\b|\bdocs\b|\breadme\b|\bfs\b|readFile|readdir|glob|\b(?:require|import)\s*\(/i.test(bytes.toString())) return false;
+  }
+  return true;
+}
+
+async function passedCheck(github, repository, previous, visual, branch) {
   const name = visual ? 'Visual review gate' : 'verify';
   const checks = await github(`/commits/${previous}/check-runs?check_name=${encodeURIComponent(name)}&per_page=100`);
   if (checks.total_count !== 1) return false;
@@ -60,7 +86,8 @@ async function passedCheck(github, repository, previous, visual) {
   const match = /^(\d+)\/job\/\d+$/.exec(check.details_url.slice(prefix.length));
   if (!match) return false;
   const run = await github(`/actions/runs/${match[1]}`);
-  return run.head_sha === previous && run.event === 'pull_request' && run.check_suite_id === check.check_suite.id &&
+  return run.head_repository?.full_name === repository && run.head_branch === branch &&
+    run.head_sha === previous && run.event === 'pull_request' && run.check_suite_id === check.check_suite.id &&
     run.path === `.github/workflows/${visual ? 'visual-review' : 'ci'}.yml`;
 }
 
@@ -75,10 +102,10 @@ export async function reusableParent(github, pr, repository, visual, before) {
   const comparison = await github(`/compare/${previous}...${base}?per_page=1`);
   const oldBase = comparison.merge_base_commit.sha;
   if (!sha(oldBase) || oldBase === base || oldBase === previous) return;
-  if (!(await passedCheck(github, repository, previous, visual))) return;
+  if (!(await passedCheck(github, repository, previous, visual, pr.head.ref))) return;
   if (visual && !priorVisualStatuses(await github(`/commits/${previous}/statuses?per_page=100`), pr.number, oldBase)) return;
   const trees = await Promise.all([oldBase, previous, base, head].map(id => github(`/git/trees/${id}?recursive=1`)));
-  if (equivalentUpdate(...trees)) return previous;
+  if (equivalentUpdate(...trees) && await independentSources(github, ...trees)) return previous;
 }
 
 // A producer step is only a hint. Privileged consumers repeat the proof using trusted code.

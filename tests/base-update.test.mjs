@@ -1,5 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import {mkdtempSync, rmSync, writeFileSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {main as aiReview} from '../scripts/visual-review/ai-review.mjs';
+import {main as chromatic} from '../scripts/visual-review/chromatic.mjs';
 import {equivalentUpdate, priorVisualStatuses, reusableParent, visualReuse} from '../scripts/visual-review/base-update.mjs';
 
 const sha = digit => digit.repeat(40);
@@ -102,22 +107,24 @@ test('previously reused visual approvals retain their immutable source identity'
 });
 
 test('related changes within the deployment controller require full verification', () => {
-  const trees = update('deploy/event/controller.py');
-  for (const i of [1, 3]) trees[i].tree.push({path:'deploy/event/trigger.py', type:'blob', mode:'100644', sha:sha('d')});
-  assert.equal(equivalentUpdate(...trees), false);
+  for (const path of ['deploy/event/trigger.py', 'deploy/payload-production/staging_refresh.py']) {
+    const trees = update('deploy/event/controller.py');
+    for (const i of [1, 3]) trees[i].tree.push({path, type:'blob', mode:'100644', sha:sha('d')});
+    assert.equal(equivalentUpdate(...trees), false);
+  }
 });
 
 const repository = 'owner/site';
 const repo = {full_name:repository};
 const previous = sha('b');
-const pr = {number:275, labels:[], base:{ref:'master', sha:sha('c'), repo}, head:{sha:sha('d'), repo}};
+const pr = {number:275, labels:[], base:{ref:'master', sha:sha('c'), repo}, head:{ref:'feature', sha:sha('d'), repo}};
 const source = {id:18,run_attempt:1};
 
 function fixture(visual = true) {
   const name = visual ? 'Visual review gate' : 'verify';
   const check = {name, app:{id:15368}, head_sha:previous, conclusion:'success', check_suite:{id:20},
     details_url:`https://github.com/${repository}/actions/runs/10/job/12`};
-  const run = {event:'pull_request', head_sha:previous, check_suite_id:20,
+  const run = {event:'pull_request', head_repository:repo, head_branch:pr.head.ref, head_sha:previous, check_suite_id:20,
     path:`.github/workflows/${visual ? 'visual-review' : 'ci'}.yml`};
   const statuses = approvals();
   const parents = [{sha:previous},{sha:pr.base.sha}];
@@ -125,7 +132,9 @@ function fixture(visual = true) {
     {name:'Classify UI impact',steps:[{name:'Reuse verified visual inputs',conclusion:'success'}]},
     {name:'Playwright journey and screenshot consistency',conclusion:'skipped'},
   ];
+  const blob = {sha:sha('b'),encoding:'base64',size:0,content:''};
   const responses = new Map([
+    [`/git/blobs/${blob.sha}`,blob],
     [`/git/commits/${pr.head.sha}`,{parents}],
     [`/compare/${previous}...${pr.base.sha}?per_page=1`,{merge_base_commit:{sha:base}}],
     [`/commits/${previous}/check-runs?check_name=${encodeURIComponent(name)}&per_page=100`,{total_count:1,check_runs:[check]}],
@@ -139,7 +148,7 @@ function fixture(visual = true) {
     assert.ok(responses.has(path), path);
     return responses.get(path);
   };
-  return {github,check,run,statuses,parents,jobs,trees};
+  return {github,check,run,statuses,parents,jobs,trees,blob};
 }
 
 test('CI and visual gates require separate successful checks for a pure base merge', async () => {
@@ -177,4 +186,48 @@ test('trusted consumers repeat the proof and reject stale or inconsistent eviden
   await assert.rejects(consume,/evidence changed/);
   jobs[0].steps[0].conclusion = 'skipped';
   assert.equal(await consume(),undefined);
+});
+
+test('both trusted consumers publish the new revision with its source, without a provider request', async t => {
+  const directory = mkdtempSync(join(tmpdir(), 'base-update-'));
+  t.after(() => rmSync(directory, {recursive:true,force:true}));
+  const env = {GITHUB_EVENT_NAME:'workflow_run', GITHUB_REPOSITORY:repository, GITHUB_RUN_ATTEMPT:'1',
+    GITHUB_EVENT_PATH:join(directory,'event.json'), RUNNER_TEMP:directory, GITHUB_RUN_ID:'19'};
+  writeFileSync(env.GITHUB_EVENT_PATH, JSON.stringify({workflow_run:source}));
+  const {github} = fixture();
+  const writes = [];
+  const fetcher = async (url, options) => {
+    const prefix = `https://api.github.com/repos/${repository}`;
+    assert.ok(url.startsWith(prefix));
+    const path = url.slice(prefix.length);
+    if (path === '/actions/runs/18') return Response.json({...source, repository:repo, head_sha:pr.head.sha,
+      event:'pull_request', name:'Visual review', path:'.github/workflows/visual-review.yml',
+      status:'completed', conclusion:'success', pull_requests:[pr]});
+    if (path === '/pulls/275') return Response.json({...pr,state:'open',changed_files:1,head:{...pr.head,ref:'feature'}});
+    if (path === '/pulls/275/files?per_page=100&page=1') return Response.json([{filename:'components/Journey.tsx'}]);
+    if (path === `/commits/${pr.head.sha}/statuses?per_page=100`) return Response.json([]);
+    if (path === `/statuses/${pr.head.sha}`) {
+      writes.push(JSON.parse(options.body));
+      return Response.json({});
+    }
+    return Response.json(await github(path));
+  };
+  await aiReview({env,fetcher});
+  await chromatic({env,fetcher,args:[]});
+  assert.deepEqual(writes.map(item => item.context), ['AI visual review','Chromatic']);
+  for (const item of writes) {
+    assert.equal(item.state,'success');
+    assert.equal(item.description,`PR275 ${pr.base.sha}: reused from ${previous}`);
+  }
+});
+
+test('documentation cannot be reused when a PR can consume it', async () => {
+  const {github,blob,trees} = fixture();
+  for (const code of ["import Details from '../docs/presentation-previews.md'", "import fs from 'node:fs'", 'import(path)']) {
+    blob.size = Buffer.byteLength(code);
+    blob.content = Buffer.from(code).toString('base64');
+    assert.equal(await reusableParent(github,pr,repository,true),undefined);
+  }
+  for (const index of [1,3]) trees[index].tree[0].path = 'next.config.ts';
+  assert.equal(await reusableParent(github,pr,repository,true),undefined);
 });
