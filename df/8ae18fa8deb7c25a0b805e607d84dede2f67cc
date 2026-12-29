@@ -1,0 +1,19 @@
+e2e/design.consistency.spec.ts
+  s_ad64b4d9668251::t_db4b98ab8b39b4 381
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "df8ae18fa8deb7c25a0b805e607d84dede2f67cc",
+  "prompts": {},
+  "sessions": {
+    "s_ad64b4d9668251": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c243-afba-7ec3-a78f-474595b5fc18",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
