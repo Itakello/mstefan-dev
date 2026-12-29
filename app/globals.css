@@ -170,6 +170,12 @@ a {
 
 .translation-outgoing > .translation-header { z-index: 31; }
 
+@media (max-width: 767px) {
+  html:has(.translation-outgoing) .site-header[data-translating] #site-navigation {
+    opacity: min(1, calc(4 * var(--translation-remaining)));
+  }
+}
+
 ::highlight(translation) {
   color: color-mix(in srgb, var(--translation-color) var(--translation-in), transparent);
 }

@@ -90,7 +90,12 @@ for (const width of [1280, 390]) {
               await expect(root).toHaveCSS("--translation-in", "1%");
             }
             if (ms === 280 && mode !== "forced") {
-              await expect(page.locator(".translation-outgoing span").first()).toHaveCSS("opacity", "0");
+              const outgoing = page.locator(".translation-outgoing span").first();
+              expect(await outgoing.evaluate(el => Number(getComputedStyle(el).opacity))).toBeLessThan(0.001);
+              if (width === 390) {
+                const menu = page.locator("#site-navigation");
+                expect(await menu.evaluate(el => Number(getComputedStyle(el).opacity))).toBeLessThan(0.2);
+              }
             }
             if (ms !== null) await capture(ms);
           }

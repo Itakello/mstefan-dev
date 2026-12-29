@@ -1,9 +1,12 @@
 const panels = [".journey-layout > nav", "#journey-detail"];
-function homeParts() {
-  if (!document.querySelector(".home-layout")) return [];
-  return Array.from(document.querySelectorAll<HTMLElement>(
-    ".home-layout > header > p, .home-layout > header > div:has(> button[aria-controls=home-contact]) > *, .home-layout > section, footer",
-  ));
+function movingParts() {
+  const parts = Array.from(document.querySelectorAll<HTMLElement>("#site-navigation > a"));
+  if (document.querySelector(".home-layout")) {
+    parts.push(...document.querySelectorAll<HTMLElement>(
+      ".home-layout > header > p, .home-layout > header > div:has(> button[aria-controls=home-contact]) > *, .home-layout > section, footer",
+    ));
+  }
+  return parts;
 }
 
 function* pageText() {
@@ -61,7 +64,7 @@ function visibleText(node: Node) {
 
 function snapshot(path: string) {
   const nodes = Array.from(pageText());
-  const parts = homeParts();
+  const parts = movingParts();
   const outgoing = document.createElement("div");
   outgoing.className = "translation-outgoing";
   outgoing.inert = true;
@@ -71,7 +74,7 @@ function snapshot(path: string) {
       const label = visibleText(node);
       if (!label) continue;
       const index = parts.findIndex(el => el.contains(node));
-      if (index >= 0) label.dataset.homePart = String(index);
+      if (index >= 0) label.dataset.translationPart = String(index);
       outgoing.append(label);
     }
   }
@@ -90,9 +93,9 @@ function snapshot(path: string) {
   };
 }
 
-function syncHomeLayout(before: ReturnType<typeof snapshot>) {
+function syncLayout(before: ReturnType<typeof snapshot>) {
   if (!before.parts.length) return;
-  const parts = homeParts();
+  const parts = movingParts();
   const positions = parts.map(el => el.getBoundingClientRect());
   const moved: HTMLElement[] = [];
   parts.forEach((el, index) => {
@@ -114,7 +117,7 @@ function syncHomeLayout(before: ReturnType<typeof snapshot>) {
       arrow.style.translate = `calc(${start.width - end.width}px * var(--translation-remaining))`;
       moved.push(arrow);
     }
-    for (const label of before.outgoing.querySelectorAll<HTMLElement>(`[data-home-part="${index}"]`)) {
+    for (const label of before.outgoing.querySelectorAll<HTMLElement>(`[data-translation-part="${index}"]`)) {
       label.style.translate = `calc(${-dx}px * (1 - var(--translation-remaining))) calc(${-dy}px * (1 - var(--translation-remaining)))`;
     }
   });
@@ -179,14 +182,15 @@ export function applyLanguageChange(header: HTMLElement) {
     document.querySelector(".translation-outgoing")?.remove();
     document.body.append(before.outgoing);
     CSS.highlights.set("translation", translated);
-    const resetLayout = syncHomeLayout(before);
+    const resetLayout = syncLayout(before);
+    const flag = header.querySelector(".language-flag svg:last-child")?.getAnimations()[0];
     const fade = document.documentElement.animate(
       [
         { "--translation-in": "0%", "--translation-out": "1", "--translation-remaining": "1" },
         { "--translation-in": "1%", "--translation-out": "0.01", "--translation-remaining": "0.5" },
         { "--translation-in": "100%", "--translation-out": "0", "--translation-remaining": "0" },
       ],
-      { delay: 60, duration: 200, fill: "backwards", easing: "ease-in-out", id: "translation" },
+      { duration: flag?.effect?.getTiming().duration ?? 320, fill: "backwards", easing: "ease-in-out", id: "translation" },
     );
     const onResize = () => {
       fade.cancel();
