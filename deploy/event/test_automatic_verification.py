@@ -163,13 +163,34 @@ class VerificationTests(unittest.TestCase):
         for arguments, expected in [(['controller.py', '--observe-recovery'], 0),
                                     (['controller.py', NEW, '5'], 1)]:
             with self.subTest(arguments=arguments), patch('sys.argv', arguments), \
-                    patch.object(c, 'read_activation', return_value=attestation()), \
+                    patch.object(c, 'read_activation') as activation, \
                     patch('builtins.open', mock_open()), \
                     patch.object(c.fcntl, 'flock', side_effect=BlockingIOError), \
+                    patch.object(c.time, 'monotonic', side_effect=[0, 30]), \
                     patch.object(c, 'observe_recovery') as observer, patch.object(c, 'run') as deploy:
                 self.assertEqual(c.main(), expected)
+                activation.assert_not_called()
                 observer.assert_not_called()
                 deploy.assert_not_called()
+
+    def test_deployment_waits_for_lock_before_reading_activation_and_state(self):
+        calls = []
+        def acquire(*_):
+            calls.append('lock')
+            if len(calls) == 1:
+                raise BlockingIOError
+        with patch('sys.argv', ['controller.py', NEW, '5']), \
+                patch('builtins.open', mock_open()), \
+                patch.object(c.fcntl, 'flock', side_effect=acquire), \
+                patch.object(c.time, 'monotonic', side_effect=[0, 1]), \
+                patch.object(c.time, 'sleep') as sleep, \
+                patch.object(c, 'read_activation', side_effect=lambda: calls.append('activation') or attestation()), \
+                patch.object(c, 'load', side_effect=lambda _: calls.append('state') or {}), \
+                patch.object(c, 'Client'), patch.object(c, 'run', return_value='verified') as deploy:
+            self.assertEqual(c.main(), 0)
+        self.assertEqual(calls, ['lock', 'lock', 'activation', 'state'])
+        sleep.assert_called_once_with(1)
+        deploy.assert_called_once()
 
     def test_recovery_blocking_io_error_after_lock_is_failure(self):
         with patch('sys.argv', ['controller.py', '--observe-recovery']), \
