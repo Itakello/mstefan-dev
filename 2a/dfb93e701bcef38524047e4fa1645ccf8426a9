@@ -1,0 +1,19 @@
+tests/ai-visual-review.test.mjs
+  s_03439bab2a8edd::t_9162f5e0a30c6f 41-42
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "2adfb93e701bcef38524047e4fa1645ccf8426a9",
+  "prompts": {},
+  "sessions": {
+    "s_03439bab2a8edd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c119-ee44-76f2-bcfe-b2cff6a5ee16",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
