@@ -608,6 +608,23 @@ class Contracts(unittest.TestCase):
         with self.assertRaises(c.Blocked):
             self.client.gate(NEW, 5)
 
+    def test_skipped_docs_expression_is_accepted_only_on_exact_successful_push(self):
+        self.client.gh = self.gh
+        docs = next(job for job in self.jobs if job['name'] == 'docs-workflow-integrity')
+        docs['name'] = "github.event.action == 'edited' && !github.event.changes.base && 'docs-workflow-integrity (text edit)' || 'docs-workflow-integrity'"
+        self.client.gate(NEW, 5)
+        for key, value in (('conclusion', 'success'), ('conclusion', 'failure'), ('status', 'in_progress'),
+                           ('head_sha', OLD), ('run_id', 6), ('name', docs['name'] + ' ')):
+            with self.subTest(key=key, value=value):
+                original = docs[key]
+                docs[key] = value
+                with self.assertRaises(c.Blocked):
+                    self.client.gate(NEW, 5)
+                docs[key] = original
+        self.run['event'] = 'pull_request'
+        with self.assertRaises(c.Blocked):
+            self.client.gate(NEW, 5)
+
     def test_ci_gate_accepts_and_requires_publish_image(self):
         self.client.gh = self.gh
         publish = {'name': 'publish-image', 'run_id': 5, 'head_sha': NEW, 'status': 'completed', 'conclusion': 'success'}
