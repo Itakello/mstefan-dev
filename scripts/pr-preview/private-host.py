@@ -582,10 +582,15 @@ class Pilot:
         head = desired.get("head")
         if not isinstance(head, str) or not HEAD.fullmatch(head):
             raise ValueError("Invalid resolved commit")
+        replace_cached = False
         if desired.get("source") == "registry":
             cached = self.cached_image(head)
             if (cached is not None or (live and live["head"] == head)) and cached != desired["imageDigest"]:
-                raise ValueError("Cached image differs from current registry publication")
+                if (desired["state"] != "ready" or desired.get("pr") != self.number
+                    or type(desired.get("runId")) is not int or desired["runId"] < 1
+                    or (live and live["head"] == head and self.healthy(head))):
+                    raise ValueError("Cached image differs from current registry publication")
+                replace_cached = True
         if live and live["head"] == head and self.healthy(head):
             self.serve(head)
             return "current"
@@ -600,6 +605,10 @@ class Pilot:
         if old is None:
             self.manifest.unlink(missing_ok=True)
         self.drop_children(keep=old)
+        if replace_cached:
+            # A new run for the same commit can have a different OCI root.
+            self.drop_images(keep=old)
+            image = None
         try:
             if image is None:
                 image = (download_image(desired, self.token, persistent=True, proof_path=self.image_proof(head), local_tag=self.image_tag(head))
