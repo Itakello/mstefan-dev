@@ -1,3 +1,4 @@
+import { visualReuse } from './base-update.mjs';
 import { appendFileSync, readFileSync, readdirSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { setTimeout as delay } from 'node:timers/promises';
 import { tmpdir } from 'node:os';
@@ -566,6 +567,13 @@ export async function main({env = process.env, fetcher = fetch, wait = delay, gi
       if (!await stillCurrent('classification')) return;
       revisionProven = true;
       await status('success',decision.reason); return;
+    }
+    if (automatic && !request) {
+      const previous = await visualReuse(github, pr, repository, run);
+      if (previous) {
+        if (await stillCurrent('base update')) await status('success', `reused from ${previous}`);
+        return;
+      }
     }
     if (request) {
       const prepared = JSON.parse(readFileSync(join(env.RUNNER_TEMP,'ai-visual-request.json'),'utf8'));
