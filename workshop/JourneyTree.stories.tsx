@@ -40,7 +40,12 @@ export const ResearchJunction: Story = {
         expect(visible).toBeDefined();
         const bounds = row.getBoundingClientRect();
         const mark = visible!.getBoundingClientRect();
-        expect(mark.width).toBe(16);
+        const slot = visible!.parentElement!.getBoundingClientRect();
+        expect(slot.width).toBe(24);
+        expect(slot.height).toBe(24);
+        expect(mark.width).toBe(visible!.getAttribute("src") === "/journey/fbk.png" ? 22 : 20);
+        expect(mark.left + mark.width / 2).toBeCloseTo(slot.left + slot.width / 2);
+        expect(row.querySelector("strong")!.getBoundingClientRect().left - slot.right).toBeCloseTo(8);
         expect(mark.top + mark.height / 2).toBeCloseTo(bounds.top + bounds.height / 2, 0);
         if (visible instanceof HTMLImageElement) expect(visible.naturalWidth).toBeGreaterThan(0);
       }
