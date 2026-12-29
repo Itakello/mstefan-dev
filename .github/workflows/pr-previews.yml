@@ -1,5 +1,4 @@
 name: PR previews
-run-name: ${{ github.event.action == 'edited' && !github.event.changes.base && 'PR text edit' || format('PR previews {0}', github.event.pull_request.number || github.ref_name) }}
 
 on:
   schedule:

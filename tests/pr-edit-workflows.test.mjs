@@ -28,12 +28,13 @@ test('text edits leave running reviews alone and never start downstream review j
     assert.ok(workflow(file).includes(`${text} && github.run_id || github.event.pull_request.number`));
   }
   for (const file of ['visual-review', 'pr-previews']) {
-    assert.ok(workflow(file).includes(`${text} && 'PR text edit'`));
+    assert.doesNotMatch(workflow(file), /^run-name:/m);
   }
   for (const [file, id] of [
     ['ai-visual-review', 'review'], ['chromatic', 'publish'], ['codex-ui-exploration', 'explore'],
   ]) {
-    assert.ok(job(file, id).includes("github.event.workflow_run.display_title != 'PR text edit'"));
+    const check = file === 'ai-visual-review' ? "!= 'skipped'" : "== 'success'";
+    assert.ok(job(file, id).includes(`github.event.workflow_run.conclusion ${check}`));
     assert.ok(job(file, id).includes('    concurrency:'));
   }
 });

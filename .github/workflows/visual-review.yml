@@ -1,5 +1,4 @@
 name: Visual review
-run-name: ${{ github.event.action == 'edited' && !github.event.changes.base && 'PR text edit' || format('Visual review {0}', github.event.pull_request.number || github.ref_name) }}
 
 on:
   pull_request:
