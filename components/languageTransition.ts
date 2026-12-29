@@ -1,6 +1,8 @@
 const panels = [".journey-layout > nav", "#journey-detail"];
 function movingParts() {
-  const parts = Array.from(document.querySelectorAll<HTMLElement>("#site-navigation > a"));
+  const parts = matchMedia("(min-width: 768px)").matches
+    ? Array.from(document.querySelectorAll<HTMLElement>("#site-navigation > a"))
+    : [];
   if (document.querySelector(".home-layout")) {
     parts.push(...document.querySelectorAll<HTMLElement>(
       ".home-layout > header > p, .home-layout > header > div:has(> button[aria-controls=home-contact]) > *, .home-layout > section, footer",

@@ -170,30 +170,37 @@ a {
 
 .translation-outgoing > .translation-header { z-index: 31; }
 
-@media (max-width: 767px) {
-  html:has(.translation-outgoing) .site-header[data-translating] #site-navigation {
-    opacity: min(1, calc(4 * var(--translation-remaining)));
-  }
-}
-
 ::highlight(translation) {
   color: color-mix(in srgb, var(--translation-color) var(--translation-in), transparent);
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .site-header[data-translating] { --language-duration: 320ms; }
+
   .container:has(> .site-header[data-translating]) * {
     transition: none !important;
   }
 
   .site-header[data-translating] .language-flag > svg {
     backface-visibility: hidden;
-    animation: flag-reveal 320ms ease-in-out both;
+    animation: flag-reveal var(--language-duration) ease-in-out both;
   }
 
   .site-header[data-translating] .language-flag > svg:first-child {
     display: block;
     animation-name: flag-turn;
   }
+}
+
+@media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
+  .site-header[data-translating] #site-navigation {
+    animation: flag-close var(--language-duration) ease-in-out both;
+  }
+}
+
+@keyframes flag-close {
+  0%, 50% { opacity: 1; }
+  100% { opacity: 0; }
 }
 
 @keyframes flag-turn {
