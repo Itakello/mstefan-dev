@@ -16,7 +16,7 @@ import zipfile
 
 from preview_image import archive_bytes, archive_image_id, MAX_IMAGE_BYTES
 
-REPO = 'Itakello/mstefan-dev'
+REPO = 'mstefan-dev/mstefan-dev'
 PACKAGE = 'ghcr.io/mstefan-dev/mstefan-dev-preview'
 SCRIPT = Path(__file__).with_name('private-artifact.mjs')
 
@@ -59,6 +59,7 @@ def resolve(event):
         or run['event'] not in {'pull_request', 'workflow_dispatch'} or run['conclusion'] != 'success'
         or run['status'] != 'completed' or run['repository']['full_name'] != REPO
         or run['head_repository']['full_name'] != REPO
+        or any(run[key].get('id') != 1036248352 for key in ('repository', 'head_repository'))
         or run['path'] != '.github/workflows/private-preview-image.yml'
         or (run['event'] == 'pull_request' and len(run['pull_requests']) != 1)):
         raise ValueError('Untrusted preview build run')

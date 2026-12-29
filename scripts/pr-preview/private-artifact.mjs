@@ -1,7 +1,7 @@
 import { pathToFileURL } from 'node:url';
-import { validatePR } from './controller.mjs';
+import { validatePR, trustedRepository } from './controller.mjs';
 
-const repo = 'Itakello/mstefan-dev';
+const repo = 'mstefan-dev/mstefan-dev';
 const workflow = '.github/workflows/private-preview-image.yml';
 const sha256 = /^sha256:[0-9a-f]{64}$/;
 const maxArtifactBytes = 750 * 1024 * 1024;
@@ -14,8 +14,8 @@ export function trustedRun(pr, run) {
   return (run?.event === 'workflow_dispatch' && run.head_branch === 'master'
       && /^[0-9a-f]{40}$/.test(run.head_sha) && run.display_title === `private-preview-pr-${pr.number}-${pr.head.sha}`
       || run?.event === 'pull_request' && run.head_sha === pr.head.sha && run.head_branch === pr.head.ref) && run.status === 'completed' && run.conclusion === 'success'
-    && run.path === workflow && run.repository?.full_name === repo
-    && run.head_repository?.full_name === repo
+    && run.path === workflow && trustedRepository(run.repository)
+    && trustedRepository(run.head_repository)
     && Number.isSafeInteger(run.id) && run.id > 0;
 }
 

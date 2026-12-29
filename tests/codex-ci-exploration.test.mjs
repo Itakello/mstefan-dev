@@ -6,7 +6,7 @@ import path from 'node:path';
 import { startModelRelay, reserveCost } from '../scripts/visual-review/model-relay.mjs';
 import { verifyPreview, verifyLivePreview, main } from '../scripts/visual-review/ci-explore.mjs';
 
-const pr = { number: 147, state: 'open', changed_files: 1, labels: [], base: { ref: 'master', sha: 'b'.repeat(40), repo: { full_name: 'Itakello/mstefan-dev' } }, head: { sha: 'a'.repeat(40), repo: { full_name: 'Itakello/mstefan-dev' } } };
+const pr = { number: 147, state: 'open', changed_files: 1, labels: [], base: { ref: 'master', sha: 'b'.repeat(40), repo: { full_name: 'mstefan-dev/mstefan-dev', id: 1036248352 } }, head: { sha: 'a'.repeat(40), repo: { full_name: 'mstefan-dev/mstefan-dev', id: 1036248352 } } };
 const deployment = { id: 123, environment: 'pr-147', sha: pr.head.sha, production_environment: false, payload: { owner: 'mstefan-pr-previews', pr: 147 } };
 const status = { state: 'success', environment_url: 'https://pr-147.preview.mstefan.dev' };
 const browserCatalog = [{ type: 'namespace', name: 'mcp__browser__', tools: [{ type: 'function', name: 'browser_snapshot' }, { type: 'function', name: 'browser_navigate' }] }];
@@ -21,14 +21,14 @@ test('only a ready same-repository exact-head preview can enter review', () => {
 
 test('controller rejects non-master workflows and reruns before provider access', async () => {
   const fetcher = () => { throw new Error('Provider must not be called'); };
-  await assert.rejects(main({ env: { GITHUB_REPOSITORY: 'Itakello/mstefan-dev', GITHUB_RUN_ATTEMPT: '1', GITHUB_REF: 'refs/heads/untrusted' }, fetcher }), /protected master/);
-  await assert.rejects(main({ env: { GITHUB_REPOSITORY: 'Itakello/mstefan-dev', GITHUB_RUN_ATTEMPT: '2' }, fetcher }), /rerun/);
+  await assert.rejects(main({ env: { GITHUB_REPOSITORY: 'mstefan-dev/mstefan-dev', GITHUB_RUN_ATTEMPT: '1', GITHUB_REF: 'refs/heads/untrusted' }, fetcher }), /protected master/);
+  await assert.rejects(main({ env: { GITHUB_REPOSITORY: 'mstefan-dev/mstefan-dev', GITHUB_RUN_ATTEMPT: '2' }, fetcher }), /rerun/);
 });
 
 test('an unpaid pause can be resumed; an existing paid claim cannot replay', async () => {
   const directory = await mkdtemp(path.join(tmpdir(), 'codex-ci-preflight-'));
   const recorded = [];
-  const env = { GITHUB_REPOSITORY: 'Itakello/mstefan-dev', GITHUB_RUN_ATTEMPT: '1', GITHUB_REF: 'refs/heads/master', GITHUB_EVENT_NAME: 'workflow_dispatch', GITHUB_EVENT_PATH: path.join(directory, 'event.json'), GITHUB_OUTPUT: path.join(directory, 'outputs'), GITHUB_RUN_ID: '123', ENABLED: 'false', EXPIRES_AT: new Date(Date.now() + 86400000).toISOString() };
+  const env = { GITHUB_REPOSITORY: 'mstefan-dev/mstefan-dev', GITHUB_RUN_ATTEMPT: '1', GITHUB_REF: 'refs/heads/master', GITHUB_EVENT_NAME: 'workflow_dispatch', GITHUB_EVENT_PATH: path.join(directory, 'event.json'), GITHUB_OUTPUT: path.join(directory, 'outputs'), GITHUB_RUN_ID: '123', ENABLED: 'false', EXPIRES_AT: new Date(Date.now() + 86400000).toISOString() };
   await writeFile(env.GITHUB_EVENT_PATH, JSON.stringify({ inputs: { pr_number: '147' } }));
   const fetcher = async (url, options) => {
     if (new URL(url).origin === status.environment_url) return new Response('ready');
