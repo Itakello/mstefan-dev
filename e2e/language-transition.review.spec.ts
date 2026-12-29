@@ -144,7 +144,7 @@ for (const width of [1280, 390]) {
             path: testInfo.outputPath(`language-wrapped-${width}-${mode}-to-${locale}-${path ? "journey" : "home"}-${frame}.png`),
           });
           const position = await logo.boundingBox();
-          const moving = page.locator('[aria-controls="home-contact"], [aria-controls="home-contact"] + a, .home-layout > section');
+          const moving = page.locator('[aria-controls="home-contact"], [aria-controls="home-contact"] + a, .home-layout > section, [data-translation-anchor]');
           const positions = () => moving.evaluateAll(elements => elements.map(el => {
             const { x, y, width } = el.getBoundingClientRect();
             return el.tagName === "BUTTON" ? [x, y, width] : [x, y];
@@ -195,6 +195,46 @@ test("closing the mobile menu during the flip does not replay it on reopen", asy
   await page.getByRole("button", { name: "Open navigation" }).click();
   await expect(page.getByRole("button", { name: "Italiano", exact: true })).toBeVisible();
   await expect(page.locator(".language-flag svg:last-child")).toHaveCSS("animation-name", "none");
+});
+
+test("scrolled Home metrics, date and closed Activity details during the switch", async ({ page, context }) => {
+  await installOfflineReview(context);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.emulateMedia({ colorScheme: "dark", reducedMotion: "no-preference" });
+  for (const path of ["", "/activity"]) {
+    await page.goto(`/it${path}`);
+    await expect(page.locator("header [aria-controls=site-navigation]")).toBeEnabled();
+    const anchor = path ? page.locator("details summary") : page.locator("#activity-summary-heading");
+    await expect(anchor).toBeVisible();
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    const button = (await page.getByRole("button", { name: "English", exact: true }).boundingBox())!;
+    const date = page.locator("time[data-translation-anchor]");
+    const start = path ? null : await date.boundingBox();
+    await page.evaluate(pauseTransition);
+    await page.mouse.click(button.x + button.width / 2, button.y + button.height / 2);
+    await expect(page).toHaveURL(`/en${path}`);
+    await page.waitForFunction(() => (window as ReviewWindow).languageAnimations?.some(a => a instanceof CSSAnimation));
+    const outgoing = page.locator(".translation-outgoing");
+    if (path) {
+      await expect(outgoing).toContainText("Fonti, copertura e aggiornamenti giornalieri");
+      await expect(outgoing).not.toContainText("I conteggi GitHub");
+      await expect(outgoing).not.toContainText("Le metriche di produzione");
+      await expect(page.locator("details")).not.toHaveAttribute("open");
+      await page.evaluate(seekTransition, null);
+    } else {
+      const values = page.locator("section[aria-labelledby=activity-summary-heading] h3 + p");
+      const size = await values.nth(1).evaluate(el => getComputedStyle(el).fontSize);
+      for (const metric of ["7,8 mila", "10 Mln"]) {
+        await expect(outgoing.getByText(metric, { exact: true }).first()).toHaveCSS("font-size", size);
+      }
+      await page.evaluate(seekTransition, 160);
+      const middle = (await date.boundingBox())!;
+      await page.evaluate(seekTransition, null);
+      await expect(outgoing).toHaveCount(0);
+      const end = (await date.boundingBox())!;
+      expect(middle.x).toBeCloseTo((start!.x + end.x) / 2, 0);
+    }
+  }
 });
 
 test("locale history preserves the selected dark theme", async ({ page, context }) => {

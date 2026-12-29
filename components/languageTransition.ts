@@ -5,9 +5,10 @@ function movingParts() {
     : [];
   if (document.querySelector(".home-layout")) {
     parts.push(...document.querySelectorAll<HTMLElement>(
-      ".home-layout > header > p, .home-layout > header > div:has(> button[aria-controls=home-contact]) > *, .home-layout > section, footer",
+      ".home-layout > header > p, .home-layout > header > div:has(> button[aria-controls=home-contact]) > *, .home-layout > section",
     ));
   }
+  parts.push(...document.querySelectorAll<HTMLElement>("main details, footer, [data-translation-anchor]"));
   return parts;
 }
 
@@ -15,6 +16,7 @@ function* pageText() {
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
     const parent = node.parentElement;
+    if (parent?.closest("details:not([open])") && !parent.closest("summary")) continue;
     if (node.textContent?.trim() && parent && !parent.closest("script, style, svg, [hidden], [aria-hidden=true], .translation-outgoing")) {
       yield node;
     }
@@ -56,7 +58,9 @@ function visibleText(node: Node) {
   if (parent.closest(".site-header")) label.className = "translation-header";
   Object.assign(label.style, {
     left: rect.left + "px", top: textTop + "px",
-    color: style.color, font: style.font, letterSpacing: style.letterSpacing,
+    color: style.color, fontFamily: style.fontFamily, fontSize: style.fontSize,
+    fontWeight: style.fontWeight, fontStyle: style.fontStyle, fontVariantNumeric: style.fontVariantNumeric,
+    letterSpacing: style.letterSpacing,
     textTransform: style.textTransform, whiteSpace: multiline ? style.whiteSpace : "nowrap",
     width: multiline ? Math.ceil(rect.width) + "px" : "auto",
     lineHeight: multiline ? style.lineHeight : rect.height + "px",
@@ -75,7 +79,7 @@ function snapshot(path: string) {
     for (const node of nodes) {
       const label = visibleText(node);
       if (!label) continue;
-      const index = parts.findIndex(el => el.contains(node));
+      const index = parts.findLastIndex(el => el.contains(node));
       if (index >= 0) label.dataset.translationPart = String(index);
       outgoing.append(label);
     }
@@ -104,8 +108,16 @@ function syncLayout(before: ReturnType<typeof snapshot>) {
     const start = before.parts[index];
     const end = positions[index];
     if (!start) return;
-    const dx = start.x - end.x;
-    const dy = start.y - end.y;
+    const parent = parts.findIndex(part => part !== el && part.contains(el));
+    const parentStart = before.parts[parent];
+    const parentEnd = positions[parent];
+    const offsetX = start.x - end.x;
+    const offsetY = start.y - end.y;
+    const dx = offsetX - (parentStart ? parentStart.x - parentEnd.x : 0);
+    const dy = offsetY - (parentStart ? parentStart.y - parentEnd.y : 0);
+    for (const label of before.outgoing.querySelectorAll<HTMLElement>(`[data-translation-part="${index}"]`)) {
+      label.style.translate = `calc(${-offsetX}px * (1 - var(--translation-remaining))) calc(${-offsetY}px * (1 - var(--translation-remaining)))`;
+    }
     if (!dx && !dy && start.width === end.width) return;
     moved.push(el);
     el.style.translate = `calc(${dx}px * var(--translation-remaining)) calc(${dy}px * var(--translation-remaining))`;
@@ -118,9 +130,6 @@ function syncLayout(before: ReturnType<typeof snapshot>) {
       arrow.style.display = "inline-block";
       arrow.style.translate = `calc(${start.width - end.width}px * var(--translation-remaining))`;
       moved.push(arrow);
-    }
-    for (const label of before.outgoing.querySelectorAll<HTMLElement>(`[data-translation-part="${index}"]`)) {
-      label.style.translate = `calc(${-dx}px * (1 - var(--translation-remaining))) calc(${-dy}px * (1 - var(--translation-remaining)))`;
     }
   });
   return () => {

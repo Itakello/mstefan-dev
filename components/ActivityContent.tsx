@@ -591,7 +591,7 @@ export function ActivitySummary({
       </div>
       <p className={styles.note}>
         {it ? "Storico registrato fino al" : "Recorded history through"}{" "}
-        {data.through}
+        <time data-translation-anchor className="inline-block" dateTime={data.through}>{data.through}</time>
       </p>
     </section>
   );
