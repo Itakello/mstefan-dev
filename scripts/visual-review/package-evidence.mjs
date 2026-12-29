@@ -86,16 +86,19 @@ const originals = join(evidenceDirectory, "originals", basename(resultsDirectory
 for (const locale of ["en", "it"]) {
   for (const mode of ["light", "dark", "forced", "reduced"]) {
     const columns = [];
-    for (const width of [1280, 390]) {
-      const prefix = `language-transition-${width}-${mode}-to-${locale}`;
-      const frames = pageImages.filter(file => basename(file).startsWith(`${prefix}-`)).sort();
-      if (!frames.length) continue;
-      const column = join(dirname(frames[0]), `${prefix}.png`);
-      packPngs(frames, column, originals, "vstack");
-      columns.push(column);
+    for (const group of ["transition", "wrapped"]) {
+      for (const width of [1280, 390]) {
+        const prefix = `language-${group}-${width}-${mode}-to-${locale}`;
+        const frames = pageImages.filter(file => basename(file).startsWith(`${prefix}-`)).sort();
+        if (!frames.length) continue;
+        const column = join(dirname(frames[0]), `${prefix}.png`);
+        packPngs(frames, column, originals, "vstack");
+        columns.push(column);
+      }
     }
-    if (columns.length === 2) {
-      packPngs(columns, join(dirname(columns[0]), `language-transition-desktop-mobile-${mode}-to-${locale}-keyboard-focus-next-tab.png`), originals, "hstack");
+    if (columns.length >= 2) {
+      const extra = columns.length > 2 ? "-home-scrolled-journey" : "";
+      packPngs(columns, join(dirname(columns[0]), `language-transition-desktop-mobile-${mode}-to-${locale}-keyboard-focus-next-tab${extra}.png`), originals, "hstack");
     }
   }
 }

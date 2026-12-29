@@ -33,15 +33,18 @@ function visibleText(node: Node) {
     }
     if (left >= right || top >= bottom) return;
   }
-  const multiline = range.getClientRects().length > 1;
+  const lines = range.getClientRects();
+  const multiline = lines.length > 1;
+  const leading = multiline ? (parseFloat(style.lineHeight) - lines[0].height) / 2 || 0 : 0;
+  const textTop = rect.top - leading;
   const label = document.createElement("span");
   label.textContent = node.textContent;
   if (left > rect.left || right < rect.right || top > rect.top || bottom < rect.bottom) {
-    label.style.clipPath = `inset(${top - rect.top}px calc(100% - ${right - rect.left}px) calc(100% - ${bottom - rect.top}px) ${left - rect.left}px)`;
+    label.style.clipPath = `inset(${top - textTop}px calc(100% - ${right - rect.left}px) calc(100% - ${bottom - textTop}px) ${left - rect.left}px)`;
   }
   if (parent.closest(".site-header")) label.className = "translation-header";
   Object.assign(label.style, {
-    left: rect.left + "px", top: rect.top + "px",
+    left: rect.left + "px", top: textTop + "px",
     color: style.color, font: style.font, letterSpacing: style.letterSpacing,
     textTransform: style.textTransform, whiteSpace: multiline ? style.whiteSpace : "nowrap",
     width: multiline ? Math.ceil(rect.width) + "px" : "auto",

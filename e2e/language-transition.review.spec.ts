@@ -3,6 +3,25 @@ import { installOfflineReview } from "./offline-review";
 
 type ReviewWindow = Window & { languageAnimations?: Animation[] };
 
+function pauseTransition() {
+  function pause() {
+    const animations = document.getAnimations().filter(animation =>
+      animation.id === "translation" || (animation instanceof CSSAnimation && animation.animationName.startsWith("flag-")),
+    );
+    for (const animation of animations) animation.pause();
+    (window as ReviewWindow).languageAnimations = animations;
+    if (!animations.some(a => a instanceof CSSAnimation)) requestAnimationFrame(pause);
+  }
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) pause();
+}
+
+function seekTransition(time: number | null) {
+  for (const animation of (window as ReviewWindow).languageAnimations!) {
+    if (time === null) animation.finish();
+    else animation.currentTime = time;
+  }
+}
+
 for (const width of [1280, 390]) {
   for (const mode of ["light", "dark", "forced", "reduced"]) {
     test(`${width}px language transition in ${mode} mode`, async ({ page, context }, testInfo) => {
@@ -29,17 +48,7 @@ for (const width of [1280, 390]) {
         if (width === 390) await expect(page.locator("header .lucide-x")).toHaveCSS("opacity", "1");
         await capture(0);
         const original = await page.evaluateHandle(() => document);
-        await page.evaluate(() => {
-          function pause() {
-            const animations = document.getAnimations().filter(animation =>
-              animation.id === "translation" || (animation instanceof CSSAnimation && animation.animationName.startsWith("flag-")),
-            );
-            for (const animation of animations) animation.pause();
-            (window as ReviewWindow).languageAnimations = animations;
-            if (!animations.some(a => a instanceof CSSAnimation)) requestAnimationFrame(pause);
-          }
-          if (!matchMedia("(prefers-reduced-motion: reduce)").matches) pause();
-        });
+        await page.evaluate(pauseTransition);
         await language.press("Enter");
         await expect(page).toHaveURL(`/${locale}${path}`);
         const root = page.locator("html");
@@ -70,12 +79,7 @@ for (const width of [1280, 390]) {
             expect(faded).not.toContain("mstefan.dev");
           }
           for (const ms of [90, 160, 210, 280, null]) {
-            await page.evaluate(time => {
-              for (const animation of (window as ReviewWindow).languageAnimations!) {
-                if (time === null) animation.finish();
-                else animation.currentTime = time;
-              }
-            }, ms);
+            await page.evaluate(seekTransition, ms);
             if (ms === 160 && mode !== "forced") {
               await expect(page.locator(".translation-outgoing span").first()).toHaveCSS("opacity", "0.5");
             }
@@ -98,34 +102,53 @@ for (const width of [1280, 390]) {
 }
 
 for (const width of [1280, 390]) {
-  test(`${width}px keeps scroll and logo position across a language change`, async ({ page, context }) => {
-    await installOfflineReview(context);
-    await page.setViewportSize({ width, height: 640 });
-    await page.goto("/it/about");
-    const logo = page.locator("header img:visible");
-    await expect(page.locator("header [aria-controls=site-navigation]")).toBeEnabled();
-    async function clickButton(name: string) {
-      const button = page.getByRole("button", { name, exact: true });
-      await expect(button).toBeInViewport();
-      const box = (await button.boundingBox())!;
-      await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
-    }
-    if (width === 390) {
-      await page.evaluate(() => window.scrollTo(0, 100));
-      await expect(logo).toHaveCSS("rotate", "55deg");
-      await clickButton("Apri navigazione");
-    } else {
-      await page.locator("#journey-detail").evaluate(el => el.scrollTop = 100);
-    }
-    await expect(logo).toHaveCSS("rotate", "55deg");
-    const position = await logo.boundingBox();
-    await clickButton("English");
-    await expect(page).toHaveURL("/en/about");
-    await expect(page.locator("header[data-translating]")).toHaveCount(0);
-    await expect(logo).toHaveCSS("rotate", "55deg");
-    expect(await logo.boundingBox()).toEqual(position);
-    expect(await page.evaluate(() => window.scrollY || document.getElementById("journey-detail")?.scrollTop)).toBe(100);
-  });
+  for (const mode of ["light", "dark"] as const) {
+    test(`${width}px ${mode} wrapped Home and scrolled Journey translations`, async ({ page, context }, testInfo) => {
+      await installOfflineReview(context);
+      await page.setViewportSize({ width, height: 640 });
+      await page.emulateMedia({ colorScheme: mode, reducedMotion: "no-preference" });
+      const logo = page.locator(".site-header img:visible");
+      async function clickButton(name: string) {
+        const button = page.getByRole("button", { name, exact: true });
+        await expect(button).toBeInViewport();
+        const box = (await button.boundingBox())!;
+        await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+      }
+      for (const path of ["", "/about"]) {
+        await page.goto(`/it${path}`);
+        await expect(page.locator("header [aria-controls=site-navigation]")).toBeEnabled();
+        const offset = path ? await page.locator("#career-story figure + p").evaluate((paragraph, mobile) => {
+          const panel = mobile ? document.scrollingElement! : document.getElementById("journey-detail")!;
+          const boundary = mobile ? 56 : panel.getBoundingClientRect().top;
+          panel.scrollTop = paragraph.getBoundingClientRect().top - boundary + 10;
+          return panel.scrollTop;
+        }, width === 390) : 0;
+        if (path) await expect(logo).not.toHaveCSS("rotate", "0deg");
+        for (const locale of ["en", "it"]) {
+          const capture = (frame: string) => page.screenshot({
+            clip: { x: 0, y: 0, width, height: 396 },
+            path: testInfo.outputPath(`language-wrapped-${width}-${mode}-to-${locale}-${path ? "journey" : "home"}-${frame}.png`),
+          });
+          const position = await logo.boundingBox();
+          await capture("000");
+          if (width === 390) await clickButton(locale === "en" ? "Apri navigazione" : "Open navigation");
+          await page.evaluate(pauseTransition);
+          await clickButton(locale === "en" ? "English" : "Italiano");
+          await expect(page).toHaveURL(`/${locale}${path}`);
+          await page.waitForFunction(() => (window as ReviewWindow).languageAnimations?.some(a => a instanceof CSSAnimation));
+          await page.evaluate(seekTransition, 160);
+          await capture("160");
+          await page.evaluate(seekTransition, null);
+          await expect(page.locator("header[data-translating]")).toHaveCount(0);
+          if (path) await expect(logo).not.toHaveCSS("rotate", "0deg");
+          expect(await logo.boundingBox()).toEqual(position);
+          if (path) expect(await page.evaluate(() => window.scrollY || document.getElementById("journey-detail")?.scrollTop)).toBe(offset);
+          if (width === 390) await expect(page.locator(".site-header .lucide-menu")).toHaveCSS("opacity", "1");
+          await capture("500");
+        }
+      }
+    });
+  }
 }
 
 test("closing the mobile menu during the flip does not replay it on reopen", async ({ page, context }) => {
