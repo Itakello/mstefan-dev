@@ -1,0 +1,27 @@
+.github/workflows/ai-visual-review.yml
+  s_058d2f40f0f8db::t_4ae9c7d6b860c8 27
+.github/workflows/chromatic.yml
+  s_058d2f40f0f8db::t_f03bf647bf1bea 27
+.github/workflows/codex-ui-exploration.yml
+  s_058d2f40f0f8db::t_98280735c0b645 27
+tests/ai-visual-review.test.mjs
+  s_058d2f40f0f8db::t_c022a8dd52a480 582
+tests/pr-edit-workflows.test.mjs
+  s_058d2f40f0f8db::t_ad8cbdbd45c4a0 31,36-37
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "64fa3b1cebdaa91c64067fb6adbdb1d2abe776ac",
+  "prompts": {},
+  "sessions": {
+    "s_058d2f40f0f8db": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a241-616d-7940-88c1-a9d019395e0a",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
