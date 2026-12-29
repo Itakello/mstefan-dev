@@ -1,0 +1,21 @@
+deploy/event/README.md
+  s_058d2f40f0f8db::t_62b6a69f388b98 23
+scripts/pr-preview/README.md
+  s_058d2f40f0f8db::t_7a1b2f1b8f4b4f 19,24
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a4ba695915b67ab1656c79cc701004185d19303e",
+  "prompts": {},
+  "sessions": {
+    "s_058d2f40f0f8db": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a241-616d-7940-88c1-a9d019395e0a",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
