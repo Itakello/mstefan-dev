@@ -16,12 +16,12 @@ The Cloudflare `mstefan-pr-previews` Worker uses `edge.mjs`, an initially empty 
 
 Configure an active GitHub Actions event policy for `.github/workflows/pr-previews.yml` only, allowing `pull_request_target`, `schedule` and `workflow_dispatch`. The sweep runs daily at 03:23 UTC or manually on protected `master`, shares the event concurrency queue, and invokes only the cleanup path. It examines at most 1,000 scoped projects and 100 PR targets, stops admitting provider calls after 20 minutes, continues after target failures, and fails the run visibly with failed PR numbers. The job has a separate 40-minute hard limit. The privileged runner checks out protected `master`; PR application code is built by OpenShip. Events for other PR bases are retained for cleanup, while preview creation requires a live `master` base.
 
-Configure Tailscale OIDC trust for issuer `https://token.actions.githubusercontent.com`, subject `repo:mstefan-dev/mstefan-dev:*`, and custom claims:
+Configure Tailscale OIDC trust for issuer `https://token.actions.githubusercontent.com`, subject `repo:mstefan-dev@313149473/mstefan-dev@1036248352:*`, and custom claims:
 
 - `workflow_ref`: `mstefan-dev/mstefan-dev/.github/workflows/pr-previews.yml@refs/heads/master`
 - `event_name`: `pull_request_target`
 
-Keep that PR identity unchanged. Create two separate OIDC clients for the sweep, each using the same issuer and exact `workflow_ref` above, exact subject `repo:mstefan-dev/mstefan-dev:ref:refs/heads/master`, and one literal `event_name` claim:
+Keep that PR identity unchanged. Create two separate OIDC clients for the sweep, each using the same issuer and exact `workflow_ref` above, exact subject `repo:mstefan-dev@313149473/mstefan-dev@1036248352:ref:refs/heads/master`, and one literal `event_name` claim:
 
 | Event | Client ID variable | Audience variable |
 | --- | --- | --- |
