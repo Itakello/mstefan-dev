@@ -16,7 +16,7 @@ def attestation():
 
 
 def project_fixture():
-    return {'data': {'id': c.PROJECT, 'gitOwner': 'Itakello', 'gitRepo': 'mstefan-dev', 'gitProvider': 'github',
+    return {'data': {'id': c.PROJECT, 'gitOwner': 'mstefan-dev', 'gitRepo': 'mstefan-dev', 'gitProvider': 'github',
                      'gitBranch': 'master', 'autoDeploy': False, 'slug': 'mstefan-payload',
                      'routeStrategy': 'loopback-port', 'volumes': ['data:/data']}}
 
@@ -578,7 +578,7 @@ class Contracts(unittest.TestCase):
         self.client = c.Client({'GITHUB_TOKEN': 'fake', 'OPENSHIP_TOKEN': 'fake'})
         self.client.ship = lambda *args: project_fixture()
         self.client.probe = writer_fixture
-        self.run = {'id': 5, 'head_sha': NEW, 'head_branch': 'master', 'event': 'push', 'status': 'completed', 'conclusion': 'success', 'path': '.github/workflows/ci.yml', 'repository': {'full_name': c.REPO}, 'head_repository': {'full_name': c.REPO}}
+        self.run = {'id': 5, 'head_sha': NEW, 'head_branch': 'master', 'event': 'push', 'status': 'completed', 'conclusion': 'success', 'path': '.github/workflows/ci.yml', 'repository': {'full_name': c.REPO, 'id': c.REPOSITORY_ID}, 'head_repository': {'full_name': c.REPO, 'id': c.REPOSITORY_ID}}
         self.jobs = [{'name': name, 'run_id': 5, 'head_sha': NEW, 'status': 'completed', 'conclusion': 'success' if name in {'verify', 'project-technologies'} else 'skipped'} for name in ('verify', 'project-technologies', 'policy-gate', 'docs-workflow-integrity')]
 
     def gh(self, path):
@@ -607,6 +607,19 @@ class Contracts(unittest.TestCase):
         self.jobs[0]['head_sha'] = OLD
         with self.assertRaises(c.Blocked):
             self.client.gate(NEW, 5)
+
+    def test_repository_transfer_keeps_immutable_identity(self):
+        self.client.gh = self.gh
+        self.client.gate(NEW, 5)
+        for key in ('repository', 'head_repository'):
+            for wrong in ({'full_name': c.REPO, 'id': 1},
+                          {'full_name': 'Itakello/mstefan-dev', 'id': c.REPOSITORY_ID}):
+                with self.subTest(key=key, wrong=wrong):
+                    old = self.run[key]
+                    self.run[key] = wrong
+                    with self.assertRaises(c.Blocked):
+                        self.client.gate(NEW, 5)
+                    self.run[key] = old
 
     def test_ci_gate_accepts_and_requires_publish_image(self):
         self.client.gh = self.gh

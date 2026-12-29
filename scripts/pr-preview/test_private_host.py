@@ -248,8 +248,8 @@ class PersistentTests(unittest.TestCase):
             self.addCleanup(patcher.stop)
 
     def pr(self, number, state='open', labels=True):
-        return {'number': number, 'state': state, 'base': {'ref': 'master', 'repo': {'full_name': host.REPO}},
-                'head': {'sha': 'a' * 40, 'ref': 'topic', 'repo': {'full_name': host.REPO}},
+        return {'number': number, 'state': state, 'base': {'ref': 'master', 'repo': {'full_name': host.REPO, 'id': 1036248352}},
+                'head': {'sha': 'a' * 40, 'ref': 'topic', 'repo': {'full_name': host.REPO, 'id': 1036248352}},
                 'labels': [{'name': 'preview'}] if labels else []}
 
     def test_selects_oldest_and_records_before_mutation(self):

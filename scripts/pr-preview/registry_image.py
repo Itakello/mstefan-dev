@@ -25,7 +25,7 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 
 def read_receipt(desired, token):
     metadata = desired['receipt']
-    request = urllib.request.Request(f"https://api.github.com/repos/Itakello/mstefan-dev/actions/artifacts/{metadata['id']}/zip",
+    request = urllib.request.Request(f"https://api.github.com/repos/mstefan-dev/mstefan-dev/actions/artifacts/{metadata['id']}/zip",
         headers={'Authorization': 'Bearer ' + token, 'Accept': 'application/vnd.github+json'})
     opener = urllib.request.build_opener(NoRedirect())
     try:
@@ -56,7 +56,7 @@ def validate_receipt(receipt, desired):
         raise ValueError('Invalid registry receipt')
     if any(receipt.get(key) != desired.get(key) for key in ('head', 'runId', 'pr')):
         raise ValueError('Receipt source changed')
-    if (receipt['repository'] != 'Itakello/mstefan-dev' or receipt['state'] != 'ready'
+    if (receipt['repository'] != 'mstefan-dev/mstefan-dev' or receipt['state'] != 'ready'
         or type(receipt['id']) is not int or receipt['id'] < 1
         or type(receipt['size']) is not int or not 0 < receipt['size'] <= 750 * 1024**2
         or not isinstance(receipt['digest'], str) or not DIGEST.fullmatch(receipt['digest'])

@@ -173,7 +173,7 @@ class RegistryTests(unittest.TestCase):
 
     def test_receipt_rejects_other_pr_head_run_package_and_malformed_fields(self):
         desired = {'head': HEAD, 'pr': 173, 'runId': 42}
-        receipt = {'repository': 'Itakello/mstefan-dev', 'state': 'ready', 'id': 12, 'digest': 'sha256:' + 'b' * 64,
+        receipt = {'repository': 'mstefan-dev/mstefan-dev', 'state': 'ready', 'id': 12, 'digest': 'sha256:' + 'b' * 64,
                    'head': HEAD, 'size': 100, 'runId': 42, 'pr': 173, 'imageDigest': 'sha256:' + 'c' * 64,
                    'image': registry.PACKAGE + ':pr-173-' + HEAD}
         registry.validate_receipt(receipt, desired)

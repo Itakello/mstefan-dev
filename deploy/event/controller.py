@@ -18,7 +18,8 @@ from pathlib import Path
 
 import release_observations
 
-REPO = 'Itakello/mstefan-dev'
+REPO = 'mstefan-dev/mstefan-dev'
+REPOSITORY_ID = 1036248352
 PROJECT = 'proj_w1kqcgR7eY2EZhht'
 VOLUME = 'openship-mstefan-payload-data'
 CONTAINER_PREFIX = 'openship-mstefan-payload-'
@@ -171,7 +172,7 @@ class Client:
         self.current_master(sha)
         run = self.gh('/actions/runs/' + str(run_id))
         expected = {'id': run_id, 'head_sha': sha, 'head_branch': 'master', 'event': 'push', 'status': 'completed', 'conclusion': 'success', 'path': '.github/workflows/ci.yml'}
-        if any(run.get(key) != value for key, value in expected.items()) or field(field(run, 'repository'), 'full_name') != REPO or field(field(run, 'head_repository'), 'full_name') != REPO:
+        if any(run.get(key) != value for key, value in expected.items()) or any(run.get(key, {}).get('full_name') != REPO or run.get(key, {}).get('id') != REPOSITORY_ID for key in ('repository', 'head_repository')):
             raise Blocked('CI run identity or result mismatch')
         response = self.gh('/actions/runs/' + str(run_id) + '/jobs?filter=latest&per_page=100')
         jobs = field(response, 'jobs')
@@ -238,7 +239,7 @@ class Client:
     def project_config(self):
         response = self.ship('GET', '/api/projects/' + PROJECT)
         project = response.get('data') if isinstance(response, dict) else None
-        expected = {'id': PROJECT, 'gitOwner': 'Itakello', 'gitRepo': 'mstefan-dev', 'gitProvider': 'github',
+        expected = {'id': PROJECT, 'gitOwner': 'mstefan-dev', 'gitRepo': 'mstefan-dev', 'gitProvider': 'github',
                     'gitBranch': 'master', 'autoDeploy': False, 'slug': 'mstefan-payload',
                     'routeStrategy': 'loopback-port', 'volumes': DECLARED_MOUNTS}
         if not isinstance(project, dict) or any(type(project.get(key)) is not type(value) or project[key] != value for key, value in expected.items()):

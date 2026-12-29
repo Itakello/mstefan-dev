@@ -1,7 +1,8 @@
+import { trustedRepository } from './controller.mjs';
 import { pathToFileURL } from 'node:url';
 import { githubReader, hasPrivatePreview, trustedRun } from './private-artifact.mjs';
 
-const repo = 'Itakello/mstefan-dev';
+const repo = 'mstefan-dev/mstefan-dev';
 const prefix = `/repos/${repo}`;
 const publisher = '.github/workflows/publish-private-preview-image.yml';
 const trustedFiles = [publisher, 'scripts/pr-preview/publish-private-image.py', 'scripts/pr-preview/preview_image.py', 'scripts/pr-preview/private-artifact.mjs', 'scripts/pr-preview/controller.mjs'];
@@ -34,7 +35,7 @@ export async function resolveRegistryReceipt(number, gh) {
       const run = await gh(`${prefix}/actions/runs/${runId}`);
       if (run.id !== runId || run.event !== 'workflow_run' || run.status !== 'completed' || run.conclusion !== 'success'
         || run.path !== publisher || run.head_branch !== 'master' || !sha.test(run.head_sha)
-        || run.repository?.full_name !== repo || run.head_repository?.full_name !== repo) continue;
+        || !trustedRepository(run.repository) || !trustedRepository(run.head_repository)) continue;
       const definitions = await Promise.all(trustedFiles.map(async file => {
         const [current, historical] = await Promise.all([gh(`${prefix}/contents/${file}?ref=${pr.base.sha}`), gh(`${prefix}/contents/${file}?ref=${run.head_sha}`)]);
         return current.type === 'file' && historical.type === 'file' && sha.test(current.sha) && current.sha === historical.sha;

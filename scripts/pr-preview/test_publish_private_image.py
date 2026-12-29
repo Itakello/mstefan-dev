@@ -81,8 +81,8 @@ class PublisherTests(unittest.TestCase):
 
     def test_untrusted_or_ambiguous_build_run_is_rejected(self):
         run = {'id': 42, 'head_sha': 'a' * 40, 'event': 'pull_request', 'conclusion': 'success',
-               'status': 'completed', 'repository': {'full_name': publisher.REPO},
-               'head_repository': {'full_name': publisher.REPO},
+               'status': 'completed', 'repository': {'full_name': publisher.REPO, 'id': 1036248352},
+               'head_repository': {'full_name': publisher.REPO, 'id': 1036248352},
                'path': '.github/workflows/private-preview-image.yml', 'pull_requests': []}
         with patch.object(publisher, 'github', return_value=run), patch.object(publisher.subprocess, 'run') as execute:
             with self.assertRaises(ValueError):

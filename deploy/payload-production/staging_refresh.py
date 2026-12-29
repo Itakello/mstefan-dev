@@ -124,7 +124,7 @@ class Client:
                             {'X-Organization-Id': ORG, 'X-Openship-Scope': 'fixed'})
 
     def compatible(self, first, second):
-        trees = [tree_identity(self.request('GET', 'https://api.github.com/repos/Itakello/mstefan-dev/git/trees/' + sha + '?recursive=1'))
+        trees = [tree_identity(self.request('GET', 'https://api.github.com/repos/mstefan-dev/mstefan-dev/git/trees/' + sha + '?recursive=1'))
                  for sha in (first, second)]
         return sorted(path for path in trees[0].keys() | trees[1].keys() if trees[0].get(path) != trees[1].get(path))
 
