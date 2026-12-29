@@ -139,8 +139,8 @@ for (const width of [1280, 390]) {
             path: testInfo.outputPath(`language-wrapped-${width}-${mode}-to-${locale}-${path ? "journey" : "home"}-${frame}.png`),
           });
           const position = await logo.boundingBox();
-          const actions = page.locator('[aria-controls="home-contact"], [aria-controls="home-contact"] + a');
-          const positions = () => actions.evaluateAll(elements => elements.map(el => {
+          const moving = page.locator('[aria-controls="home-contact"], [aria-controls="home-contact"] + a, .home-layout > section');
+          const positions = () => moving.evaluateAll(elements => elements.map(el => {
             const { x, y, width } = el.getBoundingClientRect();
             return el.tagName === "BUTTON" ? [x, y, width] : [x, y];
           }));
