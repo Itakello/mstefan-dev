@@ -9,6 +9,7 @@ import re
 from pathlib import Path
 import subprocess
 import tarfile
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -53,9 +54,20 @@ def github(path):
 
 
 def resolve(event):
-    source = event['workflow_run']
-    run = github('/actions/runs/' + str(source['id']))
-    if (run['id'] != source['id'] or run['head_sha'] != source['head_sha']
+    source_id = event.get('inputs', {}).get('source_run_id')
+    if (not isinstance(source_id, str) or not re.fullmatch(r'[1-9][0-9]*', source_id)
+        or int(source_id) > 2**53 - 1):
+        raise ValueError('Invalid preview build run ID')
+    for attempt in range(12):
+        run = github('/actions/runs/' + source_id)
+        if run.get('id') != int(source_id):
+            raise ValueError('Preview build run identity changed')
+        if run.get('status') == 'completed':
+            break
+        if attempt == 11:
+            raise ValueError('Preview build run did not complete')
+        time.sleep(5)
+    if (not re.fullmatch(r'[0-9a-f]{40}', run.get('head_sha', ''))
         or run['event'] not in {'pull_request', 'workflow_dispatch'} or run['conclusion'] != 'success'
         or run['status'] != 'completed' or run['repository']['full_name'] != REPO
         or run['head_repository']['full_name'] != REPO

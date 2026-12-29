@@ -31,7 +31,7 @@ export async function resolveRegistryReceipt(number, gh) {
       const runId = artifact.workflow_run?.id;
       if (!Number.isSafeInteger(runId) || runId < 1) throw new Error('Invalid registry receipt publisher');
       const run = await gh(`${prefix}/actions/runs/${runId}`);
-      if (run.id !== runId || run.event !== 'workflow_run' || run.status !== 'completed' || run.conclusion !== 'success'
+      if (run.id !== runId || run.event !== 'workflow_dispatch' || run.status !== 'completed' || run.conclusion !== 'success'
         || run.path !== publisher || run.head_branch !== 'master' || !sha.test(run.head_sha)
         || !trustedRepository(run.repository) || !trustedRepository(run.head_repository)) continue;
       const definitions = await Promise.all(trustedFiles.map(async file => {
