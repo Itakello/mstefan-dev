@@ -378,7 +378,7 @@ for (const theme of ["light", "dark"] as const) {
     const themeButton = header.getByRole("button", { name: "Cambia tema" });
     await header.getByRole("button", { name: "English", exact: true }).press("Tab");
     await expect(themeButton).toBeFocused();
-    await expect(themeButton).toHaveCSS("outline-style", "solid");
+    await expect(themeButton).not.toHaveCSS("box-shadow", "none");
     await capture("menu-theme-focus");
   });
 }
