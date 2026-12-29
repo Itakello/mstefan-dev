@@ -1,0 +1,71 @@
+scripts/pr-preview/controller.test.mjs
+  s_058d2f40f0f8db::t_db0cd89d1c3bc9 22,1436-1439,1441
+  s_058d2f40f0f8db::t_ae231e4c226fab 33-34
+scripts/pr-preview/sweep.mjs
+  s_058d2f40f0f8db::t_db0cd89d1c3bc9 70
+deploy/payload-production/staging_refresh.py
+  s_058d2f40f0f8db::t_ae231e4c226fab 127
+scripts/pr-preview/README.md
+  s_058d2f40f0f8db::t_b88e7e0c3b3ccc 13,19,21,24
+scripts/pr-preview/private-artifact.test.mjs
+  s_058d2f40f0f8db::t_df1f64912c1308 3
+  s_058d2f40f0f8db::t_db0cd89d1c3bc9 71
+  s_058d2f40f0f8db::t_ae231e4c226fab 5
+  s_058d2f40f0f8db::t_3e52ae8b7880eb 97-103
+scripts/pr-preview/private-artifact.mjs
+  s_058d2f40f0f8db::t_db0cd89d1c3bc9 4
+  s_058d2f40f0f8db::t_ae231e4c226fab 2,16-17
+deploy/event/test_controller.py
+  s_058d2f40f0f8db::t_ae231e4c226fab 581
+  s_058d2f40f0f8db::t_db0cd89d1c3bc9 19
+  s_058d2f40f0f8db::t_3e52ae8b7880eb 611-623
+scripts/pr-preview/publish-private-image.py
+  s_058d2f40f0f8db::t_db0cd89d1c3bc9 18
+  s_058d2f40f0f8db::t_ae231e4c226fab 61
+scripts/pr-preview/test_registry_image.py
+  s_058d2f40f0f8db::t_db0cd89d1c3bc9 176
+scripts/pr-preview/test_publish_private_image.py
+  s_058d2f40f0f8db::t_3e52ae8b7880eb 84-85
+deploy/event/README.md
+  s_058d2f40f0f8db::t_b88e7e0c3b3ccc 3,23
+scripts/pr-preview/controller.mjs
+  s_058d2f40f0f8db::t_db0cd89d1c3bc9 41
+  s_058d2f40f0f8db::t_ae231e4c226fab 8-11,31-32
+scripts/pr-preview/private-registry.mjs
+  s_058d2f40f0f8db::t_ae231e4c226fab 1,38
+  s_058d2f40f0f8db::t_db0cd89d1c3bc9 5
+scripts/pr-preview/registry_image.py
+  s_058d2f40f0f8db::t_db0cd89d1c3bc9 28,59
+scripts/pr-preview/private-registry.test.mjs
+  s_058d2f40f0f8db::t_ae231e4c226fab 5
+deploy/event/controller.py
+  s_058d2f40f0f8db::t_db0cd89d1c3bc9 21,242
+  s_058d2f40f0f8db::t_ae231e4c226fab 22,175
+scripts/pr-preview/private-host.py
+  s_058d2f40f0f8db::t_ae231e4c226fab 625-626,628-629
+  s_058d2f40f0f8db::t_db0cd89d1c3bc9 28
+scripts/visual-review/ci-explore.mjs
+  s_058d2f40f0f8db::t_db0cd89d1c3bc9 12
+  s_058d2f40f0f8db::t_8e92b35f96bc4f 18,52
+scripts/pr-preview/test_private_host.py
+  s_058d2f40f0f8db::t_3e52ae8b7880eb 251-252
+tests/codex-ci-exploration.test.mjs
+  s_058d2f40f0f8db::t_8e92b35f96bc4f 9
+  s_058d2f40f0f8db::t_b88e7e0c3b3ccc 24-25,31
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "2471ca8556a8bb35ff087b54047e374ac576db72",
+  "prompts": {},
+  "sessions": {
+    "s_058d2f40f0f8db": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a241-616d-7940-88c1-a9d019395e0a",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
