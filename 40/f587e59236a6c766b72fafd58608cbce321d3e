@@ -1,0 +1,26 @@
+app/globals.css
+  s_d5ca9fdbf204cc::t_60bee15cb4a9c6 153,155-157,160
+  s_d5ca9fdbf204cc::t_8be011486cb576 152,154,158-159
+e2e/language-transition.review.spec.ts
+  s_d5ca9fdbf204cc::t_8be011486cb576 66,80
+  s_d5ca9fdbf204cc::t_60bee15cb4a9c6 64-65,67-68,72,79,81,90
+components/languageTransition.ts
+  s_d5ca9fdbf204cc::t_60bee15cb4a9c6 13-19,21-23,25,27-34,36-39,41-46,49-50,92,94,103-105,107,111,113-114
+  s_d5ca9fdbf204cc::t_8be011486cb576 7,20,24,26,40,106
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "40f587e59236a6c766b72fafd58608cbce321d3e",
+  "prompts": {},
+  "sessions": {
+    "s_d5ca9fdbf204cc": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba59-d587-7900-892f-5830407477f0",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
