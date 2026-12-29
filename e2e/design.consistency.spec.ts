@@ -121,17 +121,13 @@ test("academic titles fit the timeline and localized share cards", async ({ page
           await expect(heading.getByRole("heading", { level: 2 })).toHaveText(entry[locale]);
           await expect(row.locator(".career-tag")).toHaveText(entry.branchName);
 
-          for (const target of [row, organization]) {
-            if (entry.branchName === "education/segato") {
-              await expect(target.locator("img")).toHaveCount(0);
-              if (target === row) await expect(row.locator("svg")).toHaveCount(0);
-              else await expect(organization.locator("svg.lucide-building2")).toHaveAttribute("aria-hidden", "true");
-            } else {
-              await expect(target.locator("svg.lucide-building2")).toHaveCount(0);
-              const logo = target.locator("img");
-              await expect(logo).toHaveAttribute("alt", "");
-              await expect(logo).toHaveAttribute("src", entry.branchName === "research/amsterdam" ? "/journey/uva.png" : "/journey/unitn.png");
-            }
+          await expect(organization.locator("svg.lucide-building2")).toHaveAttribute("aria-hidden", "true");
+          for (const target of [row, heading.locator("h2")]) {
+            const mark = entry.branchName === "research/amsterdam" ? "uva" : entry.branchName === "education/segato" ? "segato" : "unitn";
+            await expect(target.locator("svg.lucide-building2")).toHaveCount(0);
+            const logo = target.locator("img");
+            await expect(logo).toHaveAttribute("alt", "");
+            await expect(logo).toHaveAttribute("src", `/journey/${mark}.png`);
           }
           const calendar = heading.locator("svg.lucide-calendar-days");
           await expect(calendar).toHaveAttribute("aria-hidden", "true");

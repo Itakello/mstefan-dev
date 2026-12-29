@@ -8,7 +8,7 @@ import { JourneyRelationLink } from "./JourneyRelationLink";
 
 import { useSelectionQuery } from "./useSelectionQuery";
 import { JourneyIcon } from "@/components/JourneyIcon";
-import { BookOpen, Images, Presentation, ExternalLink, Monitor, Smartphone, Trophy, MapPin, CalendarDays } from "lucide-react";
+import { Building2, BookOpen, Images, Presentation, ExternalLink, Monitor, Smartphone, Trophy, MapPin, CalendarDays } from "lucide-react";
 import { AnimatePresence, motion, useIsPresent, useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
@@ -200,9 +200,9 @@ export function WorkExplorer({ locale, items, stackCatalog, detail, experience, 
         <div className="grid grid-cols-1 gap-5">
           <div className="min-w-0">
             {experience && <BranchTag as="p" name={experience.branchName} color={experience.color} className="mb-2" />}
-            <h2 id="selected-work-title" className="text-2xl font-semibold tracking-tight [overflow-wrap:anywhere]">{detail && !experience && <span className="mr-2 inline-block align-middle empty:hidden"><JourneyIcon entry={selected} /></span>}{selected.name}</h2>
+            <h2 id="selected-work-title" className="journey-title text-2xl font-semibold tracking-tight [overflow-wrap:anywhere]">{detail && <JourneyIcon entry={experience ?? selected} />}{selected.name}</h2>
             {experience && <div className="mt-2 flex flex-wrap gap-x-4 gap-y-2 text-sm text-[var(--page-muted)]">
-              <span className="inline-flex items-center gap-1.5"><JourneyIcon entry={experience} organizationMetadata />{experience.company}</span>
+              <span className="inline-flex items-center gap-1.5"><Building2 size={16} aria-hidden="true" />{experience.company}</span>
               {experience.place && <span className="inline-flex items-center gap-1.5"><MapPin size={16} aria-hidden />{experience.place}</span>}
               <span className="inline-flex items-center gap-1.5"><CalendarDays size={16} aria-hidden />{formatCareerPeriod(experience, locale, now)}</span>
               <span>{experience.role}</span>

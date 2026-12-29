@@ -229,6 +229,7 @@ for (const theme of ["light", "dark"] as const) {
 
     await seedPortfolio("publication");
     await page.goto("/it/about?project=plantalot");
+    await expect(page.locator('#selected-work-title img[src="/journey/plantalot.png"]')).toBeVisible();
     const single = page.locator("[data-media-preview] .media-toolbar");
     const caption = single.locator(".gallery-caption:only-child");
     await expect(caption).toBeVisible();
