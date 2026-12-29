@@ -1,0 +1,19 @@
+workshop/JourneyTree.stories.tsx
+  s_058d2f40f0f8db::t_b6bf3dcc0b09b8 43-48
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "4a156dfc0c4f06a0fe907bb2f1297c69d0c18803",
+  "prompts": {},
+  "sessions": {
+    "s_058d2f40f0f8db": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a241-616d-7940-88c1-a9d019395e0a",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
