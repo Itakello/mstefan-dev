@@ -67,3 +67,19 @@ jobs:
           if-no-files-found: error
           retention-days: 1
           compression-level: 0
+
+  publish:
+    needs: build
+    timeout-minutes: 2
+    if: vars.MSTEFAN_PRIVATE_PREVIEW_GHCR_PUBLISH_ENABLED == 'true' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_RUN_ID: ${{ github.run_id }}
+        shell: bash
+        run: |
+          gh workflow run publish-private-preview-image.yml --repo "$GITHUB_REPOSITORY" --ref master \
+            -f "source_run_id=$SOURCE_RUN_ID"
