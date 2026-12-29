@@ -26,6 +26,25 @@ test('complete current page evidence and dynamic Workshop matrix required', () =
   assert.throws(() => verifyEvidence({...metadata,captures:names,workshopIndex:'.artifacts/workshop/index.json',workshopStoryIds:['workshop-story']},names,pr,run,repository), /Workshop/);
 });
 
+test('only approved identical complete groups outside the three context pages can be omitted', () => {
+  const design = readFileSync(new URL('../DESIGN.md',import.meta.url),'utf8');
+  const footer = REQUIRED.filter(name => name.startsWith('footer-'));
+  const media = footer.map(name => name.replace('footer','work-media-paper'));
+  const names = [...REQUIRED,...media,'contact-mobile-dark.png'];
+  const current = names.map(name => ({name,data:Buffer.from(name)}));
+  const base = current.map(image => ({...image,name:'base/'+image.name,blobSha:'a'.repeat(40)}));
+  const select = (references, files = [], contract = design) =>
+    selectReviewEvidence([...current,...references],[],contract,files).selected;
+  assert.deepEqual(select(base),names.filter(name => !footer.includes(name) && !media.includes(name)));
+  assert.deepEqual(select(base,[],WORKSHOP_SELECTION_POLICY),names);
+  assert.deepEqual(select(base,[{filename:'DESIGN.md'}]),names);
+  const unproven = base.map(image => image.name === 'base/'+footer[0] ? {...image,blobSha:undefined} : image);
+  assert.deepEqual(select(unproven),names.filter(name => !media.includes(name)));
+  const changed = base.map(image => image.name === 'base/'+footer[0] ? {...image,data:Buffer.from('changed')} : image);
+  assert.deepEqual(select(changed),names.filter(name => !media.includes(name)));
+  assert.deepEqual(select(changed.filter(image => image.name !== 'base/'+media[0])),names);
+});
+
 test('AI selection omits only complete byte-identical approved Workshop matrices', () => {
   const story = 'workshop-example--state';
   const matrix = ['desktop','mobile'].flatMap(size => ['light','dark'].map(theme => `${story}-${size}-${theme}.png`));
