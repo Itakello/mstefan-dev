@@ -1,0 +1,65 @@
+components/cms/AboutContent.tsx
+  s_d7a61d5fb870ed::t_f735de087ecc6e 18,95,98
+e2e/design.consistency.spec.ts
+  s_d7a61d5fb870ed::t_f735de087ecc6e 124-125
+  s_d7a61d5fb870ed::t_7db6efdeaaedba 126-130
+e2e/visual-ready.ts
+  s_d7a61d5fb870ed::t_bc6c8885fbfc45 22-25
+components/JourneyTree.module.css
+  s_d7a61d5fb870ed::t_f7da022ad025fb 15,75
+  s_a9cd8ffd2ba7cd::t_4f2fe4f6b29146 14,16
+tests/icon-sources.test.ts
+  s_d7a61d5fb870ed::t_b8a699a5cd934a 34
+  s_d7a61d5fb870ed::t_4eb88aa7a1aebb 6,27-33
+components/WorkExplorer.tsx
+  s_d7a61d5fb870ed::t_f735de087ecc6e 11,203,205
+components/JourneyIcon.tsx
+  s_d7a61d5fb870ed::t_4eb88aa7a1aebb 2,6,18,32,34-39
+  s_d7a61d5fb870ed::t_7db6efdeaaedba 9,20-21,29-31
+  s_d7a61d5fb870ed::t_f735de087ecc6e 22,33
+  s_d7a61d5fb870ed::t_86922d801b8bda 7,24-28,40-41
+e2e/components.workshop.spec.ts
+  s_d7a61d5fb870ed::t_f735de087ecc6e 78
+  s_d7a61d5fb870ed::t_6094b26c366f95 82-83
+e2e/portfolio-evidence.consistency.spec.ts
+  s_d7a61d5fb870ed::t_117d76af0048cf 232
+lib/journeyMarks.ts
+  s_d7a61d5fb870ed::t_4eb88aa7a1aebb 1-23
+app/globals.css
+  s_d7a61d5fb870ed::t_f735de087ecc6e 20
+  s_d7a61d5fb870ed::t_1b493bb26dc4ce 11,21-23
+workshop/JourneyTree.stories.tsx
+  s_058d2f40f0f8db::t_b6bf3dcc0b09b8 43-48
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "02b51ea551f13627fe032075260bd8c4a19a78b5",
+  "prompts": {},
+  "sessions": {
+    "s_058d2f40f0f8db": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a241-616d-7940-88c1-a9d019395e0a",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    },
+    "s_a9cd8ffd2ba7cd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b875-5f46-76e1-a5ca-d5e7e27410ab",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    },
+    "s_d7a61d5fb870ed": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba71-0f69-7462-b2ec-ae52dbe2a2cc",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
