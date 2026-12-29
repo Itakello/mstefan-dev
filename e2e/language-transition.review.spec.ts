@@ -139,6 +139,12 @@ for (const width of [1280, 390]) {
             path: testInfo.outputPath(`language-wrapped-${width}-${mode}-to-${locale}-${path ? "journey" : "home"}-${frame}.png`),
           });
           const position = await logo.boundingBox();
+          const actions = page.locator(".home-action");
+          const positions = () => actions.evaluateAll(items => items.map(item => {
+            const { x, y, width, height } = item.getBoundingClientRect();
+            return [x, y, width, height].map(Math.round);
+          }));
+          const before = path ? [] : await positions();
           await capture("000");
           if (width === 390) await clickButton(locale === "en" ? "Apri navigazione" : "Open navigation");
           await page.evaluate(pauseTransition);
@@ -146,11 +152,13 @@ for (const width of [1280, 390]) {
           await expect(page).toHaveURL(`/${locale}${path}`);
           await page.waitForFunction(() => (window as ReviewWindow).languageAnimations?.some(a => a instanceof CSSAnimation));
           await page.evaluate(seekTransition, 160);
+          if (!path) expect(await positions()).toEqual(before);
           await capture("160");
           await page.evaluate(seekTransition, null);
           await expect(page.locator("header[data-translating]")).toHaveCount(0);
           if (path) await expect(logo).not.toHaveCSS("rotate", "0deg");
           expect(await logo.boundingBox()).toEqual(position);
+          if (!path) expect(await positions()).toEqual(before);
           if (path) expect(await page.evaluate(() => window.scrollY || document.getElementById("journey-detail")?.scrollTop)).toBe(offset);
           if (width === 390) await expect(page.locator(".site-header .lucide-menu")).toHaveCSS("opacity", "1");
           await capture("500");
