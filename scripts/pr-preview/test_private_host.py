@@ -304,9 +304,8 @@ class PersistentTests(unittest.TestCase):
             ('docker', 'stop', '-t', '5', container),
             ('docker', 'ps', '-aq', '--no-trunc', '--filter', f'id={container}'),
             ('docker', 'ps', '-aq', '--no-trunc', '--filter', f'id={container}'),
-            ('docker', 'image', 'inspect', '--format', '{{.Id}}', f'mstefan-dev-preview:{head}'),
-            ('docker', 'ps', '-aq', '--filter', f'ancestor={image}'),
-            ('docker', 'image', 'rm', '--no-prune', f'mstefan-dev-preview:{head}'),
+            ('docker', 'image', 'inspect', '--format', '{{.Id}}', f'mstefan-dev-preview:pr-8-{head}'),
+            ('docker', 'image', 'rm', '--no-prune', f'mstefan-dev-preview:pr-8-{head}'),
         ])
         self.assertFalse(proof.exists())
 
@@ -426,7 +425,7 @@ class PersistentTests(unittest.TestCase):
         # Docker load succeeded, then the process died before returning to reconcile.
         with patch.object(host, 'command', side_effect=[image.encode(), b'', b'']) as command:
             pilot.drop_images()
-        command.assert_called_with('docker', 'image', 'rm', '--no-prune', 'mstefan-dev-preview:' + head, timeout=90)
+        command.assert_called_with('docker', 'image', 'rm', '--no-prune', 'mstefan-dev-preview:pr-8-' + head, timeout=90)
         self.assertFalse(pilot.image_proof(head).exists())
         # The normal Docker save form tags the manifest directly, not an index.
         manifest['annotations'] = root['annotations']
@@ -638,3 +637,132 @@ class PublicSnapshotTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class AutomaticTests(unittest.TestCase):
+    pr = PersistentTests.pr
+
+    def setUp(self):
+        PersistentTests.setUp(self)
+        self.config['mode'] = 'automatic'
+
+    def github(self, rows):
+        mapping = {r['number']: r for r in rows}
+        return lambda url, token: rows if url.startswith('/pulls?') else mapping[int(url.split('/')[-1])]
+
+    def test_multiple_unlabelled_prs_are_recorded_and_reconciled(self):
+        rows = [self.pr(3, labels=False), self.pr(8, labels=False)]
+        with patch.object(host, 'git_request', side_effect=self.github(rows)), patch.object(host.Pilot, 'reconcile', return_value='ready') as reconcile:
+            self.assertEqual(host.persistent_reconcile(self.config, 'test'), {3: 'ready'})
+            self.assertEqual(host.persistent_reconcile(self.config, 'test'), {8: 'ready'})
+            self.assertEqual(reconcile.call_count, 2)
+        self.assertEqual(host.read_json(self.state / 'actives.json'), {'prs': [3, 8]})
+
+    def test_failed_pr_does_not_block_other_previews(self):
+        rows = [self.pr(3), self.pr(8)]
+        with patch.object(host, 'git_request', side_effect=self.github(rows)), patch.object(host.Pilot, 'reconcile', side_effect=[ValueError('failed'), 'ready']) as reconcile:
+            with self.assertRaisesRegex(ValueError, r'PRs \[3\]'):
+                host.persistent_reconcile(self.config, 'test')
+            self.assertEqual(host.persistent_reconcile(self.config, 'test'), {8: 'ready'})
+            self.assertEqual(reconcile.call_count, 2)
+
+    def test_legacy_selection_migrates_before_reconcile(self):
+        host.atomic_json(self.state / 'active.json', {'pr': 8})
+        rows = [self.pr(3), self.pr(8)]
+        with patch.object(host, 'git_request', side_effect=self.github(rows)):
+            host.persistent_reconcile(self.config, 'test')
+        self.assertFalse((self.state / 'active.json').exists())
+        self.assertEqual(host.read_json(self.state / 'actives.json'), {'prs': [3, 8]})
+
+    def test_close_withdraws_only_closed_pr(self):
+        host.atomic_json(self.state / 'actives.json', {'prs': [3, 8]})
+        def github(url, token):
+            return [self.pr(8)] if url.startswith('/pulls?') else self.pr(int(url.split('/')[-1]), 'closed' if url.endswith('/3') else 'open')
+        with patch.object(host, 'git_request', side_effect=github), patch.object(host.Pilot, 'withdraw') as withdraw, patch.object(host.Pilot, 'children', return_value=[]):
+            self.assertEqual(host.persistent_reconcile(self.config, 'test'), {3: 'withdrawn', 8: 'ready'})
+            withdraw.assert_called_once()
+        self.assertEqual(host.read_json(self.state / 'actives.json'), {'prs': [8]})
+
+    def test_forks_and_wrong_base_are_not_selected(self):
+        fork = self.pr(3)
+        fork['head']['repo']['full_name'] = 'other/repo'
+        wrong = self.pr(8)
+        wrong['base']['ref'] = 'other'
+        with patch.object(host, 'git_request', return_value=[fork, wrong]), patch.object(host.Pilot, 'reconcile') as reconcile:
+            self.assertEqual(host.persistent_reconcile(self.config, 'test'), {})
+            reconcile.assert_not_called()
+
+    def test_unknown_proof_blocks_changes(self):
+        (self.state / 'pr-9.json').write_text('{}')
+        with patch.object(host.Pilot, 'reconcile') as reconcile:
+            with self.assertRaisesRegex(ValueError, 'Untracked preview state'):
+                host.persistent_reconcile(self.config, 'test')
+            reconcile.assert_not_called()
+
+    def test_disabled_withdraws_all_tracked_prs(self):
+        host.atomic_json(self.state / 'actives.json', {'prs': [3, 8]})
+        with patch.object(host, 'git_request') as github, patch.object(host.Pilot, 'withdraw') as withdraw, patch.object(host.Pilot, 'children', return_value=[]):
+            self.assertEqual(host.persistent_reconcile(dict(self.config, mode='disabled'), 'test'), {3: 'withdrawn', 8: 'withdrawn'})
+            self.assertEqual(withdraw.call_count, 2)
+            github.assert_not_called()
+        self.assertEqual(host.read_json(self.state / 'actives.json'), {'prs': []})
+
+    def test_current_heads_renew_without_artifact_resolution(self):
+        rows = [self.pr(3), self.pr(8)]
+        host.atomic_json(self.state / 'actives.json', {'prs': [3, 8]})
+        for number in (3, 8):
+            host.atomic_json(self.state / f'pr-{number}.json', {'head': 'a' * 40, 'expiresAt': 0})
+        with patch.object(host, 'git_request', side_effect=self.github(rows)), patch.object(host.Pilot, 'healthy', return_value=True), patch.object(host.Pilot, 'children', return_value=[]), patch.object(host.Pilot, 'serve') as serve, patch.object(host.Pilot, 'reconcile') as reconcile:
+            self.assertEqual(host.persistent_reconcile(self.config, 'test'), {3: 'current', 8: 'current'})
+            self.assertEqual(serve.call_count, 2)
+            reconcile.assert_not_called()
+
+    def test_old_head_is_renewed_before_slow_admission(self):
+        rows = [self.pr(3), self.pr(8)]
+        host.atomic_json(self.state / 'actives.json', {'prs': [8]})
+        host.atomic_json(self.state / 'pr-8.json', {'head': 'b' * 40, 'expiresAt': 0})
+        order = []
+        with patch.object(host, 'git_request', side_effect=self.github(rows)), patch.object(host.Pilot, 'healthy', return_value=True), patch.object(host.Pilot, 'children', return_value=[]), patch.object(host.Pilot, 'serve', side_effect=lambda h: order.append('renew')), patch.object(host.Pilot, 'reconcile', side_effect=lambda: order.append('admit') or 'ready'):
+            host.persistent_reconcile(self.config, 'test')
+        self.assertEqual(order, ['renew', 'admit'])
+
+
+class ScopedImageTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.state = Path(self.temp.name)
+        self.patch = patch.object(host, 'STATE', self.state)
+        self.patch.start()
+        self.addCleanup(self.patch.stop)
+        self.head = 'a' * 40
+        self.image = 'sha256:' + 'b' * 64
+        self.config = {'mode': 'automatic', 'tool_image': self.image, 'proxy_gid': 123}
+
+    def test_same_head_has_distinct_tags_and_withdraw_removes_only_own_tag(self):
+        one = host.Pilot(dict(self.config, pr=1), 'test')
+        two = host.Pilot(dict(self.config, pr=2), 'test')
+        self.assertNotEqual(one.image_tag(self.head), two.image_tag(self.head))
+        one.image_proof(self.head).write_text(host.json.dumps({'image': self.image}))
+        two.image_proof(self.head).write_text(host.json.dumps({'image': self.image}))
+        with patch.object(host, 'command', side_effect=[self.image.encode(), b'']) as command:
+            one.drop_images()
+        command.assert_called_with('docker', 'image', 'rm', '--no-prune', one.image_tag(self.head), timeout=90)
+        self.assertTrue(two.image_proof(self.head).exists())
+
+    def test_verified_legacy_tag_is_migrated(self):
+        pilot = host.Pilot(dict(self.config, pr=1), 'test')
+        pilot.image_proof(self.head).write_text(host.json.dumps({'image': self.image}))
+        missing = host.subprocess.CalledProcessError(1, 'docker')
+        with patch.object(host, 'command', side_effect=[missing, self.image.encode(), b'', b'']) as command:
+            self.assertEqual(pilot.cached_image(self.head), self.image)
+        command.assert_any_call('docker', 'image', 'tag', self.image, pilot.image_tag(self.head))
+        command.assert_called_with('docker', 'image', 'rm', '--no-prune', 'mstefan-dev-preview:' + self.head, timeout=90)
+
+    def test_changed_legacy_image_is_never_migrated(self):
+        pilot = host.Pilot(dict(self.config, pr=1), 'test')
+        pilot.image_proof(self.head).write_text(host.json.dumps({'image': self.image}))
+        with patch.object(host, 'command', side_effect=[host.subprocess.CalledProcessError(1, 'docker'), ('sha256:'+'c'*64).encode()]) as command:
+            with self.assertRaisesRegex(ValueError, 'Legacy preview image ownership changed'):
+                pilot.cached_image(self.head)
+        self.assertEqual(command.call_count, 2)

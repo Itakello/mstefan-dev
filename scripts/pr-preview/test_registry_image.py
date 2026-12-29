@@ -88,6 +88,14 @@ class RegistryTests(unittest.TestCase):
                     'org.opencontainers.image.ref.name': HEAD,
                 })
                 self.assertEqual(preview_image.archive_image_id(archive, entries[0], HEAD)[0], root['digest'])
+            scoped = 'mstefan-dev-preview:pr-272-' + HEAD
+            registry.download_registry_image({'imageDigest': root['digest'], 'head': HEAD}, output, Source(), local_tag=scoped)
+            with tarfile.open(output) as archive:
+                entry = json.loads(preview_image.archive_bytes(archive, 'manifest.json'))[0]
+                self.assertEqual(entry['RepoTags'], [scoped])
+                self.assertEqual(preview_image.archive_image_id(archive, entry, HEAD, local_tag=scoped)[0], root['digest'])
+                with self.assertRaisesRegex(ValueError, 'OCI root tag mismatch'):
+                    preview_image.archive_image_id(archive, entry, HEAD, local_tag='mstefan-dev-preview:pr-273-' + HEAD)
 
     def test_mismatched_metadata_or_blob_digest_is_rejected(self):
         for corrupt in ['root', 'layer']:
@@ -151,6 +159,32 @@ class RegistryTests(unittest.TestCase):
                 pilot.reconcile()
             pilot.serve.assert_not_called()
 
+    def test_unhealthy_same_head_is_replaced_from_new_verified_run(self):
+        import importlib.util
+        import time
+        from unittest.mock import Mock
+        spec = importlib.util.spec_from_file_location('registry_cache_host', Path(__file__).with_name('private-host.py'))
+        host = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(host)
+        with tempfile.TemporaryDirectory() as temp, patch.object(host, 'STATE', Path(temp)):
+            pilot = host.Pilot({'mode': 'automatic', 'pr': 173, 'expires_at': time.time() + 600, 'proxy_gid': 1}, 'test')
+            pilot.manifest.write_text(json.dumps({'head': HEAD}))
+            new_image = 'sha256:' + 'b' * 64
+            pilot.resolve = Mock(return_value={'state': 'ready', 'source': 'registry', 'head': HEAD,
+                'imageDigest': new_image, 'pr': 173, 'runId': 42, 'digest': 'sha256:' + 'c' * 64})
+            pilot.cached_image = Mock(return_value='sha256:' + 'a' * 64)
+            pilot.healthy = Mock(return_value=False)
+            actions = []
+            pilot.drop_children = lambda keep: actions.append('stop')
+            pilot.drop_images = lambda keep: actions.append('untag')
+            pilot.start = Mock()
+            pilot.serve = Mock()
+            with patch.object(host.os, 'fchown'), patch.object(host, 'download_image', side_effect=lambda *a, **kw: actions.append('load') or new_image):
+                self.assertEqual(pilot.reconcile(), 'ready')
+            self.assertEqual(actions, ['stop', 'untag', 'load'])
+            pilot.start.assert_called_once_with(HEAD, new_image)
+            pilot.serve.assert_called_once_with(HEAD)
+
     def test_registry_root_mismatch_cannot_create_load_proof(self):
         import importlib.util
         spec = importlib.util.spec_from_file_location('registry_proof_host', Path(__file__).with_name('private-host.py'))
@@ -175,10 +209,10 @@ class RegistryTests(unittest.TestCase):
         desired = {'head': HEAD, 'pr': 173, 'runId': 42}
         receipt = {'repository': 'Itakello/mstefan-dev', 'state': 'ready', 'id': 12, 'digest': 'sha256:' + 'b' * 64,
                    'head': HEAD, 'size': 100, 'runId': 42, 'pr': 173, 'imageDigest': 'sha256:' + 'c' * 64,
-                   'image': registry.PACKAGE + ':pr-173-' + HEAD}
+                   'image': registry.PACKAGE + ':pr-173-' + HEAD + '-42'}
         registry.validate_receipt(receipt, desired)
         for override in [{'head': 'd' * 40}, {'pr': 174}, {'runId': 43}, {'id': True}, {'size': 2**32},
-                         {'image': 'ghcr.io/other/private:tag'}, {'imageDigest': 'mutable-tag'}, {'extra': 'untrusted'}]:
+                         {'image': receipt['image'] + '1'}, {'image': 'ghcr.io/other/private:tag'}, {'imageDigest': 'mutable-tag'}, {'extra': 'untrusted'}]:
             with self.assertRaises(ValueError):
                 registry.validate_receipt({**receipt, **override}, desired)
 
