@@ -19,7 +19,7 @@ const org = 'org_bf9659df-3efc-4659-8893-13baf6533b28';
 const production = 'proj_w1kqcgR7eY2EZhht';
 const template = {
   id: 'proj_template', organizationId: org, groupId: 'group_preview', serverId: null, deployTarget: 'local', slug: 'mstefan-pr-previews',
-  gitProvider: 'github', gitOwner: 'Itakello', gitRepo: 'mstefan-dev', gitBranch: 'master',
+  gitProvider: 'github', gitOwner: 'mstefan-dev', gitRepo: 'mstefan-dev', gitBranch: 'master',
   framework: 'docker', packageManager: 'pnpm', hasBuild: true, hasServer: true, rootDirectory: '.', port: 3000, routeStrategy: 'loopback-port', runtimeMode: 'docker',
   sourceKind: 'git', buildKind: 'dockerfile', workloadType: 'web', autoDeploy: false, volumes: ['data:/data'],
   startCommand: null, releaseCommands: null, activeDeploymentId: null, environmentType: 'production', environmentSlug: 'production',
@@ -30,8 +30,8 @@ const child = { ...template, id: 'proj_preview', slug: 'mstefan-pr-previews-pr-4
 const gatewayProject = { id: 'proj_gateway', organizationId: org, slug: 'mstefan-pr-preview-gateway-42', serverId: null,
   gitProvider: 'none', framework: 'docker-compose', sourceKind: 'image', buildKind: 'prebuilt', hasBuild: false, port: 8080,
   runtimeMode: 'docker', autoDeploy: false, routeStrategy: 'loopback-port', volumes: [], enabled: true };
-const pull = { number: 42, state: 'open', base: { ref: 'master', repo: { full_name: 'Itakello/mstefan-dev' } },
-  head: { sha, ref: child.gitBranch, repo: { full_name: 'Itakello/mstefan-dev' } } };
+const pull = { number: 42, state: 'open', base: { ref: 'master', repo: { full_name: 'mstefan-dev/mstefan-dev', id: 1036248352 } },
+  head: { sha, ref: child.gitBranch, repo: { full_name: 'mstefan-dev/mstefan-dev', id: 1036248352 } } };
 
 function fixture(options = {}) {
   const presentService = service => service && { ...structuredClone(service), environment: Object.fromEntries(
@@ -1433,12 +1433,12 @@ test('sweep chooses separate event-specific OIDC variables while PR identity rem
 test('sweep entrypoint admits only schedule or manual events on the exact default branch and repository', async () => {
   const { spawnSync } = await import('node:child_process');
   for (const [event, repo, ref, trusted] of [
-    ['schedule', 'Itakello/mstefan-dev', 'refs/heads/master', true],
-    ['workflow_dispatch', 'Itakello/mstefan-dev', 'refs/heads/master', true],
-    ['pull_request_target', 'Itakello/mstefan-dev', 'refs/heads/master', false],
-    ['push', 'Itakello/mstefan-dev', 'refs/heads/master', false],
+    ['schedule', 'mstefan-dev/mstefan-dev', 'refs/heads/master', true],
+    ['workflow_dispatch', 'mstefan-dev/mstefan-dev', 'refs/heads/master', true],
+    ['pull_request_target', 'mstefan-dev/mstefan-dev', 'refs/heads/master', false],
+    ['push', 'mstefan-dev/mstefan-dev', 'refs/heads/master', false],
     ['schedule', 'Itakello/other', 'refs/heads/master', false],
-    ['workflow_dispatch', 'Itakello/mstefan-dev', 'refs/heads/feature', false],
+    ['workflow_dispatch', 'mstefan-dev/mstefan-dev', 'refs/heads/feature', false],
   ]) {
     const result = spawnSync(process.execPath, [new URL('./sweep.mjs', import.meta.url).pathname], {
       encoding: 'utf8', env: { GITHUB_EVENT_NAME: event, GITHUB_REPOSITORY: repo, GITHUB_REF: ref },

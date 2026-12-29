@@ -25,7 +25,7 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 
 def read_receipt(desired, token):
     metadata = desired['receipt']
-    request = urllib.request.Request(f"https://api.github.com/repos/Itakello/mstefan-dev/actions/artifacts/{metadata['id']}/zip",
+    request = urllib.request.Request(f"https://api.github.com/repos/mstefan-dev/mstefan-dev/actions/artifacts/{metadata['id']}/zip",
         headers={'Authorization': 'Bearer ' + token, 'Accept': 'application/vnd.github+json'})
     opener = urllib.request.build_opener(NoRedirect())
     try:
@@ -56,12 +56,12 @@ def validate_receipt(receipt, desired):
         raise ValueError('Invalid registry receipt')
     if any(receipt.get(key) != desired.get(key) for key in ('head', 'runId', 'pr')):
         raise ValueError('Receipt source changed')
-    if (receipt['repository'] != 'Itakello/mstefan-dev' or receipt['state'] != 'ready'
+    if (receipt['repository'] != 'mstefan-dev/mstefan-dev' or receipt['state'] != 'ready'
         or type(receipt['id']) is not int or receipt['id'] < 1
         or type(receipt['size']) is not int or not 0 < receipt['size'] <= 750 * 1024**2
         or not isinstance(receipt['digest'], str) or not DIGEST.fullmatch(receipt['digest'])
         or not isinstance(receipt['imageDigest'], str) or not DIGEST.fullmatch(receipt['imageDigest'])
-        or receipt['image'] != f"{PACKAGE}:pr-{desired['pr']}-{desired['head']}"):
+        or receipt['image'] != f"{PACKAGE}:pr-{desired['pr']}-{desired['head']}-{desired['runId']}"):
         raise ValueError('Invalid registry receipt identity')
 
 
@@ -111,7 +111,7 @@ def _tar_bytes(archive, name, raw):
     archive.addfile(entry, io.BytesIO(raw))
 
 
-def download_registry_image(receipt, destination, registry=None):
+def download_registry_image(receipt, destination, registry=None, *, local_tag=None):
     registry = registry or Registry()
     metadata, blobs = {}, {}
     def document(digest, kind='manifests', size=None):
@@ -154,10 +154,10 @@ def download_registry_image(receipt, destination, registry=None):
     archive_budget = sum(blobs.values()) + sum(map(len, metadata.values())) + (len(blobs) + len(metadata)) * 1024 + 65536
     if runtime is None or archive_budget > MAX_IMAGE_BYTES:
         raise ValueError('Registry image exceeds total byte budget')
-    tag = 'mstefan-dev-preview:' + receipt['head']
+    tag = local_tag or 'mstefan-dev-preview:' + receipt['head']
     descriptor = {'digest': receipt['imageDigest'], 'size': len(metadata[receipt['imageDigest']]), 'mediaType': media,
                   'annotations': {'io.containerd.image.name': 'docker.io/library/' + tag,
-                                  'org.opencontainers.image.ref.name': receipt['head']}}
+                                  'org.opencontainers.image.ref.name': tag.split(':', 1)[1]}}
     with tarfile.open(destination, 'w') as archive:
         _tar_bytes(archive, 'oci-layout', b'{"imageLayoutVersion":"1.0.0"}')
         _tar_bytes(archive, 'index.json', json.dumps({'schemaVersion': 2, 'manifests': [descriptor]}).encode())

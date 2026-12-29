@@ -106,7 +106,7 @@ class SyntheticClient:
                                             (refresh.STAGE, 'dep_old', 'staging-data:/data')):
             self.projects[identity] = {'id': identity, 'activeDeploymentId': deployment,
                 'organizationId': refresh.ORG, 'slug': refresh.SLUGS[identity],
-                'serverId': refresh.SERVER, 'gitProvider': 'github', 'gitOwner': 'Itakello',
+                'serverId': refresh.SERVER, 'gitProvider': 'github', 'gitOwner': 'mstefan-dev',
                 'gitRepo': 'mstefan-dev', 'gitBranch': 'master', 'autoDeploy': False,
                 'routeStrategy': 'loopback-port', 'volumes': [mount]}
             self.records[deployment] = {'id': deployment, 'projectId': identity,
@@ -414,6 +414,14 @@ class RefreshLifecycleTests(unittest.TestCase):
             with self.assertRaisesRegex(refresh.Refused, 'Project identity'):
                 self.runner.project(identity)
             self.client.projects[identity]['serverId'] = original
+
+    def test_transferred_project_requires_organization_owner(self):
+        for identity in (refresh.PROD, refresh.STAGE):
+            self.assertEqual(self.runner.project(identity)['gitOwner'], 'mstefan-dev')
+            self.client.projects[identity]['gitOwner'] = 'Itakello'
+            with self.assertRaisesRegex(refresh.Refused, 'Project identity'):
+                self.runner.project(identity)
+            self.client.projects[identity]['gitOwner'] = 'mstefan-dev'
 
     def test_compatibility_receipt_binds_images_paths_and_expiry(self):
         receipt_path = self.fixture.root / 'compatibility.json'

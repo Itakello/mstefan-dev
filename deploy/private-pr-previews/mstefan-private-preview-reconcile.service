@@ -1,5 +1,5 @@
 [Unit]
-Description=Reconcile the opted-in mstefan.dev private previews
+Description=Reconcile mstefan.dev private previews
 After=docker.service network-online.target
 Requires=docker.service var-lib-mstefan_private_previews-sockets.mount
 After=var-lib-mstefan_private_previews-sockets.mount
@@ -10,4 +10,5 @@ Type=oneshot
 UMask=0077
 LoadCredential=github-token:/etc/mstefan-private-previews/github-token
 ExecStart=/usr/bin/python3 /opt/mstefan-private-previews/private-host.py
-TimeoutStartSec=9min
+TimeoutStartSec=7min
+TimeoutStopSec=15s
