@@ -211,4 +211,7 @@ test("outgoing text respects a scrolled panel and partial lines", async ({ page,
   for (const line of ["Partial top", "Partial bottom"]) {
     await expect(outgoing.getByText(line)).toHaveCSS("clip-path", /^inset/);
   }
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(outgoing).toHaveCount(0);
+  expect(await page.evaluate(() => CSS.highlights.has("translation"))).toBe(false);
 });

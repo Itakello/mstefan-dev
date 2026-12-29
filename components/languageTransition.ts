@@ -68,6 +68,8 @@ function snapshot(path: string) {
   return {
     path,
     outgoing,
+    width: innerWidth,
+    height: innerHeight,
     text: new Set(nodes.map(node => node.textContent)),
     keyboard: document.activeElement?.matches("button[lang]:focus-visible"),
     top: window.scrollY,
@@ -107,7 +109,8 @@ export function applyLanguageChange(header: HTMLElement) {
     if (animation instanceof CSSAnimation && animation.effect?.getTiming().iterations === 1) animation.finish();
   }
 
-  if (CSS.highlights && !matchMedia("(forced-colors: active)").matches) {
+  if (before.width === innerWidth && before.height === innerHeight &&
+      CSS.highlights && !matchMedia("(forced-colors: active)").matches) {
     const translated = new Highlight();
     const colors = new Map<HTMLElement, string>();
     const current = new Set<string | null>();
@@ -131,11 +134,19 @@ export function applyLanguageChange(header: HTMLElement) {
       [{ "--translation-opacity": "0%" }, { "--translation-opacity": "100%" }],
       { delay: 60, duration: 200, fill: "backwards", easing: "ease-in-out", id: "translation" },
     );
-    fade.oncancel = fade.onfinish = () => {
+    const onResize = () => {
+      fade.cancel();
+      cleanup();
+    };
+    const cleanup = () => {
+      window.removeEventListener("resize", onResize);
+      fade.oncancel = fade.onfinish = null;
       before.outgoing.remove();
       colors.forEach((_, el) => el.style.removeProperty("--translation-color"));
       if (CSS.highlights.get("translation") === translated) CSS.highlights.delete("translation");
     };
+    fade.oncancel = fade.onfinish = cleanup;
+    window.addEventListener("resize", onResize);
   }
   return before;
 }
