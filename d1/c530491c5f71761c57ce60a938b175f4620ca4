@@ -1,0 +1,23 @@
+scripts/visual-review/chromatic.mjs
+  s_d7a61d5fb870ed::t_8ddc414167f015 13,123-127
+tests/chromatic-visual-review.test.mjs
+  s_d7a61d5fb870ed::t_809ffd3afc8dcf 9,46,63-65,69-87
+  s_d7a61d5fb870ed::t_0d9da9df9570d2 66-68,88-94
+  s_d7a61d5fb870ed::t_13d181ad336028 95
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "d1c530491c5f71761c57ce60a938b175f4620ca4",
+  "prompts": {},
+  "sessions": {
+    "s_d7a61d5fb870ed": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba71-0f69-7462-b2ec-ae52dbe2a2cc",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
