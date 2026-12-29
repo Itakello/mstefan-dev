@@ -6,7 +6,7 @@ on:
 
 # Invalidate promptly without queuing behind paid review.
 concurrency:
-  group: ai-visual-review-pending-${{ github.event.pull_request.number }}
+  group: ai-visual-review-pending-${{ github.event.action == 'edited' && !github.event.changes.base && github.run_id || github.event.pull_request.number }}
   cancel-in-progress: false
 
 permissions:
@@ -16,6 +16,7 @@ permissions:
 
 jobs:
   pending:
+    if: github.event.action != 'edited' || github.event.changes.base
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
