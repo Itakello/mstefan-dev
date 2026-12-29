@@ -77,9 +77,26 @@ export function baseRequiresWorkshop(tree) {
 }
 export const WORKSHOP_SELECTION_POLICY = 'Identical Workshop story matrices may be omitted from the model input only after every current PNG matches its approved base reference byte for byte.';
 const MATRIX_SELECTION_POLICY = 'Apply the same byte-for-byte rule to complete footer and supplemental desktop/mobile light/dark matrices.';
-export function selectReviewEvidence(images, storyIds, design, files) {
+const SUPPLEMENTAL_POLICY = 'Omit a supplemental group only when its complete list of PNG names and SHA-256 digests matches the reviewed group in the protected base’s scripts/visual-review/supplemental.json.';
+const SUPPLEMENTAL_PATH = 'scripts/visual-review/supplemental.json';
+
+function identicalSupplementalGroups(current, byName, manifest) {
+  const omitted = [];
+  for (const [prefix, digest] of Object.entries(manifest.groups)) {
+    const names = current.map(image => image.name).filter(name => name.startsWith(prefix)).sort();
+    if (!names.length || names.some(name => REQUIRED.includes(name) || name.startsWith('workshop-') || byName.has('base/'+name))) continue;
+    const pairs = names.map(name => [name, createHash('sha256').update(byName.get(name).data).digest('hex')]);
+    if (createHash('sha256').update(JSON.stringify(pairs)).digest('hex') !== digest) continue;
+    for (const [name, sha256] of pairs) {
+      omitted.push({name, sha256, reason:'identical reviewed supplemental group', prefix, digest, reviewRunId:manifest.reviewRunId});
+    }
+  }
+  return omitted;
+}
+
+export function selectReviewEvidence(images, storyIds, design, files, manifest) {
   const current = images.filter(image => !image.name.startsWith('base/'));
-  const contractChanged = files.some(file => [file.filename,file.previous_filename].some(path => ['DESIGN.md','AGENTS.md','.github/PR_POLICY.md'].includes(path)));
+  const contractChanged = files.some(file => [file.filename,file.previous_filename].some(path => ['DESIGN.md','AGENTS.md','.github/PR_POLICY.md',SUPPLEMENTAL_PATH].includes(path)));
   const enabled = design.includes(WORKSHOP_SELECTION_POLICY) && !contractChanged;
   const byName = new Map(images.map(image => [image.name,image]));
   const omitted = [];
@@ -108,10 +125,13 @@ export function selectReviewEvidence(images, storyIds, design, files) {
       }
     }
   }
+  const supplemental = enabled && design.includes(SUPPLEMENTAL_POLICY) && manifest;
+  if (supplemental) omitted.push(...identicalSupplementalGroups(current, byName, manifest));
   const excluded = new Set(omitted.map(image => image.name));
   const selected = current.map(image => image.name).filter(name => !excluded.has(name));
   let policy = 'full';
   if (enabled) policy = design.includes(MATRIX_SELECTION_POLICY) ? 'identical-matrices' : 'identical-workshop-matrices';
+  if (supplemental) policy = 'identical-matrices-and-supplemental-groups';
   return {policy,selected,omitted};
 }
 export function nativeGitDiff(repository, base, head, {execute = execFileSync, consume = diff => diff} = {}) {
@@ -670,10 +690,12 @@ export async function main({env = process.env, fetcher = fetch, wait = delay, gi
         ensure(!REQUIRED.includes(name) || reference, `Missing approved base page reference: ${name}`);
         if (reference) { const blob = await github(`/git/blobs/${reference.sha}`); ensure(blob.encoding === 'base64','Invalid reference encoding'); images.push({name:`base/${name}`,data:Buffer.from(blob.content,'base64'),blobSha:reference.sha}); }
       }
-      const selection = selectReviewEvidence(images,inventory.metadata.workshopStoryIds,design,files);
+      const supplemental = design.includes(SUPPLEMENTAL_POLICY) && tree.tree.some(item => item.path === SUPPLEMENTAL_PATH && item.type === 'blob')
+        ? JSON.parse(await file(SUPPLEMENTAL_PATH)) : undefined;
+      const selection = selectReviewEvidence(images,inventory.metadata.workshopStoryIds,design,files,supplemental);
       const selectedNames = new Set(selection.selected);
       const selectedImages = images.filter(image => selectedNames.has(image.name.replace(/^base\//,'')));
-      const batches = reviewBatches(`Base DESIGN.md:\n${design}\nBase AGENTS.md:\n${agents}\nBase .github/PR_POLICY.md:\n${policy}\nValidated exact diff ${base}...${sha} for visual review:\n${context}\nValidated selection: ${selection.policy}. ${selection.omitted.length} byte-identical captures omitted. Review all current images supplied below.`,selectedImages);
+      const batches = reviewBatches(`Base DESIGN.md:\n${design}\nBase AGENTS.md:\n${agents}\nBase .github/PR_POLICY.md:\n${policy}\nValidated exact diff ${base}...${sha} for visual review:\n${context}\nValidated selection: ${selection.policy}. ${selection.omitted.length} byte-identical captures omitted. Unchanged supplemental groups: ${[...new Set(selection.omitted.map(item => item.prefix).filter(Boolean))].join(", ")}. Review all current images supplied below.`,selectedImages);
       batchedReview = batches.length > 1;
       if (!await stillCurrent('request')) return;
       for (const batch of batches) batch.reservedMicroUsd = await reviewBudget(batch.body,env.OPENAI_API_KEY,provider);

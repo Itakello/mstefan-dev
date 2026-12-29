@@ -1,0 +1,25 @@
+{
+  "headSha": "bd4e41a842a35b4fec7f37824d4a088e630e0192",
+  "sourceRunId": 52511434558,
+  "reviewRunId": 52513323073,
+  "groups": {
+    "activity-": "00a9dc5100c9df6f756401f637b284981dec7ede394201641b24c437d2ddd216",
+    "bachelor-": "609ff52ff842202e9528c02e1de2514c6666ad7d9406bfb3442311272056bca3",
+    "master-": "61f6bd9f7ee23b90887f3a648b81e847d2e56f18e0ee2851dc12c454a0f72f0c",
+    "contact-": "443897d2d27cc927a7c66683ec0bac2ebbfd10694dd631ee083377029dd3309d",
+    "share-": "f8a75aef36920c48382448e802116ea88fa3e1c4f7da5f9d24a4e150e8444c8d",
+    "first-enlarge-": "3dde7fbaf202278d0a6a3343013896a66b01f6b1e8d489bb6795582d0df40910",
+    "portrait-": "311dc40966f486f8e09ec71507bf99d764a74d943a1e893eaf49cf90cd3842e4",
+    "work-media-": "e22f58559fb99ad852db60646afe4112c12cd12e5f4313f0bbfbdc63ef1ceaef",
+    "work-integrated-paper-": "06d25e487cb5f82b7e5ca9400e76887955b813e37dfd2ecaacf18f1dd8fdff1d",
+    "work-integrated-photos-": "6e9d550056cbe17d2223149379c4c20853e169a2d4ff892f573999da6e074be3",
+    "work-integrated-slides-": "90b1d56f5c268962c0d27ebf1734bfabf551d129e286ecc037bd06f48d20e60a",
+    "image-download-": "ca0ab91b286db113fa90c4826e45e474f5031c2b74318732643828e0e6cac7e0",
+    "co-voyager-": "2b484fa275c7940e9f2fb16e02ec0cde7171a24fab08a8e8f46a57e2ba0b7d70",
+    "explainable-ai-": "9be5152ce4b51301b82e17d47041bcb29da19f9a7ca7935557748ae3f043e959",
+    "portfolio-": "f7a58bedd41c4a36528efd3472f63247d47c7e7e6982cfa4c6d0c929217ab2ee",
+    "rec-comparison-": "15652dc132b285094f3dbcee173cd8164a60b1a85634c949605755f317f419b4",
+    "dense-stack-": "fbf04d4aa00b734246660c0170ceabe3080a3a2a5788d7c124afe9162ea772eb",
+    "scrolled-pdf-": "6dff5c3fc0c15386b6a94141617dc07202b71a292544a5a59f375be4efd8fbe7"
+  }
+}
