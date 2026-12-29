@@ -1,0 +1,57 @@
+scripts/pr-preview/test_registry_image.py
+  s_058d2f40f0f8db::t_de8f49e9bc3719 91-98,162-187,212,215
+scripts/pr-preview/preview_image.py
+  s_058d2f40f0f8db::t_de8f49e9bc3719 149,156
+scripts/pr-preview/test_publish_private_image.py
+  s_058d2f40f0f8db::t_de8f49e9bc3719 21,29-40
+  s_058d2f40f0f8db::t_88745ef08c5001 41
+.github/workflows/publish-private-preview-image.yml
+  s_058d2f40f0f8db::t_de8f49e9bc3719 14,20
+scripts/pr-preview/publish-private-image.py
+  s_058d2f40f0f8db::t_de8f49e9bc3719 8,59,64,66-70,76,187
+deploy/private-pr-previews/mstefan-private-preview-reconcile.service
+  s_058d2f40f0f8db::t_de8f49e9bc3719 2,13-14
+scripts/pr-preview/private-artifact.test.mjs
+  s_058d2f40f0f8db::t_de8f49e9bc3719 24,26,32,59,69,74,84,92-93,107-113
+  s_058d2f40f0f8db::t_d123f24119e760 114
+scripts/pr-preview/private-host.py
+  s_058d2f40f0f8db::t_de8f49e9bc3719 69,150-151,158,170,196,219,232,247-249,277,368-370,377,379-387,399,585,589-593,608-611,614-615,642,657-658,662-663,721-825,847
+  s_058d2f40f0f8db::t_d69a9e19da3552 648-649
+deploy/private-pr-previews/README.md
+  s_058d2f40f0f8db::t_de8f49e9bc3719 1-14,20,25,48-51,72-73,87,89,118
+scripts/pr-preview/test_private_host.py
+  s_058d2f40f0f8db::t_de8f49e9bc3719 307-308,428,640-768
+.github/workflows/dispatch-private-preview.yml
+  s_058d2f40f0f8db::t_de8f49e9bc3719 1-26
+scripts/pr-preview/private-registry.mjs
+  s_058d2f40f0f8db::t_de8f49e9bc3719 3,19-20,22-25,47
+scripts/pr-preview/private-proxy.test.mjs
+  s_058d2f40f0f8db::t_de8f49e9bc3719 159-198
+scripts/pr-preview/registry_image.py
+  s_058d2f40f0f8db::t_de8f49e9bc3719 64,114,157,160
+.github/workflows/private-preview-image.yml
+  s_058d2f40f0f8db::t_de8f49e9bc3719 4-13,17,20-33,35,37,39-40,44,49,65
+.github/workflows/request-private-preview.yml
+  s_058d2f40f0f8db::t_de8f49e9bc3719 1-13
+scripts/pr-preview/private-artifact.mjs
+  s_058d2f40f0f8db::t_de8f49e9bc3719 10,14-16,40-56,68-72,76
+  s_058d2f40f0f8db::t_d69a9e19da3552 18
+scripts/pr-preview/private-registry.test.mjs
+  s_058d2f40f0f8db::t_de8f49e9bc3719 49,68-86
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "d2f64bf8a80b8b699063fc5ef676dc25ffa3c726",
+  "prompts": {},
+  "sessions": {
+    "s_058d2f40f0f8db": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a241-616d-7940-88c1-a9d019395e0a",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
