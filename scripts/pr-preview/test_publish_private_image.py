@@ -18,13 +18,26 @@ class PublisherTests(unittest.TestCase):
     def test_publisher_concurrency_is_scoped_to_its_destination_pr_and_head(self):
         workflow = (Path(__file__).resolve().parents[2] / '.github/workflows/publish-private-preview-image.yml').read_text()
         group = next(line.strip() for line in workflow.splitlines() if line.strip().startswith('group:'))
-        self.assertEqual(group, 'group: private-preview-ghcr-publisher-${{ github.event.workflow_run.pull_requests[0].number }}-${{ github.event.workflow_run.head_sha }}')
+        self.assertEqual(group, 'group: private-preview-ghcr-publisher-${{ github.event.workflow_run.display_title }}')
         self.assertIn('cancel-in-progress: false', workflow)
 
     def test_publisher_checks_out_its_own_trusted_workflow_run_revision(self):
         workflow = (Path(__file__).resolve().parents[2] / '.github/workflows/publish-private-preview-image.yml').read_text()
         self.assertIn('ref: ${{ github.sha }}', workflow)
         self.assertNotIn('ref: ${{ github.event.workflow_run.head_sha }}', workflow)
+
+    def test_dispatch_binds_exact_head(self):
+        head = 'a' * 40
+        run = {'id': 12, 'head_sha': 'b' * 40, 'head_branch': 'master', 'event': 'workflow_dispatch',
+               'conclusion': 'success', 'status': 'completed', 'repository': {'full_name': publisher.REPO},
+               'head_repository': {'full_name': publisher.REPO}, 'path': '.github/workflows/private-preview-image.yml',
+               'pull_requests': [], 'display_title': 'private-preview-pr-173-' + head}
+        result = subprocess.CompletedProcess([], 0, json.dumps({'state': 'ready', 'head': head}), '')
+        with patch.object(publisher, 'github', return_value=run), patch.object(publisher.subprocess, 'run', return_value=result):
+            self.assertEqual(publisher.resolve({'workflow_run': run})['head'], head)
+        result.stdout = json.dumps({'state': 'ready', 'head': 'c' * 40})
+        with patch.object(publisher, 'github', return_value=run), patch.object(publisher.subprocess, 'run', return_value=result):
+            with self.assertRaises(ValueError): publisher.resolve({'workflow_run': run})
 
     def test_exact_image_and_remote_digest_proof_without_execution(self):
         manifest = b'{"schemaVersion":2}'

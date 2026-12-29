@@ -1,28 +1,28 @@
-# Opt-in private PR previews
+# Automatic private PR previews
 
-A PR targeting master in this repository opts in with the `preview` label. The
-ordinary PR workflow builds that head and keeps one digest-bound artifact for a
-day. It receives read-only contents access and no production credentials.
-`MSTEFAN_PRIVATE_PREVIEW_PILOT_PR` enables one PR during acceptance.
-`MSTEFAN_PRIVATE_PREVIEWS_ENABLED` enables the build for other opt-ins after
-the host runner and gateway have passed acceptance.
+Set `MSTEFAN_PRIVATE_PREVIEWS_ENABLED=true` to dispatch a build on protected
+master when a same-repository PR targeting master opens, reopens or receives
+a push. No label is required. The dispatcher never checks out PR code. A
+read-only workflow validates the open PR and exact head before building it
+without production credentials. Its artifact lasts one day. To backfill an
+existing PR, run `gh workflow run private-preview-image.yml --ref master -f pr=NUMBER -f head=SHA`
+with its current full commit SHA.
 
-The host reconciles opted-in PRs every 90 seconds with one active preview slot.
-It retains a still-eligible PR and withdraws it before selecting the oldest
-eligible PR. Further labeled PRs wait for the slot. A waiting PR whose one-day
-image artifact expires needs a fresh build via a head update or label reapply.
+The host renews all healthy routes every reconciliation pass and admits one
+pending image at a time in rotation. The next pass starts about 90 seconds
+after the previous one finishes. The seven-minute service timeout leaves
+room for that delay before the ten-minute route leases expire. Each PR keeps its own private URL.
 A new image load requires free space on the mounted containerd volume for its
 verified OCI content and estimated snapshot allocation, up to 4 GiB, plus the
 15 GiB deployment reserve and 1 GiB margin. The unpacked archive is separately
 bounded to 3 GiB. Loads recheck actual capacity under the existing deployment
 lock and Docker build queue lease. It accepts only
-matching build workflow blobs at the current head and protected base, and it
+a build workflow matching the protected base at the dispatch revision, and it
 rereads state after deploying the image. The container has no Docker networking,
 published ports, or durable application data. The host reaches it through a
 Unix socket in its own directory. The trusted host seals that directory before
 the unprivileged loopback proxy can route to it. GitHub receives a deployment
-link only after both language routes serve the expected revision. Removing the
-label or closing the PR withdraws the route and stops the trial container.
+link only after both language routes serve the expected revision. Closing the PR withdraws the route and stops the trial container.
 The proxy expires manifests automatically when reconciliation stops.
 
 ## Installation and acceptance
@@ -45,13 +45,10 @@ It is limited to this repository with Actions, Contents, and Pull requests read 
 and Deployments write access. The app containers never receive it.
 
 The root-owned `/etc/mstefan-private-previews/activation.json` has exact fields
-`mode: "opt-in"`, `tool_image` (the same image ID) and `proxy_gid`. The
-host persists its selected PR before creating runtime resources and clears the
-selection only after withdrawal. For acceptance set the workflow pilot variable
-to the disposable PR, verify it is the only labeled eligible PR, and use a head
-whose build workflow is already on protected master. The original attended
-pilot configuration with `pr`, `expires_at`, `tool_image` and `proxy_gid`
-remains available for a manual, at most seven-day trial.
+`mode: "automatic"`, `tool_image` (the same image ID) and `proxy_gid`.
+The host migrates the existing selection to `actives.json` and tracks each
+PR until withdrawal completes. Verify two different revisions through their
+respective private URLs, then close one PR and check the other still serves.
 
 The Infra private HTTPS gateway supplies the private wildcard host route
 and a DNS-only wildcard pointing to its Tailscale IP. Route numbered PR hosts
@@ -72,8 +69,8 @@ stops, and the attended pilot activation itself has a hard expiry.
 
 ## Stop and rollback
 
-Unset the ongoing build and pilot variables and stop the timer. To withdraw
-the active private preview, set the ongoing activation's `mode` to `disabled`
+Unset the build variable and stop the timer. To withdraw
+all active private previews, set the ongoing activation's `mode` to `disabled`
 and run the reconcile service once. An attended pilot uses a past `expires_at`
 instead. Verify the owned deployment is inactive and the preview image and
 container are gone before stopping the proxy. Remove the dedicated preview
@@ -87,9 +84,9 @@ after verifying the private `ghcr.io/mstefan-dev/mstefan-dev-preview` package,
 publisher permissions and a real Docker 29 archive copy with identical root OCI
 digest. While the source repository belongs to `Itakello`, configure
 `GHCR_PUBLISH_TOKEN` and `GHCR_PUBLISH_USERNAME` as for production publication.
-The publisher checks the current labeled PR, exact build run, unchanged build
+The publisher checks the current internal PR, exact build run, unchanged build
 workflow, artifact checksum and bounded OCI metadata. It copies all manifests
-with `skopeo --preserve-digests` and refuses a conflicting existing tag.
+with `skopeo --preserve-digests` and uses a separate immutable tag per PR, revision and build run.
 
 Successful publication emits a seven-day `private-preview-registry-receipt-<run>`
 artifact binding PR, head, build run, source artifact identity and registry root
@@ -118,7 +115,7 @@ or the Node resolver container.
 
 Install `registry_image.py`, `private-registry.mjs` and the matching existing
 host/validator/resolver files together before adding the drop-in. The registry
-path is restricted to persistent `opt-in` reconciliation. It requires a unique
+path is restricted to persistent reconciliation. It selects the newest matching build with a unique
 successful publisher receipt tied to the exact same-repository build run, PR,
 head and unchanged trusted publisher definitions, and rechecks the current PR.
 Receipt ambiguity or mismatched provenance blocks the operation.

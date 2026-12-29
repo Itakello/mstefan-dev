@@ -5,6 +5,7 @@ import hashlib
 import io
 import json
 import os
+import re
 from pathlib import Path
 import subprocess
 import tarfile
@@ -55,20 +56,24 @@ def resolve(event):
     source = event['workflow_run']
     run = github('/actions/runs/' + str(source['id']))
     if (run['id'] != source['id'] or run['head_sha'] != source['head_sha']
-        or run['event'] != 'pull_request' or run['conclusion'] != 'success'
+        or run['event'] not in {'pull_request', 'workflow_dispatch'} or run['conclusion'] != 'success'
         or run['status'] != 'completed' or run['repository']['full_name'] != REPO
         or run['head_repository']['full_name'] != REPO
         or any(run[key].get('id') != 1036248352 for key in ('repository', 'head_repository'))
         or run['path'] != '.github/workflows/private-preview-image.yml'
-        or len(run['pull_requests']) != 1):
+        or (run['event'] == 'pull_request' and len(run['pull_requests']) != 1)):
         raise ValueError('Untrusted preview build run')
-    number = run['pull_requests'][0]['number']
+    match = re.fullmatch(r'private-preview-pr-([1-9][0-9]*)-([0-9a-f]{40})', run.get('display_title', ''))
+    if run['event'] == 'workflow_dispatch' and (not match or run['head_branch'] != 'master'):
+        raise ValueError('Untrusted dispatch identity')
+    number = int(match[1]) if run['event'] == 'workflow_dispatch' else run['pull_requests'][0]['number']
+    head = match[2] if run['event'] == 'workflow_dispatch' else run['head_sha']
     if type(number) is not int or number < 1:
         raise ValueError('Invalid associated PR')
     result = subprocess.run(['node', str(SCRIPT), str(number), str(run['id'])],
         check=True, capture_output=True, text=True, timeout=120)
     artifact = json.loads(result.stdout)
-    if artifact.get('state') != 'ready' or artifact.get('head') != run['head_sha']:
+    if artifact.get('state') != 'ready' or artifact.get('head') != head:
         raise ValueError('Preview artifact is no longer eligible')
     return artifact
 
@@ -179,7 +184,7 @@ def main():
         unpack(directory / 'image.zip', directory / 'preview.tar')
         image_digest = prepare_oci(directory / 'preview.tar', directory / 'preview.oci.tar', artifact['head'])
         receipt = {'repository': REPO, **artifact, 'imageDigest': image_digest,
-            'image': PACKAGE + ':pr-' + str(artifact['pr']) + '-' + artifact['head']}
+            'image': PACKAGE + ':pr-' + str(artifact['pr']) + '-' + artifact['head'] + '-' + str(artifact['runId'])}
         (directory / 'receipt.json').write_text(json.dumps(receipt))
     else:
         receipt = json.loads((directory / 'receipt.json').read_text())
