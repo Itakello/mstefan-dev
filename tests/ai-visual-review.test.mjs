@@ -579,7 +579,7 @@ test('history uses reservation time across old queued runs, overlap, and all att
 
 test('only the dynamic paid step remains gated and globally serialized', () => {
   const workflow=readFileSync(new URL('../.github/workflows/ai-visual-review.yml',import.meta.url),'utf8');
-  assert.match(workflow,/review:\n    if: github.event_name == 'workflow_dispatch' \|\| github.event.workflow_run.conclusion != 'cancelled'\n    concurrency:\n      group: ai-visual-review\n      cancel-in-progress: false/);
+  assert.match(workflow,/review:\n    if: github.event_name == 'workflow_dispatch' \|\| \(github.event.workflow_run.conclusion != 'cancelled' && github.event.workflow_run.conclusion != 'skipped'\)\n    concurrency:\n      group: ai-visual-review\n      cancel-in-progress: false/);
   assert.equal(workflow.split(`name: ${PAID_STEP}`).length,2);
   assert.match(workflow,/if: steps.prepare.outputs.ready == 'true'/);
   assert.match(workflow,/timeout-minutes: 10/);
