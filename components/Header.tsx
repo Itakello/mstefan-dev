@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { Menu, Moon, Sun, X } from "lucide-react";
 import { applyLanguageChange } from "./languageTransition";
 import { LanguageSelector } from "@/components/LanguageSelector";
@@ -103,8 +104,9 @@ export function Header({ locale }: { locale: Locale }) {
   return (
     <header ref={headerRef} onAnimationEnd={event => {
       if (event.animationName !== "flag-reveal") return;
+      // Keep the final opacity until the mobile menu is hidden.
+      if (menuOpen) flushSync(() => setMenuOpen(false));
       delete event.currentTarget.dataset.translating;
-      setMenuOpen(false);
     }} onBlur={(event) => {
       if (!event.currentTarget.contains(event.relatedTarget)) setMenuOpen(false);
     }} onKeyDown={(event) => {
