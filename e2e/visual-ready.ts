@@ -19,7 +19,10 @@ export async function expectDrawnIcons(icons: Locator) {
 export async function stablePage(page: Page) {
   await page.evaluate(async () => {
     await document.fonts.ready;
-    await Promise.all(Array.from(document.images).map(image => image.decode().catch(() => {})));
+    await Promise.all(Array.from(document.images, image => {
+      if (image.loading === "lazy" && !image.complete) image.loading = "eager";
+      return image.decode().catch(() => {});
+    }));
   });
   await expect(page.locator("footer a svg")).toHaveCount(5);
   await expectDrawnIcons(page.locator("footer a svg"));
