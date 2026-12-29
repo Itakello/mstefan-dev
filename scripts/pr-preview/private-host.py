@@ -25,7 +25,7 @@ import urllib.request
 import zipfile
 
 
-REPO = "Itakello/mstefan-dev"
+REPO = "mstefan-dev/mstefan-dev"
 INSTALL = Path(__file__).resolve().parent
 STATE = Path("/var/lib/mstefan_private_previews")
 CONFIG = Path("/etc/mstefan-private-previews/activation.json")
@@ -642,9 +642,11 @@ class Pilot:
 def eligible_pr(row, number, automatic=False):
     if (not isinstance(row, dict) or row.get("number") != number
         or row.get("state") not in {"open", "closed"}
-        or row.get("base", {}).get("repo", {}).get("full_name") != REPO):
+        or row.get("base", {}).get("repo", {}).get("full_name") != REPO
+        or row.get("base", {}).get("repo", {}).get("id") != 1036248352):
         raise ValueError("Invalid PR inventory identity")
-    if (row.get("head", {}).get("repo") or {}).get("full_name") != REPO:
+    if ((row.get("head", {}).get("repo") or {}).get("full_name") != REPO
+        or (row.get("head", {}).get("repo") or {}).get("id") != 1036248352):
         return False
     if (not isinstance(row["base"].get("ref"), str) or not row["base"]["ref"]
         or not isinstance(row["head"].get("sha"), str) or not HEAD.fullmatch(row["head"]["sha"])

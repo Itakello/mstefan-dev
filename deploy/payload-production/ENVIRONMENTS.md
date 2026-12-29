@@ -35,7 +35,7 @@ python3 deploy/payload-production/staging_refresh.py apply --credentials-file /r
 
 Prepare the credential bundle through protected 1Password transport in a root-owned mode-0700 temporary directory; the JSON file must have mode 0600 and exactly these keys:
 
-- `openship`: project/deployment reads for Production and Staging, plus only Staging mount update and native refresh where installed permission granularity permits. The installed native refresh also requires View access to GitHub repository `Itakello/mstefan-dev` for its repository admission check; keep source-file access disabled.
+- `openship`: project/deployment reads for Production and Staging, plus only Staging mount update and native refresh where installed permission granularity permits. The installed native refresh also requires View access to GitHub repository `mstefan-dev/mstefan-dev` for its repository admission check; keep source-file access disabled.
 - `staging_email` and `staging_password`: the dedicated Staging CMS login from 1Password.
 
 Credentials are execution prerequisites, not supplied by the repository. Do not reuse the revoked setup token, place values in arguments/logs, or save a broad provider token as a workaround. Remove the exact temporary bundle after the attended command finishes. `plan` cannot prove write capability without a mutation; missing write access fails the apply and enters recovery.

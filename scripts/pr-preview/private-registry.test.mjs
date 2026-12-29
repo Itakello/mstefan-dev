@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { resolveRegistryReceipt } from './private-registry.mjs';
 
-const repo = { full_name: 'Itakello/mstefan-dev' };
+const repo = { full_name: 'mstefan-dev/mstefan-dev', id: 1036248352 };
 const head = 'a'.repeat(40);
 const base = 'b'.repeat(40);
 const pr = { number: 173, state: 'open', labels: [{ name: 'preview' }], base: { ref: 'master', repo, sha: base }, head: { ref: 'topic', repo, sha: head } };

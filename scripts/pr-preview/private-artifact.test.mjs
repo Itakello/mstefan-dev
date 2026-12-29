@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { hasPrivatePreview, resolvePrivateArtifact, trustedPrivateArtifact } from './private-artifact.mjs';
+import { hasPrivatePreview, resolvePrivateArtifact, trustedPrivateArtifact, trustedRun } from './private-artifact.mjs';
 
-const repo = { full_name: 'Itakello/mstefan-dev' };
+const repo = { full_name: 'mstefan-dev/mstefan-dev', id: 1036248352 };
 const head = 'a'.repeat(40);
 const blob = 'b'.repeat(40);
 const pr = {
@@ -69,7 +69,7 @@ function reader(next, changedWorkflow = false) {
 test('rereads PR state, exact head and base before allowing a deployment', async () => {
   const accepted = reader(pr);
   assert.equal((await resolvePrivateArtifact(173, accepted.gh)).state, 'ready');
-  assert.equal(accepted.calls.at(-1), '/repos/Itakello/mstefan-dev/pulls/173');
+  assert.equal(accepted.calls.at(-1), '/repos/mstefan-dev/mstefan-dev/pulls/173');
 
   const removed = reader({ ...pr, state: 'closed' });
   assert.deepEqual(await resolvePrivateArtifact(173, removed.gh), { state: 'withdraw' });
@@ -98,6 +98,12 @@ test('publisher resolves only its exact triggering build run', async () => {
   assert.ok(!other.calls.some(call => call.includes('/artifacts')));
 });
 
+test('repository transfer rejects a new repository at the approved name and the old owner', () => {
+  for (const wrong of [{ full_name: repo.full_name, id: 1 }, { full_name: 'Itakello/mstefan-dev', id: repo.id }]) {
+    assert.equal(trustedRun(pr, { ...run, repository: wrong }), false);
+    assert.equal(trustedRun(pr, { ...run, head_repository: wrong }), false);
+  }
+});
 
 test('protected dispatch binds the PR head without trusting its workflow file', () => {
   const dispatched = { ...run, event: 'workflow_dispatch', head_branch: 'master', head_sha: pr.base.sha,
