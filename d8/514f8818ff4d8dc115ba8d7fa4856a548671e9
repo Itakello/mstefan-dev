@@ -1,0 +1,34 @@
+scripts/visual-review/base-update.mjs
+  s_03439bab2a8edd::t_9a46e23d21c976 10-17,31-34,129
+  s_03439bab2a8edd::t_128ddaf7130fcd 72-73,130
+  s_03439bab2a8edd::t_987712a3fe0eb3 44-45
+  s_03439bab2a8edd::t_6c0361c1c11db5 76-77,79,93
+  s_03439bab2a8edd::t_2bdc0a0ccbc6de 7-9,48-50,52,78
+scripts/visual-review/supplemental.json
+  s_03439bab2a8edd::t_1a0fd30e442923 1-25
+DESIGN.md
+  s_03439bab2a8edd::t_09ecc97d2bae4f 41-43
+tests/base-update.test.mjs
+  s_03439bab2a8edd::t_2bdc0a0ccbc6de 174-175
+  s_03439bab2a8edd::t_89dc0439e65b19 176-195
+tests/ai-visual-review.test.mjs
+  s_03439bab2a8edd::t_9d5625fec22323 48-72
+scripts/visual-review/ai-review.mjs
+  s_03439bab2a8edd::t_09ecc97d2bae4f 80-97,99,128-129,134,693-695,698
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "d8514f8818ff4d8dc115ba8d7fa4856a548671e9",
+  "prompts": {},
+  "sessions": {
+    "s_03439bab2a8edd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c119-ee44-76f2-bcfe-b2cff6a5ee16",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
