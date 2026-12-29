@@ -46,7 +46,7 @@ test('untrusted source, publisher and receipt cannot select an image', async () 
 });
 
 test('closed or moved PR never receives the resolved registry receipt', async () => {
-  assert.deepEqual(await resolveRegistryReceipt(173, reader({ current: { ...pr, labels: [] } })), { state: 'withdraw' });
+  assert.deepEqual(await resolveRegistryReceipt(173, reader({ current: { ...pr, state: 'closed' } })), { state: 'withdraw' });
   assert.deepEqual(await resolveRegistryReceipt(173, reader({ current: { ...pr, head: { ...pr.head, sha: 'd'.repeat(40) } } })), { state: 'pending', head: 'd'.repeat(40) });
 });
 
@@ -64,4 +64,12 @@ test('expired matching receipts become pending and do not obscure a live exact r
   assert.equal(result.state, 'ready');
   assert.equal(result.receipt.id, receipt.id);
   await assert.rejects(resolveRegistryReceipt(173, reader({ artifact: { ...receipt, expired: null } })), /Invalid/);
+});
+
+
+test('protected dispatched builds serve older PR branches without matching workflow files', async () => {
+  const build = { ...source, event: 'workflow_dispatch', head_branch: 'master', head_sha: base,
+    display_title: `private-preview-pr-173-${head}`, pull_requests: [] };
+  assert.equal((await resolveRegistryReceipt(173, reader({ build }))).state, 'ready');
+  assert.equal((await resolveRegistryReceipt(173, reader({ build: { ...build, head_branch: 'topic' } }))).state, 'pending');
 });

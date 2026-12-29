@@ -156,3 +156,43 @@ test('private preview routing and boundaries', async t => {
     await rm(stateDir, { recursive:true });
   }
 });
+
+test('concurrent PR routes update and withdraw independently', async () => {
+  const stateDir = await mkdtemp('/tmp/pv-');
+  const children = [];
+  const proxy = createPreviewServer({ stateDir, now: () => now });
+  async function publish(number, revision, content) {
+    const directory = join(stateDir, 'sockets', `pr-${number}`, revision);
+    await mkdir(directory, { recursive: true });
+    const child = createServer((req, res) => res.end(content));
+    children.push(child);
+    await listen(child, join(directory, 'http.sock'));
+    const pending = join(stateDir, `pr-${number}.pending`);
+    await writeFile(pending, JSON.stringify({ head: revision, expiresAt: now + 60_000 }));
+    await rename(pending, join(stateDir, `pr-${number}.json`));
+  }
+  const proxySocket = await listen(proxy, join(stateDir, 'proxy.sock'));
+  const sendPR = number => send(proxySocket, '/en/about', 'GET', {
+    host: `pr-${number}.preview.mstefan.dev`,
+  });
+  try {
+    await publish(173, head, 'first PR');
+    await publish(174, 'b'.repeat(40), 'second PR');
+    const initial = await Promise.all([sendPR(173), sendPR(174)]);
+    assert.deepEqual(initial.map(r => [r.status, r.body, r.headers['x-preview-revision']]), [
+      [200, 'first PR', head], [200, 'second PR', 'b'.repeat(40)],
+    ]);
+    await publish(173, 'c'.repeat(40), 'updated first PR');
+    const updated = await Promise.all([sendPR(173), sendPR(174)]);
+    assert.deepEqual(updated.map(r => [r.body, r.headers['x-preview-revision']]), [
+      ['updated first PR', 'c'.repeat(40)], ['second PR', 'b'.repeat(40)],
+    ]);
+    await unlink(join(stateDir, 'pr-173.json'));
+    const closed = await Promise.all([sendPR(173), sendPR(174)]);
+    assert.deepEqual(closed.map(r => [r.status, r.body]), [[404, ''], [200, 'second PR']]);
+  } finally {
+    await close(proxy);
+    for (const child of children) await close(child);
+    await rm(stateDir, { recursive: true });
+  }
+});

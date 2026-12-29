@@ -1,33 +1,52 @@
 name: Private preview image
 
 on:
-  pull_request:
-    branches: [master]
-    types: [opened, reopened, synchronize, labeled]
+  workflow_dispatch:
+    inputs:
+      pr:
+        required: true
+        type: number
+      head:
+        required: true
+        type: string
+
+run-name: private-preview-pr-${{ inputs.pr }}-${{ inputs.head }}
 
 permissions:
   contents: read
+  pull-requests: read
 
 jobs:
+  select:
+    if: vars.MSTEFAN_PRIVATE_PREVIEWS_ENABLED == 'true' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ inputs.pr }}
+          COMMIT: ${{ inputs.head }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$NUMBER" =~ ^[1-9][0-9]*$ && "$COMMIT" =~ ^[0-9a-f]{40}$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/pulls/$NUMBER" > "$RUNNER_TEMP/pr.json"
+          node -e 'const p=require(process.env.RUNNER_TEMP+"/pr.json"); if(p.state!=="open" || p.base.ref!=="master" || p.head.repo.full_name!==process.env.GITHUB_REPOSITORY || p.head.sha!==process.env.COMMIT) process.exit(1)'
   build:
-    if: >-
-      (vars.MSTEFAN_PRIVATE_PREVIEWS_ENABLED == 'true' ||
-       vars.MSTEFAN_PRIVATE_PREVIEW_PILOT_PR == format('{0}', github.event.pull_request.number)) &&
-      github.event.pull_request.head.repo.id == github.event.repository.id &&
-      contains(github.event.pull_request.labels.*.name, 'preview') &&
-      (github.event.action != 'labeled' || github.event.label.name == 'preview')
+    needs: select
     concurrency:
-      group: private-preview-image-${{ github.event.pull_request.number }}
+      group: private-preview-image-${{ inputs.pr }}
       cancel-in-progress: true
+    permissions:
+      contents: read
     runs-on: ubuntu-latest
     timeout-minutes: 25
     env:
-      COMMIT: ${{ github.event.pull_request.head.sha }}
+      COMMIT: ${{ inputs.head }}
       IMAGE: mstefan-dev-preview
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.event.pull_request.head.sha }}
+          ref: ${{ inputs.head }}
           persist-credentials: false
       - name: Build the exact PR commit with preview-only inputs
         shell: bash
@@ -43,7 +62,7 @@ jobs:
           docker save "$IMAGE:$COMMIT" | gzip -1 > "$RUNNER_TEMP/preview-image.tar.gz"
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: private-preview-image-${{ github.event.pull_request.head.sha }}
+          name: private-preview-image-${{ inputs.head }}
           path: ${{ runner.temp }}/preview-image.tar.gz
           if-no-files-found: error
           retention-days: 1

@@ -21,15 +21,15 @@ const artifact = {
 };
 const workflow = { base: blob, head: blob };
 
-test('only an open labeled PR from this repository targeting master asks for a preview', () => {
+test('only an open internal PR from this repository targeting master asks for a preview', () => {
   assert.equal(hasPrivatePreview(pr, 173), true);
-  assert.equal(hasPrivatePreview({ ...pr, labels: [] }, 173), false);
+  assert.equal(hasPrivatePreview({ ...pr, labels: [] }, 173), true);
   assert.equal(hasPrivatePreview({ ...pr, state: 'closed' }, 173), false);
   assert.equal(hasPrivatePreview({ ...pr, base: { ...pr.base, ref: 'other' } }, 173), false);
   assert.equal(hasPrivatePreview({ ...pr, head: { ...pr.head, repo: { full_name: 'other/mstefan-dev' } } }, 173), false);
 });
 
-test('accepts the sole live digest-bound artifact for the opted-in current head', () => {
+test('accepts the sole live digest-bound artifact for the current head', () => {
   assert.deepEqual(trustedPrivateArtifact(pr, 173, run, [artifact], workflow), {
     id: artifact.id, digest: artifact.digest, head, size: artifact.size_in_bytes,
   });
@@ -65,12 +65,12 @@ function reader(next, changedWorkflow = false) {
   return { gh, calls };
 }
 
-test('rereads label, exact head and base before allowing a deployment', async () => {
+test('rereads PR state, exact head and base before allowing a deployment', async () => {
   const accepted = reader(pr);
   assert.equal((await resolvePrivateArtifact(173, accepted.gh)).state, 'ready');
   assert.equal(accepted.calls.at(-1), '/repos/Itakello/mstefan-dev/pulls/173');
 
-  const removed = reader({ ...pr, labels: [] });
+  const removed = reader({ ...pr, state: 'closed' });
   assert.deepEqual(await resolvePrivateArtifact(173, removed.gh), { state: 'withdraw' });
 
   const headChanged = 'f'.repeat(40);
@@ -93,4 +93,13 @@ test('publisher resolves only its exact triggering build run', async () => {
   const other = reader(pr);
   assert.deepEqual(await resolvePrivateArtifact(173, other.gh, 99), { state: 'pending', head });
   assert.ok(!other.calls.some(call => call.includes('/artifacts')));
+});
+
+
+test('protected dispatch binds the PR head without trusting its workflow file', () => {
+  const dispatched = { ...run, event: 'workflow_dispatch', head_branch: 'master', head_sha: pr.base.sha,
+    display_title: `private-preview-pr-173-${head}` };
+  assert.ok(trustedPrivateArtifact({ ...pr, labels: [] }, 173, dispatched, [artifact], workflow));
+  assert.equal(trustedPrivateArtifact(pr, 173, { ...dispatched, display_title: `private-preview-pr-174-${head}` }, [artifact], workflow), null);
+  assert.equal(trustedPrivateArtifact(pr, 173, { ...dispatched, display_title: `private-preview-pr-173-${'f'.repeat(40)}` }, [artifact], workflow), null);
 });

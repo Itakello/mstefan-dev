@@ -7,14 +7,15 @@ const sha256 = /^sha256:[0-9a-f]{64}$/;
 const maxArtifactBytes = 750 * 1024 * 1024;
 
 export function hasPrivatePreview(pr, number) {
-  return validatePR(pr, number) && pr.state === 'open' && pr.base.ref === 'master'
-    && Array.isArray(pr.labels) && pr.labels.some(label => label?.name === 'preview');
+  return validatePR(pr, number) && pr.state === 'open' && pr.base.ref === 'master';
 }
 
 export function trustedRun(pr, run) {
-  return run?.event === 'pull_request' && run.status === 'completed' && run.conclusion === 'success'
+  return (run?.event === 'workflow_dispatch' && run.head_branch === 'master'
+      && /^[0-9a-f]{40}$/.test(run.head_sha) && run.display_title === `private-preview-pr-${pr.number}-${pr.head.sha}`
+      || run?.event === 'pull_request' && run.head_sha === pr.head.sha && run.head_branch === pr.head.ref) && run.status === 'completed' && run.conclusion === 'success'
     && run.path === workflow && run.repository?.full_name === repo
-    && run.head_repository?.full_name === repo && run.head_sha === pr.head.sha && run.head_branch === pr.head.ref
+    && run.head_repository?.full_name === repo
     && Number.isSafeInteger(run.id) && run.id > 0;
 }
 
@@ -51,19 +52,24 @@ export async function resolvePrivateArtifact(number, gh, expectedRun = null) {
   const [baseWorkflow, headWorkflow, history] = await Promise.all([
     gh(`${files}?ref=${base}`, { missing: true }),
     gh(`${files}?ref=${head}`, { missing: true }),
-    gh(`${runs}?event=pull_request&status=success&head_sha=${head}&per_page=10`, { missing: true }),
+    gh(`${runs}?status=success&per_page=100`, { missing: true }),
   ]);
   const workflowFiles = { base: baseWorkflow?.sha, head: headWorkflow?.sha };
-  if (baseWorkflow?.type !== 'file' || headWorkflow?.type !== 'file'
-    || workflowFiles.base !== workflowFiles.head) return { state: 'withdraw' };
+  if (baseWorkflow?.type !== 'file') return { state: 'withdraw' };
 
+  if (!history?.workflow_runs?.some(run => run.event === 'workflow_dispatch') && workflowFiles.base !== workflowFiles.head) return { state: 'withdraw' };
   for (const run of history?.workflow_runs ?? []) {
     // Use the same checks as the artifact validator before querying the run ID.
     if (!trustedRun(pr, run) || (expectedRun !== null && run.id !== expectedRun)) continue;
     const result = await gh(`${prefix}/actions/runs/${run.id}/artifacts?per_page=10`);
     if (!Number.isSafeInteger(result?.total_count) || result.total_count > 10
       || result.total_count !== result.artifacts?.length) continue;
-    const artifact = trustedPrivateArtifact(pr, number, run, result.artifacts, workflowFiles);
+    let filesForRun = workflowFiles;
+    if (run.event === 'workflow_dispatch') {
+      const historical = await gh(`${files}?ref=${run.head_sha}`);
+      filesForRun = { base: baseWorkflow.sha, head: historical?.type === 'file' ? historical.sha : null };
+    }
+    const artifact = trustedPrivateArtifact(pr, number, run, result.artifacts, filesForRun);
     if (!artifact) continue;
     const current = await gh(prPath);
     if (!hasPrivatePreview(current, number)) return { state: 'withdraw' };

@@ -15,15 +15,17 @@ export async function resolveRegistryReceipt(number, gh) {
   if (!hasPrivatePreview(pr, number)) return { state: 'withdraw' };
   if (!sha.test(pr.head.sha) || !sha.test(pr.base.sha)) throw new Error('Invalid PR revision');
   const buildWorkflow = `${prefix}/contents/.github/workflows/private-preview-image.yml`;
-  const [base, head, sources] = await Promise.all([
-    gh(`${buildWorkflow}?ref=${pr.base.sha}`), gh(`${buildWorkflow}?ref=${pr.head.sha}`),
-    gh(`${prefix}/actions/workflows/private-preview-image.yml/runs?event=pull_request&status=success&head_sha=${pr.head.sha}&per_page=10`),
+  const [base, sources] = await Promise.all([
+    gh(`${buildWorkflow}?ref=${pr.base.sha}`),
+    gh(`${prefix}/actions/workflows/private-preview-image.yml/runs?status=success&per_page=100`),
   ]);
-  if (base.type !== 'file' || head.type !== 'file' || !sha.test(base.sha) || base.sha !== head.sha) return { state: 'withdraw' };
-  if (!Array.isArray(sources.workflow_runs) || sources.workflow_runs.length > 10) throw new Error('Unbounded preview run history');
-  const runs = sources.workflow_runs.filter(run => trustedRun(pr, run) && run.pull_requests?.length === 1 && run.pull_requests[0].number === number);
+  if (base.type !== 'file' || !sha.test(base.sha)) return { state: 'withdraw' };
+  if (!Array.isArray(sources.workflow_runs) || sources.workflow_runs.length > 100) throw new Error('Unbounded preview run history');
+  const runs = sources.workflow_runs.filter(run => trustedRun(pr, run) && (run.event === 'workflow_dispatch' || run.pull_requests?.length === 1 && run.pull_requests[0].number === number));
   const candidates = [];
   for (const source of runs) {
+    const historical = source.event === 'workflow_dispatch' ? await gh(`${buildWorkflow}?ref=${source.head_sha}`) : await gh(`${buildWorkflow}?ref=${pr.head.sha}`);
+    if (historical?.type !== 'file' || historical.sha !== base.sha) continue;
     const name = `private-preview-registry-receipt-${source.id}`;
     const result = await gh(`${prefix}/actions/artifacts?name=${name}&per_page=10`);
     if (!Array.isArray(result.artifacts) || result.total_count !== result.artifacts.length || result.total_count > 10) throw new Error('Unbounded publisher artifacts');

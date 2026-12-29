@@ -1,0 +1,13 @@
+name: Request private preview
+run-name: preview-${{ github.event.pull_request.number }}-${{ github.event.pull_request.head.sha }}
+on:
+  pull_request_target:
+    branches: [master]
+    types: [opened, reopened, synchronize, edited]
+permissions: {}
+jobs:
+  request:
+    if: (github.event.action != 'edited' || github.event.changes.base) && vars.MSTEFAN_PRIVATE_PREVIEWS_ENABLED == 'true' && github.event.pull_request.head.repo.id == github.event.repository.id
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "Internal preview requested"

@@ -66,7 +66,7 @@ def safe_config():
              and type(config["pr"]) is int and 0 < config["pr"] < 1_000_000
              and type(config["expires_at"]) is int
              and config["expires_at"] <= time.time() + 7 * 86400)
-            or (config.keys() == {"mode", "tool_image", "proxy_gid"} and config["mode"] in {"opt-in", "disabled"})
+            or (config.keys() == {"mode", "tool_image", "proxy_gid"} and config["mode"] in {"opt-in", "automatic", "disabled"})
         )
         or not DIGEST.fullmatch(config["tool_image"])
         or type(config["proxy_gid"]) is not int
@@ -271,7 +271,7 @@ class Pilot:
     def resolve(self):
         tool = self.config["tool_image"]
         registry = os.environ.get("MSTEFAN_PRIVATE_PREVIEW_IMAGE_SOURCE") == "registry"
-        if registry and self.config.get("mode") != "opt-in":
+        if registry and self.config.get("mode") not in {"opt-in", "automatic"}:
             raise ValueError("Registry images require the persistent preview service")
         script = "private-registry.mjs" if registry else "private-artifact.mjs"
         env = dict(os.environ, GITHUB_TOKEN=self.token)
@@ -592,7 +592,7 @@ class Pilot:
         try:
             if image is None:
                 image = (download_image(desired, self.token, persistent=True, proof_path=self.image_proof(head))
-                         if self.config.get("mode") == "opt-in" else download_image(desired, self.token))
+                         if self.config.get("mode") in {"opt-in", "automatic"} else download_image(desired, self.token))
                 atomic_json(self.image_proof(head), {"image": image, "digest": desired["digest"]})
             self.start(head, image)
             if self.config["expires_at"] <= time.time():
@@ -619,12 +619,12 @@ class Pilot:
         return "ready"
 
 
-def eligible_pr(row, number):
+def eligible_pr(row, number, automatic=False):
     if (not isinstance(row, dict) or row.get("number") != number
         or row.get("state") not in {"open", "closed"}
         or row.get("base", {}).get("repo", {}).get("full_name") != REPO):
         raise ValueError("Invalid PR inventory identity")
-    if row.get("head", {}).get("repo", {}).get("full_name") != REPO:
+    if (row.get("head", {}).get("repo") or {}).get("full_name") != REPO:
         return False
     if (not isinstance(row["base"].get("ref"), str) or not row["base"]["ref"]
         or not isinstance(row["head"].get("sha"), str) or not HEAD.fullmatch(row["head"]["sha"])
@@ -632,11 +632,13 @@ def eligible_pr(row, number):
         or not isinstance(row.get("labels"), list)
         or any(not isinstance(label, dict) or not isinstance(label.get("name"), str) for label in row["labels"])):
         raise ValueError("Malformed PR inventory")
-    return row["state"] == "open" and row["base"]["ref"] == "master" and any(
-        label["name"] == "preview" for label in row["labels"])
+    return row["state"] == "open" and row["base"]["ref"] == "master" and (automatic or any(
+        label["name"] == "preview" for label in row["labels"]))
 
 
 def persistent_reconcile(config, token):
+    if config["mode"] == "automatic" or (STATE / "actives.json").exists():
+        return automatic_reconcile(config, token)
     active_path = STATE / "active.json"
     active = read_json(active_path)
     if active is not None and (not isinstance(active, dict) or active.keys() != {"pr"}
@@ -694,6 +696,111 @@ def persistent_reconcile(config, token):
     return pilot.reconcile()
 
 
+def automatic_reconcile(config, token):
+    path = STATE / "actives.json"
+    legacy_path = STATE / "active.json"
+    active = read_json(path)
+    legacy = read_json(legacy_path)
+    if active is None:
+        active = {"prs": []}
+    if (not isinstance(active, dict) or active.keys() != {"prs"}
+        or not isinstance(active["prs"], list) or len(active["prs"]) > 100
+        or any(type(n) is not int or not 0 < n < 1_000_000 for n in active["prs"])
+        or len(set(active["prs"])) != len(active["prs"])):
+        raise ValueError("Malformed active previews")
+    if legacy is not None:
+        if (not isinstance(legacy, dict) or legacy.keys() != {"pr"}
+            or type(legacy["pr"]) is not int or not 0 < legacy["pr"] < 1_000_000):
+            raise ValueError("Malformed legacy preview")
+        if legacy["pr"] not in active["prs"]:
+            active["prs"].append(legacy["pr"])
+        atomic_json(path, active)
+        legacy_path.unlink()
+    tracked = set(active["prs"])
+    for proof in STATE.glob("pr-*.json"):
+        match = re.fullmatch(r"pr-([1-9]\d*)(?:-[0-9a-f]{40}\.image|\.deployment)?\.json", proof.name)
+        if not match or int(match[1]) not in tracked:
+            raise ValueError("Untracked preview state")
+    for directory in (STATE / "sockets").iterdir():
+        if (directory.is_symlink() or not directory.is_dir()
+            or directory.name not in {f"pr-{n}" for n in tracked}):
+            raise ValueError("Untracked preview sockets")
+    ids = command("docker", "ps", "-aq", "--filter", f"label={OWNER}").decode().split()
+    containers = json.loads(command("docker", "inspect", *ids)) if ids else []
+    owners = [row["Config"]["Labels"].get(OWNER) for row in containers]
+    if any(owner not in {f"pr-{n}" for n in tracked} or owners.count(owner) > 3 for owner in owners):
+        raise ValueError("Untracked preview containers")
+    selected = set()
+    if config["mode"] != "disabled":
+        rows = git_request("/pulls?state=open&sort=created&direction=asc&per_page=100", token)
+        if not isinstance(rows, list) or len(rows) >= 100:
+            raise ValueError("PR inventory bound exceeded")
+        seen = set()
+        for row in rows:
+            number = row.get("number") if isinstance(row, dict) else None
+            if type(number) is not int or not 0 < number < 1_000_000 or number in seen:
+                raise ValueError("Ambiguous PR inventory")
+            seen.add(number)
+            if eligible_pr(row, number, automatic=config["mode"] == "automatic"):
+                selected.add(number)
+    cursor_path = STATE / "last-attempt.json"
+    cursor = read_json(cursor_path)
+    if cursor is not None and (not isinstance(cursor, dict) or cursor.keys() != {"pr"}
+        or type(cursor["pr"]) is not int or not 0 < cursor["pr"] < 1_000_000):
+        raise ValueError("Malformed preview scheduling cursor")
+    results = {}
+    failed = []
+    pending = {}
+    # Refresh all routes before admitting an image load, which can take minutes.
+    for number in sorted(tracked | selected):
+        try:
+            pilot = Pilot(dict(config, pr=number, expires_at=int(time.time()) + LEASE), token)
+            row = None if config["mode"] == "disabled" else git_request(f"/pulls/{number}", token)
+            eligible = row is not None and eligible_pr(row, number, automatic=config["mode"] == "automatic")
+            if not eligible:
+                if number not in tracked:
+                    continue
+                pilot.withdraw()
+                if pilot.children() or list(STATE.glob(f"pr-{number}-*.image.json")):
+                    raise ValueError("Preview withdrawal incomplete")
+                if pilot.directory.exists():
+                    pilot.directory.rmdir()
+                active["prs"].remove(number)
+                atomic_json(path, active)
+                results[number] = "withdrawn"
+                continue
+            if number not in active["prs"]:
+                active["prs"].append(number)
+                active["prs"].sort()
+                atomic_json(path, active)
+            pilot.directory.mkdir(exist_ok=True, mode=0o750)
+            os.chown(pilot.directory, 0, config["proxy_gid"])
+            pilot.directory.chmod(0o750)
+            live = read_json(pilot.manifest)
+            if live and pilot.healthy(live["head"]):
+                pilot.children()
+                pilot.serve(live["head"])
+                if live["head"] == row["head"]["sha"]:
+                    results[number] = "current"
+                    continue
+            pending[number] = pilot
+        except Exception:
+            failed.append(number)
+    # One slow admission per pass preserves the other routes' ten-minute leases.
+    # Persist the attempt before resolving, so an unavailable image cannot starve later PRs.
+    if pending:
+        ordered = sorted(pending)
+        number = next((n for n in ordered if cursor is None or n > cursor["pr"]), ordered[0])
+        atomic_json(cursor_path, {"pr": number})
+        try:
+            results[number] = pending[number].reconcile()
+        except Exception:
+            failed.append(number)
+    if failed:
+        raise ValueError(f"Preview reconciliation failed for PRs {failed}; completed {results}")
+    return results
+
+
 def verify_socket_storage():
     path = STATE / "sockets"
     info = command("findmnt", "--mountpoint", str(path), "--noheadings", "--output", "FSTYPE").decode().strip()
@@ -715,7 +822,7 @@ def main():
         socket_root.mkdir(exist_ok=True, mode=0o750)
         os.chown(socket_root, 0, cfg["proxy_gid"])
         socket_root.chmod(0o750)
-        if cfg.get("mode") in {"opt-in", "disabled"}:
+        if cfg.get("mode") in {"opt-in", "automatic", "disabled"}:
             print(f"Private previews: {persistent_reconcile(cfg, token)}")
             return
         pilot = Pilot(cfg, token)
