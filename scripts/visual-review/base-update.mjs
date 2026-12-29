@@ -4,6 +4,17 @@ import { pathToFileURL } from 'node:url';
 const sha = value => typeof value === 'string' && /^[0-9a-f]{40}$/.test(value);
 const isolated = path => /^(README\.md|docs\/[a-z0-9-]+\.md|deploy\/event\/[a-z_]+\.py)$/.test(path);
 
+// Visual fixtures run from the checkout, outside the Docker build context and PR preview publisher.
+const visualInfrastructure = new Set([
+  '.dockerignore',
+  '.github/workflows/private-preview-image.yml',
+  '.github/workflows/publish-private-preview-image.yml',
+  'scripts/pr-preview/private-registry.mjs',
+  'scripts/pr-preview/private-registry.test.mjs',
+  'scripts/pr-preview/publish-private-image.py',
+  'scripts/pr-preview/test_publish_private_image.py',
+]);
+
 function entries(response) {
   if (response?.truncated !== false || !Array.isArray(response.tree)) return null;
   const files = new Map();
@@ -17,6 +28,10 @@ function entries(response) {
 
 // Compare both sides of the merge, including deletions, renames and file modes.
 export function equivalentUpdate(...trees) {
+  return equivalentTrees(trees, false);
+}
+
+function equivalentTrees(trees, visual) {
   const maps = trees.map(entries);
   if (maps.some(map => !map)) return false;
   const [oldBase, oldHead, base, head] = maps;
@@ -26,12 +41,15 @@ export function equivalentUpdate(...trees) {
   for (const path of new Set(maps.flatMap(map => [...map.keys()]))) {
     if (oldBase.get(path) === base.get(path)) {
       if (oldHead.get(path) !== head.get(path)) return false;
-      if (path.startsWith('deploy/') && head.get(path) !== base.get(path)) deploymentInPR = true;
+      const infrastructure = visual && /^(scripts\/pr-preview\/|\.github\/|Dockerfile$|\.dockerignore$)/.test(path);
+      if ((path.startsWith('deploy/') || infrastructure) && head.get(path) !== base.get(path)) deploymentInPR = true;
       continue;
     }
-    if (!isolated(path) || oldBase.get(path) !== oldHead.get(path) || base.get(path) !== head.get(path)) return false;
+    const visualOnly = visual && visualInfrastructure.has(path);
+    if (!isolated(path) && !visualOnly) return false;
+    if (oldBase.get(path) !== oldHead.get(path) || base.get(path) !== head.get(path)) return false;
     if ([oldBase, base].some(map => map.has(path) && !map.get(path).startsWith('100644:'))) return false;
-    if (path.startsWith('deploy/event/')) deploymentChanged = true;
+    if (path.startsWith('deploy/event/') || visualOnly) deploymentChanged = true;
     changed = true;
   }
   return changed && !(deploymentChanged && deploymentInPR);
@@ -51,12 +69,14 @@ export function priorVisualStatuses(statuses, number, base) {
 
 // The Next.js Markdown loader makes prose a possible page input. Only accept
 // inspectable changes in known source areas, with no document or dynamic file access.
-async function independentSources(github, oldBase, oldHead, base) {
+async function independentSources(github, trees, visual) {
+  const [oldBase, oldHead, base] = trees;
   const original = entries(oldBase);
   const entriesBase = entries(base);
-  const docsChanged = [...new Set([...original.keys(), ...entriesBase.keys()])]
-    .some(path => path.endsWith('.md') && original.get(path) !== entriesBase.get(path));
-  if (!docsChanged) return true;
+  const changed = [...new Set([...original.keys(), ...entriesBase.keys()])]
+    .filter(path => original.get(path) !== entriesBase.get(path));
+  const infrastructureChanged = visual && changed.some(path => visualInfrastructure.has(path));
+  if (!infrastructureChanged && !changed.some(path => path.endsWith('.md'))) return true;
   const sources = [];
   for (const [path, value] of entries(oldHead)) {
     if (original.get(path) === value) continue;
@@ -70,6 +90,7 @@ async function independentSources(github, oldBase, oldHead, base) {
     const blob = await github(`/git/blobs/${id}`);
     if (blob.sha !== id || blob.encoding !== 'base64' || blob.size > 256 * 1024) return false;
     const bytes = Buffer.from(blob.content, 'base64');
+    if (infrastructureChanged && /pr-preview|dockerignore|Dockerfile|\.github/.test(bytes.toString())) return false;
     if (bytes.length !== blob.size || /\.md\b|\bdocs\b|\breadme\b|\bfs\b|readFile|readdir|glob|\b(?:require|import)\s*\(/i.test(bytes.toString())) return false;
   }
   return true;
@@ -105,7 +126,8 @@ export async function reusableParent(github, pr, repository, visual, before) {
   if (!(await passedCheck(github, repository, previous, visual, pr.head.ref))) return;
   if (visual && !priorVisualStatuses(await github(`/commits/${previous}/statuses?per_page=100`), pr.number, oldBase)) return;
   const trees = await Promise.all([oldBase, previous, base, head].map(id => github(`/git/trees/${id}?recursive=1`)));
-  if (equivalentUpdate(...trees) && await independentSources(github, ...trees)) return previous;
+  if (!equivalentTrees(trees, visual)) return;
+  if (await independentSources(github, trees, visual)) return previous;
 }
 
 // A producer step is only a hint. Privileged consumers repeat the proof using trusted code.
