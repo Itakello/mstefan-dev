@@ -1,0 +1,21 @@
+deploy/event/controller.py
+  s_058d2f40f0f8db::t_c826a5a53abf19 180-185
+deploy/event/test_controller.py
+  s_058d2f40f0f8db::t_e6af2a86d1b147 611-627
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "9e4ff2020da88c11f213727dc15e45bdb3964558",
+  "prompts": {},
+  "sessions": {
+    "s_058d2f40f0f8db": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a241-616d-7940-88c1-a9d019395e0a",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
