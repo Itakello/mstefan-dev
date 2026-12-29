@@ -73,3 +73,14 @@ test('protected dispatched builds serve older PR branches without matching workf
   assert.equal((await resolveRegistryReceipt(173, reader({ build }))).state, 'ready');
   assert.equal((await resolveRegistryReceipt(173, reader({ build: { ...build, head_branch: 'topic' } }))).state, 'pending');
 });
+
+test('unrelated newer runs cannot hide an older valid receipt', async () => {
+  const gh = reader();
+  const result = await resolveRegistryReceipt(173, path => {
+    if (path.endsWith('per_page=100&page=1')) {
+      return { workflow_runs: Array.from({ length: 100 }, () => ({ ...source, head_sha: base })) };
+    }
+    return gh(path);
+  });
+  assert.equal(result.state, 'ready');
+});

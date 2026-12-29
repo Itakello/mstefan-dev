@@ -56,6 +56,7 @@ function reader(next, changedWorkflow = false) {
     if (path.includes('/contents/')) {
       return { type: 'file', sha: changedWorkflow && path.endsWith(head) ? head : blob };
     }
+    if (/\/actions\/runs\/\d+$/.test(path)) return run;
     if (path.includes('/workflows/')) return { workflow_runs: [run] };
     if (path.endsWith('/actions/runs/100/artifacts?per_page=10')) {
       return { total_count: 1, artifacts: [artifact] };
@@ -80,7 +81,7 @@ test('rereads PR state, exact head and base before allowing a deployment', async
 
 test('a PR that changes the build workflow never supplies a deployment artifact', async () => {
   const changed = reader(pr, true);
-  assert.deepEqual(await resolvePrivateArtifact(173, changed.gh), { state: 'withdraw' });
+  assert.deepEqual(await resolvePrivateArtifact(173, changed.gh), { state: 'pending', head });
   assert.ok(!changed.calls.some(call => call.includes('/artifacts')));
 });
 
@@ -88,6 +89,8 @@ test('a PR that changes the build workflow never supplies a deployment artifact'
 test('publisher resolves only its exact triggering build run', async () => {
   const accepted = reader(pr);
   const result = await resolvePrivateArtifact(173, accepted.gh, 100);
+  assert.ok(accepted.calls.some(path => path.endsWith('/actions/runs/100')));
+  assert.ok(!accepted.calls.some(path => path.includes('/workflows/private-preview-image.yml/runs')));
   assert.equal(result.runId, 100);
   assert.equal(result.pr, 173);
   const other = reader(pr);

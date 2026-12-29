@@ -183,7 +183,7 @@ def main():
         unpack(directory / 'image.zip', directory / 'preview.tar')
         image_digest = prepare_oci(directory / 'preview.tar', directory / 'preview.oci.tar', artifact['head'])
         receipt = {'repository': REPO, **artifact, 'imageDigest': image_digest,
-            'image': PACKAGE + ':pr-' + str(artifact['pr']) + '-' + artifact['head']}
+            'image': PACKAGE + ':pr-' + str(artifact['pr']) + '-' + artifact['head'] + '-' + str(artifact['runId'])}
         (directory / 'receipt.json').write_text(json.dumps(receipt))
     else:
         receipt = json.loads((directory / 'receipt.json').read_text())

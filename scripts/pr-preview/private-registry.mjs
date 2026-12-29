@@ -1,5 +1,5 @@
 import { pathToFileURL } from 'node:url';
-import { githubReader, hasPrivatePreview, trustedRun } from './private-artifact.mjs';
+import { githubReader, hasPrivatePreview, matchingBuilds } from './private-artifact.mjs';
 
 const repo = 'Itakello/mstefan-dev';
 const prefix = `/repos/${repo}`;
@@ -15,16 +15,12 @@ export async function resolveRegistryReceipt(number, gh) {
   if (!hasPrivatePreview(pr, number)) return { state: 'withdraw' };
   if (!sha.test(pr.head.sha) || !sha.test(pr.base.sha)) throw new Error('Invalid PR revision');
   const buildWorkflow = `${prefix}/contents/.github/workflows/private-preview-image.yml`;
-  const [base, sources] = await Promise.all([
-    gh(`${buildWorkflow}?ref=${pr.base.sha}`),
-    gh(`${prefix}/actions/workflows/private-preview-image.yml/runs?status=success&per_page=100`),
-  ]);
+  const base = await gh(`${buildWorkflow}?ref=${pr.base.sha}`);
   if (base.type !== 'file' || !sha.test(base.sha)) return { state: 'withdraw' };
-  if (!Array.isArray(sources.workflow_runs) || sources.workflow_runs.length > 100) throw new Error('Unbounded preview run history');
-  const runs = sources.workflow_runs.filter(run => trustedRun(pr, run) && (run.event === 'workflow_dispatch' || run.pull_requests?.length === 1 && run.pull_requests[0].number === number));
   const candidates = [];
-  for (const source of runs) {
-    const historical = source.event === 'workflow_dispatch' ? await gh(`${buildWorkflow}?ref=${source.head_sha}`) : await gh(`${buildWorkflow}?ref=${pr.head.sha}`);
+  for await (const source of matchingBuilds(pr, gh)) {
+    if (source.event === 'pull_request' && (source.pull_requests?.length !== 1 || source.pull_requests[0].number !== number)) continue;
+    const historical = await gh(`${buildWorkflow}?ref=${source.head_sha}`);
     if (historical?.type !== 'file' || historical.sha !== base.sha) continue;
     const name = `private-preview-registry-receipt-${source.id}`;
     const result = await gh(`${prefix}/actions/artifacts?name=${name}&per_page=10`);
@@ -47,6 +43,7 @@ export async function resolveRegistryReceipt(number, gh) {
       candidates.push({ state: 'ready', head: pr.head.sha, pr: number, runId: source.id,
         receipt: { id: artifact.id, digest: artifact.digest, size: artifact.size_in_bytes }, publisherRunId: run.id });
     }
+    if (candidates.length) break;
   }
   if (candidates.length > 1) throw new Error('Ambiguous registry publication');
   const current = await gh(prPath);

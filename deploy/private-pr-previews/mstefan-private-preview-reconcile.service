@@ -10,4 +10,5 @@ Type=oneshot
 UMask=0077
 LoadCredential=github-token:/etc/mstefan-private-previews/github-token
 ExecStart=/usr/bin/python3 /opt/mstefan-private-previews/private-host.py
-TimeoutStartSec=9min
+TimeoutStartSec=7min
+TimeoutStopSec=15s

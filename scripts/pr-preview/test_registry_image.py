@@ -88,6 +88,14 @@ class RegistryTests(unittest.TestCase):
                     'org.opencontainers.image.ref.name': HEAD,
                 })
                 self.assertEqual(preview_image.archive_image_id(archive, entries[0], HEAD)[0], root['digest'])
+            scoped = 'mstefan-dev-preview:pr-272-' + HEAD
+            registry.download_registry_image({'imageDigest': root['digest'], 'head': HEAD}, output, Source(), local_tag=scoped)
+            with tarfile.open(output) as archive:
+                entry = json.loads(preview_image.archive_bytes(archive, 'manifest.json'))[0]
+                self.assertEqual(entry['RepoTags'], [scoped])
+                self.assertEqual(preview_image.archive_image_id(archive, entry, HEAD, local_tag=scoped)[0], root['digest'])
+                with self.assertRaisesRegex(ValueError, 'OCI root tag mismatch'):
+                    preview_image.archive_image_id(archive, entry, HEAD, local_tag='mstefan-dev-preview:pr-273-' + HEAD)
 
     def test_mismatched_metadata_or_blob_digest_is_rejected(self):
         for corrupt in ['root', 'layer']:
@@ -175,10 +183,10 @@ class RegistryTests(unittest.TestCase):
         desired = {'head': HEAD, 'pr': 173, 'runId': 42}
         receipt = {'repository': 'Itakello/mstefan-dev', 'state': 'ready', 'id': 12, 'digest': 'sha256:' + 'b' * 64,
                    'head': HEAD, 'size': 100, 'runId': 42, 'pr': 173, 'imageDigest': 'sha256:' + 'c' * 64,
-                   'image': registry.PACKAGE + ':pr-173-' + HEAD}
+                   'image': registry.PACKAGE + ':pr-173-' + HEAD + '-42'}
         registry.validate_receipt(receipt, desired)
         for override in [{'head': 'd' * 40}, {'pr': 174}, {'runId': 43}, {'id': True}, {'size': 2**32},
-                         {'image': 'ghcr.io/other/private:tag'}, {'imageDigest': 'mutable-tag'}, {'extra': 'untrusted'}]:
+                         {'image': receipt['image'] + '1'}, {'image': 'ghcr.io/other/private:tag'}, {'imageDigest': 'mutable-tag'}, {'extra': 'untrusted'}]:
             with self.assertRaises(ValueError):
                 registry.validate_receipt({**receipt, **override}, desired)
 

@@ -147,15 +147,15 @@ _snapshot = importlib.util.module_from_spec(_snapshot_spec)
 _snapshot_spec.loader.exec_module(_snapshot)
 
 
-def prepare_load_proof(exported, entry, head, artifact_digest, proof_path, expected_image=None):
-    image, config, allocation = archive_image_id(exported, entry, head)
+def prepare_load_proof(exported, entry, head, artifact_digest, proof_path, expected_image=None, local_tag=None):
+    image, config, allocation = archive_image_id(exported, entry, head, local_tag=local_tag)
     if expected_image is not None and image != expected_image:
         raise ValueError("Registry root differs from verified publication")
     if (config.get("Labels", {}).get("org.opencontainers.image.revision") != head
         or config.get("User") not in {"node", "1000"} or config.get("Volumes")):
         raise ValueError("Unsafe preview image configuration")
     # Refuse to replace a tag whose identity was not established by this artifact.
-    tag = "mstefan-dev-preview:" + head
+    tag = local_tag or "mstefan-dev-preview:" + head
     rows = command("docker", "image", "ls", "--no-trunc", "--format", "{{.ID}}", tag).decode().split()
     if rows and rows != [image]:
         raise ValueError("Preview image tag already owned")
@@ -167,7 +167,7 @@ def prepare_load_proof(exported, entry, head, artifact_digest, proof_path, expec
     return allocation
 
 
-def download_image(artifact, token, *, persistent=False, proof_path=None):
+def download_image(artifact, token, *, persistent=False, proof_path=None, local_tag=None):
     if not HEAD.fullmatch(artifact["head"]) or not DIGEST.fullmatch(artifact["digest"]):
         raise ValueError("Invalid artifact")
     if type(artifact["id"]) is not int or artifact["id"] < 1 or not 0 < artifact["size"] <= 750 * 1024**2:
@@ -193,7 +193,7 @@ def download_image(artifact, token, *, persistent=False, proof_path=None):
     with tempfile.TemporaryDirectory(prefix="preview-download-", dir="/var/tmp") as temp:
         image = Path(temp) / "preview.tar"
         if artifact.get("source") == "registry":
-            _registry.download_registry_image(artifact, image)
+            _registry.download_registry_image(artifact, image, local_tag=local_tag)
         else:
             archive = Path(temp) / "preview.zip"
             digest = hashlib.sha256()
@@ -216,7 +216,7 @@ def download_image(artifact, token, *, persistent=False, proof_path=None):
                     with image.open("wb") as output:
                         if copy_bounded(unpacked, output) == 0:
                             raise ValueError("Empty image archive")
-        tag = "mstefan-dev-preview:" + artifact["head"]
+        tag = local_tag if artifact.get("source") == "registry" and local_tag else "mstefan-dev-preview:" + artifact["head"]
         with tarfile.open(image, mode="r:") as exported:
             manifest = exported.getmember("manifest.json")
             if not manifest.isfile() or manifest.size > 32_768:
@@ -229,7 +229,7 @@ def download_image(artifact, token, *, persistent=False, proof_path=None):
                     raise ValueError("Missing durable image proof")
                 # Persist the exact verified config ID before Docker can create the tag.
                 allocation = prepare_load_proof(exported, entries[0], artifact["head"], artifact["digest"], proof_path,
-                    expected_image=artifact.get("imageDigest") if artifact.get("source") == "registry" else None)
+                    expected_image=artifact.get("imageDigest") if artifact.get("source") == "registry" else None, local_tag=tag)
         with image_load_lease() if persistent else contextlib.nullcontext() as endpoint:
             if persistent:
                 image_headroom(allocation)
@@ -244,6 +244,9 @@ def download_image(artifact, token, *, persistent=False, proof_path=None):
         raise ValueError("Unsafe preview image")
     if persistent and loaded["Id"] != read_json(proof_path)["image"]:
         raise ValueError("Loaded image differs from durable proof")
+    if persistent and local_tag and local_tag != tag:
+        command("docker", "image", "tag", loaded["Id"], local_tag)
+        command("docker", "image", "rm", "--no-prune", tag, timeout=90)
     return loaded["Id"]
 
 
@@ -362,15 +365,26 @@ class Pilot:
     def image_proof(self, head):
         return STATE / f"{self.key}-{head}.image.json"
 
+    def image_tag(self, head):
+        return f"mstefan-dev-preview:{self.key}-{head}"
+
     def cached_image(self, head):
         proof = read_json(self.image_proof(head))
         if not proof:
             return None
         try:
             actual = command("docker", "image", "inspect", "--format",
-                             "{{.Id}}", f"mstefan-dev-preview:{head}").decode().strip()
+                             "{{.Id}}", self.image_tag(head)).decode().strip()
         except subprocess.CalledProcessError:
-            return None
+            try:
+                actual = command("docker", "image", "inspect", "--format", "{{.Id}}",
+                                 f"mstefan-dev-preview:{head}").decode().strip()
+            except subprocess.CalledProcessError:
+                return None
+            if actual != proof["image"] or not DIGEST.fullmatch(actual):
+                raise ValueError("Legacy preview image ownership changed")
+            command("docker", "image", "tag", actual, self.image_tag(head))
+            command("docker", "image", "rm", "--no-prune", f"mstefan-dev-preview:{head}", timeout=90)
         if actual != proof["image"] or not DIGEST.fullmatch(actual):
             raise ValueError("Preview image ownership changed")
         return actual
@@ -382,10 +396,7 @@ class Pilot:
                 continue
             image = self.cached_image(head)
             if image:
-                users = command("docker", "ps", "-aq", "--filter", f"ancestor={image}").strip()
-                if users:
-                    continue
-                command("docker", "image", "rm", "--no-prune", f"mstefan-dev-preview:{head}", timeout=90)
+                command("docker", "image", "rm", "--no-prune", self.image_tag(head), timeout=90)
             proof.unlink()
 
     def start(self, head, image):
@@ -591,7 +602,7 @@ class Pilot:
         self.drop_children(keep=old)
         try:
             if image is None:
-                image = (download_image(desired, self.token, persistent=True, proof_path=self.image_proof(head))
+                image = (download_image(desired, self.token, persistent=True, proof_path=self.image_proof(head), local_tag=self.image_tag(head))
                          if self.config.get("mode") in {"opt-in", "automatic"} else download_image(desired, self.token))
                 atomic_json(self.image_proof(head), {"image": image, "digest": desired["digest"]})
             self.start(head, image)

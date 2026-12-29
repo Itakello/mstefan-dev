@@ -10,7 +10,8 @@ with its current full commit SHA.
 
 The host renews all healthy routes every reconciliation pass and admits one
 pending image at a time in rotation. The next pass starts about 90 seconds
-after the previous one finishes. Each PR keeps its own private URL.
+after the previous one finishes. The seven-minute service timeout leaves
+room for that delay before the ten-minute route leases expire. Each PR keeps its own private URL.
 A new image load requires free space on the mounted containerd volume for its
 verified OCI content and estimated snapshot allocation, up to 4 GiB, plus the
 15 GiB deployment reserve and 1 GiB margin. The unpacked archive is separately
@@ -85,7 +86,7 @@ digest. While the source repository belongs to `Itakello`, configure
 `GHCR_PUBLISH_TOKEN` and `GHCR_PUBLISH_USERNAME` as for production publication.
 The publisher checks the current internal PR, exact build run, unchanged build
 workflow, artifact checksum and bounded OCI metadata. It copies all manifests
-with `skopeo --preserve-digests` and refuses a conflicting existing tag.
+with `skopeo --preserve-digests` and uses a separate immutable tag per PR, revision and build run.
 
 Successful publication emits a seven-day `private-preview-registry-receipt-<run>`
 artifact binding PR, head, build run, source artifact identity and registry root
@@ -114,7 +115,7 @@ or the Node resolver container.
 
 Install `registry_image.py`, `private-registry.mjs` and the matching existing
 host/validator/resolver files together before adding the drop-in. The registry
-path is restricted to persistent reconciliation. It requires a unique
+path is restricted to persistent reconciliation. It selects the newest matching build with a unique
 successful publisher receipt tied to the exact same-repository build run, PR,
 head and unchanged trusted publisher definitions, and rechecks the current PR.
 Receipt ambiguity or mismatched provenance blocks the operation.

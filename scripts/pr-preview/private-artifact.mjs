@@ -37,6 +37,23 @@ export function trustedPrivateArtifact(pr, number, run, artifacts, workflowFiles
   return { id: artifact.id, digest: artifact.digest, head, size: artifact.size_in_bytes };
 }
 
+export async function* matchingBuilds(pr, gh, expectedRun = null) {
+  const actions = `/repos/${repo}/actions`;
+  if (expectedRun !== null) {
+    const run = await gh(`${actions}/runs/${expectedRun}`);
+    if (run?.id === expectedRun && trustedRun(pr, run)) yield run;
+    return;
+  }
+  // GitHub lists newest first. Neither the artifact nor its receipt survives eight days.
+  const cutoff = Date.now() - 8 * 86400000;
+  for (let page = 1; ; page++) {
+    const { workflow_runs: runs } = await gh(`${actions}/workflows/private-preview-image.yml/runs?per_page=100&page=${page}`);
+    if (!Array.isArray(runs) || runs.length > 100) throw new Error('Invalid build history');
+    for (const run of runs) if (trustedRun(pr, run)) yield run;
+    if (runs.length < 100 || Date.parse(runs.at(-1).created_at) < cutoff) return;
+  }
+}
+
 export async function resolvePrivateArtifact(number, gh, expectedRun = null) {
   if (!Number.isSafeInteger(number) || number < 1) throw new Error('Invalid PR number');
   const prefix = `/repos/${repo}`;
@@ -48,28 +65,15 @@ export async function resolvePrivateArtifact(number, gh, expectedRun = null) {
   if (!/^[0-9a-f]{40}$/.test(base)) throw new Error('Invalid PR base revision');
 
   const files = `${prefix}/contents/${workflow}`;
-  const runs = `${prefix}/actions/workflows/private-preview-image.yml/runs`;
-  const [baseWorkflow, headWorkflow, history] = await Promise.all([
-    gh(`${files}?ref=${base}`, { missing: true }),
-    gh(`${files}?ref=${head}`, { missing: true }),
-    gh(`${runs}?status=success&per_page=100`, { missing: true }),
-  ]);
-  const workflowFiles = { base: baseWorkflow?.sha, head: headWorkflow?.sha };
+  const baseWorkflow = await gh(`${files}?ref=${base}`, { missing: true });
   if (baseWorkflow?.type !== 'file') return { state: 'withdraw' };
-
-  if (!history?.workflow_runs?.some(run => run.event === 'workflow_dispatch') && workflowFiles.base !== workflowFiles.head) return { state: 'withdraw' };
-  for (const run of history?.workflow_runs ?? []) {
-    // Use the same checks as the artifact validator before querying the run ID.
-    if (!trustedRun(pr, run) || (expectedRun !== null && run.id !== expectedRun)) continue;
+  for await (const run of matchingBuilds(pr, gh, expectedRun)) {
+    const historical = await gh(`${files}?ref=${run.head_sha}`, { missing: true });
+    if (historical?.type !== 'file' || historical.sha !== baseWorkflow.sha) continue;
     const result = await gh(`${prefix}/actions/runs/${run.id}/artifacts?per_page=10`);
     if (!Number.isSafeInteger(result?.total_count) || result.total_count > 10
       || result.total_count !== result.artifacts?.length) continue;
-    let filesForRun = workflowFiles;
-    if (run.event === 'workflow_dispatch') {
-      const historical = await gh(`${files}?ref=${run.head_sha}`);
-      filesForRun = { base: baseWorkflow.sha, head: historical?.type === 'file' ? historical.sha : null };
-    }
-    const artifact = trustedPrivateArtifact(pr, number, run, result.artifacts, filesForRun);
+    const artifact = trustedPrivateArtifact(pr, number, run, result.artifacts, { base: baseWorkflow.sha, head: historical.sha });
     if (!artifact) continue;
     const current = await gh(prPath);
     if (!hasPrivatePreview(current, number)) return { state: 'withdraw' };

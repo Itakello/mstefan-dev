@@ -304,9 +304,8 @@ class PersistentTests(unittest.TestCase):
             ('docker', 'stop', '-t', '5', container),
             ('docker', 'ps', '-aq', '--no-trunc', '--filter', f'id={container}'),
             ('docker', 'ps', '-aq', '--no-trunc', '--filter', f'id={container}'),
-            ('docker', 'image', 'inspect', '--format', '{{.Id}}', f'mstefan-dev-preview:{head}'),
-            ('docker', 'ps', '-aq', '--filter', f'ancestor={image}'),
-            ('docker', 'image', 'rm', '--no-prune', f'mstefan-dev-preview:{head}'),
+            ('docker', 'image', 'inspect', '--format', '{{.Id}}', f'mstefan-dev-preview:pr-8-{head}'),
+            ('docker', 'image', 'rm', '--no-prune', f'mstefan-dev-preview:pr-8-{head}'),
         ])
         self.assertFalse(proof.exists())
 
@@ -426,7 +425,7 @@ class PersistentTests(unittest.TestCase):
         # Docker load succeeded, then the process died before returning to reconcile.
         with patch.object(host, 'command', side_effect=[image.encode(), b'', b'']) as command:
             pilot.drop_images()
-        command.assert_called_with('docker', 'image', 'rm', '--no-prune', 'mstefan-dev-preview:' + head, timeout=90)
+        command.assert_called_with('docker', 'image', 'rm', '--no-prune', 'mstefan-dev-preview:pr-8-' + head, timeout=90)
         self.assertFalse(pilot.image_proof(head).exists())
         # The normal Docker save form tags the manifest directly, not an index.
         manifest['annotations'] = root['annotations']
@@ -726,3 +725,44 @@ class AutomaticTests(unittest.TestCase):
         with patch.object(host, 'git_request', side_effect=self.github(rows)), patch.object(host.Pilot, 'healthy', return_value=True), patch.object(host.Pilot, 'children', return_value=[]), patch.object(host.Pilot, 'serve', side_effect=lambda h: order.append('renew')), patch.object(host.Pilot, 'reconcile', side_effect=lambda: order.append('admit') or 'ready'):
             host.persistent_reconcile(self.config, 'test')
         self.assertEqual(order, ['renew', 'admit'])
+
+
+class ScopedImageTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.state = Path(self.temp.name)
+        self.patch = patch.object(host, 'STATE', self.state)
+        self.patch.start()
+        self.addCleanup(self.patch.stop)
+        self.head = 'a' * 40
+        self.image = 'sha256:' + 'b' * 64
+        self.config = {'mode': 'automatic', 'tool_image': self.image, 'proxy_gid': 123}
+
+    def test_same_head_has_distinct_tags_and_withdraw_removes_only_own_tag(self):
+        one = host.Pilot(dict(self.config, pr=1), 'test')
+        two = host.Pilot(dict(self.config, pr=2), 'test')
+        self.assertNotEqual(one.image_tag(self.head), two.image_tag(self.head))
+        one.image_proof(self.head).write_text(host.json.dumps({'image': self.image}))
+        two.image_proof(self.head).write_text(host.json.dumps({'image': self.image}))
+        with patch.object(host, 'command', side_effect=[self.image.encode(), b'']) as command:
+            one.drop_images()
+        command.assert_called_with('docker', 'image', 'rm', '--no-prune', one.image_tag(self.head), timeout=90)
+        self.assertTrue(two.image_proof(self.head).exists())
+
+    def test_verified_legacy_tag_is_migrated(self):
+        pilot = host.Pilot(dict(self.config, pr=1), 'test')
+        pilot.image_proof(self.head).write_text(host.json.dumps({'image': self.image}))
+        missing = host.subprocess.CalledProcessError(1, 'docker')
+        with patch.object(host, 'command', side_effect=[missing, self.image.encode(), b'', b'']) as command:
+            self.assertEqual(pilot.cached_image(self.head), self.image)
+        command.assert_any_call('docker', 'image', 'tag', self.image, pilot.image_tag(self.head))
+        command.assert_called_with('docker', 'image', 'rm', '--no-prune', 'mstefan-dev-preview:' + self.head, timeout=90)
+
+    def test_changed_legacy_image_is_never_migrated(self):
+        pilot = host.Pilot(dict(self.config, pr=1), 'test')
+        pilot.image_proof(self.head).write_text(host.json.dumps({'image': self.image}))
+        with patch.object(host, 'command', side_effect=[host.subprocess.CalledProcessError(1, 'docker'), ('sha256:'+'c'*64).encode()]) as command:
+            with self.assertRaisesRegex(ValueError, 'Legacy preview image ownership changed'):
+                pilot.cached_image(self.head)
+        self.assertEqual(command.call_count, 2)
