@@ -240,7 +240,7 @@ export function ActivityContent({
     running = cumulative,
     unit = "",
   ) => (
-    <section className={styles.card}>
+    <section className={styles.card} data-translation-card>
       <h3>{title}</h3>
       <p className={styles.value}>{value}</p>
       <p className={styles.small}>{context}</p>

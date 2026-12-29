@@ -8,7 +8,9 @@ function movingParts() {
       ".home-layout > header > p, .home-layout > header > div:has(> button[aria-controls=home-contact]) > *, .home-layout > section",
     ));
   }
-  parts.push(...document.querySelectorAll<HTMLElement>("main details, footer, [data-translation-anchor]"));
+  parts.push(...document.querySelectorAll<HTMLElement>(
+    "main details, main details > p, footer, [data-translation-anchor], [data-translation-card], [data-translation-card] > *",
+  ));
   return parts;
 }
 
@@ -63,6 +65,7 @@ function visibleText(node: Node) {
     letterSpacing: style.letterSpacing,
     textTransform: style.textTransform, whiteSpace: multiline ? style.whiteSpace : "nowrap",
     width: multiline ? Math.ceil(rect.width) + "px" : "auto",
+    textIndent: multiline ? lines[0].left - rect.left + "px" : "0",
     lineHeight: multiline ? style.lineHeight : rect.height + "px",
   });
   return label;
@@ -109,7 +112,7 @@ function syncLayout(before: ReturnType<typeof snapshot>) {
     const start = before.parts[index];
     const end = positions[index];
     if (!start) return;
-    const parent = parts.findIndex(part => part !== el && part.contains(el));
+    const parent = parts.findLastIndex(part => part !== el && part.contains(el));
     const parentStart = before.parts[parent];
     const parentEnd = positions[parent];
     const offsetX = start.x - end.x;
@@ -119,8 +122,14 @@ function syncLayout(before: ReturnType<typeof snapshot>) {
     for (const label of before.outgoing.querySelectorAll<HTMLElement>(`[data-translation-part="${index}"]`)) {
       label.style.translate = `calc(${-offsetX}px * (1 - var(--translation-remaining))) calc(${-offsetY}px * (1 - var(--translation-remaining)))`;
     }
-    if (!dx && !dy && start.width === end.width) return;
+    const resize = el.hasAttribute("data-translation-card") && start.height !== end.height;
+    if (!dx && !dy && start.width === end.width && !resize) return;
     moved.push(el);
+    if (resize) {
+      const change = `calc(${start.height - end.height}px * var(--translation-remaining))`;
+      el.style.height = `calc(${end.height}px + ${change})`;
+      el.style.marginBottom = `calc(-1 * ${change})`;
+    }
     el.style.translate = `calc(${dx}px * var(--translation-remaining)) calc(${dy}px * var(--translation-remaining))`;
     if (el.tagName === "BUTTON" && start.width !== end.width) {
       el.style.transformOrigin = "left center";
@@ -136,6 +145,8 @@ function syncLayout(before: ReturnType<typeof snapshot>) {
   return () => {
     for (const control of moved) {
       control.style.removeProperty("display");
+      control.style.removeProperty("height");
+      control.style.removeProperty("margin-bottom");
       control.style.removeProperty("translate");
       control.style.removeProperty("scale");
       control.style.removeProperty("transform-origin");
