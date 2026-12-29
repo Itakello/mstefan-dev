@@ -171,6 +171,28 @@ test('CI and visual gates require separate successful checks for a pure base mer
   }
 });
 
+test('Docker exclusions and preview publishing changes reuse only visual evidence for independent PR sources', async () => {
+  for (const path of ['.dockerignore', '.github/workflows/private-preview-image.yml', '.github/workflows/publish-private-preview-image.yml',
+    'scripts/pr-preview/private-registry.mjs', 'scripts/pr-preview/private-registry.test.mjs',
+    'scripts/pr-preview/publish-private-image.py', 'scripts/pr-preview/test_publish_private_image.py']) {
+    for (const visual of [true,false]) {
+      const f = fixture(visual);
+      const replacement = update(path);
+      f.trees.forEach((t,i) => Object.assign(t,replacement[i]));
+      assert.equal(await reusableParent(f.github,pr,repository,visual),visual ? previous : undefined,path);
+      if (!visual) continue;
+      for (const dependency of ['readFileSync(".dockerignore")', 'import x from "../scripts/pr-preview/private-registry.mjs"']) {
+        f.blob.content = Buffer.from(dependency).toString('base64');
+        f.blob.size = Buffer.byteLength(dependency);
+        assert.equal(await reusableParent(f.github,pr,repository,true),undefined,dependency);
+      }
+      f.blob.content = ''; f.blob.size = 0;
+      for (const i of [1,3]) f.trees[i].tree.push({path:'Dockerfile',type:'blob',mode:'100644',sha:sha('f')});
+      assert.equal(await reusableParent(f.github,pr,repository,true),undefined,'related PR Docker change');
+    }
+  }
+});
+
 test('trusted consumers repeat the proof and reject stale or inconsistent evidence', async () => {
   const {github,jobs,statuses,trees} = fixture();
   const consume = () => visualReuse(github,pr,repository,source);

@@ -45,6 +45,31 @@ test('only approved identical complete groups outside the three context pages ca
   assert.deepEqual(select(changed.filter(image => image.name !== 'base/'+media[0])),names);
 });
 
+test('supplemental evidence requires a complete, unchanged group from the base policy', () => {
+  const design = readFileSync(new URL('../DESIGN.md', import.meta.url), 'utf8');
+  const names = ['portrait-desktop.png', 'portrait-mobile.png'];
+  const images = names.map(name => ({name, data:Buffer.from(name)}));
+  const context = {name:'journey-focus.png', data:Buffer.from('other')};
+  const hash = value => createHash('sha256').update(value).digest('hex');
+  const digest = hash(JSON.stringify(names.map(name => [name,hash(name)])));
+  const manifest = {reviewRunId:123, groups:{'portrait-':digest}};
+  const select = (captures, files = [], policy = design) =>
+    selectReviewEvidence([context,...captures], [], policy, files, manifest);
+  const result = select([...images].reverse());
+  assert.deepEqual(result.selected,[context.name]);
+  assert.deepEqual(result.omitted.map(item => item.name),names);
+  assert.ok(result.omitted.every(item => item.reviewRunId === 123 && item.digest === digest));
+  for (const captures of [
+    images.slice(1),
+    [...images,{name:'portrait-focus.png',data:images[0].data}],
+    [images[0],{...images[1],data:Buffer.from('changed')}],
+    [...images,{name:'base/'+names[0],data:images[0].data}],
+  ]) assert.deepEqual(select(captures).omitted,[]);
+  assert.deepEqual(select(images,[],WORKSHOP_SELECTION_POLICY).omitted,[]);
+  assert.deepEqual(select(images,[{filename:'scripts/visual-review/supplemental.json'}]).omitted,[]);
+  assert.deepEqual(select(images,[{filename:'AGENTS.md'}]).omitted,[]);
+});
+
 test('AI selection omits only complete byte-identical approved Workshop matrices', () => {
   const story = 'workshop-example--state';
   const matrix = ['desktop','mobile'].flatMap(size => ['light','dark'].map(theme => `${story}-${size}-${theme}.png`));
