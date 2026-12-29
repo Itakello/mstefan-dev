@@ -1,0 +1,19 @@
+.dockerignore
+  s_03439bab2a8edd::t_4266d71bd3b03c 26
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "5636826f81ccb6ea8002689b7e48f4c98887f105",
+  "prompts": {},
+  "sessions": {
+    "s_03439bab2a8edd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c119-ee44-76f2-bcfe-b2cff6a5ee16",
+        "model": "unknown"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
