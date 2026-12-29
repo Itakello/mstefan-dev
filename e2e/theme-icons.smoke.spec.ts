@@ -1,5 +1,39 @@
 import { expect, test } from "@playwright/test";
 
+for (const theme of ["light", "dark"] as const) {
+  test(`reload keeps the ${theme} theme icon before and after hydration`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: theme === "dark" ? "light" : "dark" });
+    await page.addInitScript(value => localStorage.setItem("theme", value), theme);
+    await page.goto("/en/icon-check");
+    const toggle = page.getByRole("button", { name: "Toggle theme" });
+    const menu = page.getByRole("button", { name: "Open navigation", includeHidden: true });
+    const active = theme === "dark" ? "moon" : "sun";
+    const inactive = theme === "dark" ? "sun" : "moon";
+    async function expectThemeIcon() {
+      await expect(toggle).toBeVisible();
+      await expect(toggle.locator(`.lucide-${active}`)).toHaveCSS("opacity", "1");
+      await expect(toggle.locator(`.lucide-${inactive}`)).toHaveCSS("opacity", "0");
+    }
+
+    let resume!: () => void;
+    const hydration = new Promise<void>(resolve => { resume = resolve; });
+    await page.route("**/_next/static/**/*.js*", async route => {
+      await hydration;
+      await route.continue();
+    });
+    try {
+      await page.reload({ waitUntil: "commit" });
+      await expect(menu).toBeDisabled();
+      await expectThemeIcon();
+    } finally {
+      resume();
+    }
+    await expect(menu).toBeEnabled();
+    await expect(toggle).toHaveAttribute("aria-pressed", String(theme === "dark"));
+    await expectThemeIcon();
+  });
+}
+
 for (const pathname of ["/en/icon-check", "/fr/old-page"]) {
   test(`${pathname} initializes the saved favicon without hydration`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: "light" });
