@@ -146,14 +146,14 @@ def runtime_child(exported, children):
     return selected
 
 
-def archive_image_id(exported, entry, head):
+def archive_image_id(exported, entry, head, local_tag=None):
     # Docker 29's containerd store identifies images by their tagged OCI root.
     index = json.loads(archive_bytes(exported, "index.json"))
     roots = index.get("manifests")
     if index.get("schemaVersion") != 2 or not isinstance(roots, list) or len(roots) != 1:
         raise ValueError("Ambiguous OCI image roots")
     root = roots[0]
-    tag = "mstefan-dev-preview:" + head
+    tag = local_tag or "mstefan-dev-preview:" + head
     annotations = root.get("annotations", {})
     if not any(annotations.get(key) in {tag, "docker.io/library/" + tag} for key in (
         "org.opencontainers.image.ref.name", "io.containerd.image.name")):

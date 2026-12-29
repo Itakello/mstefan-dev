@@ -11,13 +11,13 @@ jobs:
   publish:
     if: >-
       vars.MSTEFAN_PRIVATE_PREVIEW_GHCR_PUBLISH_ENABLED == 'true' &&
-      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.event == 'workflow_dispatch' &&
       github.event.workflow_run.head_repository.full_name == github.repository &&
       github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     concurrency:
-      group: private-preview-ghcr-publisher-${{ github.event.workflow_run.pull_requests[0].number }}-${{ github.event.workflow_run.head_sha }}
+      group: private-preview-ghcr-publisher-${{ github.event.workflow_run.display_title }}
       cancel-in-progress: false
     permissions:
       contents: read

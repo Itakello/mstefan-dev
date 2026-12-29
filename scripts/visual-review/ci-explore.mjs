@@ -9,13 +9,13 @@ import { paidAttempts, checkBudget } from './ai-review.mjs';
 import { explorationReservations } from './exploration-budget.mjs';
 import { classifyVisualReview } from './classify.mjs';
 
-const REPO = 'Itakello/mstefan-dev';
+const REPO = 'mstefan-dev/mstefan-dev';
 const CONTEXT = 'Codex UI exploration';
 const ensure = (value, message) => { if (!value) throw new Error(message); };
 export function verifyPreview(pr, deployment, status) {
   const number = pr.number;
   ensure(Number.isSafeInteger(number) && number > 0, 'Invalid PR');
-  ensure(pr.state === 'open' && pr.base.ref === 'master' && pr.base.repo.full_name === REPO && pr.head.repo?.full_name === REPO, 'Unsupported PR source');
+  ensure(pr.state === 'open' && pr.base.ref === 'master' && pr.base.repo.full_name === REPO && pr.base.repo.id === 1036248352 && pr.head.repo?.full_name === REPO && pr.head.repo.id === 1036248352, 'Unsupported PR source');
   ensure(/^[a-f0-9]{40}$/.test(pr.head.sha) && /^[a-f0-9]{40}$/.test(pr.base.sha), 'Invalid refs');
   ensure(deployment.environment === `pr-${number}` && deployment.payload?.owner === 'mstefan-pr-previews' && deployment.payload?.pr === number && deployment.sha === pr.head.sha && deployment.production_environment === false, 'Preview deployment mismatch');
   const url = `https://pr-${number}.preview.mstefan.dev`;
@@ -49,7 +49,7 @@ export async function main({ env = process.env, fetcher = fetch } = {}) {
   let number;
   if (env.GITHUB_EVENT_NAME === 'workflow_run') {
     const run = await github(`/actions/runs/${event.workflow_run.id}`);
-    ensure(run.path === '.github/workflows/pr-previews.yml' && run.event === 'pull_request_target' && run.conclusion === 'success' && run.head_repository.full_name === REPO && run.pull_requests.length === 1, 'Untrusted preview producer');
+    ensure(run.path === '.github/workflows/pr-previews.yml' && run.event === 'pull_request_target' && run.conclusion === 'success' && run.head_repository.full_name === REPO && run.head_repository.id === 1036248352 && run.repository?.id === 1036248352 && run.repository.full_name === REPO && run.pull_requests.length === 1, 'Untrusted preview producer');
     const jobs = await github(`/actions/runs/${run.id}/jobs?per_page=100`);
     ensure(jobs.total_count === jobs.jobs.length && jobs.jobs.some(job => job.name === 'preview' && job.conclusion === 'success'), 'Preview producer did not deploy');
     number = run.pull_requests[0].number;
