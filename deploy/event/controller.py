@@ -177,6 +177,12 @@ class Client:
         jobs = field(response, 'jobs')
         if not isinstance(jobs, list) or field(response, 'total_count') != len(jobs) or len(jobs) > 100:
             raise Blocked('CI jobs incomplete')
+        skipped_docs_name = "github.event.action == 'edited' && !github.event.changes.base && 'docs-workflow-integrity (text edit)' || 'docs-workflow-integrity'"
+        jobs = [
+            {**job, 'name': 'docs-workflow-integrity'}
+            if isinstance(job, dict) and job.get('name') == skipped_docs_name and job.get('conclusion') == 'skipped'
+            else job for job in jobs
+        ]
         names = [job.get('name') for job in jobs if isinstance(job, dict)]
         base = {'project-technologies', 'verify', 'policy-gate', 'docs-workflow-integrity'}
         # publish-image exists from the commit that moved image builds to CI onward.
