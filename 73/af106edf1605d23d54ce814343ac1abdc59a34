@@ -1,0 +1,43 @@
+.github/workflows/ai-visual-review.yml
+  s_058d2f40f0f8db::t_bbb5cf4381f730 22
+.github/workflows/chromatic.yml
+  s_058d2f40f0f8db::t_78fdecddccb1ff 19
+.github/workflows/ci.yml
+  s_058d2f40f0f8db::t_fb2bc017a04c60 143-146,151-163,165,167,171,173,175,182,187,192,194,196
+.github/workflows/visual-review.yml
+  s_058d2f40f0f8db::t_d3c2f7438eff54 17-21,27,36-49,51
+docs/automation/ai-visual-review.md
+  s_d7a61d5fb870ed::t_beadfde1fe778b 5-6
+scripts/visual-review/ai-review.mjs
+  s_058d2f40f0f8db::t_14e1c407b380a2 1,571-577
+scripts/visual-review/base-update.mjs
+  s_d7a61d5fb870ed::t_f3130e2b8dd2b8 1-116
+scripts/visual-review/chromatic.mjs
+  s_058d2f40f0f8db::t_711a35833bbcf9 1,138-145
+tests/base-update.test.mjs
+  s_d7a61d5fb870ed::t_927424ac85f98e 1-180
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "73af106edf1605d23d54ce814343ac1abdc59a34",
+  "prompts": {},
+  "sessions": {
+    "s_058d2f40f0f8db": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a241-616d-7940-88c1-a9d019395e0a",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    },
+    "s_d7a61d5fb870ed": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba71-0f69-7462-b2ec-ae52dbe2a2cc",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
