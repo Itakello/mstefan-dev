@@ -1,0 +1,27 @@
+components/languageTransition.ts
+  s_d5ca9fdbf204cc::t_008f68790b5580 8,11,19,61-63,82,111-120
+e2e/language-transition.review.spec.ts
+  s_d5ca9fdbf204cc::t_daea6c03a352c8 147
+  s_d5ca9fdbf204cc::t_b9a66c8ed4d1b1 212,223
+  s_d5ca9fdbf204cc::t_d02cc5c20f7e47 200-211,213-222,224-239
+components/JourneyTree.tsx
+  s_d5ca9fdbf204cc::t_008f68790b5580 319
+components/ActivityContent.tsx
+  s_d5ca9fdbf204cc::t_008f68790b5580 594
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "1c13a96f5db165a3f8b907d48eac5ba2ae25807a",
+  "prompts": {},
+  "sessions": {
+    "s_d5ca9fdbf204cc": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba59-d587-7900-892f-5830407477f0",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
