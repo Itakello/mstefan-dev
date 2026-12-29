@@ -14,12 +14,17 @@ permissions:
 
 jobs:
   classify:
+    permissions:
+      actions: read
+      checks: read
+      contents: read
+      statuses: read
     name: Classify UI impact
     if: github.event.action != 'edited' || github.event.changes.base
     runs-on: ubuntu-latest
     outputs:
       run: ${{ steps.classify.outputs.run }}
-      reason: ${{ steps.classify.outputs.reason }}
+      reason: ${{ steps.classify.outputs.reason || steps.reuse.outputs.previous }}
       native_favicon: ${{ steps.classify.outputs.native_favicon }}
       delegate_workshop: ${{ steps.classify.outputs.delegate_workshop }}
     steps:
@@ -28,7 +33,22 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      - name: Check previous inputs on a base merge
+        id: reuse
+        if: github.event.action == 'synchronize' && github.run_attempt == '1'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if git show "$BASE_SHA:scripts/visual-review/base-update.mjs" > "$RUNNER_TEMP/base-update.mjs"; then
+            node "$RUNNER_TEMP/base-update.mjs" visual
+          fi
+      - name: Reuse verified visual inputs
+        if: steps.reuse.outputs.previous != ''
+        run: echo 'Visual inputs match the previous approved revision.' >> "$GITHUB_STEP_SUMMARY"
+
       - name: Classify changed paths
+        if: steps.reuse.outputs.previous == ''
         id: classify
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}

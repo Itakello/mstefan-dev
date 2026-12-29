@@ -140,33 +140,60 @@ jobs:
   verify:
     name: ${{ github.event.action == 'edited' && !github.event.changes.base && 'verify (text edit)' || 'verify' }}
     if: github.event.action != 'edited' || github.event.changes.base
+    permissions:
+      actions: read
+      checks: read
+      contents: read
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Check previous inputs on a base merge
+        id: reuse
+        if: github.event.action == 'synchronize' && github.run_attempt == '1'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if git show "$BASE_SHA:scripts/visual-review/base-update.mjs" > "$RUNNER_TEMP/base-update.mjs"; then
+            node "$RUNNER_TEMP/base-update.mjs" ci
+          fi
       - uses: pnpm/action-setup@v6
+        if: steps.reuse.outputs.previous == ''
       - uses: actions/setup-node@v7
+        if: steps.reuse.outputs.previous == ''
         with:
           node-version: 24
       - run: pnpm install --frozen-lockfile
+        if: steps.reuse.outputs.previous == ''
       - run: pnpm test
+        if: steps.reuse.outputs.previous == ''
       - name: Verify isolated PR preview lifecycle
+        if: steps.reuse.outputs.previous == ''
         run: |
           node --test scripts/pr-preview/*.test.mjs
           python3 -m unittest discover -s scripts/pr-preview -p 'test_private_host.py'
           python3 -m unittest discover -s scripts/pr-preview -p 'test_publish_private_image.py'
           python3 -m unittest discover -s scripts/pr-preview -p 'test_registry_image.py'
       - name: Verify Payload backup and Staging refresh
+        if: steps.reuse.outputs.previous == ''
         run: python3 -m unittest discover -s deploy/payload-production -p 'test_*.py'
       - name: Verify guarded event deployment
         run: python3 -m unittest discover -s deploy/event -p 'test_*.py'
       - run: pnpm build
+        if: steps.reuse.outputs.previous == ''
         env:
           PAYLOAD_SECRET: build-only-placeholder-not-a-runtime-secret
           PAYLOAD_DATA_DIR: /tmp/payload-build
       - run: pnpm exec playwright install --with-deps chromium
+        if: steps.reuse.outputs.previous == ''
       - run: pnpm test:cms
+        if: steps.reuse.outputs.previous == ''
       - name: Verify public 404 shell on the isolated production fixture
+        if: steps.reuse.outputs.previous == ''
         run: node scripts/visual-review/run-fixture.mjs --smoke --reuse-build
       - name: Upload 404 smoke failure evidence
         if: failure()

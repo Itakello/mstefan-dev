@@ -1,3 +1,4 @@
+import { visualReuse } from './base-update.mjs';
 import { appendFileSync, copyFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
@@ -134,6 +135,14 @@ export async function main({env = process.env, fetcher = fetch, execute = execFi
   }
   const previous = await latest(pr);
   if (!manual && previous?.description?.startsWith(marker(pr)) && ![WAITING,'no UI-impacting paths changed'].includes(previous.description.slice(marker(pr).length))) return;
+  if (!manual) {
+    const source = await visualReuse(github, pr, repository, run);
+    if (source) {
+      ensure(sameRevision(await github(`/pulls/${pr.number}`),identity,repository), 'Chromatic PR changed during base update');
+      await status(pr,'success',`reused from ${source}`,`https://github.com/${repository}/commit/${source}/checks`);
+      return;
+    }
+  }
   await status(pr,'pending','validating prebuilt Workshop');
   try {
     const artifacts = await github(`/actions/runs/${run.id}/artifacts?per_page=100`);
