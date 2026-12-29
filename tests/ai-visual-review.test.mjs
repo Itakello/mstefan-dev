@@ -38,6 +38,8 @@ test('only approved identical complete groups outside the three context pages ca
   assert.deepEqual(select(base),names.filter(name => !footer.includes(name) && !media.includes(name)));
   assert.deepEqual(select(base,[],WORKSHOP_SELECTION_POLICY),names);
   assert.deepEqual(select(base,[{filename:'DESIGN.md'}]),names);
+  const unproven = base.map(image => image.name === 'base/'+footer[0] ? {...image,blobSha:undefined} : image);
+  assert.deepEqual(select(unproven),names.filter(name => !media.includes(name)));
   const changed = base.map(image => image.name === 'base/'+footer[0] ? {...image,data:Buffer.from('changed')} : image);
   assert.deepEqual(select(changed),names.filter(name => !media.includes(name)));
   assert.deepEqual(select(changed.filter(image => image.name !== 'base/'+media[0])),names);
