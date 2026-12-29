@@ -81,7 +81,8 @@ for (const width of [1280, 390]) {
           for (const ms of [90, 160, 210, 280, null]) {
             await page.evaluate(seekTransition, ms);
             if (ms === 160 && mode !== "forced") {
-              await expect(page.locator(".translation-outgoing span").first()).toHaveCSS("opacity", "0.5");
+              await expect(page.locator(".translation-outgoing span").first()).toHaveCSS("opacity", "0.01");
+              await expect(root).toHaveCSS("--translation-in", "1%");
             }
             if (ms !== null) await capture(ms);
           }

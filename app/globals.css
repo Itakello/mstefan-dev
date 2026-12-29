@@ -143,23 +143,29 @@ a {
   .site-header { background: var(--page-bg); }
 }
 
-@property --translation-opacity {
+@property --translation-in {
   syntax: "<percentage>";
   inherits: true;
   initial-value: 100%;
+}
+
+@property --translation-out {
+  syntax: "<percentage>";
+  inherits: true;
+  initial-value: 0%;
 }
 
 .translation-outgoing > span {
   position: fixed;
   z-index: 29;
   pointer-events: none;
-  opacity: calc(100% - var(--translation-opacity));
+  opacity: var(--translation-out);
 }
 
 .translation-outgoing > .translation-header { z-index: 31; }
 
 ::highlight(translation) {
-  color: color-mix(in srgb, var(--translation-color) var(--translation-opacity), transparent);
+  color: color-mix(in srgb, var(--translation-color) var(--translation-in), transparent);
 }
 
 @media (prefers-reduced-motion: no-preference) {

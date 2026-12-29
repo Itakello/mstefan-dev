@@ -131,7 +131,11 @@ export function applyLanguageChange(header: HTMLElement) {
     document.body.append(before.outgoing);
     CSS.highlights.set("translation", translated);
     const fade = document.documentElement.animate(
-      [{ "--translation-opacity": "0%" }, { "--translation-opacity": "100%" }],
+      [
+        { "--translation-in": "0%", "--translation-out": "100%" },
+        { "--translation-in": "1%", "--translation-out": "1%" },
+        { "--translation-in": "100%", "--translation-out": "0%" },
+      ],
       { delay: 60, duration: 200, fill: "backwards", easing: "ease-in-out", id: "translation" },
     );
     const onResize = () => {
