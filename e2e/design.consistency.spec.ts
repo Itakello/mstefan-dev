@@ -4,7 +4,7 @@ import { expect, test, type Locator, type Page, type TestInfo, type APIRequestCo
 import { readFile, writeFile } from "node:fs/promises";
 import { randomBytes } from "node:crypto";
 import { installOfflineReview } from "./offline-review";
-import { expectDrawnIcons, fixVisualDate, stablePage } from "./visual-ready";
+import { checkThemeReload, expectDrawnIcons, fixVisualDate, stablePage } from "./visual-ready";
 
 async function expectIconLinkColors(page: Page, icons: Locator, theme: "light" | "dark") {
   const neutral = theme === "light" ? "rgba(0, 0, 0, 0.65)" : "rgba(255, 255, 255, 0.65)";
@@ -303,6 +303,10 @@ for (const theme of ["light", "dark"] as const) {
     });
   }
 
+  test(`desktop ${theme}: theme icon during reload`, async ({ page }, testInfo) => {
+    await checkThemeReload(page, theme, testInfo.outputPath(`header-desktop-before-hydration-${theme}.png`));
+  });
+
   test(`desktop ${theme}: scrolled Home header and keyboard focus`, async ({ page }, testInfo) => {
     await page.setViewportSize({ width: 1024, height: 560 });
     await page.emulateMedia({ colorScheme: theme, reducedMotion: "no-preference" });
@@ -371,6 +375,11 @@ for (const theme of ["light", "dark"] as const) {
     await page.emulateMedia({ reducedMotion: "no-preference" });
     await expect(header).toHaveCSS("height", "56px");
     await capture("menu-compact");
+    const themeButton = header.getByRole("button", { name: "Cambia tema" });
+    await header.getByRole("button", { name: "English", exact: true }).press("Tab");
+    await expect(themeButton).toBeFocused();
+    await expect(themeButton).toHaveCSS("outline-style", "solid");
+    await capture("menu-theme-focus");
   });
 }
 
