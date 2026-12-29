@@ -1,0 +1,23 @@
+deploy/event/README.md
+  s_058d2f40f0f8db::t_df16eb22a1a7c6 31
+deploy/payload-production/staging_refresh.py
+  s_058d2f40f0f8db::t_d6d37601656f13 336
+deploy/payload-production/test_staging_refresh.py
+  s_058d2f40f0f8db::t_64b16df6d90212 109,418-425
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "4ff3e3d7f4c57d2f96faa24054814750ee99726f",
+  "prompts": {},
+  "sessions": {
+    "s_058d2f40f0f8db": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a241-616d-7940-88c1-a9d019395e0a",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
