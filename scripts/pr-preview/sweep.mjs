@@ -67,7 +67,7 @@ export async function sweepPreviews({ templateId, now = Date.now, ...api }) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
-    assert(process.env.GITHUB_REPOSITORY === 'Itakello/mstefan-dev'
+    assert(process.env.GITHUB_REPOSITORY === 'mstefan-dev/mstefan-dev'
       && ['schedule', 'workflow_dispatch'].includes(process.env.GITHUB_EVENT_NAME)
       && process.env.GITHUB_REF === 'refs/heads/master', 'Trusted default-branch sweep required');
     console.log(JSON.stringify(await sweepPreviews({ templateId: process.env.OPENSHIP_PREVIEW_TEMPLATE_ID,

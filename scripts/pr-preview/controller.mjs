@@ -5,7 +5,10 @@ import { isDeepStrictEqual } from 'node:util';
 import { isIP } from 'node:net';
 import { GATEWAY_IMAGE, gatewayService, ORIGIN_TOKEN_ENV } from './gateway.mjs';
 
-const REPO = 'Itakello/mstefan-dev';
+export const REPO = 'mstefan-dev/mstefan-dev';
+export function trustedRepository(repo) {
+  return repo?.full_name === REPO && repo.id === 1036248352;
+}
 const ORG = 'org_bf9659df-3efc-4659-8893-13baf6533b28';
 const PRODUCTION = 'proj_w1kqcgR7eY2EZhht';
 const TEMPLATE_SLUG = 'mstefan-pr-previews';
@@ -25,8 +28,8 @@ const data = response => response?.data;
 
 export function validatePR(pr, number) {
   assert(Number.isSafeInteger(number) && number > 0 && pr?.number === number, 'PR identity mismatch');
-  assert(pr.base?.repo?.full_name === REPO && ['open', 'closed'].includes(pr.state), 'PR repository or state mismatch');
-  if (pr.head?.repo?.full_name !== REPO) return false;
+  assert(trustedRepository(pr.base?.repo) && ['open', 'closed'].includes(pr.state), 'PR repository or state mismatch');
+  if (!trustedRepository(pr.head?.repo)) return false;
   assert(typeof pr.base.ref === 'string' && pr.base.ref.length > 0, 'PR base invalid');
   assert(SHA.test(pr.head.sha) && typeof pr.head.ref === 'string' && pr.head.ref.length > 0, 'PR source invalid');
   return true;
@@ -35,7 +38,7 @@ export function validatePR(pr, number) {
 export function validateProject(project, template, number) {
   assert(project && ID.test(project.id) && project.id !== PRODUCTION, 'Preview project identity invalid');
   const expected = {
-    organizationId: ORG, gitProvider: 'github', gitOwner: 'Itakello', gitRepo: 'mstefan-dev',
+    organizationId: ORG, gitProvider: 'github', gitOwner: 'mstefan-dev', gitRepo: 'mstefan-dev',
     framework: 'docker', packageManager: 'pnpm', hasBuild: true, hasServer: true, rootDirectory: '.', port: 3000, routeStrategy: 'loopback-port',
     runtimeMode: 'docker', sourceKind: 'git', buildKind: 'dockerfile', workloadType: 'web', autoDeploy: false,
     slug: number ? `${TEMPLATE_SLUG}-pr-${number}` : TEMPLATE_SLUG,
