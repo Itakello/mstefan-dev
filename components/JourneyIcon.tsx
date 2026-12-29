@@ -25,6 +25,8 @@ export function JourneyIcon({ entry, organizationMetadata = false }: { entry: En
   </>;
   const mark = "branchName" in entry ? organizations.get(entry.branchName) : host === "thekarakaltimes.com" ? "karakal" : undefined;
   if (!mark) return organizationMetadata ? <Building2 size={16} aria-hidden="true" /> : null;
-  return <Image {...dimensions} src={`/journey/${mark}.png`}
+  const logo = <Image {...dimensions} src={`/journey/${mark}.png`}
     className={`${BRAND_ICON_CLASS} object-contain${mark === "uva" ? " dark:invert" : ""}`} />;
+  if (mark !== "unitn" && mark !== "fbk") return logo;
+  return <span className="relative isolate flex shrink-0 dark:before:absolute dark:before:-inset-1 dark:before:-z-10 dark:before:rounded-md dark:before:bg-white">{logo}</span>;
 }
