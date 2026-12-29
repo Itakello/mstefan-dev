@@ -10,6 +10,7 @@ export const CONTEXT = 'Chromatic';
 const MAX_STORIES = 40;
 const MAX_ARCHIVE = 100 * 1024 * 1024;
 const WAITING = 'awaiting current head/base visual evidence';
+const OWNER_ID = 36858457;
 const marker = pr => `PR${pr.number} ${pr.base.sha}: `;
 const ensure = (condition, message) => { if (!condition) throw new Error(message); };
 const sha = value => /^[a-f0-9]{40}$/.test(value ?? '');
@@ -119,7 +120,11 @@ export async function main({env = process.env, fetcher = fetch, execute = execFi
   ensure(sha(pr.head.sha) && sha(pr.base.sha) && /^[\w.-]+\/[\w.-]+$/.test(pr.head.repo?.full_name) && !/[\r\n]/.test(pr.head.ref), 'Invalid Chromatic source revision');
   const identity = {number:pr.number,head:pr.head.sha,base:pr.base.sha};
   const manual = env.GITHUB_EVENT_NAME === 'workflow_dispatch' || env.GITHUB_RUN_ATTEMPT !== '1';
-  if (manual) ensure(env.GITHUB_TRIGGERING_ACTOR === event.repository.owner.login, 'Only repository owner can rerun Chromatic publication');
+  if (manual) {
+    ensure(repository === 'mstefan-dev/mstefan-dev' && /^[1-9]\d*$/.test(env.GITHUB_RUN_ID ?? '') && /^[1-9]\d*$/.test(env.GITHUB_RUN_ATTEMPT ?? ''), 'Invalid Chromatic retry identity');
+    const publication = await github(`/actions/runs/${env.GITHUB_RUN_ID}`);
+    ensure(publication.id === Number(env.GITHUB_RUN_ID) && publication.run_attempt === Number(env.GITHUB_RUN_ATTEMPT) && publication.repository?.full_name === repository && publication.triggering_actor?.id === OWNER_ID && publication.triggering_actor.type === 'User' && publication.triggering_actor.login === env.GITHUB_TRIGGERING_ACTOR, 'Only repository owner can rerun Chromatic publication');
+  }
   const files = [];
   for (let page=1; page<=10; page++) {
     const batch = await github(`/pulls/${pr.number}/files?per_page=100&page=${page}`);
