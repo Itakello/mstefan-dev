@@ -150,16 +150,16 @@ a {
 }
 
 @property --translation-out {
-  syntax: "<percentage>";
+  syntax: "<number>";
   inherits: true;
-  initial-value: 0%;
+  initial-value: 0;
 }
 
 .translation-outgoing > span {
   position: fixed;
   z-index: 29;
   pointer-events: none;
-  opacity: var(--translation-out);
+  opacity: var(--translation-out, 0);
 }
 
 .translation-outgoing > .translation-header { z-index: 31; }
