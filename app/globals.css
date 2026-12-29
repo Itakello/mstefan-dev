@@ -149,6 +149,15 @@ a {
   initial-value: 100%;
 }
 
+.translation-outgoing > span {
+  position: fixed;
+  z-index: 29;
+  pointer-events: none;
+  opacity: calc(100% - var(--translation-opacity));
+}
+
+.translation-outgoing > .translation-header { z-index: 31; }
+
 ::highlight(translation) {
   color: color-mix(in srgb, var(--translation-color) var(--translation-opacity), transparent);
 }

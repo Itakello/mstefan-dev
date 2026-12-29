@@ -61,16 +61,24 @@ for (const width of [1280, 390]) {
             expect(await names()).toContain("translation");
             const faded = await page.evaluate(() => Array.from(CSS.highlights.get("translation")!, range => range.toString()));
             expect(faded).toContain(locale === "it" ? "Percorso" : "Journey");
+            const outgoing = page.locator(".translation-outgoing");
+            await expect(outgoing).toContainText(locale === "it" ? "Journey" : "Percorso");
+            if (width === 1280) await expect(outgoing).not.toContainText(locale === "it" ? "Italiano" : "English");
+            await expect(outgoing).not.toContainText("Massimo Stefan");
+            await expect(outgoing).not.toContainText("mstefan.dev");
             expect(faded).not.toContain("Massimo Stefan");
             expect(faded).not.toContain("mstefan.dev");
           }
-          for (const ms of [90, 140, 210, 280, null]) {
+          for (const ms of [90, 160, 210, 280, null]) {
             await page.evaluate(time => {
               for (const animation of (window as ReviewWindow).languageAnimations!) {
                 if (time === null) animation.finish();
                 else animation.currentTime = time;
               }
             }, ms);
+            if (ms === 160 && mode !== "forced") {
+              await expect(page.locator(".translation-outgoing span").first()).toHaveCSS("opacity", "0.5");
+            }
             if (ms !== null) await capture(ms);
           }
         }
@@ -79,6 +87,7 @@ for (const width of [1280, 390]) {
         if (width === 390) await expect(page.locator("header .lucide-menu")).toHaveCSS("opacity", "1");
         const focus = width === 390 ? 'header [aria-controls="site-navigation"]' : "header button[lang]";
         await expect(page.locator(focus + ":focus-visible")).toHaveCount(1);
+        await expect(page.locator(".translation-outgoing")).toHaveCount(0);
         await capture(400);
         await page.keyboard.press("Tab");
         await expect(page.locator(width === 390 ? "main h1 button:focus-visible" : "header button[aria-pressed]:focus-visible")).toHaveCount(1);

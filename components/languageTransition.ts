@@ -4,16 +4,50 @@ function* pageText() {
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
     const parent = node.parentElement;
-    if (node.textContent?.trim() && parent && !parent.closest("script, style, svg, [hidden], [aria-hidden=true]")) {
+    if (node.textContent?.trim() && parent && !parent.closest("script, style, svg, [hidden], [aria-hidden=true], .translation-outgoing")) {
       yield node;
     }
   }
 }
 
+function visibleText(node: Node) {
+  const range = new Range();
+  range.selectNodeContents(node);
+  const rect = range.getBoundingClientRect();
+  if (!rect.width || rect.bottom <= 0 || rect.top >= innerHeight || rect.right <= 0 || rect.left >= innerWidth) return;
+  const parent = node.parentElement!;
+  const style = getComputedStyle(parent);
+  if (style.visibility !== "visible" || style.clip !== "auto" || style.clipPath !== "none") return;
+  const multiline = range.getClientRects().length > 1;
+  const label = document.createElement("span");
+  label.textContent = node.textContent;
+  if (parent.closest(".site-header")) label.className = "translation-header";
+  Object.assign(label.style, {
+    left: rect.left + "px", top: rect.top + "px",
+    color: style.color, font: style.font, letterSpacing: style.letterSpacing,
+    textTransform: style.textTransform, whiteSpace: multiline ? style.whiteSpace : "nowrap",
+    width: multiline ? Math.ceil(rect.width) + "px" : "auto",
+    lineHeight: multiline ? style.lineHeight : rect.height + "px",
+  });
+  return label;
+}
+
 function snapshot(path: string) {
+  const nodes = Array.from(pageText());
+  const outgoing = document.createElement("div");
+  outgoing.className = "translation-outgoing";
+  outgoing.inert = true;
+  outgoing.setAttribute("aria-hidden", "true");
+  if (CSS.highlights && !matchMedia("(forced-colors: active), (prefers-reduced-motion: reduce)").matches) {
+    for (const node of nodes) {
+      const label = visibleText(node);
+      if (label) outgoing.append(label);
+    }
+  }
   return {
     path,
-    text: new Set(Array.from(pageText(), node => node.textContent)),
+    outgoing,
+    text: new Set(nodes.map(node => node.textContent)),
     keyboard: document.activeElement?.matches("button[lang]:focus-visible"),
     top: window.scrollY,
     offsets: panels.map(selector => document.querySelector(selector)?.scrollTop),
@@ -55,7 +89,9 @@ export function applyLanguageChange(header: HTMLElement) {
   if (CSS.highlights && !matchMedia("(forced-colors: active)").matches) {
     const translated = new Highlight();
     const colors = new Map<HTMLElement, string>();
+    const current = new Set<string | null>();
     for (const node of pageText()) {
+      current.add(node.textContent);
       const parent = node.parentElement;
       if (!(parent instanceof HTMLElement) || before.text.has(node.textContent)) continue;
       colors.set(parent, getComputedStyle(parent).color);
@@ -64,12 +100,18 @@ export function applyLanguageChange(header: HTMLElement) {
       translated.add(range);
     }
     colors.forEach((color, el) => el.style.setProperty("--translation-color", color));
+    for (const label of Array.from(before.outgoing.children)) {
+      if (current.has(label.textContent)) label.remove();
+    }
+    document.querySelector(".translation-outgoing")?.remove();
+    document.body.append(before.outgoing);
     CSS.highlights.set("translation", translated);
     const fade = document.documentElement.animate(
       [{ "--translation-opacity": "0%" }, { "--translation-opacity": "100%" }],
-      { duration: 180, easing: "ease-out", id: "translation" },
+      { delay: 60, duration: 200, fill: "backwards", easing: "ease-in-out", id: "translation" },
     );
-    fade.onfinish = () => {
+    fade.oncancel = fade.onfinish = () => {
+      before.outgoing.remove();
       colors.forEach((_, el) => el.style.removeProperty("--translation-color"));
       if (CSS.highlights.get("translation") === translated) CSS.highlights.delete("translation");
     };
