@@ -8,6 +8,7 @@
   --page-bg: #f6f5f1;
   --page-text: #24262b;
   --page-muted: #595d65;
+  --journey-mark-gap: 8px;
   --surface-bg: #efeeea;
   --surface-border: rgb(0 0 0 / 0.1);
   --surface-hover: rgb(0 0 0 / 0.04);
@@ -15,6 +16,10 @@
   --scrollbar-track: #f4f4f5;
   --scrollbar-thumb: #a1a1aa;
 }
+
+.journey-title { display: flex; align-items: center; gap: var(--journey-mark-gap); }
+.journey-mark { display: grid; place-items: center; flex: none; width: 24px; height: 24px; }
+.dark .journey-mark-contrast { background: white; border-radius: 6px; }
 
 .dark {
   --scrollbar-track: #111114;
