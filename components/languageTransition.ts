@@ -18,9 +18,27 @@ function visibleText(node: Node) {
   const parent = node.parentElement!;
   const style = getComputedStyle(parent);
   if (style.visibility !== "visible" || style.clip !== "auto" || style.clipPath !== "none") return;
+  let left = rect.left, top = rect.top, right = rect.right, bottom = rect.bottom;
+  for (let ancestor: HTMLElement | null = parent; ancestor; ancestor = ancestor.parentElement) {
+    const { overflowX, overflowY } = getComputedStyle(ancestor);
+    if (overflowX === "visible" && overflowY === "visible") continue;
+    const bounds = ancestor.getBoundingClientRect();
+    if (overflowX !== "visible") {
+      left = Math.max(left, bounds.left + ancestor.clientLeft);
+      right = Math.min(right, bounds.left + ancestor.clientLeft + ancestor.clientWidth);
+    }
+    if (overflowY !== "visible") {
+      top = Math.max(top, bounds.top + ancestor.clientTop);
+      bottom = Math.min(bottom, bounds.top + ancestor.clientTop + ancestor.clientHeight);
+    }
+    if (left >= right || top >= bottom) return;
+  }
   const multiline = range.getClientRects().length > 1;
   const label = document.createElement("span");
   label.textContent = node.textContent;
+  if (left > rect.left || right < rect.right || top > rect.top || bottom < rect.bottom) {
+    label.style.clipPath = `inset(${top - rect.top}px calc(100% - ${right - rect.left}px) calc(100% - ${bottom - rect.top}px) ${left - rect.left}px)`;
+  }
   if (parent.closest(".site-header")) label.className = "translation-header";
   Object.assign(label.style, {
     left: rect.left + "px", top: rect.top + "px",

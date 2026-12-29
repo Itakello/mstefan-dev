@@ -160,3 +160,32 @@ test("locale history preserves the selected dark theme", async ({ page, context 
   await expect(page).toHaveURL("/en/about");
   await expect(page.locator("html")).toHaveClass(/\bdark\b/);
 });
+
+test("outgoing text respects a scrolled panel and partial lines", async ({ page, context }) => {
+  await installOfflineReview(context);
+  await page.goto("/it/about");
+  await page.evaluate(() => {
+    const panel = document.createElement("div");
+    panel.style.cssText = "position:fixed;top:200px;left:100px;height:60px;overflow:auto;font:20px/30px sans-serif";
+    for (const text of ["Hidden above", "Partial top", "Middle row", "Partial bottom", "Hidden below"]) {
+      const row = document.createElement("div");
+      row.textContent = text;
+      panel.append(row);
+    }
+    document.querySelector("main")!.prepend(panel);
+    panel.scrollTop = 45;
+    document.addEventListener("animationstart", event => {
+      if (event.animationName === "flag-reveal") {
+        document.getAnimations().find(a => a.id === "translation")?.pause();
+      }
+    });
+  });
+  await page.getByRole("button", { name: "English", exact: true }).click();
+  const outgoing = page.locator(".translation-outgoing");
+  await expect(outgoing).toContainText("Middle row");
+  await expect(outgoing).not.toContainText("Hidden above");
+  await expect(outgoing).not.toContainText("Hidden below");
+  for (const line of ["Partial top", "Partial bottom"]) {
+    await expect(outgoing.getByText(line)).toHaveCSS("clip-path", /^inset/);
+  }
+});
