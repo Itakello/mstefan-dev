@@ -9,7 +9,6 @@ import type { PageContent } from "@/lib/cms/types";
 
 type Props = {
   content: PageContent<"home">;
-  alternate?: Pick<PageContent<"home">, "title" | "introduction" | "contactAction" | "projectsAction">;
   locale: Locale;
   current: React.ReactNode;
   selectedWork: React.ReactNode;
@@ -70,20 +69,7 @@ function ContactForm({ locale }: { locale: Locale }) {
   );
 }
 
-function HomeIntro({ content, sizing = false }: { content: NonNullable<Props["alternate"]>; sizing?: boolean }) {
-  const Title = sizing ? "div" : "h1";
-  return (
-    <div inert={sizing} aria-hidden={sizing || undefined} className={sizing ? "invisible" : undefined}>
-      <div className="home-portrait">
-        {!sizing && <img src="/portrait-2.webp" alt="" />}
-      </div>
-      <Title className="home-title whitespace-pre-line text-balance text-3xl font-bold tracking-tight sm:text-4xl">{content.title.replace(". ", ".\n")}</Title>
-      <p className="max-md:clear-both mt-4 max-w-prose leading-relaxed text-black/70 dark:text-white/70">{content.introduction}</p>
-    </div>
-  );
-}
-
-export function HomeContent({ content, alternate, locale, current, selectedWork, activity }: Props) {
+export function HomeContent({ content, locale, current, selectedWork, activity }: Props) {
   const [contactState, setContactState] = useState<"closed" | "scrolling" | "arrival" | "open">("closed");
   const contactOpen = contactState === "arrival" || contactState === "open";
 
@@ -132,10 +118,11 @@ export function HomeContent({ content, alternate, locale, current, selectedWork,
   return (
     <div className="journey-layout home-layout">
       <header className="min-w-0">
-        <div className="home-intro">
-          <HomeIntro content={content} />
-          {alternate && <HomeIntro content={alternate} sizing />}
+        <div className="home-portrait">
+          <img src="/portrait-2.webp" alt="" />
         </div>
+        <h1 className="whitespace-pre-line text-balance text-3xl font-bold tracking-tight sm:text-4xl">{content.title.replace(". ", ".\n")}</h1>
+        <p className="max-md:clear-both mt-4 max-w-prose leading-relaxed text-black/70 dark:text-white/70">{content.introduction}</p>
         <div className="mt-6 flex flex-wrap items-center gap-4">
           <button
             type="button"
@@ -144,12 +131,10 @@ export function HomeContent({ content, alternate, locale, current, selectedWork,
             onClick={toggleContact}
             className={`${focus} rounded-xl bg-[hsl(var(--accent))] px-4 py-2.5 font-medium text-white hover:opacity-90`}
           >
-            <span className="home-action" data-alternate={alternate?.contactAction}><span>{content.contactAction}</span></span>
+            {content.contactAction}
           </button>
           <Link href={localizedPath(locale, "/about")} className={`${focus} py-2 text-sm font-medium no-underline`}>
-            <span className="home-action" data-alternate={alternate?.projectsAction}>
-              <span>{content.projectsAction} <span aria-hidden>↗</span></span>
-            </span>
+            {content.projectsAction} <span aria-hidden>↗</span>
           </Link>
         </div>
         <div id="home-contact" className="scroll-mt-[max(5rem,calc(50svh-9.5rem))]" tabIndex={-1}>

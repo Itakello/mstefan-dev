@@ -46,13 +46,7 @@ export default async function Home({ params, searchParams }: { params: Promise<{
     const snapshot = publicationEnvironment() === "production" ? await getPayloadPublicationSnapshot() : null;
     return { snapshot, ...await loadPublicProjects(locale, snapshot ? { fetchProjects: async () => snapshot.projects } : undefined) };
   };
-  const [content, alternate, career, { snapshot, projects, publication }, activity] = await Promise.all([
-    getPageContent("home", locale, preview),
-    preview ? undefined : getPageContent("home", locale === "it" ? "en" : "it", false),
-    getCareerContent(locale, false),
-    loadProjects(),
-    readActivityData(),
-  ]);
+  const [content, career, { snapshot, projects, publication }, activity] = await Promise.all([getPageContent("home", locale, preview), getCareerContent(locale, false), loadProjects(), readActivityData()]);
   const byUrl = new Map(workItemsFromProjects(projects).flatMap((item) => [item.sourceUrl, item.url].flatMap((url) => url ? [[featureKey(url), item] as const] : [])));
   const featured = withScreenshotPages(FEATURED_PROJECTS.flatMap((key) => byUrl.get(key) ?? []), locale, Boolean(snapshot));
   const publicationView = publication.message
@@ -65,12 +59,6 @@ export default async function Home({ params, searchParams }: { params: Promise<{
     {snapshot && <span hidden data-publication-digest={snapshot.digest} data-publication-checked-at={snapshot.checkedAt} />}
     <Content
       content={content}
-      alternate={alternate && {
-        title: alternate.title,
-        introduction: alternate.introduction,
-        contactAction: alternate.contactAction,
-        projectsAction: alternate.projectsAction,
-      }}
       locale={locale}
       current={<JourneyNav home projects={Array.from(new Set(byUrl.values()))} jobs={career.jobs ?? []} locale={locale} now={careerNow()} />}
       selectedWork={featured.length > 0 ? (

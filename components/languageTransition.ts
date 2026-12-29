@@ -1,4 +1,5 @@
 const panels = [".journey-layout > nav", "#journey-detail"];
+const homeActions = ".home-layout header > div:has(> button[aria-controls=home-contact])";
 
 function* pageText() {
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
@@ -43,6 +44,7 @@ function visibleText(node: Node) {
     label.style.clipPath = `inset(${top - textTop}px calc(100% - ${right - rect.left}px) calc(100% - ${bottom - textTop}px) ${left - rect.left}px)`;
   }
   if (parent.closest(".site-header")) label.className = "translation-header";
+  if (parent.closest(homeActions)) label.dataset.homeAction = parent.closest("button") ? "button" : "a";
   Object.assign(label.style, {
     left: rect.left + "px", top: textTop + "px",
     color: style.color, font: style.font, letterSpacing: style.letterSpacing,
@@ -55,6 +57,7 @@ function visibleText(node: Node) {
 
 function snapshot(path: string) {
   const nodes = Array.from(pageText());
+  const actions = document.querySelector(homeActions);
   const outgoing = document.createElement("div");
   outgoing.className = "translation-outgoing";
   outgoing.inert = true;
@@ -68,6 +71,7 @@ function snapshot(path: string) {
   return {
     path,
     outgoing,
+    actions: actions && Array.from(actions.children, el => el.getBoundingClientRect()),
     width: innerWidth,
     height: innerHeight,
     text: new Set(nodes.map(node => node.textContent)),
@@ -76,6 +80,37 @@ function snapshot(path: string) {
     offsets: panels.map(selector => document.querySelector(selector)?.scrollTop),
     headerScroll: document.querySelector<HTMLElement>(".site-header")?.style.getPropertyValue("--header-scroll"),
     menuOpen: document.querySelector('[aria-controls="site-navigation"]')?.ariaExpanded === "true",
+  };
+}
+
+function syncHomeActions(before: ReturnType<typeof snapshot>) {
+  const row = document.querySelector<HTMLElement>(homeActions);
+  if (!row || !before.actions) return;
+  const controls = Array.from(row.children) as HTMLElement[];
+  const positions = controls.map(el => el.getBoundingClientRect());
+  const originals = before.actions;
+  controls.forEach((el, index) => {
+    const start = originals[index];
+    const end = positions[index];
+    if (!start) return;
+    const dx = start.x - end.x;
+    const dy = start.y - end.y;
+    const shift = `calc(${dx}px * var(--translation-remaining)) calc(${dy}px * var(--translation-remaining))`;
+    el.style.translate = shift;
+    if (el.tagName === "BUTTON" && start.width !== end.width) {
+      el.style.transformOrigin = "left center";
+      el.style.scale = `calc(1 + ${start.width / end.width - 1} * var(--translation-remaining)) 1`;
+    }
+    for (const label of before.outgoing.querySelectorAll<HTMLElement>(`[data-home-action="${el.localName}"]`)) {
+      label.style.translate = `calc(${-dx}px * (1 - var(--translation-remaining))) calc(${-dy}px * (1 - var(--translation-remaining)))`;
+    }
+  });
+  return () => {
+    for (const control of controls) {
+      control.style.removeProperty("translate");
+      control.style.removeProperty("scale");
+      control.style.removeProperty("transform-origin");
+    }
   };
 }
 
@@ -130,11 +165,12 @@ export function applyLanguageChange(header: HTMLElement) {
     document.querySelector(".translation-outgoing")?.remove();
     document.body.append(before.outgoing);
     CSS.highlights.set("translation", translated);
+    const resetActions = syncHomeActions(before);
     const fade = document.documentElement.animate(
       [
-        { "--translation-in": "0%", "--translation-out": "1" },
-        { "--translation-in": "1%", "--translation-out": "0.01" },
-        { "--translation-in": "100%", "--translation-out": "0" },
+        { "--translation-in": "0%", "--translation-out": "1", "--translation-remaining": "1" },
+        { "--translation-in": "1%", "--translation-out": "0.01", "--translation-remaining": "0.5" },
+        { "--translation-in": "100%", "--translation-out": "0", "--translation-remaining": "0" },
       ],
       { delay: 60, duration: 200, fill: "backwards", easing: "ease-in-out", id: "translation" },
     );
@@ -145,6 +181,7 @@ export function applyLanguageChange(header: HTMLElement) {
     const cleanup = () => {
       window.removeEventListener("resize", onResize);
       fade.oncancel = fade.onfinish = null;
+      resetActions?.();
       before.outgoing.remove();
       colors.forEach((_, el) => el.style.removeProperty("--translation-color"));
       if (CSS.highlights.get("translation") === translated) CSS.highlights.delete("translation");

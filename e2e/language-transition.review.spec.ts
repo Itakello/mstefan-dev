@@ -139,26 +139,32 @@ for (const width of [1280, 390]) {
             path: testInfo.outputPath(`language-wrapped-${width}-${mode}-to-${locale}-${path ? "journey" : "home"}-${frame}.png`),
           });
           const position = await logo.boundingBox();
-          const actions = page.locator(".home-action");
-          const positions = () => actions.evaluateAll(items => items.map(item => {
-            const { x, y, width, height } = item.getBoundingClientRect();
-            return [x, y, width, height].map(Math.round);
+          const actions = page.locator('[aria-controls="home-contact"], [aria-controls="home-contact"] + a');
+          const positions = () => actions.evaluateAll(elements => elements.map(el => {
+            const { x, y, width } = el.getBoundingClientRect();
+            return el.tagName === "BUTTON" ? [x, y, width] : [x, y];
           }));
-          const before = path ? [] : await positions();
+          const start = await positions();
           await capture("000");
           if (width === 390) await clickButton(locale === "en" ? "Apri navigazione" : "Open navigation");
           await page.evaluate(pauseTransition);
           await clickButton(locale === "en" ? "English" : "Italiano");
           await expect(page).toHaveURL(`/${locale}${path}`);
           await page.waitForFunction(() => (window as ReviewWindow).languageAnimations?.some(a => a instanceof CSSAnimation));
+          await page.evaluate(seekTransition, 0);
+          const first = await positions();
           await page.evaluate(seekTransition, 160);
-          if (!path) expect(await positions()).toEqual(before);
+          const middle = await positions();
           await capture("160");
           await page.evaluate(seekTransition, null);
           await expect(page.locator("header[data-translating]")).toHaveCount(0);
+          const end = await positions();
+          start.forEach((values, i) => values.forEach((value, j) => {
+            expect(first[i][j]).toBeCloseTo(value, 0);
+            expect(middle[i][j]).toBeCloseTo((value + end[i][j]) / 2, 0);
+          }));
           if (path) await expect(logo).not.toHaveCSS("rotate", "0deg");
           expect(await logo.boundingBox()).toEqual(position);
-          if (!path) expect(await positions()).toEqual(before);
           if (path) expect(await page.evaluate(() => window.scrollY || document.getElementById("journey-detail")?.scrollTop)).toBe(offset);
           if (width === 390) await expect(page.locator(".site-header .lucide-menu")).toHaveCSS("opacity", "1");
           await capture("500");
