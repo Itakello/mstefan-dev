@@ -1,0 +1,24 @@
+e2e/language-transition.review.spec.ts
+  s_d5ca9fdbf204cc::t_8fb9451860d190 84-85
+components/languageTransition.ts
+  s_d5ca9fdbf204cc::t_8fb9451860d190 136
+  s_d5ca9fdbf204cc::t_2935e80b54f4a1 134-135,137-138
+app/globals.css
+  s_d5ca9fdbf204cc::t_2935e80b54f4a1 146,152-157,162,168
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "406651126e1e9fe57c23e73e47e2cf9be87eee21",
+  "prompts": {},
+  "sessions": {
+    "s_d5ca9fdbf204cc": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba59-d587-7900-892f-5830407477f0",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
