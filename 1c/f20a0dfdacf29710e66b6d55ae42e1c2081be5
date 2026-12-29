@@ -1,0 +1,19 @@
+DESIGN.md
+  s_47a6aae342f24a::t_797fa3e638a7f7 19-22
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "1cf20a0dfdacf29710e66b6d55ae42e1c2081be5",
+  "prompts": {},
+  "sessions": {
+    "s_47a6aae342f24a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2bed9-3c00-7080-bcba-38cd2f08c2f0",
+        "model": "unknown"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
