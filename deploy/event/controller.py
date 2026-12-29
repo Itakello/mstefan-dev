@@ -660,16 +660,22 @@ def main():
         parser.error('invalid event identity')
     path = Path('/var/lib/mstefan-event-deploy/state.json')
     try:
-        attestation = read_activation()
         with open(path.parent / 'controller.lock', 'a+') as lock:
-            try:
-                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            except BlockingIOError:
-                if args.observe_recovery:
-                    print('mstefan recovery observation deferred: deployment already running')
-                    return 0
-                print('mstefan deployment already running', file=sys.stderr)
-                return 1
+            deadline = time.monotonic() + 30
+            while True:
+                try:
+                    fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    break
+                except BlockingIOError:
+                    if args.observe_recovery:
+                        print('mstefan recovery observation deferred: deployment already running')
+                        return 0
+                    remaining = deadline - time.monotonic()
+                    if remaining <= 0:
+                        print('mstefan deployment lock timed out', file=sys.stderr)
+                        return 1
+                    time.sleep(min(1, remaining))
+            attestation = read_activation()
             if args.observe_recovery:
                 observe_recovery(Client(os.environ), attestation)
                 return 0
