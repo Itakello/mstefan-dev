@@ -24,7 +24,7 @@ permissions:
 
 jobs:
   review:
-    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion != 'cancelled'
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion != 'cancelled' && github.event.workflow_run.conclusion != 'skipped')
     concurrency:
       group: ai-visual-review
       cancel-in-progress: false

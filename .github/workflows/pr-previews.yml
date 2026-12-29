@@ -17,7 +17,7 @@ concurrency:
 
 jobs:
   preview:
-    if: github.event_name == 'pull_request_target' && (vars.MSTEFAN_PR_PREVIEWS_ENABLED == 'true' || (vars.MSTEFAN_PR_PREVIEW_CLEANUP_ENABLED == 'true' && (github.event.action == 'closed' || github.event.action == 'edited')))
+    if: github.event_name == 'pull_request_target' && (github.event.action != 'edited' || github.event.changes.base) && (vars.MSTEFAN_PR_PREVIEWS_ENABLED == 'true' || (vars.MSTEFAN_PR_PREVIEW_CLEANUP_ENABLED == 'true' && (github.event.action == 'closed' || github.event.action == 'edited')))
     runs-on: ubuntu-latest
     timeout-minutes: 40
     permissions:
