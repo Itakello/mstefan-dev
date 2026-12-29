@@ -9,7 +9,7 @@ existing PR, run `gh workflow run private-preview-image.yml --ref master -f pr=N
 with its current full commit SHA.
 
 The host renews all healthy routes every reconciliation pass and admits one
-pending image at a time in rotation. The next pass starts about 90 seconds
+pending image at a time in rotation. The next pass starts about 30 seconds
 after the previous one finishes. The seven-minute service timeout leaves
 room for that delay before the ten-minute route leases expire. Each PR keeps its own private URL.
 A new image load requires free space on the mounted containerd volume for its
@@ -24,6 +24,9 @@ Unix socket in its own directory. The trusted host seals that directory before
 the unprivileged loopback proxy can route to it. GitHub receives a deployment
 link only after both language routes serve the expected revision. Closing the PR withdraws the route and stops the trial container.
 The proxy expires manifests automatically when reconciliation stops.
+Use `journalctl -u mstefan-private-preview-reconcile.service` to inspect failures.
+Each failed PR logs its phase, exception type, code location and a known reason
+when available. Provider responses and command arguments stay out of the log.
 
 ## Installation and acceptance
 

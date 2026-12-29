@@ -658,6 +658,25 @@ class AutomaticTests(unittest.TestCase):
             self.assertEqual(reconcile.call_count, 2)
         self.assertEqual(host.read_json(self.state / 'actives.json'), {'prs': [3, 8]})
 
+    def test_failure_log_identifies_pr_and_stage_without_provider_details(self):
+        rows = [self.pr(3)]
+        error = host.subprocess.CalledProcessError(2, ["docker", "secret-argument"], stderr=b"secret-body")
+        with patch.object(host, 'git_request', side_effect=self.github(rows)), \
+             patch.object(host.Pilot, 'reconcile', side_effect=error), patch('builtins.print') as output:
+            with self.assertRaisesRegex(ValueError, r'PRs \[3\]'):
+                host.persistent_reconcile(self.config, 'test')
+        message = output.call_args.args[0]
+        self.assertIn('pr=3 phase=admission error=CalledProcessError', message)
+        self.assertIn('reason=exit_2', message)
+        self.assertNotIn('secret', message)
+
+    def test_failure_log_reports_queue_contention_and_redacts_unknown_messages(self):
+        with patch('builtins.print') as output:
+            host.log_failure(ValueError('Host build queue busy'), 8, 'admission')
+            host.log_failure(ValueError('secret-url'), 8, 'refresh')
+        self.assertIn('reason=queue_busy', output.call_args_list[0].args[0])
+        self.assertNotIn('secret-url', output.call_args_list[1].args[0])
+
     def test_failed_pr_does_not_block_other_previews(self):
         rows = [self.pr(3), self.pr(8)]
         with patch.object(host, 'git_request', side_effect=self.github(rows)), patch.object(host.Pilot, 'reconcile', side_effect=[ValueError('failed'), 'ready']) as reconcile:

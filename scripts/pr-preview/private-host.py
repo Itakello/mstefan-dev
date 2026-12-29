@@ -718,6 +718,37 @@ def persistent_reconcile(config, token):
     return pilot.reconcile()
 
 
+def log_failure(error, number=None, phase="service"):
+    # Never log raw exception strings, subprocess arguments or provider responses.
+    trace = error.__traceback__
+    location = "unknown"
+    while trace:
+        code = trace.tb_frame.f_code
+        if Path(code.co_filename).parent == INSTALL:
+            location = f"{Path(code.co_filename).name}:{trace.tb_lineno}:{code.co_name}"
+        trace = trace.tb_next
+    reasons = {
+        "Host build queue busy": "queue_busy",
+        "Insufficient containerd preview reserve": "disk_reserve",
+        "Registry blob integrity mismatch": "blob_integrity",
+        "Preview layer allocation exceeds image budget": "image_budget",
+        "Expanded preview layers exceed image budget": "image_budget",
+        "Private gateway smoke check failed": "gateway_check",
+        "Registry publication changed during start": "publication_changed",
+    }
+    reason = "unknown"
+    if type(error) is ValueError and len(error.args) == 1 and isinstance(error.args[0], str):
+        reason = reasons.get(error.args[0], reason)
+    if isinstance(error, BlockingIOError):
+        reason = "lock_busy"
+    elif isinstance(error, urllib.error.HTTPError):
+        reason = f"http_{error.code}"
+    elif isinstance(error, subprocess.CalledProcessError):
+        reason = f"exit_{error.returncode}"
+    print(f"Private preview failure pr={number} phase={phase} error={type(error).__name__} "
+          f"location={location} reason={reason}", flush=True)
+
+
 def automatic_reconcile(config, token):
     path = STATE / "actives.json"
     legacy_path = STATE / "active.json"
@@ -806,7 +837,8 @@ def automatic_reconcile(config, token):
                     results[number] = "current"
                     continue
             pending[number] = pilot
-        except Exception:
+        except Exception as error:
+            log_failure(error, number, "refresh")
             failed.append(number)
     # One slow admission per pass preserves the other routes' ten-minute leases.
     # Persist the attempt before resolving, so an unavailable image cannot starve later PRs.
@@ -816,7 +848,8 @@ def automatic_reconcile(config, token):
         atomic_json(cursor_path, {"pr": number})
         try:
             results[number] = pending[number].reconcile()
-        except Exception:
+        except Exception as error:
+            log_failure(error, number, "admission")
             failed.append(number)
     if failed:
         raise ValueError(f"Preview reconciliation failed for PRs {failed}; completed {results}")
@@ -860,5 +893,5 @@ if __name__ == "__main__":
         main()
     except Exception as error:
         # Provider bodies, command arguments and signed download URLs stay out of logs.
-        print(f"Private preview reconciliation failed: {type(error).__name__}")
+        log_failure(error)
         raise SystemExit(1)
