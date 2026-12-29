@@ -96,6 +96,7 @@ function snapshot(path: string) {
     offsets: panels.map(selector => document.querySelector(selector)?.scrollTop),
     headerScroll: document.querySelector<HTMLElement>(".site-header")?.style.getPropertyValue("--header-scroll"),
     menuOpen: document.querySelector('[aria-controls="site-navigation"]')?.ariaExpanded === "true",
+    detailsOpen: document.querySelector<HTMLDetailsElement>("main details")?.open,
   };
 }
 
@@ -155,6 +156,8 @@ export function applyLanguageChange(header: HTMLElement) {
 
   const animate = !matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (animate) header.dataset.translating = "";
+  const details = document.querySelector<HTMLDetailsElement>("main details");
+  if (details && before.detailsOpen) details.open = true;
   panels.forEach((selector, index) => {
     const panel = document.querySelector(selector);
     if (panel) panel.scrollTop = before.offsets[index] ?? 0;
