@@ -1,0 +1,22 @@
+e2e/theme-icons.smoke.spec.ts
+  s_ad64b4d9668251::t_cedf21e65d08f9 9,26,31
+  s_ad64b4d9668251::t_a1e4ad6e68cb07 3-8,10-25,27-30,32-36
+components/Header.tsx
+  s_ad64b4d9668251::t_667e3b8ffaef44 161-162
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "06313bb031774f5ff1c897921621b1788e2d16e2",
+  "prompts": {},
+  "sessions": {
+    "s_ad64b4d9668251": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c243-afba-7ec3-a78f-474595b5fc18",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
