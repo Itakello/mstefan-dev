@@ -1,0 +1,32 @@
+scripts/visual-review/workflow-history.mjs
+  s_058d2f40f0f8db::t_2461bf31ffc9e8 1-9,11-28,30-40,44-45
+  s_058d2f40f0f8db::t_4b918b5b985a6b 41-43
+  s_058d2f40f0f8db::t_b281709bf475f7 10,29
+tests/workflow-history.test.mjs
+  s_058d2f40f0f8db::t_14331185737083 1-30,33-60,62-69,71-74,77
+  s_058d2f40f0f8db::t_4b918b5b985a6b 32,79-92
+  s_058d2f40f0f8db::t_0ccd49ecc0e5b2 61,70
+  s_058d2f40f0f8db::t_90d5fe582a82bc 31
+  s_058d2f40f0f8db::t_5c098f67303258 75-76
+  s_058d2f40f0f8db::t_a389460368dc79 78
+scripts/visual-review/exploration-budget.mjs
+  s_058d2f40f0f8db::t_2461bf31ffc9e8 1,31
+scripts/visual-review/ai-review.mjs
+  s_058d2f40f0f8db::t_2461bf31ffc9e8 1,446
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "8059c1da746da47e00326790cea7f28ebaa25e17",
+  "prompts": {},
+  "sessions": {
+    "s_058d2f40f0f8db": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a241-616d-7940-88c1-a9d019395e0a",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
