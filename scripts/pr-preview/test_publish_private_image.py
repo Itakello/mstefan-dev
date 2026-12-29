@@ -29,8 +29,8 @@ class PublisherTests(unittest.TestCase):
     def test_dispatch_binds_exact_head(self):
         head = 'a' * 40
         run = {'id': 12, 'head_sha': 'b' * 40, 'head_branch': 'master', 'event': 'workflow_dispatch',
-               'conclusion': 'success', 'status': 'completed', 'repository': {'full_name': publisher.REPO},
-               'head_repository': {'full_name': publisher.REPO}, 'path': '.github/workflows/private-preview-image.yml',
+               'conclusion': 'success', 'status': 'completed', 'repository': {'full_name': publisher.REPO, 'id': 1036248352},
+               'head_repository': {'full_name': publisher.REPO, 'id': 1036248352}, 'path': '.github/workflows/private-preview-image.yml',
                'pull_requests': [], 'display_title': 'private-preview-pr-173-' + head}
         result = subprocess.CompletedProcess([], 0, json.dumps({'state': 'ready', 'head': head}), '')
         with patch.object(publisher, 'github', return_value=run), patch.object(publisher.subprocess, 'run', return_value=result):
