@@ -148,6 +148,76 @@ a {
   .site-header { background: var(--page-bg); }
 }
 
+@property --translation-in {
+  syntax: "<percentage>";
+  inherits: true;
+  initial-value: 100%;
+}
+
+@property --translation-out {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
+@property --translation-remaining {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
+.translation-outgoing > span {
+  position: fixed;
+  z-index: 29;
+  pointer-events: none;
+  opacity: var(--translation-out, 0);
+}
+
+.translation-outgoing > .translation-header { z-index: 31; }
+
+::highlight(translation) {
+  color: color-mix(in srgb, var(--translation-color) var(--translation-in), transparent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .site-header[data-translating] { --language-duration: 320ms; }
+
+  .container:has(> .site-header[data-translating]) * {
+    transition: none !important;
+  }
+
+  .site-header[data-translating] .language-flag > svg {
+    backface-visibility: hidden;
+    animation: flag-reveal var(--language-duration) ease-in-out both;
+  }
+
+  .site-header[data-translating] .language-flag > svg:first-child {
+    display: block;
+    animation-name: flag-turn;
+  }
+}
+
+@media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
+  .site-header[data-translating] #site-navigation {
+    animation: flag-close var(--language-duration) ease-in-out both;
+  }
+}
+
+@keyframes flag-close {
+  0%, 50% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+@keyframes flag-turn {
+  from { transform: perspective(80px) rotateY(0deg); }
+  to { transform: perspective(80px) rotateY(180deg); }
+}
+
+@keyframes flag-reveal {
+  from { transform: perspective(80px) rotateY(-180deg); }
+  to { transform: perspective(80px) rotateY(0deg); }
+}
+
 /* Prose defaults */
 .prose {
   --tw-prose-body: var(--page-text);

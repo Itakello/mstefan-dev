@@ -1,11 +1,12 @@
 "use client";
 
 import { Check } from "lucide-react";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useRef } from "react";
 import { getCopy, type PublicPath } from "@/lib/i18n/copy";
 import { supportedLocales, type Locale } from "@/lib/i18n/config";
 import { getLanguageMenuFocusIndex } from "@/lib/i18n/languageMenu";
+import { prepareLanguageChange } from "./languageTransition";
 import { getPublicPathname, localizedPath } from "@/lib/i18n/routing";
 
 function Flag({ locale }: { locale: Locale }) {
@@ -39,6 +40,8 @@ export function LanguageSelector({ locale, compactOnDesktop = false }: { locale:
   const copy = getCopy(locale);
   const itemRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
+  const router = useRouter();
+
   function selectLocale(nextLocale: Locale) {
     if (new URLSearchParams(window.location.search).get("preview") === "1" && window.parent !== window) {
       window.parent.postMessage({ type: "mstefan:preview-locale", locale: nextLocale }, window.location.origin);
@@ -47,7 +50,9 @@ export function LanguageSelector({ locale, compactOnDesktop = false }: { locale:
     const publicPath: PublicPath = getPublicPathname(pathname ?? "/") ?? "/";
     const query = window.location.search;
     document.cookie = `site-locale=${nextLocale}; Path=/; Max-Age=31536000; SameSite=Lax`;
-    window.location.assign(`${localizedPath(nextLocale, publicPath)}${query}`);
+    const path = localizedPath(nextLocale, publicPath);
+    prepareLanguageChange(path);
+    router.push(`${path}${query}${window.location.hash}`, { scroll: false });
   }
 
   const otherLocales = supportedLocales.filter((optionLocale) => optionLocale !== locale);
@@ -56,9 +61,12 @@ export function LanguageSelector({ locale, compactOnDesktop = false }: { locale:
   if (otherLocales.length === 1) {
     const [nextLocale] = otherLocales;
     return (
-      <button type="button" className={compactOnDesktop ? `${optionClass} md:size-9 md:justify-center md:p-0` : optionClass} onClick={() => selectLocale(nextLocale)}>
-        <Flag locale={nextLocale} />
-        <span className={compactOnDesktop ? "md:sr-only" : undefined} lang={nextLocale}>{copy.language.names[nextLocale]}</span>
+      <button type="button" lang={nextLocale} className={compactOnDesktop ? `${optionClass} md:size-9 md:justify-center md:p-0` : optionClass} onClick={() => selectLocale(nextLocale)}>
+        <span className="language-flag relative shrink-0 [&>svg:first-child]:absolute [&>svg:first-child]:hidden">
+          <Flag locale={locale} />
+          <Flag locale={nextLocale} />
+        </span>
+        <span className={compactOnDesktop ? "md:sr-only" : undefined}>{copy.language.names[nextLocale]}</span>
       </button>
     );
   }

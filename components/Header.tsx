@@ -3,8 +3,10 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { Menu, Moon, Sun, X } from "lucide-react";
+import { applyLanguageChange } from "./languageTransition";
 import { LanguageSelector } from "@/components/LanguageSelector";
 import { getCopy, publicPagePaths, type PublicPage } from "@/lib/i18n/copy";
 import type { Locale } from "@/lib/i18n/config";
@@ -13,6 +15,8 @@ import clsx from "clsx";
 
 const iconTransition = "grid size-4 place-items-center [&>svg]:col-start-1 [&>svg]:row-start-1 [&>svg]:size-4 motion-safe:[&>svg]:transition-[transform,opacity]";
 const pages: PublicPage[] = ["home", "about", "activity"];
+
+let pageDark: boolean | undefined;
 
 export function Header({ locale }: { locale: Locale }) {
   const pathname = usePathname();
@@ -39,12 +43,24 @@ export function Header({ locale }: { locale: Locale }) {
     };
   }, [menuOpen]);
 
-  useEffect(() => {
-    setIsDark(document.documentElement.classList.contains("dark"));
+  useLayoutEffect(() => {
+    const header = headerRef.current;
+    if (!header) return;
+    pageDark ??= document.documentElement.classList.contains("dark");
+    document.documentElement.classList.toggle("dark", pageDark);
+    setIsDark(pageDark);
     setReady(true);
-  }, []);
-
-  useEffect(() => { setMenuOpen(false); }, [pathname]);
+    function cancel(event: AnimationEvent) {
+      if (event.animationName === "flag-reveal" && header) delete header.dataset.translating;
+    }
+    header.addEventListener("animationcancel", cancel);
+    queueMicrotask(() => {
+      if (!header.isConnected) return;
+      const change = applyLanguageChange(header);
+      setMenuOpen(change?.menuOpen ?? false);
+    });
+    return () => header.removeEventListener("animationcancel", cancel);
+  }, [pathname]);
 
   useEffect(() => {
     const header = headerRef.current;
@@ -75,6 +91,7 @@ export function Header({ locale }: { locale: Locale }) {
 
   function toggleTheme() {
     const nextDark = !document.documentElement.classList.contains("dark");
+    pageDark = nextDark;
     setIsDark(nextDark);
     document.documentElement.classList.toggle("dark", nextDark);
     document.querySelector('link[rel="icon"]')?.setAttribute("href", nextDark ? "/icon.png" : "/icon-light.png");
@@ -85,7 +102,12 @@ export function Header({ locale }: { locale: Locale }) {
   const links = pages.map((page) => ({ href: localizedPath(locale, publicPagePaths[page]), label: page === "about" ? (locale === "it" ? "Percorso" : "Journey") : copy.nav[page] }));
 
   return (
-    <header ref={headerRef} onBlur={(event) => {
+    <header ref={headerRef} onAnimationEnd={event => {
+      if (event.animationName !== "flag-reveal") return;
+      // Keep the final opacity until the mobile menu is hidden.
+      if (menuOpen) flushSync(() => setMenuOpen(false));
+      delete event.currentTarget.dataset.translating;
+    }} onBlur={(event) => {
       if (!event.currentTarget.contains(event.relatedTarget)) setMenuOpen(false);
     }} onKeyDown={(event) => {
       if (event.key === "Escape" && menuOpen) {

@@ -316,6 +316,6 @@ export function JourneyTree({ locale, jobs, projects, home, selected, onSelect, 
         </li>)}
       </ol>
     </div>
-    {home && <button className={styles.explore} onClick={()=>choose(JOURNEY_PERSONAL_KEY)}>{it?"Percorso completo":"Full journey"} ↗</button>}
+    {home && <button className={styles.explore} onClick={()=>choose(JOURNEY_PERSONAL_KEY)}>{it?"Percorso completo":"Full journey"} <span data-translation-anchor className="inline-block">↗</span></button>}
   </nav>;
 }

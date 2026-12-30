@@ -82,6 +82,36 @@ if (existsSync(workshopEvidenceDirectory)) {
     pageImages.push(panel);
   }
 }
+const originals = join(evidenceDirectory, "originals", basename(resultsDirectory));
+for (const locale of ["en", "it"]) {
+  for (const mode of ["light", "dark", "forced", "reduced"]) {
+    const columns = [];
+    for (const group of ["transition", "wrapped"]) {
+      for (const width of [1280, 390]) {
+        const prefix = `language-${group}-${width}-${mode}-to-${locale}`;
+        const frames = pageImages.filter(file => basename(file).startsWith(`${prefix}-`)).sort();
+        if (!frames.length) continue;
+        if (mode === "light" || mode === "dark") {
+          // Keep the text readable when the reviewer fits each panel to its viewport.
+          const panelSize = width === 1280 ? 3 : 4;
+          for (let start = 0; start < frames.length; start += panelSize) {
+            const panel = frames.slice(start, start + panelSize);
+            if (panel.length < 2) continue;
+            const output = join(dirname(panel[0]), `${prefix}-frames-${start + 1}.png`);
+            packPngs(panel, output, originals, width === 1280 ? "vstack" : "hstack");
+          }
+          continue;
+        }
+        const column = join(dirname(frames[0]), `${prefix}.png`);
+        packPngs(frames, column, originals, "vstack");
+        columns.push(column);
+      }
+    }
+    if (columns.length >= 2) {
+      packPngs(columns, join(dirname(columns[0]), `language-transition-desktop-mobile-${mode}-to-${locale}-keyboard-focus-next-tab.png`), originals, "hstack");
+    }
+  }
+}
 const supplementalGroups = [
   ["contact-footer-640-locales-themes-and-workshop-brand-marks-contact-links", /^(?:contact-footer-640-(?:it|en)-light-dark|workshop-.+)\.png$/],
   ...["desktop", "mobile"].map(size => [
@@ -126,7 +156,7 @@ const supplementalGroups = [
 for (const [name, pattern, axis = "vstack"] of supplementalGroups) {
   const images = pageImages.filter(file => pattern.test(basename(file))).sort();
   if (images.length < 2) continue;
-  packPngs(images, join(dirname(images[0]), `${name}.png`), join(evidenceDirectory, "originals", basename(resultsDirectory)), axis);
+  packPngs(images, join(dirname(images[0]), `${name}.png`), originals, axis);
 }
 metadata.captures = [...findFiles(resultsDirectory, ".png"), ...(existsSync(workshopEvidenceDirectory) ? findFiles(workshopEvidenceDirectory, ".png") : [])].map(path => basename(path)).filter(name => !/-(actual|expected|diff)\.png$/.test(name) && !name.startsWith("test-failed-")).sort();
 const nativeFaviconProof = join(resultsDirectory, "native-favicon", "proof.json");
