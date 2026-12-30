@@ -1,0 +1,19 @@
+scripts/check-pr-body.mjs
+  s_9bb90594c623f7::t_0c738547a818af 603-604,606-611
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "55532ced6a35862d1845402920f4d75096f955fd",
+  "prompts": {},
+  "sessions": {
+    "s_9bb90594c623f7": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c7c2-cd08-7ce3-b1ee-6f01510cc5ca",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
