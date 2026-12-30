@@ -1,0 +1,27 @@
+AGENTS.md
+  s_9bb90594c623f7::t_b27828c3d86baa 39
+.github/PR_POLICY.md
+  s_9bb90594c623f7::t_f340512c132117 31,33
+scripts/check-pr-body.mjs
+  s_9bb90594c623f7::t_f340512c132117 603-604,606,608-609
+.github/workflows/docs-updater.md
+  s_9bb90594c623f7::t_b27828c3d86baa 99
+.github/workflows/docs-updater.lock.yml
+  s_9bb90594c623f7::t_76f6ce79c0cb90 1
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "068ecddb0237a9daf62e2c4b0eabbf1ac32d9549",
+  "prompts": {},
+  "sessions": {
+    "s_9bb90594c623f7": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c7c2-cd08-7ce3-b1ee-6f01510cc5ca",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
