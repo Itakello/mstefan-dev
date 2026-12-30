@@ -90,6 +90,14 @@ export function Header({ locale }: { locale: Locale }) {
   }, [pathname]);
 
   function toggleTheme() {
+    if (document.startViewTransition && matchMedia("(prefers-reduced-motion: no-preference) and (forced-colors: none)").matches) {
+      document.startViewTransition(() => flushSync(applyThemeChange));
+    } else {
+      applyThemeChange();
+    }
+  }
+
+  function applyThemeChange() {
     const nextDark = !document.documentElement.classList.contains("dark");
     pageDark = nextDark;
     setIsDark(nextDark);

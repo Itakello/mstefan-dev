@@ -222,3 +222,30 @@ test("mobile Journey heading turns the chevron and restores focus when closed", 
   await expect(toggle).toHaveAttribute("aria-expanded", "false");
   await expect(toggle).toBeFocused();
 });
+
+test("only manual theme changes with motion enabled fade the page", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.addInitScript(() => {
+    document.addEventListener("animationstart", event => {
+      if (event.pseudoElement === "::view-transition-new(root)") {
+        document.documentElement.dataset.themeFade = "started";
+      }
+    });
+  });
+  await page.goto("/en/icon-check");
+  const root = page.locator("html");
+  await expect(page.locator("button[aria-controls=site-navigation]")).toBeEnabled();
+  const toggle = page.getByRole("button", { name: "Toggle theme" });
+  await expect(toggle).toHaveAttribute("aria-pressed", "false");
+  await expect(root).not.toHaveAttribute("data-theme-fade");
+  await toggle.click();
+  await expect(root).toHaveAttribute("data-theme-fade", "started");
+  await expect(toggle).toHaveAttribute("aria-pressed", "true");
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.reload();
+  await expect(toggle).toHaveAttribute("aria-pressed", "true");
+  await toggle.press("Enter");
+  await expect(toggle).toHaveAttribute("aria-pressed", "false");
+  await expect(root).not.toHaveAttribute("data-theme-fade");
+});
