@@ -1,0 +1,25 @@
+docs/automation/ai-visual-review.md
+  s_d5ca9fdbf204cc::t_6a1833ac176fca 26
+scripts/visual-review/ai-review.mjs
+  s_d5ca9fdbf204cc::t_11d76405114d57 38,64,274,505,649
+scripts/visual-review/read-evidence.py
+  s_d5ca9fdbf204cc::t_6c4476709c7617 30
+tests/ai-visual-review.test.mjs
+  s_d5ca9fdbf204cc::t_f71bd7c5e09d4d 139,144,148,157,159,1465
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f158ef8b7682b722d77eaa43c5e0714f05913e25",
+  "prompts": {},
+  "sessions": {
+    "s_d5ca9fdbf204cc": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba59-d587-7900-892f-5830407477f0",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
