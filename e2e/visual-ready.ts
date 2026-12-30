@@ -51,6 +51,7 @@ export async function checkThemeReload(page: Page, theme: "light" | "dark", capt
   await page.goto("/en/icon-check");
   const toggle = page.getByRole("button", { name: "Toggle theme" });
   const menu = page.getByRole("button", { name: "Open navigation", includeHidden: true });
+  const language = page.getByRole("button", { name: "Italiano", exact: true });
   const active = theme === "dark" ? "moon" : "sun";
   const inactive = theme === "dark" ? "sun" : "moon";
   async function expectThemeIcon() {
@@ -68,12 +69,14 @@ export async function checkThemeReload(page: Page, theme: "light" | "dark", capt
   try {
     await page.reload({ waitUntil: "commit" });
     await expect(menu).toBeDisabled();
+    await expect(language).toBeDisabled();
     await expectThemeIcon();
     if (capturePath) await page.screenshot({ path: capturePath });
   } finally {
     resume();
   }
   await expect(menu).toBeEnabled();
+  await expect(language).toBeEnabled();
   await expect(toggle).toHaveAttribute("aria-pressed", String(theme === "dark"));
   await expectThemeIcon();
 }
