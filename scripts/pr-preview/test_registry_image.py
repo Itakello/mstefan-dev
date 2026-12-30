@@ -1,3 +1,5 @@
+import contextlib
+import importlib.util
 import hashlib
 import io
 import json
@@ -132,7 +134,7 @@ class RegistryTests(unittest.TestCase):
                 return Response(values[digest])
         artifact = {'head': HEAD, 'id': 12, 'size': 100, 'digest': 'sha256:' + 'b' * 64,
                     'source': 'registry', 'imageDigest': root['digest']}
-        with tempfile.TemporaryDirectory() as temp, patch.object(host, 'image_headroom'), \
+        with tempfile.TemporaryDirectory() as temp, patch.object(host, 'STATE', Path(temp)), patch.object(host, 'image_headroom'), \
              patch.object(host.shutil, 'disk_usage') as space, patch.object(host, 'command', return_value=b'/private/tmp') as command, \
              patch.object(host._validation, 'MAX_IMAGE_ALLOCATION', 128 * 1024), \
              patch.object(host._registry, 'Registry', return_value=Source()):
@@ -228,6 +230,142 @@ class RegistryTests(unittest.TestCase):
         source.opener.open.side_effect = HTTPError('https://ghcr.io', 307, '', {'Location': 'https://attacker.example/blob'}, None)
         with self.assertRaises(ValueError):
             source.open('blobs', 'sha256:' + 'a' * 64)
+
+
+class RegistryRetryTests(unittest.TestCase):
+    def setUp(self):
+        spec = importlib.util.spec_from_file_location('retry_host', Path(__file__).with_name('private-host.py'))
+        self.host = host = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(host)
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.state = Path(tmp.name)
+        self.cache = self.state / 'verified-download'
+        self.proof = self.state / 'proof.json'
+        self.tag = 'mstefan-dev-preview:pr-173-' + HEAD
+        values, root, _ = fixture()
+        self.artifact = {'head': HEAD, 'id': 12, 'size': 100, 'digest': 'sha256:' + 'b' * 64,
+                         'pr': 173, 'runId': 42, 'source': 'registry', 'imageDigest': root['digest']}
+        stack = contextlib.ExitStack()
+        self.addCleanup(stack.close)
+        stack.enter_context(patch.object(host, 'STATE', self.state))
+        original = Path.lstat
+        def root_metadata(path, **kwargs):
+            info = original(path, **kwargs)
+            return unittest.mock.Mock(st_mode=info.st_mode, st_uid=0, st_size=info.st_size)
+        stack.enter_context(patch.object(Path, 'lstat', root_metadata))
+        stack.enter_context(patch.object(host.os, 'fchown'))
+        stack.enter_context(patch.object(host.shutil, 'disk_usage')).return_value.free = 64 * 1024**3
+        self.capacity = stack.enter_context(patch.object(host, 'image_headroom'))
+        self.source = stack.enter_context(patch.object(host._registry, 'Registry'))
+        self.source.return_value.open.side_effect = lambda kind, digest: Response(values[digest])
+        self.verify = stack.enter_context(patch.object(host, 'archive_image_id', wraps=host.archive_image_id))
+        self.lease = stack.enter_context(patch.object(host, 'image_load_lease'))
+        self.lease.return_value.__enter__.return_value = '/socket'
+        self.command = stack.enter_context(patch.object(host, 'command', side_effect=self.docker))
+
+    def docker(self, *args, **kwargs):
+        if 'info' in args:
+            return b'/var/tmp'
+        if 'ls' in args or 'load' in args:
+            return b''
+        return encoded({'Id': self.artifact['imageDigest'],
+                        'Config': {'User': 'node', 'Labels': {'org.opencontainers.image.revision': HEAD}}})
+
+    def load(self):
+        return self.host.download_image(self.artifact, 'test', persistent=True,
+                                        proof_path=self.proof, local_tag=self.tag)
+
+    def contend(self, error):
+        self.lease.return_value.__enter__.side_effect = error
+        with self.assertRaises(type(error)):
+            self.load()
+        self.lease.return_value.__enter__.side_effect = None
+        self.assertTrue((self.cache / 'preview.tar').is_file())
+
+    def test_lock_retry_reuses_verified_archive_and_rechecks_capacity(self):
+        self.contend(BlockingIOError())
+        self.source.reset_mock()
+        self.capacity.reset_mock()
+        self.assertEqual(self.load(), self.artifact['imageDigest'])
+        self.source.assert_not_called()
+        self.verify.assert_called_once()
+        self.assertGreater(self.capacity.call_args.args[0], 0)
+        self.assertFalse((self.cache / 'preview.tar').exists())
+
+    def test_retry_skips_staging_reserve_but_checks_docker_capacity(self):
+        self.contend(BlockingIOError())
+        def disk_usage(path):
+            return unittest.mock.Mock(free=(7 if path == self.state else 12) * 1024**3)
+        with patch.object(self.host.shutil, 'disk_usage', side_effect=disk_usage):
+            self.assertEqual(self.load(), self.artifact['imageDigest'])
+            with self.assertRaisesRegex(ValueError, 'preview image disk headroom'):
+                self.load()
+        self.contend(BlockingIOError())
+        with patch.object(self.host.shutil, 'disk_usage', return_value=unittest.mock.Mock(free=7 * 1024**3)):
+            with self.assertRaisesRegex(ValueError, 'Docker image disk headroom'):
+                self.load()
+
+    def test_registry_staging_uses_cache_filesystem(self):
+        with patch.object(self.host._registry, 'download_registry_image',
+                          wraps=self.host._registry.download_registry_image) as download:
+            self.contend(BlockingIOError())
+            self.assertEqual(download.call_args.args[1], self.cache / 'preview.tar')
+
+    def test_incomplete_download_is_removed_before_next_cycle(self):
+        self.cache.mkdir(mode=0o700)
+        (self.cache / 'preview.tar').write_bytes(b'partial')
+        self.host.prune_retry_cache({173: HEAD})
+        self.assertFalse(self.cache.exists())
+
+    def test_interrupted_receipt_write_recovers_on_next_cycle(self):
+        self.cache.mkdir(mode=0o700)
+        (self.cache / 'preview.tar').write_bytes(b'archive')
+        (self.cache / 'receipt.tmp').write_bytes(b'{')
+        self.host.prune_retry_cache({173: HEAD})
+        self.assertFalse(self.cache.exists())
+        self.contend(BlockingIOError())
+        self.assertEqual(self.load(), self.artifact['imageDigest'])
+
+    def test_repeated_busy_lock_does_not_extend_lifetime(self):
+        self.contend(BlockingIOError())
+        receipt = self.cache / 'receipt.json'
+        original = receipt.read_bytes()
+        with patch.object(self.host.time, 'time', return_value=self.host.time.time() + 30):
+            self.contend(BlockingIOError())
+        self.assertEqual(receipt.read_bytes(), original)
+        self.verify.assert_called_once()
+
+    def test_corrupt_archive_never_reaches_docker(self):
+        self.contend(ValueError('Host build queue busy'))
+        path = self.cache / 'preview.tar'
+        path.write_bytes(b'x' * path.stat().st_size)
+        self.source.side_effect = ValueError('offline')
+        with self.assertRaises(ValueError):
+            self.load()
+        self.assertFalse(any('load' in call.args for call in self.command.call_args_list))
+
+    def test_changed_publication_requires_fresh_verification(self):
+        self.contend(BlockingIOError())
+        self.artifact.update(id=13, runId=43, digest='sha256:' + 'c' * 64)
+        self.proof.unlink(missing_ok=True)
+        self.load()
+        self.assertEqual(self.verify.call_count, 2)
+
+    def test_other_failures_do_not_retain_archive(self):
+        self.lease.return_value.__enter__.side_effect = ValueError('unrelated')
+        with self.assertRaises(ValueError):
+            self.load()
+        self.assertFalse((self.cache / 'preview.tar').exists())
+
+    def test_expiry_and_closed_pr_purge_retained_archive(self):
+        self.contend(BlockingIOError())
+        with patch.object(self.host.time, 'time', return_value=self.host.time.time() + 601):
+            self.host.prune_retry_cache({173: HEAD})
+        self.assertFalse((self.cache / 'preview.tar').exists())
+        self.contend(BlockingIOError())
+        self.host.prune_retry_cache({})
+        self.assertFalse((self.cache / 'preview.tar').exists())
 
 
 if __name__ == '__main__':
