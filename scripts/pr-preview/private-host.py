@@ -116,7 +116,7 @@ def image_headroom(allocation):
 
 
 @contextlib.contextmanager
-def image_load_lease():
+def controller_lock():
     # The installed controller is the authority for the host queue and its lock.
     sys.dont_write_bytecode = True
     loader = importlib.machinery.SourceFileLoader("preview_ghcr_cache", "/usr/local/sbin/mstefan-ghcr-cache-retention")
@@ -126,6 +126,26 @@ def image_load_lease():
     loader.exec_module(module)
     with Path(module.CONTROLLER_LOCK).open("r") as lock:
         fcntl.flock(lock.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+        yield module
+
+
+class DownloadDeferred(Exception):
+    pass
+
+
+def check_download_slot():
+    # Only sample availability. Release the lock before any network transfer.
+    try:
+        with controller_lock() as controller:
+            if not controller.queue_idle():
+                raise DownloadDeferred("queue_busy")
+    except BlockingIOError as error:
+        raise DownloadDeferred("lock_busy") from error
+
+
+@contextlib.contextmanager
+def image_load_lease():
+    with controller_lock() as module:
         with module.idle_lease() as endpoint:
             if not endpoint:
                 raise ValueError("Host build queue busy")
@@ -293,6 +313,11 @@ def download_image(artifact, token, *, persistent=False, proof_path=None, local_
         raise ValueError("Invalid artifact")
     if type(artifact["id"]) is not int or artifact["id"] < 1 or not 0 < artifact["size"] <= 750 * 1024**2:
         raise ValueError("Artifact bounds exceeded")
+    cacheable = persistent and artifact.get("source") == "registry"
+    tag = local_tag if artifact.get("source") == "registry" and local_tag else "mstefan-dev-preview:" + artifact["head"]
+    cached = read_retry_cache(artifact, tag) if cacheable else None
+    if persistent and not cached:
+        check_download_slot()
     if artifact.get("source") != "registry":
         try:
             git_request(f"/actions/artifacts/{artifact['id']}/zip", token)
@@ -307,10 +332,7 @@ def download_image(artifact, token, *, persistent=False, proof_path=None, local_
 
     if persistent:
         image_headroom(0)
-    cacheable = persistent and artifact.get("source") == "registry"
     scratch = STATE if cacheable else Path("/var/tmp")
-    tag = local_tag if artifact.get("source") == "registry" and local_tag else "mstefan-dev-preview:" + artifact["head"]
-    cached = read_retry_cache(artifact, tag) if cacheable else None
     docker_dir = command("docker", "info", "--format", "{{.DockerRootDir}}").decode().strip()
     if not docker_dir.startswith("/") or shutil.disk_usage(docker_dir).free < 8 * 1024**3:
         raise ValueError("Insufficient Docker image disk headroom")
@@ -782,6 +804,9 @@ class Pilot:
                 self.drop_children(keep=old)
                 self.drop_images(keep=old)
                 return "PR moved during build"
+        except DownloadDeferred as error:
+            print(f"Private preview download deferred pr={self.number} reason={error}", flush=True)
+            return "waiting for Docker"
         except Exception:
             self.drop_children(keep=old)
             shutil.rmtree(self.directory / head, ignore_errors=True)

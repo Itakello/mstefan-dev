@@ -124,6 +124,17 @@ class LifecycleTests(unittest.TestCase):
                 self.assertEqual(host.read_json(self.pilot.manifest), {"head": old})
         self.assertEqual(self.effects.serve.call_args_list, [unittest.mock.call(old), unittest.mock.call(old)])
 
+    def test_busy_preflight_preserves_running_preview(self):
+        old = "c" * 40
+        self.pilot.manifest.write_text(host.json.dumps({"head": old}))
+        self.effects.resolve.return_value = self.artifact
+        self.effects.healthy.return_value = True
+        with patch.object(host, "download_image", side_effect=host.DownloadDeferred("lock_busy")):
+            self.assertEqual(self.pilot.reconcile(), "waiting for Docker")
+        self.assertEqual(host.read_json(self.pilot.manifest), {"head": old})
+        self.effects.start.assert_not_called()
+        self.effects.drop_images.assert_not_called()
+
     def test_pending_build_renews_the_working_preview_without_loading_a_candidate(self):
         old = "c" * 40
         self.pilot.manifest.write_text(host.json.dumps({"head": old}))
@@ -684,6 +695,14 @@ class AutomaticTests(unittest.TestCase):
                 host.persistent_reconcile(self.config, 'test')
             self.assertEqual(host.persistent_reconcile(self.config, 'test'), {3: 'ready'})
             self.assertEqual(admit.call_count, 2)
+
+    def test_busy_docker_defers_one_candidate_per_timer_cycle(self):
+        rows = [self.pr(3), self.pr(8)]
+        with patch.object(host, 'git_request', side_effect=self.github(rows)), \
+             patch.object(host.Pilot, 'reconcile', return_value='waiting for Docker') as admit:
+            for number in (3, 8, 3):
+                self.assertEqual(host.persistent_reconcile(self.config, 'test'), {number: 'waiting for Docker'})
+            self.assertEqual(admit.call_count, 3)
 
     def test_waiting_first_does_not_delay_ready_candidate(self):
         rows = [self.pr(3), self.pr(8)]
