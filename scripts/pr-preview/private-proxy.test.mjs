@@ -41,7 +41,9 @@ test('private preview routing and boundaries', async t => {
   let received;
   const child = createServer((req, res) => {
     received = { url: req.url, headers: req.headers };
-    if (req.url === '/external-redirect') {
+    if (req.headers.rsc === '1') {
+      res.writeHead(200, { 'Content-Type': 'text/x-component' });
+    } else if (req.url === '/external-redirect') {
       res.writeHead(302, { Location: 'https://example.invalid/steal' });
     } else if (req.url === '/safe-redirect') {
       res.writeHead(307, { Location: '/it/about' });
@@ -94,6 +96,23 @@ test('private preview routing and boundaries', async t => {
       assert.equal(headResult.status, 200);
       assert.equal(headResult.body, '');
       assert.equal((await send(proxySocket, '/en/about', 'POST')).status, 405);
+    });
+    await t.test('client navigation reaches the preview as a component request', async () => {
+      await save(route);
+      const navigation = {
+        rsc: '1',
+        'next-router-state-tree': encodeURIComponent(JSON.stringify(['', { children: ['it', {}] }])),
+        'next-router-prefetch': '1',
+        'next-router-segment-prefetch': '/_tree',
+        'next-url': '/it',
+      };
+      const result = await send(proxySocket, '/en?_rsc=abc', 'GET', {
+        ...navigation, cookie: 'session=test', authorization: 'Bearer test', 'next-action': 'ignored',
+      });
+      assert.equal(result.headers['content-type'], 'text/x-component');
+      assert.equal(received.url, '/en?_rsc=abc');
+      for (const [name, value] of Object.entries(navigation)) assert.equal(received.headers[name], value);
+      for (const name of ['cookie', 'authorization', 'next-action']) assert.equal(received.headers[name], undefined);
     });
     await t.test('published uploads and screenshot store are available on active routes', async () => {
       for (const path of ['/api/media/file/my_photo-1.jpeg', '/api/documents/file/my%20file.pdf']) {
