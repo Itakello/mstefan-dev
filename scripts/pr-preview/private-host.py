@@ -302,12 +302,13 @@ def download_image(artifact, token, *, persistent=False, proof_path=None, local_
         image_headroom(0)
     cacheable = persistent and artifact.get("source") == "registry"
     scratch = STATE if cacheable else Path("/var/tmp")
-    docker_dir = command("docker", "info", "--format", "{{.DockerRootDir}}").decode().strip()
-    if not docker_dir.startswith("/") or min(shutil.disk_usage(path).free
-        for path in (scratch, docker_dir)) < 8 * 1024**3:
-        raise ValueError("Insufficient preview image disk headroom")
     tag = local_tag if artifact.get("source") == "registry" and local_tag else "mstefan-dev-preview:" + artifact["head"]
     cached = read_retry_cache(artifact, tag) if cacheable else None
+    docker_dir = command("docker", "info", "--format", "{{.DockerRootDir}}").decode().strip()
+    if not docker_dir.startswith("/") or shutil.disk_usage(docker_dir).free < 8 * 1024**3:
+        raise ValueError("Insufficient Docker image disk headroom")
+    if not cached and shutil.disk_usage(scratch).free < 8 * 1024**3:
+        raise ValueError("Insufficient preview image disk headroom")
     staging = registry_staging(cached) if cacheable else tempfile.TemporaryDirectory(prefix="preview-download-", dir=scratch)
     with staging as temp:
         image = Path(temp) / "preview.tar"

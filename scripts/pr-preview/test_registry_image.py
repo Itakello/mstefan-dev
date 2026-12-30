@@ -293,6 +293,19 @@ class RegistryRetryTests(unittest.TestCase):
         self.assertGreater(self.capacity.call_args.args[0], 0)
         self.assertFalse((self.cache / 'preview.tar').exists())
 
+    def test_retry_skips_staging_reserve_but_checks_docker_capacity(self):
+        self.contend(BlockingIOError())
+        def disk_usage(path):
+            return unittest.mock.Mock(free=(7 if path == self.state else 12) * 1024**3)
+        with patch.object(self.host.shutil, 'disk_usage', side_effect=disk_usage):
+            self.assertEqual(self.load(), self.artifact['imageDigest'])
+            with self.assertRaisesRegex(ValueError, 'preview image disk headroom'):
+                self.load()
+        self.contend(BlockingIOError())
+        with patch.object(self.host.shutil, 'disk_usage', return_value=unittest.mock.Mock(free=7 * 1024**3)):
+            with self.assertRaisesRegex(ValueError, 'Docker image disk headroom'):
+                self.load()
+
     def test_registry_staging_uses_cache_filesystem(self):
         with patch.object(self.host._registry, 'download_registry_image',
                           wraps=self.host._registry.download_registry_image) as download:
