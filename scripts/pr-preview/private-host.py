@@ -261,15 +261,24 @@ def read_retry_cache(artifact, tag):
 
 
 def save_retry_cache(image, artifact, tag, allocation):
-    clear_retry_cache()
-    directory = STATE / "verified-download"
-    directory.mkdir(mode=0o700)
-    destination = directory / "preview.tar"
+    directory = image.parent
     image.chmod(0o600)
-    image.replace(destination)
     receipt = {"identity": retry_identity(artifact, tag), "expires_at": int(time.time()) + RETRY_TTL,
-               "checksum": archive_checksum(destination), "allocation": allocation}
+               "checksum": archive_checksum(image), "allocation": allocation}
     atomic_json(directory / "receipt.json", receipt)
+
+
+@contextlib.contextmanager
+def registry_staging(cached):
+    directory = STATE / "verified-download"
+    if not cached:
+        directory.mkdir(mode=0o700)
+    try:
+        yield directory
+    finally:
+        # An interrupted download has no receipt and is pruned on the next cycle.
+        if directory.exists() and not (directory / "receipt.json").exists():
+            clear_retry_cache()
 
 
 def download_image(artifact, token, *, persistent=False, proof_path=None, local_tag=None):
@@ -291,15 +300,17 @@ def download_image(artifact, token, *, persistent=False, proof_path=None, local_
 
     if persistent:
         image_headroom(0)
+    cacheable = persistent and artifact.get("source") == "registry"
+    scratch = STATE if cacheable else Path("/var/tmp")
     docker_dir = command("docker", "info", "--format", "{{.DockerRootDir}}").decode().strip()
     if not docker_dir.startswith("/") or min(shutil.disk_usage(path).free
-        for path in ("/var/tmp", docker_dir)) < 8 * 1024**3:
+        for path in (scratch, docker_dir)) < 8 * 1024**3:
         raise ValueError("Insufficient preview image disk headroom")
-    cacheable = persistent and artifact.get("source") == "registry"
     tag = local_tag if artifact.get("source") == "registry" and local_tag else "mstefan-dev-preview:" + artifact["head"]
     cached = read_retry_cache(artifact, tag) if cacheable else None
-    with tempfile.TemporaryDirectory(prefix="preview-download-", dir="/var/tmp") as temp:
-        image = STATE / "verified-download" / "preview.tar" if cached else Path(temp) / "preview.tar"
+    staging = registry_staging(cached) if cacheable else tempfile.TemporaryDirectory(prefix="preview-download-", dir=scratch)
+    with staging as temp:
+        image = Path(temp) / "preview.tar"
         if cached:
             allocation = cached["allocation"]
             try:

@@ -134,7 +134,7 @@ class RegistryTests(unittest.TestCase):
                 return Response(values[digest])
         artifact = {'head': HEAD, 'id': 12, 'size': 100, 'digest': 'sha256:' + 'b' * 64,
                     'source': 'registry', 'imageDigest': root['digest']}
-        with tempfile.TemporaryDirectory() as temp, patch.object(host, 'image_headroom'), \
+        with tempfile.TemporaryDirectory() as temp, patch.object(host, 'STATE', Path(temp)), patch.object(host, 'image_headroom'), \
              patch.object(host.shutil, 'disk_usage') as space, patch.object(host, 'command', return_value=b'/private/tmp') as command, \
              patch.object(host._validation, 'MAX_IMAGE_ALLOCATION', 128 * 1024), \
              patch.object(host._registry, 'Registry', return_value=Source()):
@@ -292,6 +292,18 @@ class RegistryRetryTests(unittest.TestCase):
         self.verify.assert_called_once()
         self.assertGreater(self.capacity.call_args.args[0], 0)
         self.assertFalse((self.cache / 'preview.tar').exists())
+
+    def test_registry_staging_uses_cache_filesystem(self):
+        with patch.object(self.host._registry, 'download_registry_image',
+                          wraps=self.host._registry.download_registry_image) as download:
+            self.contend(BlockingIOError())
+            self.assertEqual(download.call_args.args[1], self.cache / 'preview.tar')
+
+    def test_incomplete_download_is_removed_before_next_cycle(self):
+        self.cache.mkdir(mode=0o700)
+        (self.cache / 'preview.tar').write_bytes(b'partial')
+        self.host.prune_retry_cache({173: HEAD})
+        self.assertFalse(self.cache.exists())
 
     def test_repeated_busy_lock_does_not_extend_lifetime(self):
         self.contend(BlockingIOError())
