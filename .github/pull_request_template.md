@@ -1,5 +1,3 @@
-<!-- itakello-policy: pr-template@3 -->
-
 <!--
 Explain the concrete problem or missing capability and the resulting behavior. Add an example or the reason for a non-obvious choice when useful.
 
