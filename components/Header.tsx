@@ -171,7 +171,7 @@ export function Header({ locale }: { locale: Locale }) {
           </Link>
         ))}
         <div className="grid gap-1 border-black/10 max-md:mt-1 max-md:border-t max-md:pt-2 md:flex dark:border-white/10">
-          <LanguageSelector locale={locale} compactOnDesktop />
+          <LanguageSelector locale={locale} compactOnDesktop disabled={!ready} />
           <button
             type="button"
             aria-label={copy.header.themeToggle}

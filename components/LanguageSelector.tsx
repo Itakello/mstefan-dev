@@ -35,7 +35,7 @@ function Flag({ locale }: { locale: Locale }) {
 
 const optionClass = "flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm transition-colors hover:bg-black/5 dark:hover:bg-white/10 forced-colors:focus-visible:outline forced-colors:focus-visible:outline-2 forced-colors:focus-visible:outline-offset-2";
 
-export function LanguageSelector({ locale, compactOnDesktop = false }: { locale: Locale; compactOnDesktop?: boolean }) {
+export function LanguageSelector({ locale, compactOnDesktop = false, disabled = false }: { locale: Locale; compactOnDesktop?: boolean; disabled?: boolean }) {
   const pathname = usePathname();
   const copy = getCopy(locale);
   const itemRefs = useRef<Array<HTMLButtonElement | null>>([]);
@@ -61,7 +61,7 @@ export function LanguageSelector({ locale, compactOnDesktop = false }: { locale:
   if (otherLocales.length === 1) {
     const [nextLocale] = otherLocales;
     return (
-      <button type="button" lang={nextLocale} className={compactOnDesktop ? `${optionClass} md:size-9 md:justify-center md:p-0` : optionClass} onClick={() => selectLocale(nextLocale)}>
+      <button type="button" disabled={disabled} lang={nextLocale} className={compactOnDesktop ? `${optionClass} md:size-9 md:justify-center md:p-0` : optionClass} onClick={() => selectLocale(nextLocale)}>
         <span className="language-flag relative shrink-0 [&>svg:first-child]:absolute [&>svg:first-child]:hidden">
           <Flag locale={locale} />
           <Flag locale={nextLocale} />
@@ -78,6 +78,7 @@ export function LanguageSelector({ locale, compactOnDesktop = false }: { locale:
           key={optionLocale}
           ref={(element) => { itemRefs.current[index] = element; }}
           type="button"
+          disabled={disabled}
           role="menuitemradio"
           aria-checked={locale === optionLocale}
           onClick={() => selectLocale(optionLocale)}
