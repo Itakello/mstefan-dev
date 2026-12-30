@@ -1,3 +1,4 @@
+import { workflowHistory } from './workflow-history.mjs';
 import { visualReuse } from './base-update.mjs';
 import { appendFileSync, readFileSync, readdirSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -441,19 +442,8 @@ async function settledCost(github, run, job, paid, reserved, trustedSha) {
 
 export async function paidAttempts(github, now = Date.now(), currentRun, expectedMicroUsd, trustedSha) {
   // Include waiting workflows within GitHub's 35-day lifetime, not just newly created runs.
-  const since = encodeURIComponent(new Date(now - 36*86400000).toISOString());
   const cutoff = now - 86400000 - 600000; // A reservation can precede its request by the job's 10-minute limit.
-  const runs = [];
-  let total;
-  for (let page = 1; page <= 10; page++) {
-    const batch = await github(`/actions/workflows/ai-visual-review.yml/runs?created=%3E%3D${since}&per_page=100&page=${page}`);
-    ensure(Number.isSafeInteger(batch.total_count) && batch.total_count <= 1000 && Array.isArray(batch.workflow_runs), 'Paid attempt history truncated');
-    total ??= batch.total_count;
-    ensure(total === batch.total_count, 'Paid attempt history changed');
-    runs.push(...batch.workflow_runs);
-    if (runs.length === total) break;
-  }
-  ensure(runs.length === total && new Set(runs.map(run => run.id)).size === total, 'Paid attempt history truncated or duplicated');
+  const runs = await workflowHistory(github, 'ai-visual-review.yml', now, 'Paid attempt');
   let count = 0, microUsd = 0, currentReserved = false;
   for (const run of runs) {
     ensure(Number.isSafeInteger(run.id) && Number.isFinite(Date.parse(run.updated_at)), 'Invalid paid attempt run');
