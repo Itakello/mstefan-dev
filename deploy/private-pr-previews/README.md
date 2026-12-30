@@ -23,10 +23,12 @@ lock and Docker build queue lease. If either is busy, the host retains one
 verified registry archive for up to ten minutes. The next cycle prioritizes its
 PR before rotating to other candidates. A retry checks the current
 publication, the archive checksum and disk capacity before loading. The host
-discards stale archives when the PR closes or changes revision.
-It accepts only
-a build workflow matching the protected base at the dispatch revision, and it
-rereads state after deploying the image. The container has no Docker networking,
+discards stale archives when the PR closes or changes revision. To confirm
+a retry reused the archive, look for `Private preview archive retained` and
+`Private preview archive reused` for the same PR and head in the service journal.
+
+The host checks the build workflow against the protected base at the dispatch
+revision and rereads state after deploying the image. The container has no Docker networking,
 published ports, or durable application data. The host reaches it through a
 Unix socket in its own directory. The trusted host seals that directory before
 the unprivileged loopback proxy can route to it. GitHub receives a deployment
