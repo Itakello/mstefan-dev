@@ -1,0 +1,31 @@
+deploy/event/controller.py
+  s_9bb90594c623f7::t_f746feccaa61bf 188,193
+docs/automation/auto-documentation.md
+  s_9bb90594c623f7::t_f746feccaa61bf 46
+tests/pr-edit-workflows.test.mjs
+  s_9bb90594c623f7::t_f746feccaa61bf 10
+.github/pull_request_template.md
+  s_9bb90594c623f7::t_f746feccaa61bf 2
+.github/PR_POLICY.md
+  s_9bb90594c623f7::t_f746feccaa61bf 7,9,11
+AGENTS.md
+  s_9bb90594c623f7::t_f746feccaa61bf 5,39
+deploy/event/test_controller.py
+  s_9bb90594c623f7::t_f746feccaa61bf 582
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "7c17e22f21ba9d6d1dd82d76d0ead4bf1480225c",
+  "prompts": {},
+  "sessions": {
+    "s_9bb90594c623f7": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c7c2-cd08-7ce3-b1ee-6f01510cc5ca",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
