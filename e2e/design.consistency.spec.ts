@@ -684,3 +684,50 @@ for (const theme of ["light", "dark"] as const) {
     await expect(resources.getByRole("link", { name: "Codice sorgente", exact: true })).toBeInViewport();
   });
 }
+
+for (const width of [1024, 390]) {
+  test(`manual theme reveal at ${width}px preserves keyboard focus`, async ({ page }, testInfo) => {
+    await page.setViewportSize({ width, height: 640 });
+    await page.emulateMedia({ colorScheme: "light", reducedMotion: "no-preference" });
+    await page.goto("/en");
+    await stablePage(page);
+    await expect(page.locator("button[aria-controls=site-navigation]")).toBeEnabled();
+    if (width === 390) await page.getByRole("button", { name: "Open navigation" }).press("Enter");
+    const toggle = page.getByRole("button", { name: "Toggle theme" });
+    await page.keyboard.press("Tab");
+    await toggle.focus();
+    const capture = async (state: string, animations: "allow" | "disabled" = "allow") => {
+      await expect(toggle).toBeFocused();
+      await expect(page.locator("header :focus-visible")).toBeVisible();
+      await page.screenshot({ animations, path: testInfo.outputPath(`theme-reveal-${width}-${state}.png`) });
+    };
+
+    for (const theme of ["dark", "light"]) {
+      await capture(`to-${theme}-before`);
+      const pause = await page.addStyleTag({ content: `
+        ::view-transition-old(root), ::view-transition-new(root) { animation-play-state: paused; }
+      ` });
+      await toggle.press("Enter");
+      await page.waitForFunction(() => document.documentElement.matches(":active-view-transition"));
+      await page.waitForFunction(() => document.getAnimations().some(a => a.playState === "paused"));
+      await page.evaluate(() => {
+        for (const animation of document.getAnimations()) {
+          if (animation.playState === "paused") animation.currentTime = Number(animation.effect?.getComputedTiming().endTime) / 2;
+        }
+      });
+      await capture(`to-${theme}-mid`);
+      await pause.evaluate(node => node.parentNode!.removeChild(node));
+      await page.waitForFunction(() => !document.documentElement.matches(":active-view-transition"));
+      await expect(toggle).toHaveAttribute("aria-pressed", String(theme === "dark"));
+      await capture(`to-${theme}-settled`);
+    }
+
+    for (const mode of ["reduced-motion", "forced-colors"]) {
+      await page.emulateMedia({ reducedMotion: mode === "reduced-motion" ? "reduce" : "no-preference", forcedColors: mode === "forced-colors" ? "active" : "none" });
+      await toggle.press("Enter");
+      await expect(toggle).toHaveAttribute("aria-pressed", String(mode === "reduced-motion"));
+      await expect(page.locator(":active-view-transition")).toHaveCount(0);
+      await capture(mode, "disabled");
+    }
+  });
+}

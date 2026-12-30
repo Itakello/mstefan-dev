@@ -89,7 +89,22 @@ export function Header({ locale }: { locale: Locale }) {
     };
   }, [pathname]);
 
-  function toggleTheme() {
+  function toggleTheme(event: React.MouseEvent<HTMLButtonElement>) {
+    if (document.startViewTransition && matchMedia("(prefers-reduced-motion: no-preference) and (forced-colors: none)").matches) {
+      const button = event.currentTarget.getBoundingClientRect();
+      const x = button.left + button.width / 2;
+      const y = button.top + button.height / 2;
+      const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+      const style = document.documentElement.style;
+      style.setProperty("--theme-origin", `${x}px ${y}px`);
+      style.setProperty("--theme-radius", `${radius}px`);
+      document.startViewTransition(() => flushSync(applyThemeChange));
+    } else {
+      applyThemeChange();
+    }
+  }
+
+  function applyThemeChange() {
     const nextDark = !document.documentElement.classList.contains("dark");
     pageDark = nextDark;
     setIsDark(nextDark);
