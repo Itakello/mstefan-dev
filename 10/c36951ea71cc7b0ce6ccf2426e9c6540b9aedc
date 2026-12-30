@@ -1,0 +1,14 @@
+scripts/check-pr-body.mjs
+  h_3555645a0dff85 1-611
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "10c36951ea71cc7b0ce6ccf2426e9c6540b9aedc",
+  "prompts": {},
+  "humans": {
+    "h_3555645a0dff85": {
+      "author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
