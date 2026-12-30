@@ -134,7 +134,8 @@ class RegistryTests(unittest.TestCase):
                 return Response(values[digest])
         artifact = {'head': HEAD, 'id': 12, 'size': 100, 'digest': 'sha256:' + 'b' * 64,
                     'source': 'registry', 'imageDigest': root['digest']}
-        with tempfile.TemporaryDirectory() as temp, patch.object(host, 'STATE', Path(temp)), patch.object(host, 'image_headroom'), \
+        with tempfile.TemporaryDirectory() as temp, patch.object(host, 'STATE', Path(temp)), patch.object(host, 'check_download_slot'), \
+             patch.object(host, 'image_headroom'), \
              patch.object(host.shutil, 'disk_usage') as space, patch.object(host, 'command', return_value=b'/private/tmp') as command, \
              patch.object(host._validation, 'MAX_IMAGE_ALLOCATION', 128 * 1024), \
              patch.object(host._registry, 'Registry', return_value=Source()):
@@ -260,6 +261,8 @@ class RegistryRetryTests(unittest.TestCase):
         self.source = stack.enter_context(patch.object(host._registry, 'Registry'))
         self.source.return_value.open.side_effect = lambda kind, digest: Response(values[digest])
         self.verify = stack.enter_context(patch.object(host, 'archive_image_id', wraps=host.archive_image_id))
+        self.controller = stack.enter_context(patch.object(host, 'controller_lock'))
+        self.controller.return_value.__enter__.return_value.queue_idle.return_value = True
         self.lease = stack.enter_context(patch.object(host, 'image_load_lease'))
         self.lease.return_value.__enter__.return_value = '/socket'
         self.command = stack.enter_context(patch.object(host, 'command', side_effect=self.docker))
@@ -282,6 +285,32 @@ class RegistryRetryTests(unittest.TestCase):
             self.load()
         self.lease.return_value.__enter__.side_effect = None
         self.assertTrue((self.cache / 'preview.tar').is_file())
+
+    def test_busy_lock_or_queue_prevents_download_even_after_expiry(self):
+        self.contend(BlockingIOError())
+        self.source.reset_mock()
+        with patch.object(self.host.time, 'time', return_value=self.host.time.time() + 601):
+            self.controller.return_value.__enter__.side_effect = BlockingIOError()
+            with self.assertRaisesRegex(self.host.DownloadDeferred, 'lock_busy'):
+                self.load()
+            self.controller.return_value.__enter__.side_effect = None
+            self.controller.return_value.__enter__.return_value.queue_idle.return_value = False
+            with self.assertRaisesRegex(self.host.DownloadDeferred, 'queue_busy'):
+                self.load()
+        self.source.assert_not_called()
+        self.assertFalse(self.cache.exists())
+        self.verify.assert_called_once()
+
+    def test_controller_lock_is_released_before_download(self):
+        events = []
+        self.controller.return_value.__exit__.side_effect = lambda *args: events.append('released')
+        open_blob = self.source.return_value.open.side_effect
+        def read(*args):
+            self.assertEqual(events, ['released'])
+            return open_blob(*args)
+        self.source.return_value.open.side_effect = read
+        self.load()
+        self.lease.assert_called_once()
 
     def test_lock_retry_reuses_verified_archive_and_rechecks_capacity(self):
         self.contend(BlockingIOError())
