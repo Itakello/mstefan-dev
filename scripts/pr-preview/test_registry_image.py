@@ -318,6 +318,15 @@ class RegistryRetryTests(unittest.TestCase):
         self.host.prune_retry_cache({173: HEAD})
         self.assertFalse(self.cache.exists())
 
+    def test_interrupted_receipt_write_recovers_on_next_cycle(self):
+        self.cache.mkdir(mode=0o700)
+        (self.cache / 'preview.tar').write_bytes(b'archive')
+        (self.cache / 'receipt.tmp').write_bytes(b'{')
+        self.host.prune_retry_cache({173: HEAD})
+        self.assertFalse(self.cache.exists())
+        self.contend(BlockingIOError())
+        self.assertEqual(self.load(), self.artifact['imageDigest'])
+
     def test_repeated_busy_lock_does_not_extend_lifetime(self):
         self.contend(BlockingIOError())
         receipt = self.cache / 'receipt.json'

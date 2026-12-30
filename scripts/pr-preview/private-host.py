@@ -180,7 +180,7 @@ def retry_cache_metadata():
     info = directory.lstat()
     if not stat.S_ISDIR(info.st_mode) or info.st_uid != 0 or info.st_mode & 0o077:
         raise ValueError("Unsafe verified download directory")
-    if any(path.name not in {"preview.tar", "receipt.json"} for path in directory.iterdir()):
+    if any(path.name not in {"preview.tar", "receipt.json", "receipt.tmp"} for path in directory.iterdir()):
         raise ValueError("Unexpected verified download contents")
     receipt = directory / "receipt.json"
     if not receipt.exists():
@@ -198,9 +198,9 @@ def clear_retry_cache():
         info = directory.lstat()
         if not stat.S_ISDIR(info.st_mode) or info.st_uid != 0 or info.st_mode & 0o077:
             raise ValueError("Unsafe verified download directory")
-        if any(path.name not in {"preview.tar", "receipt.json"} for path in directory.iterdir()):
+        if any(path.name not in {"preview.tar", "receipt.json", "receipt.tmp"} for path in directory.iterdir()):
             raise ValueError("Unexpected verified download contents")
-        for name in ("receipt.json", "preview.tar"):
+        for name in ("receipt.tmp", "receipt.json", "preview.tar"):
             (directory / name).unlink(missing_ok=True)
         directory.rmdir()
 
@@ -265,7 +265,14 @@ def save_retry_cache(image, artifact, tag, allocation):
     image.chmod(0o600)
     receipt = {"identity": retry_identity(artifact, tag), "expires_at": int(time.time()) + RETRY_TTL,
                "checksum": archive_checksum(image), "allocation": allocation}
-    atomic_json(directory / "receipt.json", receipt)
+    # A fixed staging name lets the next cycle discard an interrupted write.
+    staging = directory / "receipt.tmp"
+    with staging.open("x") as stream:
+        os.fchmod(stream.fileno(), 0o600)
+        json.dump(receipt, stream)
+        stream.flush()
+        os.fsync(stream.fileno())
+    staging.replace(directory / "receipt.json")
 
 
 @contextlib.contextmanager
