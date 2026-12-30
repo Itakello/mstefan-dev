@@ -136,16 +136,16 @@ test('malformed, truncated, refused and partial review cannot approve', () => {
   for (const response of [{status:'incomplete'},output({...clean,coverage:REQUIRED.slice(1)}),output({...clean,complete:false}),output({...clean,findings:[{rule:'rule'}]})]) assert.throws(() => reviewResult(response,REQUIRED));
   assert.throws(() => reviewResult({status:'completed',output:[{type:'message',content:[{type:'refusal'}]}]},REQUIRED));
 });
-test('full evidence inventory accepts 256 captures but rejects overflow and duplicates at both boundaries', async () => {
+test('full evidence inventory accepts 320 captures but rejects overflow and duplicates at both boundaries', async () => {
   const { mkdtempSync, rmSync } = await import('node:fs');
   const { tmpdir } = await import('node:os');
   const { join } = await import('node:path');
   const { spawnSync } = await import('node:child_process');
-  const names = [...REQUIRED, ...Array.from({length:256 - REQUIRED.length}, (_, index) => `media-evidence-${index}.png`)];
+  const names = [...REQUIRED, ...Array.from({length:320 - REQUIRED.length}, (_, index) => `media-evidence-${index}.png`)];
   verifyEvidence({...metadata,captures:names},names,pr,run,repository);
   assert.throws(() => verifyEvidence({...metadata,captures:[...names,'overflow.png']},[...names,'overflow.png'],pr,run,repository), /Image count/);
   assert.throws(() => verifyEvidence({...metadata,captures:[...names.slice(1),names[1]]},[...names.slice(1),names[1]],pr,run,repository), /duplicate names/);
-  for (const count of [256,257]) {
+  for (const count of [320,321]) {
     const directory = mkdtempSync(join(tmpdir(),'visual-capture-limit-'));
     try {
       const create = spawnSync('python3',['-c',`import sys,zipfile
@@ -154,9 +154,9 @@ with zipfile.ZipFile(sys.argv[1]+'/artifact.zip','w') as z:
  for index in range(int(sys.argv[2])): z.writestr(f'test-results/capture-{index}.png','png')`,directory,String(count)]);
       assert.equal(create.status,0);
       const result = spawnSync('python3',['scripts/visual-review/read-evidence.py',directory]);
-      if (count === 256) {
+      if (count === 320) {
         assert.equal(result.status,0);
-        assert.equal(JSON.parse(readFileSync(join(directory,'inventory.json'),'utf8')).captures.length,256);
+        assert.equal(JSON.parse(readFileSync(join(directory,'inventory.json'),'utf8')).captures.length,320);
       } else {
         assert.notEqual(result.status,0);
         assert.match(result.stderr.toString(),/Capture limit/);
@@ -1462,11 +1462,11 @@ test('only a verified automatic run can fall back after a provider outage', asyn
 
 test('visual batches preserve selected coverage, comparison context and total output allowance', () => {
   const data = Buffer.from([137,80,78,71,13,10,26,10]);
-  for (const count of [160,164,256]) {
+  for (const count of [160,164,256,300,308,320]) {
     const names = [...REQUIRED,...Array.from({length:count-REQUIRED.length},(_,i) => `workshop-area-${Math.floor(i/4)}-${['desktop-light','desktop-dark','mobile-light','mobile-dark'][i%4]}.png`)];
     const images = names.flatMap(name => [{name,data},{name:`base/${name}`,data}]);
     const batches = reviewBatches('full validated diff',images);
-    assert.equal(batches.length,count === 160 ? 1 : 2);
+    assert.equal(batches.length,count === 160 ? 1 : count > 304 ? 3 : 2);
     assert.equal(batches.reduce((sum,batch) => sum+batch.body.max_output_tokens,0),12000);
     assert.deepEqual(new Set(batches.flatMap(batch => batch.names)),new Set(names));
     for (const batch of batches) {
@@ -1492,6 +1492,9 @@ test('batch usage validates every provider receipt and never discounts missing o
   const response = id => ({id,model:'gpt-6.1-sol',service_tier:'default',status:'completed',usage:{input_tokens:10,output_tokens:20,total_tokens:30,input_tokens_details:{cached_tokens:0,cache_write_tokens:0}}});
   const aggregate = {responses:[response('resp_one'),response('resp_two')],microUsd:440};
   assert.equal(actualUsage(aggregate,180100).microUsd,440);
+  const three = {responses:[...aggregate.responses,response('resp_three')],microUsd:660};
+  assert.equal(actualUsage(three,180100).microUsd,660);
+  assert.throws(() => actualUsage({responses:[...three.responses,response('resp_four')],microUsd:880},180100),/Invalid batch usage/);
   for (const value of [{...aggregate,microUsd:439},{...aggregate,responses:[response('resp_one'),response('resp_one')]},{...aggregate,responses:[response('resp_one'),{}]},{...aggregate,responses:[response('resp_one'),aggregate]}]) assert.throws(() => actualUsage(value,180100));
   assert.throws(() => actualUsage(aggregate,439),/aggregate/);
 });
