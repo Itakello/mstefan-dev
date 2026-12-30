@@ -33,6 +33,7 @@ HEAD = re.compile(r"[0-9a-f]{40}\Z")
 DIGEST = re.compile(r"sha256:[0-9a-f]{64}\Z")
 OWNER = "dev.mstefan.private-preview"
 LEASE = 600
+CONTINUE_QUEUE = 75
 
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -840,17 +841,50 @@ def automatic_reconcile(config, token):
         except Exception as error:
             log_failure(error, number, "refresh")
             failed.append(number)
-    # One slow admission per pass preserves the other routes' ten-minute leases.
-    # Persist the attempt before resolving, so an unavailable image cannot starve later PRs.
-    if pending:
-        ordered = sorted(pending)
-        number = next((n for n in ordered if cursor is None or n > cursor["pr"]), ordered[0])
-        atomic_json(cursor_path, {"pr": number})
+    # Scan each waiting PR at most once. Only a successful admission can
+    # request another pass, and only for a verified remaining candidate.
+    ordered = sorted(pending)
+    if cursor is not None:
+        ordered.sort(key=lambda n: n <= cursor["pr"])
+    # An unstable preview may become unhealthy immediately after startup.
+    # Allow each PR only once in a chain of expedited runs.
+    burst_path = STATE / "queue-burst.json"
+    burst = read_json(burst_path)
+    if burst is None:
+        burst = []
+    if (not isinstance(burst, list) or len(burst) > 100
+        or any(type(n) is not int or not 0 < n < 1_000_000 for n in burst)):
+        raise ValueError("Malformed preview queue burst")
+    admitted = False
+    for number in ordered:
+        if number in burst:
+            continue
+        pilot = pending[number]
         try:
-            results[number] = pending[number].reconcile()
+            if admitted:
+                if len(burst) >= 100:
+                    break
+                candidate = pilot.resolve()
+                if candidate["state"] == "ready":
+                    results[number] = "queued"
+                    break
+                continue
+            atomic_json(cursor_path, {"pr": number})
+            results[number] = pilot.reconcile()
+            if results[number] == "waiting for trusted artifact":
+                continue
+            admitted = results[number] == "ready"
+            if not admitted or config["mode"] != "automatic":
+                break
+            burst.append(number)
         except Exception as error:
             log_failure(error, number, "admission")
             failed.append(number)
+            break
+    if not failed and "queued" in results.values():
+        atomic_json(burst_path, burst)
+    else:
+        burst_path.unlink(missing_ok=True)
     if failed:
         raise ValueError(f"Preview reconciliation failed for PRs {failed}; completed {results}")
     return results
@@ -878,7 +912,10 @@ def main():
         os.chown(socket_root, 0, cfg["proxy_gid"])
         socket_root.chmod(0o750)
         if cfg.get("mode") in {"opt-in", "automatic", "disabled"}:
-            print(f"Private previews: {persistent_reconcile(cfg, token)}")
+            results = persistent_reconcile(cfg, token)
+            print(f"Private previews: {results}")
+            if cfg["mode"] == "automatic" and "queued" in results.values():
+                return CONTINUE_QUEUE
             return
         pilot = Pilot(cfg, token)
         for path in (STATE / "sockets", pilot.directory):
@@ -890,7 +927,7 @@ def main():
 
 if __name__ == "__main__":
     try:
-        main()
+        raise SystemExit(main())
     except Exception as error:
         # Provider bodies, command arguments and signed download URLs stay out of logs.
         log_failure(error)
