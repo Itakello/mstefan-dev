@@ -540,3 +540,23 @@ test("First activation during hydration preserves gallery, dialog and Journey fo
     await mobilePage.close();
   }
 });
+
+test("Gmail signature icons load at native size on light and dark backgrounds", async ({ page, baseURL }, testInfo) => {
+  const icons = ["github", "linkedin", "x"];
+  const origin = new URL(baseURL!).origin;
+  // Gmail's Work signature uses these URLs for new messages and replies from the work aliases.
+  // The portfolio itself has no rendered references to this legacy asset directory.
+  for (const icon of icons) {
+    const response = await page.request.get(`${origin}/assets/icons/24px/${icon}.png`);
+    expect(response.status()).toBe(200);
+    expect(response.headers()["content-type"]).toContain("image/png");
+    expect(await response.body()).toEqual(await readFile(`public/assets/icons/24px/${icon}.png`));
+  }
+  await page.setViewportSize({ width: 640, height: 240 });
+  await page.setContent(`<body style="margin:0;font:14px system-ui">${["light", "dark"].map(theme =>
+    `<section style="padding:20px;background:${theme === "light" ? "#fff" : "#111"};color:${theme === "light" ? "#111" : "#fff"}"><div>Gmail signature · ${theme} · native 24×24</div><div style="display:flex;gap:40px;margin-top:16px">${icons.map(icon =>
+      `<div><img alt="${icon}" width="24" height="24" src="${origin}/assets/icons/24px/${icon}.png"><span style="margin-left:8px">${icon}</span></div>`).join("")}</div></section>`).join("")}</body>`);
+  await expect.poll(() => page.locator("img").evaluateAll(images => images.every(image =>
+    (image as HTMLImageElement).complete && (image as HTMLImageElement).naturalWidth === 24 && (image as HTMLImageElement).naturalHeight === 24))).toBe(true);
+  await page.screenshot({ path: testInfo.outputPath("gmail-signature-icons-native-light-dark.png") });
+});
