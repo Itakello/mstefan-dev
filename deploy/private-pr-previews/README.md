@@ -9,9 +9,12 @@ existing PR, run `gh workflow run private-preview-image.yml --ref master -f pr=N
 with its current full commit SHA.
 
 The host renews all healthy routes every reconciliation pass and admits one
-pending image at a time in rotation. The next pass starts about 30 seconds
-after the previous one finishes. The seven-minute service timeout leaves
-room for that delay before the ten-minute route leases expire. Each PR keeps its own private URL.
+ready image at a time in rotation. After a successful admission, a verified
+queued image triggers a fresh service run after one second. Otherwise the timer
+waits about 30 seconds. Each PR gets at most one admission per chain of immediate
+runs, so an unstable preview waits for the next timer tick before retrying.
+The seven-minute service timeout leaves room for that delay before the
+ten-minute route leases expire. Each PR keeps its own private URL.
 A new image load requires free space on the mounted containerd volume for its
 verified OCI content and estimated snapshot allocation, up to 4 GiB, plus the
 15 GiB deployment reserve and 1 GiB margin. The unpacked archive is separately
@@ -63,7 +66,7 @@ container before running reconciliation.
 
 Start the proxy and run the reconcile service once by hand. Verify both
 languages, the exact revision, the GitHub deployment URL, and a rejected
-unapproved client. Replay it and check it reuses the deployment. Enable the 90-second timer, then close the acceptance PR and verify that both
+unapproved client. Replay it and check it reuses the deployment. Enable the 30-second timer, then close the acceptance PR and verify that both
 the live link and its image and container disappear on a scheduled run. After
 acceptance, enable `MSTEFAN_PRIVATE_PREVIEWS_ENABLED=true`, then unset the pilot
 variable.
