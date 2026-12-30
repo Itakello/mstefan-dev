@@ -18,8 +18,11 @@ ten-minute route leases expire. Each PR keeps its own private URL.
 A new image load requires free space on the mounted containerd volume for its
 verified OCI content and estimated snapshot allocation, up to 4 GiB, plus the
 15 GiB deployment reserve and 1 GiB margin. The unpacked archive is separately
-bounded to 3 GiB. Loads recheck actual capacity under the existing deployment
-lock and Docker build queue lease. If either is busy, the host retains one
+bounded to 3 GiB. Before downloading, the host briefly checks the deployment
+lock and Docker queue. If busy, it waits for the next 30-second timer cycle.
+The lock is released before transfer. Loads recheck actual capacity under the
+deployment lock and Docker build queue lease. If contention starts during the
+transfer, the host retains one
 verified registry archive for up to ten minutes. The next cycle prioritizes its
 PR before rotating to other candidates. A retry checks the current
 publication, the archive checksum and disk capacity before loading. The host
