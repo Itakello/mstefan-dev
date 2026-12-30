@@ -1,4 +1,11 @@
 import { expect, test } from "@playwright/test";
+import { checkThemeReload } from "./visual-ready";
+
+for (const theme of ["light", "dark"] as const) {
+  test(`reload keeps the ${theme} theme icon before and after hydration`, async ({ page }) => {
+    await checkThemeReload(page, theme);
+  });
+}
 
 for (const pathname of ["/en/icon-check", "/fr/old-page"]) {
   test(`${pathname} initializes the saved favicon without hydration`, async ({ page }) => {
