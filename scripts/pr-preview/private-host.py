@@ -805,6 +805,8 @@ class Pilot:
                 self.drop_images(keep=old)
                 return "PR moved during build"
         except DownloadDeferred as error:
+            if old and self.config.get("mode") != "automatic":
+                self.serve(old)
             print(f"Private preview download deferred pr={self.number} reason={error}", flush=True)
             return "waiting for Docker"
         except Exception:

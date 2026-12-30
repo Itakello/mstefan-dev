@@ -134,6 +134,7 @@ class LifecycleTests(unittest.TestCase):
         self.assertEqual(host.read_json(self.pilot.manifest), {"head": old})
         self.effects.start.assert_not_called()
         self.effects.drop_images.assert_not_called()
+        self.effects.serve.assert_called_once_with(old)
 
     def test_pending_build_renews_the_working_preview_without_loading_a_candidate(self):
         old = "c" * 40
