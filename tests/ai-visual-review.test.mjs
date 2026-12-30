@@ -1462,11 +1462,11 @@ test('only a verified automatic run can fall back after a provider outage', asyn
 
 test('visual batches preserve selected coverage, comparison context and total output allowance', () => {
   const data = Buffer.from([137,80,78,71,13,10,26,10]);
-  for (const count of [160,164,256,300]) {
+  for (const count of [160,164,256,300,308,320]) {
     const names = [...REQUIRED,...Array.from({length:count-REQUIRED.length},(_,i) => `workshop-area-${Math.floor(i/4)}-${['desktop-light','desktop-dark','mobile-light','mobile-dark'][i%4]}.png`)];
     const images = names.flatMap(name => [{name,data},{name:`base/${name}`,data}]);
     const batches = reviewBatches('full validated diff',images);
-    assert.equal(batches.length,count === 160 ? 1 : 2);
+    assert.equal(batches.length,count === 160 ? 1 : count > 304 ? 3 : 2);
     assert.equal(batches.reduce((sum,batch) => sum+batch.body.max_output_tokens,0),12000);
     assert.deepEqual(new Set(batches.flatMap(batch => batch.names)),new Set(names));
     for (const batch of batches) {
@@ -1492,6 +1492,9 @@ test('batch usage validates every provider receipt and never discounts missing o
   const response = id => ({id,model:'gpt-6.1-sol',service_tier:'default',status:'completed',usage:{input_tokens:10,output_tokens:20,total_tokens:30,input_tokens_details:{cached_tokens:0,cache_write_tokens:0}}});
   const aggregate = {responses:[response('resp_one'),response('resp_two')],microUsd:440};
   assert.equal(actualUsage(aggregate,180100).microUsd,440);
+  const three = {responses:[...aggregate.responses,response('resp_three')],microUsd:660};
+  assert.equal(actualUsage(three,180100).microUsd,660);
+  assert.throws(() => actualUsage({responses:[...three.responses,response('resp_four')],microUsd:880},180100),/Invalid batch usage/);
   for (const value of [{...aggregate,microUsd:439},{...aggregate,responses:[response('resp_one'),response('resp_one')]},{...aggregate,responses:[response('resp_one'),{}]},{...aggregate,responses:[response('resp_one'),aggregate]}]) assert.throws(() => actualUsage(value,180100));
   assert.throws(() => actualUsage(aggregate,439),/aggregate/);
 });

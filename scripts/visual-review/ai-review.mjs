@@ -33,6 +33,7 @@ const VERIFIED_LEGACY_BOUNDS = new Map([
   [38131565254,{sha:'a199264327e241c31f3a965b1a320af48fda9f97',job:114446796615,start:'2026-10-11T10:20:32Z',end:'2026-10-11T10:21:04Z',conclusion:'success',microUsd:344110}],
 ]);
 const MAX_OUTPUT = 12000;
+const MAX_BATCHES = 3;
 const MAX_REVIEW_MICRO_USD = 2000000;
 const MAX_BYTES = 60 * 1024 * 1024;
 const MAX_ARTIFACT_BYTES = 96 * 1024 * 1024;
@@ -281,7 +282,11 @@ export function reviewBatches(text, images) {
   }
   const partitions = [[...shared],[...shared]];
   for (const group of [...groups.values()].sort((a,b) => b.length-a.length)) {
-    const partition = partitions[0].length <= partitions[1].length ? partitions[0] : partitions[1];
+    let partition = partitions.reduce((smallest, batch) => batch.length < smallest.length ? batch : smallest);
+    if (partition.length + group.length > 160 && partitions.length < MAX_BATCHES) {
+      partition = [...shared];
+      partitions.push(partition);
+    }
     ensure(partition.length + group.length <= 160, 'Oversized visual area');
     partition.push(...group);
   }
@@ -289,7 +294,7 @@ export function reviewBatches(text, images) {
   return partitions.map((names,index) => {
     const selected = new Set(names);
     const captures = images.filter(image => selected.has(image.name.replace(/^base\//,'')));
-    const body = requestBody(`${text}\nBatch ${index+1}/${partitions.length}. Inspect every supplied current capture. Assess visual effects visible in this batch. Other validated captures are reviewed in the other batch before the aggregate verdict. Their absence from this request alone is not missing evidence.`,captures,allowance);
+    const body = requestBody(`${text}\nBatch ${index+1}/${partitions.length}. Inspect every supplied current capture. Assess visual effects visible in this batch. Other validated captures are reviewed in the other batches before the aggregate verdict. Their absence from this request alone is not missing evidence.`,captures,allowance);
     return {names,body};
   });
 }
@@ -372,7 +377,7 @@ export function alreadyAttempted(statuses, marker) { return statuses.some(status
 export function actualUsage(response, reservedMicroUsd) {
   ensure(Number.isSafeInteger(reservedMicroUsd) && reservedMicroUsd >= 0 && reservedMicroUsd <= MAX_REVIEW_MICRO_USD, 'Invalid usage reservation');
   if (Array.isArray(response?.responses)) {
-    ensure(Object.keys(response).sort().join(',') === 'microUsd,responses' && response.responses.length > 1 && response.responses.length <= 2, 'Invalid batch usage');
+    ensure(Object.keys(response).sort().join(',') === 'microUsd,responses' && response.responses.length > 1 && response.responses.length <= MAX_BATCHES, 'Invalid batch usage');
     const responses = response.responses.map(item => {
       ensure(!item.responses, 'Nested batch usage');
       return actualUsage(item,reservedMicroUsd);
@@ -604,7 +609,7 @@ export async function main({env = process.env, fetcher = fetch, wait = delay, gi
       validReservation(prepared.reservedMicroUsd);
       batchedReview = Array.isArray(prepared.batches);
       const batches = prepared.batches ?? [{names:prepared.names,body:prepared.body,reservedMicroUsd:prepared.reservedMicroUsd}];
-      ensure(batches.length > 0 && batches.length <= 2, 'Invalid prepared batch count');
+      ensure(batches.length > 0 && batches.length <= MAX_BATCHES, 'Invalid prepared batch count');
       ensure(batches.reduce((total,batch) => total + batch.reservedMicroUsd,0) === prepared.reservedMicroUsd, 'Prepared batch reservation mismatch');
       if (batchedReview) {
         combineReviews(batches.map(batch => ({complete:true,coverage:batch.names,findings:[],suggestions:[]})),prepared.names);
