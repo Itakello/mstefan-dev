@@ -3,8 +3,8 @@ Description=Check the bounded mstefan.dev private previews
 
 [Timer]
 OnBootSec=2min
-OnUnitInactiveSec=90s
-AccuracySec=15s
+OnUnitInactiveSec=30s
+AccuracySec=5s
 
 [Install]
 WantedBy=timers.target

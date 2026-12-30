@@ -1,3 +1,4 @@
+import { workflowHistory } from './workflow-history.mjs';
 export const EXPLORATION_STEP = 'Reserve Codex UI exploration (2000000 microUSD)';
 export const EXPLORATION_MICRO_USD = 2000000;
 const runStates = new Set(['queued', 'pending', 'waiting', 'requested', 'in_progress', 'completed']);
@@ -26,9 +27,8 @@ async function history(github, endpoint, key, allowNotFound = false) {
 export async function explorationReservations(github, now = Date.now()) {
   ensure(Number.isFinite(now), 'Invalid exploration budget clock');
   // Queued runs can start long after creation; scan beyond GitHub's 35-day waiting lifetime.
-  const since = encodeURIComponent(new Date(now - 36 * 86400000).toISOString());
   const cutoff = now - 86400000 - 900000;
-  const runs = await history(github, `/actions/workflows/codex-ui-exploration.yml/runs?created=%3E%3D${since}`, 'workflow_runs', true);
+  const runs = await workflowHistory(github, 'codex-ui-exploration.yml', now, 'Exploration budget', true);
   let count = 0;
   const currentRuns = new Set();
   for (const run of runs) {
