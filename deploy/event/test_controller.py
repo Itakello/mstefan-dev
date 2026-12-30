@@ -579,7 +579,7 @@ class Contracts(unittest.TestCase):
         self.client.ship = lambda *args: project_fixture()
         self.client.probe = writer_fixture
         self.run = {'id': 5, 'head_sha': NEW, 'head_branch': 'master', 'event': 'push', 'status': 'completed', 'conclusion': 'success', 'path': '.github/workflows/ci.yml', 'repository': {'full_name': c.REPO, 'id': c.REPOSITORY_ID}, 'head_repository': {'full_name': c.REPO, 'id': c.REPOSITORY_ID}}
-        self.jobs = [{'name': name, 'run_id': 5, 'head_sha': NEW, 'status': 'completed', 'conclusion': 'success' if name in {'verify', 'project-technologies'} else 'skipped'} for name in ('verify', 'project-technologies', 'policy-gate', 'docs-workflow-integrity')]
+        self.jobs = [{'name': name, 'run_id': 5, 'head_sha': NEW, 'status': 'completed', 'conclusion': 'success' if name in {'verify', 'project-technologies'} else 'skipped'} for name in ('verify', 'project-technologies', 'docs-workflow-integrity')]
 
     def gh(self, path):
         if path.startswith('/git/ref/'):

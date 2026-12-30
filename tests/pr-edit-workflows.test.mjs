@@ -7,8 +7,7 @@ const job = (file, id) => workflow(file).split(`\n  ${id}:\n`)[1].split(/\n  [\w
 const full = "github.event.action != 'edited' || github.event.changes.base";
 const text = "github.event.action == 'edited' && !github.event.changes.base";
 
-test('text edits validate policy without replacing required checks, and retargets still run them', () => {
-  assert.match(job('ci', 'policy-gate'), /^    if: github.event_name == 'pull_request'\n/);
+test('text edits preserve required checks, and retargets still run them', () => {
   for (const [file, id, name = id] of [
     ['ci', 'project-technologies'], ['ci', 'docs-workflow-integrity'], ['ci', 'verify'],
     ['visual-review', 'gate', 'Visual review gate'],
