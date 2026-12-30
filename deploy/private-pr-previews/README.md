@@ -20,7 +20,8 @@ verified OCI content and estimated snapshot allocation, up to 4 GiB, plus the
 15 GiB deployment reserve and 1 GiB margin. The unpacked archive is separately
 bounded to 3 GiB. Loads recheck actual capacity under the existing deployment
 lock and Docker build queue lease. If either is busy, the host retains one
-verified registry archive for up to ten minutes. A retry checks the current
+verified registry archive for up to ten minutes. The next cycle prioritizes its
+PR before rotating to other candidates. A retry checks the current
 publication, the archive checksum and disk capacity before loading. The host
 discards stale archives when the PR closes or changes revision.
 It accepts only

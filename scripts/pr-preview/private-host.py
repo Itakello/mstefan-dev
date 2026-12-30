@@ -982,6 +982,15 @@ def automatic_reconcile(config, token):
     ordered = sorted(pending)
     if cursor is not None:
         ordered.sort(key=lambda n: n <= cursor["pr"])
+    # Keep a busy queue from evicting the verified archive on every rotation.
+    retained = retry_cache_metadata()
+    if retained:
+        owner = retained["identity"]["pr"]
+        if owner in pending:
+            ordered.remove(owner)
+            ordered.insert(0, owner)
+        elif owner in results and results[owner] == "current":
+            clear_retry_cache()
     # An unstable preview may become unhealthy immediately after startup.
     # Allow each PR only once in a chain of expedited runs.
     burst_path = STATE / "queue-burst.json"

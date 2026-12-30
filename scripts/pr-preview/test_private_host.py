@@ -672,6 +672,19 @@ class AutomaticTests(unittest.TestCase):
             self.assertFalse((self.state / 'queue-burst.json').exists())
             self.assertEqual(host.persistent_reconcile(self.config, 'test'), {3: 'ready', 8: 'queued'})
 
+    def test_retained_archive_takes_precedence_over_rotation(self):
+        rows = [self.pr(3), self.pr(8)]
+        host.atomic_json(self.state / 'last-attempt.json', {'pr': 3})
+        receipt = {'identity': {'pr': 3, 'head': 'a' * 40}, 'expires_at': int(time.time()) + 60,
+                   'allocation': 1, 'checksum': 'sha256:' + 'b' * 64}
+        with patch.object(host, 'git_request', side_effect=self.github(rows)), \
+             patch.object(host, 'retry_cache_metadata', return_value=receipt), \
+             patch.object(host.Pilot, 'reconcile', side_effect=[BlockingIOError(), 'ready']) as admit:
+            with self.assertRaisesRegex(ValueError, r'PRs \[3\]'):
+                host.persistent_reconcile(self.config, 'test')
+            self.assertEqual(host.persistent_reconcile(self.config, 'test'), {3: 'ready'})
+            self.assertEqual(admit.call_count, 2)
+
     def test_waiting_first_does_not_delay_ready_candidate(self):
         rows = [self.pr(3), self.pr(8)]
         with patch.object(host, 'git_request', side_effect=self.github(rows)), \
