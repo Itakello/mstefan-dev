@@ -846,11 +846,24 @@ def automatic_reconcile(config, token):
     ordered = sorted(pending)
     if cursor is not None:
         ordered.sort(key=lambda n: n <= cursor["pr"])
+    # An unstable preview may become unhealthy immediately after startup.
+    # Allow each PR only once in a chain of expedited runs.
+    burst_path = STATE / "queue-burst.json"
+    burst = read_json(burst_path)
+    if burst is None:
+        burst = []
+    if (not isinstance(burst, list) or len(burst) > 100
+        or any(type(n) is not int or not 0 < n < 1_000_000 for n in burst)):
+        raise ValueError("Malformed preview queue burst")
     admitted = False
     for number in ordered:
+        if number in burst:
+            continue
         pilot = pending[number]
         try:
             if admitted:
+                if len(burst) >= 100:
+                    break
                 candidate = pilot.resolve()
                 if candidate["state"] == "ready":
                     results[number] = "queued"
@@ -863,10 +876,15 @@ def automatic_reconcile(config, token):
             admitted = results[number] == "ready"
             if not admitted or config["mode"] != "automatic":
                 break
+            burst.append(number)
         except Exception as error:
             log_failure(error, number, "admission")
             failed.append(number)
             break
+    if not failed and "queued" in results.values():
+        atomic_json(burst_path, burst)
+    else:
+        burst_path.unlink(missing_ok=True)
     if failed:
         raise ValueError(f"Preview reconciliation failed for PRs {failed}; completed {results}")
     return results

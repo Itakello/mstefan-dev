@@ -668,7 +668,9 @@ class AutomaticTests(unittest.TestCase):
              patch.object(host.Pilot, 'resolve', return_value={'state': 'ready'}):
             self.assertEqual(host.persistent_reconcile(self.config, 'test'), {3: 'ready', 8: 'queued'})
             admit.assert_called_once()
-            self.assertEqual(host.persistent_reconcile(self.config, 'test'), {8: 'ready', 3: 'queued'})
+            self.assertEqual(host.persistent_reconcile(self.config, 'test'), {8: 'ready'})
+            self.assertFalse((self.state / 'queue-burst.json').exists())
+            self.assertEqual(host.persistent_reconcile(self.config, 'test'), {3: 'ready', 8: 'queued'})
 
     def test_waiting_first_does_not_delay_ready_candidate(self):
         rows = [self.pr(3), self.pr(8)]
