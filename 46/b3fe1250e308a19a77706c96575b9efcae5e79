@@ -1,0 +1,19 @@
+scripts/visual-review/package-evidence.mjs
+  s_d5ca9fdbf204cc::t_f76dfeeb74a5ed 94-104,111
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "46b3fe1250e308a19a77706c96575b9efcae5e79",
+  "prompts": {},
+  "sessions": {
+    "s_d5ca9fdbf204cc": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba59-d587-7900-892f-5830407477f0",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
