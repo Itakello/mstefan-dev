@@ -185,12 +185,12 @@ class Client:
             else job for job in jobs
         ]
         names = [job.get('name') for job in jobs if isinstance(job, dict)]
-        base = {'project-technologies', 'verify', 'policy-gate', 'docs-workflow-integrity'}
+        base = {'project-technologies', 'verify', 'docs-workflow-integrity'}
         # publish-image exists from the commit that moved image builds to CI onward.
         if len(names) != len(jobs) or set(names) not in (base, base | {'publish-image'}) or len(names) != len(set(names)):
             raise Blocked('unexpected CI job set')
         for job in jobs:
-            if job['name'] in {'policy-gate', 'docs-workflow-integrity'} and any(job.get(key) != value for key, value in {'run_id': run_id, 'head_sha': sha, 'status': 'completed', 'conclusion': 'skipped'}.items()):
+            if job['name'] == 'docs-workflow-integrity' and any(job.get(key) != value for key, value in {'run_id': run_id, 'head_sha': sha, 'status': 'completed', 'conclusion': 'skipped'}.items()):
                 raise Blocked('PR-only CI job identity or skip mismatch')
         for name in ('project-technologies', 'verify') + (('publish-image',) if 'publish-image' in names else ()):
             matches = [job for job in jobs if isinstance(job, dict) and job.get('name') == name]
