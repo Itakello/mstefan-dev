@@ -1,0 +1,29 @@
+components/Header.tsx
+  s_ad64b4d9668251::t_43d62568c43c2c 93-100
+e2e/theme-icons.smoke.spec.ts
+  s_d5ca9fdbf204cc::t_ec1d2f2e4a55fd 225-251
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b96c9313c615dd2ccb922347a121337f17b86667",
+  "prompts": {},
+  "sessions": {
+    "s_ad64b4d9668251": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c243-afba-7ec3-a78f-474595b5fc18",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    },
+    "s_d5ca9fdbf204cc": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba59-d587-7900-892f-5830407477f0",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
