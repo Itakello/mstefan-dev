@@ -113,6 +113,14 @@ for (const locale of ["en", "it"]) {
   }
 }
 const supplementalGroups = [
+  ...[1024, 390].flatMap(width => [
+    ...["dark", "light"].map(theme => [
+      `theme-fade-${width}-to-${theme}-before-mid-settled`,
+      new RegExp(`^theme-fade-${width}-to-${theme}-(?:before|mid|settled)[.]png$`),
+      width === 390 ? "hstack" : "vstack",
+    ]),
+    [`theme-fade-${width}-forced-colors-and-reduced-motion`, new RegExp(`^theme-fade-${width}-(?:forced-colors|reduced-motion)[.]png$`)],
+  ]),
   ["contact-footer-640-locales-themes-and-workshop-brand-marks-contact-links", /^(?:contact-footer-640-(?:it|en)-light-dark|workshop-.+)\.png$/],
   ...["desktop", "mobile"].map(size => [
     `contact-keyboard-${size}-arrival-next-tab-normal-forced-colors`, new RegExp(`^contact-keyboard-${size}-(?:active|none)-(?:arrival|next-tab)\\.png$`),

@@ -696,10 +696,10 @@ for (const width of [1024, 390]) {
     const toggle = page.getByRole("button", { name: "Toggle theme" });
     await page.keyboard.press("Tab");
     await toggle.focus();
-    const capture = async (state: string) => {
+    const capture = async (state: string, animations: "allow" | "disabled" = "allow") => {
       await expect(toggle).toBeFocused();
       await expect(page.locator("header :focus-visible")).toBeVisible();
-      await page.screenshot({ path: testInfo.outputPath(`theme-fade-${width}-${state}.png`) });
+      await page.screenshot({ animations, path: testInfo.outputPath(`theme-fade-${width}-${state}.png`) });
     };
 
     for (const theme of ["dark", "light"]) {
@@ -727,7 +727,7 @@ for (const width of [1024, 390]) {
       await toggle.press("Enter");
       await expect(toggle).toHaveAttribute("aria-pressed", String(mode === "reduced-motion"));
       await expect(page.locator(":active-view-transition")).toHaveCount(0);
-      await capture(mode);
+      await capture(mode, "disabled");
     }
   });
 }
