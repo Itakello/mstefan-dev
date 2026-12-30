@@ -91,14 +91,24 @@ for (const locale of ["en", "it"]) {
         const prefix = `language-${group}-${width}-${mode}-to-${locale}`;
         const frames = pageImages.filter(file => basename(file).startsWith(`${prefix}-`)).sort();
         if (!frames.length) continue;
+        if (mode === "light" || mode === "dark") {
+          // Keep the text readable when the reviewer fits each panel to its viewport.
+          const panelSize = width === 1280 ? 3 : 4;
+          for (let start = 0; start < frames.length; start += panelSize) {
+            const panel = frames.slice(start, start + panelSize);
+            if (panel.length < 2) continue;
+            const output = join(dirname(panel[0]), `${prefix}-frames-${start + 1}.png`);
+            packPngs(panel, output, originals, width === 1280 ? "vstack" : "hstack");
+          }
+          continue;
+        }
         const column = join(dirname(frames[0]), `${prefix}.png`);
         packPngs(frames, column, originals, "vstack");
         columns.push(column);
       }
     }
     if (columns.length >= 2) {
-      const extra = columns.length > 2 ? "-home-scrolled-journey" : "";
-      packPngs(columns, join(dirname(columns[0]), `language-transition-desktop-mobile-${mode}-to-${locale}-keyboard-focus-next-tab${extra}.png`), originals, "hstack");
+      packPngs(columns, join(dirname(columns[0]), `language-transition-desktop-mobile-${mode}-to-${locale}-keyboard-focus-next-tab.png`), originals, "hstack");
     }
   }
 }
