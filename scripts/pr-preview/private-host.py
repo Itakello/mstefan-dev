@@ -858,8 +858,10 @@ def automatic_reconcile(config, token):
                 continue
             atomic_json(cursor_path, {"pr": number})
             results[number] = pilot.reconcile()
+            if results[number] == "waiting for trusted artifact":
+                continue
             admitted = results[number] == "ready"
-            if admitted and config["mode"] != "automatic":
+            if not admitted or config["mode"] != "automatic":
                 break
         except Exception as error:
             log_failure(error, number, "admission")

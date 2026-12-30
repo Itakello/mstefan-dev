@@ -677,6 +677,15 @@ class AutomaticTests(unittest.TestCase):
             self.assertEqual(host.persistent_reconcile(self.config, 'test'),
                              {3: 'waiting for trusted artifact', 8: 'ready'})
 
+    def test_interrupted_load_consumes_the_admission_slot(self):
+        rows = [self.pr(3), self.pr(8)]
+        for status in ('PR moved during build', 'withdrawn during build', 'expired during build'):
+            with self.subTest(status=status), patch.object(host, 'git_request', side_effect=self.github(rows)), \
+                 patch.object(host.Pilot, 'reconcile', return_value=status) as admit:
+                result = host.persistent_reconcile(self.config, 'test')
+                self.assertEqual(list(result.values()), [status])
+                admit.assert_called_once()
+
     def test_only_waiting_candidates_do_not_restart(self):
         rows = [self.pr(3), self.pr(8)]
         with patch.object(host, 'git_request', side_effect=self.github(rows)), \
