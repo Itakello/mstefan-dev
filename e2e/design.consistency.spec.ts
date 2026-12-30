@@ -686,7 +686,7 @@ for (const theme of ["light", "dark"] as const) {
 }
 
 for (const width of [1024, 390]) {
-  test(`manual theme fade at ${width}px preserves keyboard focus`, async ({ page }, testInfo) => {
+  test(`manual theme reveal at ${width}px preserves keyboard focus`, async ({ page }, testInfo) => {
     await page.setViewportSize({ width, height: 640 });
     await page.emulateMedia({ colorScheme: "light", reducedMotion: "no-preference" });
     await page.goto("/en");
@@ -699,7 +699,7 @@ for (const width of [1024, 390]) {
     const capture = async (state: string, animations: "allow" | "disabled" = "allow") => {
       await expect(toggle).toBeFocused();
       await expect(page.locator("header :focus-visible")).toBeVisible();
-      await page.screenshot({ animations, path: testInfo.outputPath(`theme-fade-${width}-${state}.png`) });
+      await page.screenshot({ animations, path: testInfo.outputPath(`theme-reveal-${width}-${state}.png`) });
     };
 
     for (const theme of ["dark", "light"]) {
