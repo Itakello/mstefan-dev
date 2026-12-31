@@ -1,0 +1,16 @@
+.github/scripts/runtime-inputs.mjs
+  h_3555645a0dff85 121,124-128,147-151,161,173,175,184,193
+.github/scripts/runtime-inputs.test.mjs
+  h_3555645a0dff85 120-134
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "477f59e09a4ef54d87cafdd50da00eaa8fb63ab8",
+  "prompts": {},
+  "humans": {
+    "h_3555645a0dff85": {
+      "author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
