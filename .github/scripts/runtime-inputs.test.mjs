@@ -143,6 +143,18 @@ test('superseded selection before SSH leaves runtime work pending for a docs pus
   assert.equal(plan.recovery, false);
 });
 
+test('queue cancellations preserve pending work while incomplete or started deployments stay guarded', async () => {
+  for (const steps of [[], null, [step('Deploy exact CI event through restricted host entrypoint', 'cancelled')]]) {
+    const { github } = evidence({ history: [{ ...modern, conclusion: 'cancelled' }, legacy], mutate(value, path) {
+      if (path.includes('/runs/12/jobs')) Object.assign(value.jobs[0], { conclusion: 'cancelled', steps });
+      return value;
+    } });
+    const decision = pushDecision(runtime, head, github, (from, to) => from === runtime && to === head, options);
+    if (steps?.length === 0) assert.equal((await decision).changed, true);
+    else await assert.rejects(decision, /failed deployment/);
+  }
+});
+
 test('failed release refuses docs-only retries while a real runtime fix follows the original gates', async () => {
   const failed = { ...modern, conclusion: 'failure' };
   await assert.rejects(pushDecision(runtime, head, evidence({ history: [failed, legacy] }).github,

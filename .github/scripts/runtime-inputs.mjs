@@ -123,9 +123,12 @@ export async function deployedBaseline(head, github, { compare = sameRuntimeInpu
     if (run.status !== 'completed' || run.conclusion === 'skipped') continue;
     if (run.conclusion !== 'success') {
       const jobs = await runJobs(run, github);
+      const cancelledInQueue = run.conclusion === 'cancelled' && (jobs.length === 0 ||
+        (jobs.length === 1 && jobs[0].name === 'deploy' && jobs[0].conclusion === 'cancelled'
+          && Array.isArray(jobs[0].steps) && jobs[0].steps.length === 0));
       const untouched = jobs.length === 1 && jobs[0].name === 'deploy'
         && oneStep(jobs[0].steps ?? [], 'Deploy exact CI event through restricted host entrypoint', 'skipped');
-      if (!untouched) failed = true;
+      if (!cancelledInQueue && !untouched) failed = true;
       continue;
     }
     if (!trustedRun(run, 'deploy-mstefan.yml', 'workflow_run')) continue;
