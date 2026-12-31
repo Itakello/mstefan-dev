@@ -140,7 +140,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: node .github/scripts/runtime-inputs.mjs
-      - name: Runtime inputs ${{ steps.inputs.outputs.decision }} from ${{ steps.inputs.outputs.before }} to ${{ steps.inputs.outputs.head }}
+      - name: Runtime inputs ${{ steps.inputs.outputs.decision }} from ${{ steps.inputs.outputs.before }} to ${{ steps.inputs.outputs.head }} push ${{ steps.inputs.outputs.push_before }} deployment ${{ steps.inputs.outputs.baseline_run }} recovery ${{ steps.inputs.outputs.recovery }}
         run: echo 'Immutable runtime input selection completed.'
       - name: Log in to the organization container registry
         if: steps.inputs.outputs.changed == 'true'
