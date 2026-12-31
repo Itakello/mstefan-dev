@@ -117,6 +117,21 @@ test('a successful superseded host event cannot replace the last verified runtim
   assert.equal(selected.before, before);
 });
 
+test('a revert to O cannot skip a superseded or in-flight deployment of A', async () => {
+  for (const status of ['completed', 'in_progress']) {
+    const { github } = evidence({ history: [{ ...modern, status }, legacy], changed: true, pushBefore: runtime,
+      recovery: 'uncertain', mutate(value, path) {
+        if (path.includes('/runs/12/jobs')) value.jobs[0].steps.pop();
+        return value;
+      } });
+    const compare = (from, to) => from === before && to === head;
+    const plan = await pushDecision(runtime, head, github, compare, options);
+    assert.equal(plan.changed, true);
+    assert.equal(plan.recovery, 'uncertain');
+    assert.equal((await deploymentDecision(ci, github, compare, options)).changed, true);
+  }
+});
+
 test('completed runtime A covers docs B and no-op history retains the original beyond 30 runs', async () => {
   const selected = await pushDecision(runtime, head, evidence({ history: [modern, legacy] }).github,
     (from, to) => from === runtime && to === head, options);

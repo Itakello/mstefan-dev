@@ -118,9 +118,14 @@ export async function deployedBaseline(head, github, { compare = sameRuntimeInpu
   const response = await github(`${prefix}/actions/workflows/deploy-mstefan.yml/runs?branch=master&event=workflow_run&per_page=30`);
   assert(Array.isArray(response.workflow_runs) && response.workflow_runs.length <= 30, 'Incomplete deployment history');
   let failed = false;
+  let uncertain = false;
   for (const run of response.workflow_runs) {
     if (run.id === currentRunId) continue;
-    if (run.status !== 'completed' || run.conclusion === 'skipped') continue;
+    if (run.status !== 'completed') {
+      uncertain = true;
+      continue;
+    }
+    if (run.conclusion === 'skipped') continue;
     if (run.conclusion !== 'success') {
       const jobs = await runJobs(run, github);
       const cancelledInQueue = run.conclusion === 'cancelled' && (jobs.length === 0 ||
@@ -139,7 +144,11 @@ export async function deployedBaseline(head, github, { compare = sameRuntimeInpu
       && (oneStep(steps, `Verified runtime ${/^deploy-([a-f0-9]{40})-ci-/.exec(run.display_title)?.[1]}`, 'success') || run.head_sha === bootstrap && run.display_title === 'Deploy mstefan.dev')) {
       const baseline = await actualBaseline(run, github, { compare, bootstrap });
       compare(baseline.sha, head);
-      return { ...baseline, failed };
+      return { ...baseline, failed, uncertain };
+    }
+    if (oneStep(steps, 'Deploy exact CI event through restricted host entrypoint', 'success')) {
+      uncertain = true;
+      continue;
     }
     const hints = steps.filter(step => step.conclusion === 'success')
       .map(step => /^Runtime unchanged against ([a-f0-9]{40}) deployment ([1-9][0-9]*)$/.exec(step.name)).filter(Boolean);
@@ -149,7 +158,7 @@ export async function deployedBaseline(head, github, { compare = sameRuntimeInpu
       const baseline = await actualBaseline(original, github, { compare, bootstrap });
       assert(baseline.sha === hints[0][1], 'Retained runtime identity mismatch');
       compare(baseline.sha, head);
-      return { ...baseline, failed };
+      return { ...baseline, failed, uncertain };
     }
   }
   throw new Error('No verified deployed runtime is available');
@@ -161,9 +170,9 @@ export async function pushDecision(pushBefore, head, github, compare = sameRunti
   const pushChanged = !compare(pushBefore, head);
   const baseline = await deployedBaseline(head, github, { ...options, compare });
   assert(!baseline.failed || pushChanged, 'A failed deployment requires a new runtime change or attended recovery');
-  const changed = baseline.failed || !compare(baseline.sha, head);
+  const changed = baseline.failed || baseline.uncertain || !compare(baseline.sha, head);
   await currentMaster(head, github);
-  return { changed, before: baseline.sha, head, pushBefore, baselineRun: baseline.runId, recovery: baseline.failed };
+  return { changed, before: baseline.sha, head, pushBefore, baselineRun: baseline.runId, recovery: baseline.failed || (baseline.uncertain ? 'uncertain' : false) };
 }
 
 export async function deploymentDecision(eventRun, github, compare = sameRuntimeInputs, options = {}) {
@@ -172,7 +181,7 @@ export async function deploymentDecision(eventRun, github, compare = sameRuntime
   const steps = await ciEvidence(eventRun.id, eventRun.head_sha, github);
   assert(oneStep(steps, 'Select runtime image inputs', 'success'), 'Missing trusted input selection');
   const markers = steps.filter(step => step.conclusion === 'success')
-    .map(step => /^Runtime inputs (changed|unchanged) from ([a-f0-9]{40}) to ([a-f0-9]{40}) push ([a-f0-9]{40}) deployment ([1-9][0-9]*) recovery (true|false)$/.exec(step.name)).filter(Boolean);
+    .map(step => /^Runtime inputs (changed|unchanged) from ([a-f0-9]{40}) to ([a-f0-9]{40}) push ([a-f0-9]{40}) deployment ([1-9][0-9]*) recovery (true|false|uncertain)$/.exec(step.name)).filter(Boolean);
   assert(markers.length === 1 && markers[0][3] === eventRun.head_sha, 'Missing exact publication input evidence');
   const [, decision, before, head, pushBefore, baselineRun, recovery] = markers[0];
   const original = await github(`${prefix}/actions/runs/${baselineRun}`);
@@ -181,7 +190,7 @@ export async function deploymentDecision(eventRun, github, compare = sameRuntime
   const pushChanged = !compare(pushBefore, head);
   assert(recovery !== 'true' || pushChanged, 'Recovery cannot retry documentation-only changes');
   const published = decision === 'changed';
-  assert(published === (recovery === 'true' || !compare(before, head)), 'CI input decision does not match source');
+  assert(published === (recovery !== 'false' || !compare(before, head)), 'CI input decision does not match source');
   for (const name of ['Log in to the organization container registry', 'Build and publish the deploy image for this commit']) {
     assert(oneStep(steps, name, published ? 'success' : 'skipped'), 'CI publication outcome mismatch');
   }
