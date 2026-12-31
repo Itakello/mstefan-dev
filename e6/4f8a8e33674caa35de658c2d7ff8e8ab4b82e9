@@ -1,0 +1,21 @@
+.github/scripts/runtime-inputs.mjs
+  s_1285003e426b84::t_e59b8269c08c40 126-128,131
+.github/scripts/runtime-inputs.test.mjs
+  s_1285003e426b84::t_ac8f1665866138 146-157
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e64f8a8e33674caa35de658c2d7ff8e8ab4b82e9",
+  "prompts": {},
+  "sessions": {
+    "s_1285003e426b84": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2903c-4645-7bc0-a7d1-58b71ace09e6",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
