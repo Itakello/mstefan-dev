@@ -4,7 +4,7 @@ import { expect, test, type Locator, type Page, type TestInfo, type APIRequestCo
 import { readFile, writeFile } from "node:fs/promises";
 import { randomBytes } from "node:crypto";
 import { installOfflineReview } from "./offline-review";
-import { expectDrawnIcons, fixVisualDate, stablePage } from "./visual-ready";
+import { checkThemeReload, expectDrawnIcons, fixVisualDate, stablePage } from "./visual-ready";
 
 async function expectIconLinkColors(page: Page, icons: Locator, theme: "light" | "dark") {
   const neutral = theme === "light" ? "rgba(0, 0, 0, 0.65)" : "rgba(255, 255, 255, 0.65)";
@@ -121,17 +121,13 @@ test("academic titles fit the timeline and localized share cards", async ({ page
           await expect(heading.getByRole("heading", { level: 2 })).toHaveText(entry[locale]);
           await expect(row.locator(".career-tag")).toHaveText(entry.branchName);
 
-          for (const target of [row, organization]) {
-            if (entry.branchName === "education/segato") {
-              await expect(target.locator("img")).toHaveCount(0);
-              if (target === row) await expect(row.locator("svg")).toHaveCount(0);
-              else await expect(organization.locator("svg.lucide-building2")).toHaveAttribute("aria-hidden", "true");
-            } else {
-              await expect(target.locator("svg.lucide-building2")).toHaveCount(0);
-              const logo = target.locator("img");
-              await expect(logo).toHaveAttribute("alt", "");
-              await expect(logo).toHaveAttribute("src", entry.branchName === "research/amsterdam" ? "/journey/uva.png" : "/journey/unitn.png");
-            }
+          await expect(organization.locator("svg.lucide-building2")).toHaveAttribute("aria-hidden", "true");
+          for (const target of [row, heading.locator("h2")]) {
+            const mark = entry.branchName === "research/amsterdam" ? "uva" : entry.branchName === "education/segato" ? "segato" : "unitn";
+            await expect(target.locator("svg.lucide-building2")).toHaveCount(0);
+            const logo = target.locator("img");
+            await expect(logo).toHaveAttribute("alt", "");
+            await expect(logo).toHaveAttribute("src", `/journey/${mark}.png`);
           }
           const calendar = heading.locator("svg.lucide-calendar-days");
           await expect(calendar).toHaveAttribute("aria-hidden", "true");
@@ -303,6 +299,10 @@ for (const theme of ["light", "dark"] as const) {
     });
   }
 
+  test(`desktop ${theme}: theme icon during reload`, async ({ page }, testInfo) => {
+    await checkThemeReload(page, theme, testInfo.outputPath(`header-desktop-before-hydration-${theme}.png`));
+  });
+
   test(`desktop ${theme}: scrolled Home header and keyboard focus`, async ({ page }, testInfo) => {
     await page.setViewportSize({ width: 1024, height: 560 });
     await page.emulateMedia({ colorScheme: theme, reducedMotion: "no-preference" });
@@ -371,6 +371,11 @@ for (const theme of ["light", "dark"] as const) {
     await page.emulateMedia({ reducedMotion: "no-preference" });
     await expect(header).toHaveCSS("height", "56px");
     await capture("menu-compact");
+    const themeButton = header.getByRole("button", { name: "Cambia tema" });
+    await header.getByRole("button", { name: "English", exact: true }).press("Tab");
+    await expect(themeButton).toBeFocused();
+    await expect(themeButton).not.toHaveCSS("box-shadow", "none");
+    await capture("menu-theme-focus");
   });
 }
 
@@ -677,5 +682,52 @@ for (const theme of ["light", "dark"] as const) {
     await page.screenshot({ path: testInfo.outputPath(`stack-journey-forced-colors-focus-it-320-${theme}.png`), animations: "disabled" });
     await resources.scrollIntoViewIfNeeded();
     await expect(resources.getByRole("link", { name: "Codice sorgente", exact: true })).toBeInViewport();
+  });
+}
+
+for (const width of [1024, 390]) {
+  test(`manual theme reveal at ${width}px preserves keyboard focus`, async ({ page }, testInfo) => {
+    await page.setViewportSize({ width, height: 640 });
+    await page.emulateMedia({ colorScheme: "light", reducedMotion: "no-preference" });
+    await page.goto("/en");
+    await stablePage(page);
+    await expect(page.locator("button[aria-controls=site-navigation]")).toBeEnabled();
+    if (width === 390) await page.getByRole("button", { name: "Open navigation" }).press("Enter");
+    const toggle = page.getByRole("button", { name: "Toggle theme" });
+    await page.keyboard.press("Tab");
+    await toggle.focus();
+    const capture = async (state: string, animations: "allow" | "disabled" = "allow") => {
+      await expect(toggle).toBeFocused();
+      await expect(page.locator("header :focus-visible")).toBeVisible();
+      await page.screenshot({ animations, path: testInfo.outputPath(`theme-reveal-${width}-${state}.png`) });
+    };
+
+    for (const theme of ["dark", "light"]) {
+      await capture(`to-${theme}-before`);
+      const pause = await page.addStyleTag({ content: `
+        ::view-transition-old(root), ::view-transition-new(root) { animation-play-state: paused; }
+      ` });
+      await toggle.press("Enter");
+      await page.waitForFunction(() => document.documentElement.matches(":active-view-transition"));
+      await page.waitForFunction(() => document.getAnimations().some(a => a.playState === "paused"));
+      await page.evaluate(() => {
+        for (const animation of document.getAnimations()) {
+          if (animation.playState === "paused") animation.currentTime = Number(animation.effect?.getComputedTiming().endTime) / 2;
+        }
+      });
+      await capture(`to-${theme}-mid`);
+      await pause.evaluate(node => node.parentNode!.removeChild(node));
+      await page.waitForFunction(() => !document.documentElement.matches(":active-view-transition"));
+      await expect(toggle).toHaveAttribute("aria-pressed", String(theme === "dark"));
+      await capture(`to-${theme}-settled`);
+    }
+
+    for (const mode of ["reduced-motion", "forced-colors"]) {
+      await page.emulateMedia({ reducedMotion: mode === "reduced-motion" ? "reduce" : "no-preference", forcedColors: mode === "forced-colors" ? "active" : "none" });
+      await toggle.press("Enter");
+      await expect(toggle).toHaveAttribute("aria-pressed", String(mode === "reduced-motion"));
+      await expect(page.locator(":active-view-transition")).toHaveCount(0);
+      await capture(mode, "disabled");
+    }
   });
 }

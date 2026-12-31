@@ -240,7 +240,7 @@ export function ActivityContent({
     running = cumulative,
     unit = "",
   ) => (
-    <section className={styles.card}>
+    <section className={styles.card} data-translation-card>
       <h3>{title}</h3>
       <p className={styles.value}>{value}</p>
       <p className={styles.small}>{context}</p>
@@ -591,7 +591,7 @@ export function ActivitySummary({
       </div>
       <p className={styles.note}>
         {it ? "Storico registrato fino al" : "Recorded history through"}{" "}
-        {data.through}
+        <time data-translation-anchor className="inline-block" dateTime={data.through}>{data.through}</time>
       </p>
     </section>
   );

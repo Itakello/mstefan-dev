@@ -22,7 +22,6 @@ test("skips browser work for documentation and unrelated automation", () => {
     "README.md",
     "docs/automation/auto-documentation.md",
     ".github/workflows/docs-updater.md",
-    "scripts/check-pr-body.mjs",
   ]);
 
   assert.equal(result.run, false);

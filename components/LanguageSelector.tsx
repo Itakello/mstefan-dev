@@ -1,11 +1,12 @@
 "use client";
 
 import { Check } from "lucide-react";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useRef } from "react";
 import { getCopy, type PublicPath } from "@/lib/i18n/copy";
 import { supportedLocales, type Locale } from "@/lib/i18n/config";
 import { getLanguageMenuFocusIndex } from "@/lib/i18n/languageMenu";
+import { prepareLanguageChange } from "./languageTransition";
 import { getPublicPathname, localizedPath } from "@/lib/i18n/routing";
 
 function Flag({ locale }: { locale: Locale }) {
@@ -34,10 +35,12 @@ function Flag({ locale }: { locale: Locale }) {
 
 const optionClass = "flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm transition-colors hover:bg-black/5 dark:hover:bg-white/10 forced-colors:focus-visible:outline forced-colors:focus-visible:outline-2 forced-colors:focus-visible:outline-offset-2";
 
-export function LanguageSelector({ locale, compactOnDesktop = false }: { locale: Locale; compactOnDesktop?: boolean }) {
+export function LanguageSelector({ locale, compactOnDesktop = false, disabled = false }: { locale: Locale; compactOnDesktop?: boolean; disabled?: boolean }) {
   const pathname = usePathname();
   const copy = getCopy(locale);
   const itemRefs = useRef<Array<HTMLButtonElement | null>>([]);
+
+  const router = useRouter();
 
   function selectLocale(nextLocale: Locale) {
     if (new URLSearchParams(window.location.search).get("preview") === "1" && window.parent !== window) {
@@ -47,7 +50,9 @@ export function LanguageSelector({ locale, compactOnDesktop = false }: { locale:
     const publicPath: PublicPath = getPublicPathname(pathname ?? "/") ?? "/";
     const query = window.location.search;
     document.cookie = `site-locale=${nextLocale}; Path=/; Max-Age=31536000; SameSite=Lax`;
-    window.location.assign(`${localizedPath(nextLocale, publicPath)}${query}`);
+    const path = localizedPath(nextLocale, publicPath);
+    prepareLanguageChange(path);
+    router.push(`${path}${query}${window.location.hash}`, { scroll: false });
   }
 
   const otherLocales = supportedLocales.filter((optionLocale) => optionLocale !== locale);
@@ -56,9 +61,12 @@ export function LanguageSelector({ locale, compactOnDesktop = false }: { locale:
   if (otherLocales.length === 1) {
     const [nextLocale] = otherLocales;
     return (
-      <button type="button" className={compactOnDesktop ? `${optionClass} md:size-9 md:justify-center md:p-0` : optionClass} onClick={() => selectLocale(nextLocale)}>
-        <Flag locale={nextLocale} />
-        <span className={compactOnDesktop ? "md:sr-only" : undefined} lang={nextLocale}>{copy.language.names[nextLocale]}</span>
+      <button type="button" disabled={disabled} lang={nextLocale} className={compactOnDesktop ? `${optionClass} md:size-9 md:justify-center md:p-0` : optionClass} onClick={() => selectLocale(nextLocale)}>
+        <span className="language-flag relative shrink-0 [&>svg:first-child]:absolute [&>svg:first-child]:hidden">
+          <Flag locale={locale} />
+          <Flag locale={nextLocale} />
+        </span>
+        <span className={compactOnDesktop ? "md:sr-only" : undefined}>{copy.language.names[nextLocale]}</span>
       </button>
     );
   }
@@ -70,6 +78,7 @@ export function LanguageSelector({ locale, compactOnDesktop = false }: { locale:
           key={optionLocale}
           ref={(element) => { itemRefs.current[index] = element; }}
           type="button"
+          disabled={disabled}
           role="menuitemradio"
           aria-checked={locale === optionLocale}
           onClick={() => selectLocale(optionLocale)}

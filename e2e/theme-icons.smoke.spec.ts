@@ -1,4 +1,11 @@
 import { expect, test } from "@playwright/test";
+import { checkThemeReload } from "./visual-ready";
+
+for (const theme of ["light", "dark"] as const) {
+  test(`reload keeps the ${theme} theme icon before and after hydration`, async ({ page }) => {
+    await checkThemeReload(page, theme);
+  });
+}
 
 for (const pathname of ["/en/icon-check", "/fr/old-page"]) {
   test(`${pathname} initializes the saved favicon without hydration`, async ({ page }) => {
@@ -214,4 +221,31 @@ test("mobile Journey heading turns the chevron and restores focus when closed", 
   await toggle.press("Escape");
   await expect(toggle).toHaveAttribute("aria-expanded", "false");
   await expect(toggle).toBeFocused();
+});
+
+test("only manual theme changes with motion enabled animate the page", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.addInitScript(() => {
+    document.addEventListener("animationstart", event => {
+      if (event.animationName === "theme-reveal") {
+        document.documentElement.dataset.themeReveal = "started";
+      }
+    });
+  });
+  await page.goto("/en/icon-check");
+  const root = page.locator("html");
+  await expect(page.locator("button[aria-controls=site-navigation]")).toBeEnabled();
+  const toggle = page.getByRole("button", { name: "Toggle theme" });
+  await expect(toggle).toHaveAttribute("aria-pressed", "false");
+  await expect(root).not.toHaveAttribute("data-theme-reveal");
+  await toggle.click();
+  await expect(root).toHaveAttribute("data-theme-reveal", "started");
+  await expect(toggle).toHaveAttribute("aria-pressed", "true");
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.reload();
+  await expect(toggle).toHaveAttribute("aria-pressed", "true");
+  await toggle.press("Enter");
+  await expect(toggle).toHaveAttribute("aria-pressed", "false");
+  await expect(root).not.toHaveAttribute("data-theme-reveal");
 });

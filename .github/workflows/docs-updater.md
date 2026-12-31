@@ -96,4 +96,4 @@ If and only if documentation changed, open one draft pull request with a concise
 
 Every successful run must call exactly one safe-output tool: `create_pull_request` when documentation changed, or `noop` when it did not. Do not call both.
 
-Before calling `create_pull_request`, follow `.github/PR_POLICY.md` and include the exact policy marker from `.github/pull_request_template.md` on the checked-out base branch. Populate the body with evidence from this run; do not copy the template's instructional comments or leave placeholders or empty sections.
+Before calling `create_pull_request`, follow `.github/PR_POLICY.md` on the checked-out base branch. Populate the body with evidence from this run; do not copy the template's instructional comments or leave placeholders or empty sections.

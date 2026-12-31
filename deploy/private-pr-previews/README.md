@@ -9,21 +9,37 @@ existing PR, run `gh workflow run private-preview-image.yml --ref master -f pr=N
 with its current full commit SHA.
 
 The host renews all healthy routes every reconciliation pass and admits one
-pending image at a time in rotation. The next pass starts about 90 seconds
-after the previous one finishes. The seven-minute service timeout leaves
-room for that delay before the ten-minute route leases expire. Each PR keeps its own private URL.
+ready image at a time in rotation. After a successful admission, a verified
+queued image triggers a fresh service run after one second. Otherwise the timer
+waits about 30 seconds. Each PR gets at most one admission per chain of immediate
+runs, so an unstable preview waits for the next timer tick before retrying.
+The seven-minute service timeout leaves room for that delay before the
+ten-minute route leases expire. Each PR keeps its own private URL.
 A new image load requires free space on the mounted containerd volume for its
 verified OCI content and estimated snapshot allocation, up to 4 GiB, plus the
 15 GiB deployment reserve and 1 GiB margin. The unpacked archive is separately
-bounded to 3 GiB. Loads recheck actual capacity under the existing deployment
-lock and Docker build queue lease. It accepts only
-a build workflow matching the protected base at the dispatch revision, and it
-rereads state after deploying the image. The container has no Docker networking,
+bounded to 3 GiB. Before downloading, the host briefly checks the deployment
+lock and Docker queue. If busy, it waits for the next 30-second timer cycle.
+The lock is released before transfer. Loads recheck actual capacity under the
+deployment lock and Docker build queue lease. If contention starts during the
+transfer, the host retains one
+verified registry archive for up to ten minutes. The next cycle prioritizes its
+PR before rotating to other candidates. A retry checks the current
+publication, the archive checksum and disk capacity before loading. The host
+discards stale archives when the PR closes or changes revision. To confirm
+a retry reused the archive, look for `Private preview archive retained` and
+`Private preview archive reused` for the same PR and head in the service journal.
+
+The host checks the build workflow against the protected base at the dispatch
+revision and rereads state after deploying the image. The container has no Docker networking,
 published ports, or durable application data. The host reaches it through a
 Unix socket in its own directory. The trusted host seals that directory before
 the unprivileged loopback proxy can route to it. GitHub receives a deployment
 link only after both language routes serve the expected revision. Closing the PR withdraws the route and stops the trial container.
 The proxy expires manifests automatically when reconciliation stops.
+Use `journalctl -u mstefan-private-preview-reconcile.service` to inspect failures.
+Each failed PR logs its phase, exception type, code location and a known reason
+when available. Provider responses and command arguments stay out of the log.
 
 ## Installation and acceptance
 
@@ -60,7 +76,7 @@ container before running reconciliation.
 
 Start the proxy and run the reconcile service once by hand. Verify both
 languages, the exact revision, the GitHub deployment URL, and a rejected
-unapproved client. Replay it and check it reuses the deployment. Enable the 90-second timer, then close the acceptance PR and verify that both
+unapproved client. Replay it and check it reuses the deployment. Enable the 30-second timer, then close the acceptance PR and verify that both
 the live link and its image and container disappear on a scheduled run. After
 acceptance, enable `MSTEFAN_PRIVATE_PREVIEWS_ENABLED=true`, then unset the pilot
 variable.

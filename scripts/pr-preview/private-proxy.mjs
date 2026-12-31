@@ -5,7 +5,10 @@ import { pathToFileURL } from 'node:url';
 
 const hostPattern = /^pr-([1-9]\d*)\.preview\.mstefan\.dev$/;
 const responseHeaders = new Set(['content-type', 'content-encoding', 'content-length', 'content-range', 'accept-ranges', 'vary']);
-const requestHeaders = ['accept', 'accept-language', 'accept-encoding', 'range'];
+const requestHeaders = [
+  'accept', 'accept-language', 'accept-encoding', 'range',
+  'rsc', 'next-router-state-tree', 'next-router-prefetch', 'next-router-segment-prefetch', 'next-url',
+];
 
 async function routeFor(stateDir, number, now) {
   try {
