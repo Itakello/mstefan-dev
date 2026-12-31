@@ -13,6 +13,10 @@ test("each academic file is linked once under its owner in both languages", () =
     for (const folder of readdirSync("public/academic")) {
       const scope = folder.startsWith("trento-") ? "education/" + folder : folder;
       const html = renderToStaticMarkup(createElement(AcademicMaterials, { scope, locale }));
+      for (const [, attrs, label] of html.matchAll(/<a ([^>]+)>([^<]+)<\/a>/g)) {
+        const name = attrs.match(/aria-label="([^"]+)"/)?.[1] ?? "";
+        assert.ok(name.startsWith(label), name);
+      }
       links.push(...Array.from(html.matchAll(/href="([^"]+)"/g), match => match[1]));
       const directory = "/academic/" + folder + "/";
       files.push(...readdirSync("public" + directory).map(name => directory + name));

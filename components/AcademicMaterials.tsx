@@ -75,12 +75,15 @@ export function AcademicMaterials({ scope, locale, heading = true }: { scope?: s
             <li key={`${name}-${formats.join("-")}`} className="flex flex-wrap items-center justify-between gap-x-4 py-2">
               <span>{title}</span>
               <span className="flex gap-3">
-                {formats.map(format => (
-                  <a key={format} href={`/academic/${resourceFolder ?? folder}/${name}.${format}`} aria-label={`${title} (${format === "docx" ? (it ? "Note · DOCX" : "Notes · DOCX") : format.toUpperCase()})`}
-                    target="_blank" rel="noopener noreferrer" className="py-2 font-mono text-xs">
-                    {format === "docx" ? (it ? "Note · DOCX" : "Notes · DOCX") : format.toUpperCase()}
-                  </a>
-                ))}
+                {formats.map(format => {
+                  const label = format === "docx" ? (it ? "Note · DOCX" : "Notes · DOCX") : format.toUpperCase();
+                  return (
+                    <a key={format} href={`/academic/${resourceFolder ?? folder}/${name}.${format}`} aria-label={`${label} · ${title}`}
+                      target="_blank" rel="noopener noreferrer" className="py-2 font-mono text-xs">
+                      {label}
+                    </a>
+                  );
+                })}
               </span>
             </li>
           ))}
