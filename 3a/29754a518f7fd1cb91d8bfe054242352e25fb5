@@ -1,0 +1,22 @@
+package.json
+  s_9bb90594c623f7::t_90b23f62db9a0f 74-75
+  s_9bb90594c623f7::t_09105c8e37162c 51
+pnpm-lock.yaml
+  s_9bb90594c623f7::t_b760d3371cb0c3 13-14,95-96,1004-1006,1008,1773-1775,3746-3750,3756-3757,5173,5176,5863,5865-5866,6237,7975-7976,7979-7981
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "3a29754a518f7fd1cb91d8bfe054242352e25fb5",
+  "prompts": {},
+  "sessions": {
+    "s_9bb90594c623f7": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c7c2-cd08-7ce3-b1ee-6f01510cc5ca",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
