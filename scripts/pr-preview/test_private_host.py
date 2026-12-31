@@ -124,6 +124,18 @@ class LifecycleTests(unittest.TestCase):
                 self.assertEqual(host.read_json(self.pilot.manifest), {"head": old})
         self.assertEqual(self.effects.serve.call_args_list, [unittest.mock.call(old), unittest.mock.call(old)])
 
+    def test_busy_preflight_preserves_running_preview(self):
+        old = "c" * 40
+        self.pilot.manifest.write_text(host.json.dumps({"head": old}))
+        self.effects.resolve.return_value = self.artifact
+        self.effects.healthy.return_value = True
+        with patch.object(host, "download_image", side_effect=host.DownloadDeferred("lock_busy")):
+            self.assertEqual(self.pilot.reconcile(), "waiting for Docker")
+        self.assertEqual(host.read_json(self.pilot.manifest), {"head": old})
+        self.effects.start.assert_not_called()
+        self.effects.drop_images.assert_not_called()
+        self.effects.serve.assert_called_once_with(old)
+
     def test_pending_build_renews_the_working_preview_without_loading_a_candidate(self):
         old = "c" * 40
         self.pilot.manifest.write_text(host.json.dumps({"head": old}))
@@ -645,6 +657,9 @@ class AutomaticTests(unittest.TestCase):
     def setUp(self):
         PersistentTests.setUp(self)
         self.config['mode'] = 'automatic'
+        self.resolver = patch.object(host.Pilot, 'resolve', return_value={'state': 'pending'})
+        self.addCleanup(self.resolver.stop)
+        self.resolver.start()
 
     def github(self, rows):
         mapping = {r['number']: r for r in rows}
@@ -657,6 +672,90 @@ class AutomaticTests(unittest.TestCase):
             self.assertEqual(host.persistent_reconcile(self.config, 'test'), {8: 'ready'})
             self.assertEqual(reconcile.call_count, 2)
         self.assertEqual(host.read_json(self.state / 'actives.json'), {'prs': [3, 8]})
+
+    def test_ready_queue_requests_new_pass_after_one_admission(self):
+        rows = [self.pr(3), self.pr(8)]
+        with patch.object(host, 'git_request', side_effect=self.github(rows)), \
+             patch.object(host.Pilot, 'reconcile', return_value='ready') as admit, \
+             patch.object(host.Pilot, 'resolve', return_value={'state': 'ready'}):
+            self.assertEqual(host.persistent_reconcile(self.config, 'test'), {3: 'ready', 8: 'queued'})
+            admit.assert_called_once()
+            self.assertEqual(host.persistent_reconcile(self.config, 'test'), {8: 'ready'})
+            self.assertFalse((self.state / 'queue-burst.json').exists())
+            self.assertEqual(host.persistent_reconcile(self.config, 'test'), {3: 'ready', 8: 'queued'})
+
+    def test_retained_archive_takes_precedence_over_rotation(self):
+        rows = [self.pr(3), self.pr(8)]
+        host.atomic_json(self.state / 'last-attempt.json', {'pr': 3})
+        receipt = {'identity': {'pr': 3, 'head': 'a' * 40}, 'expires_at': int(time.time()) + 60,
+                   'allocation': 1, 'checksum': 'sha256:' + 'b' * 64}
+        with patch.object(host, 'git_request', side_effect=self.github(rows)), \
+             patch.object(host, 'retry_cache_metadata', return_value=receipt), \
+             patch.object(host.Pilot, 'reconcile', side_effect=[BlockingIOError(), 'ready']) as admit:
+            with self.assertRaisesRegex(ValueError, r'PRs \[3\]'):
+                host.persistent_reconcile(self.config, 'test')
+            self.assertEqual(host.persistent_reconcile(self.config, 'test'), {3: 'ready'})
+            self.assertEqual(admit.call_count, 2)
+
+    def test_busy_docker_defers_one_candidate_per_timer_cycle(self):
+        rows = [self.pr(3), self.pr(8)]
+        with patch.object(host, 'git_request', side_effect=self.github(rows)), \
+             patch.object(host.Pilot, 'reconcile', return_value='waiting for Docker') as admit:
+            for number in (3, 8, 3):
+                self.assertEqual(host.persistent_reconcile(self.config, 'test'), {number: 'waiting for Docker'})
+            self.assertEqual(admit.call_count, 3)
+
+    def test_waiting_first_does_not_delay_ready_candidate(self):
+        rows = [self.pr(3), self.pr(8)]
+        with patch.object(host, 'git_request', side_effect=self.github(rows)), \
+             patch.object(host.Pilot, 'reconcile', side_effect=['waiting for trusted artifact', 'ready']):
+            self.assertEqual(host.persistent_reconcile(self.config, 'test'),
+                             {3: 'waiting for trusted artifact', 8: 'ready'})
+
+    def test_interrupted_load_consumes_the_admission_slot(self):
+        rows = [self.pr(3), self.pr(8)]
+        for status in ('PR moved during build', 'withdrawn during build', 'expired during build'):
+            with self.subTest(status=status), patch.object(host, 'git_request', side_effect=self.github(rows)), \
+                 patch.object(host.Pilot, 'reconcile', return_value=status) as admit:
+                result = host.persistent_reconcile(self.config, 'test')
+                self.assertEqual(list(result.values()), [status])
+                admit.assert_called_once()
+
+    def test_only_waiting_candidates_do_not_restart(self):
+        rows = [self.pr(3), self.pr(8)]
+        with patch.object(host, 'git_request', side_effect=self.github(rows)), \
+             patch.object(host.Pilot, 'reconcile', return_value='waiting for trusted artifact') as admit:
+            result = host.persistent_reconcile(self.config, 'test')
+            self.assertNotIn('queued', result.values())
+            self.assertEqual(admit.call_count, 2)
+
+    def test_service_exit_requests_restart_only_for_ready_queue(self):
+        (self.state / 'github-token').write_text('test')
+        with patch.dict(os.environ, CREDENTIALS_DIRECTORY=str(self.state)), \
+             patch.object(host, 'safe_config', return_value=self.config), \
+             patch.object(host, 'verify_socket_storage'), \
+             patch.object(host, 'persistent_reconcile', side_effect=[{3: 'ready', 8: 'queued'}, {8: 'ready'}]):
+            self.assertEqual(host.main(), host.CONTINUE_QUEUE)
+            self.assertIsNone(host.main())
+
+    def test_failure_log_identifies_pr_and_stage_without_provider_details(self):
+        rows = [self.pr(3)]
+        error = host.subprocess.CalledProcessError(2, ["docker", "secret-argument"], stderr=b"secret-body")
+        with patch.object(host, 'git_request', side_effect=self.github(rows)), \
+             patch.object(host.Pilot, 'reconcile', side_effect=error), patch('builtins.print') as output:
+            with self.assertRaisesRegex(ValueError, r'PRs \[3\]'):
+                host.persistent_reconcile(self.config, 'test')
+        message = output.call_args.args[0]
+        self.assertIn('pr=3 phase=admission error=CalledProcessError', message)
+        self.assertIn('reason=exit_2', message)
+        self.assertNotIn('secret', message)
+
+    def test_failure_log_reports_queue_contention_and_redacts_unknown_messages(self):
+        with patch('builtins.print') as output:
+            host.log_failure(ValueError('Host build queue busy'), 8, 'admission')
+            host.log_failure(ValueError('secret-url'), 8, 'refresh')
+        self.assertIn('reason=queue_busy', output.call_args_list[0].args[0])
+        self.assertNotIn('secret-url', output.call_args_list[1].args[0])
 
     def test_failed_pr_does_not_block_other_previews(self):
         rows = [self.pr(3), self.pr(8)]

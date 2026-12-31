@@ -18,7 +18,7 @@ class PublisherTests(unittest.TestCase):
     def test_publisher_concurrency_is_scoped_to_its_destination_pr_and_head(self):
         workflow = (Path(__file__).resolve().parents[2] / '.github/workflows/publish-private-preview-image.yml').read_text()
         group = next(line.strip() for line in workflow.splitlines() if line.strip().startswith('group:'))
-        self.assertEqual(group, 'group: private-preview-ghcr-publisher-${{ github.event.workflow_run.display_title }}')
+        self.assertEqual(group, 'group: private-preview-ghcr-publisher-${{ inputs.source_run_id }}')
         self.assertIn('cancel-in-progress: false', workflow)
 
     def test_publisher_checks_out_its_own_trusted_workflow_run_revision(self):
@@ -34,10 +34,75 @@ class PublisherTests(unittest.TestCase):
                'pull_requests': [], 'display_title': 'private-preview-pr-173-' + head}
         result = subprocess.CompletedProcess([], 0, json.dumps({'state': 'ready', 'head': head}), '')
         with patch.object(publisher, 'github', return_value=run), patch.object(publisher.subprocess, 'run', return_value=result):
-            self.assertEqual(publisher.resolve({'workflow_run': run})['head'], head)
+            self.assertEqual(publisher.resolve({'inputs': {'source_run_id': '12'}})['head'], head)
         result.stdout = json.dumps({'state': 'ready', 'head': 'c' * 40})
         with patch.object(publisher, 'github', return_value=run), patch.object(publisher.subprocess, 'run', return_value=result):
-            with self.assertRaises(ValueError): publisher.resolve({'workflow_run': run})
+            with self.assertRaises(ValueError): publisher.resolve({'inputs': {'source_run_id': '12'}})
+
+    def test_publication_dispatch_is_isolated_from_the_pr_build(self):
+        root = Path(__file__).resolve().parents[2]
+        workflow = (root / '.github/workflows/private-preview-image.yml').read_text()
+        build, publication = workflow.split('\n  publish:\n')
+        self.assertNotIn('actions: write', build)
+        self.assertNotIn('packages: write', build)
+        self.assertIn('needs: build', publication)
+        self.assertIn('actions: write', publication)
+        self.assertNotIn('checkout', publication)
+        self.assertNotIn('secrets.', publication)
+        self.assertIn('SOURCE_RUN_ID: ${{ github.run_id }}', publication)
+        self.assertIn('-f "source_run_id=$SOURCE_RUN_ID"', publication)
+        publisher_workflow = (root / '.github/workflows/publish-private-preview-image.yml').read_text()
+        self.assertIn('workflow_dispatch:', publisher_workflow)
+        self.assertNotIn('workflow_run:', publisher_workflow)
+        self.assertIn("github.ref == 'refs/heads/master'", publisher_workflow)
+
+    @staticmethod
+    def completed_dispatch():
+        return {'id': 12, 'head_sha': 'b' * 40, 'head_branch': 'master', 'event': 'workflow_dispatch',
+                'conclusion': 'success', 'status': 'completed',
+                'repository': {'full_name': publisher.REPO, 'id': 1036248352},
+                'head_repository': {'full_name': publisher.REPO, 'id': 1036248352},
+                'path': '.github/workflows/private-preview-image.yml', 'pull_requests': [],
+                'display_title': 'private-preview-pr-173-' + 'a' * 40}
+
+    def test_dispatch_rejects_invalid_source_run_ids_before_api_access(self):
+        for source_id in ('0', '-1', '01', '12/other', str(2**53), 12, True, None):
+            with self.subTest(source_id=source_id), patch.object(publisher, 'github') as github:
+                with self.assertRaises(ValueError):
+                    publisher.resolve({'inputs': {'source_run_id': source_id}})
+                github.assert_not_called()
+
+    def test_dispatch_waits_for_its_own_build_to_complete(self):
+        run = self.completed_dispatch()
+        result = subprocess.CompletedProcess([], 0, json.dumps({'state': 'ready', 'head': 'a' * 40}), '')
+        with patch.object(publisher, 'github', side_effect=[dict(run, status='in_progress'), run]) as github, \
+             patch.object(publisher.time, 'sleep') as sleep, \
+             patch.object(publisher.subprocess, 'run', return_value=result):
+            self.assertEqual(publisher.resolve({'inputs': {'source_run_id': '12'}})['head'], 'a' * 40)
+        self.assertEqual(github.call_count, 2)
+        sleep.assert_called_once_with(5)
+
+    def test_dispatch_completion_wait_is_bounded_and_never_runs_unfinished_input(self):
+        run = dict(self.completed_dispatch(), status='in_progress')
+        with patch.object(publisher, 'github', return_value=run) as github, \
+             patch.object(publisher.time, 'sleep') as sleep, patch.object(publisher.subprocess, 'run') as execute:
+            with self.assertRaisesRegex(ValueError, 'did not complete'):
+                publisher.resolve({'inputs': {'source_run_id': '12'}})
+        self.assertEqual(github.call_count, 12)
+        self.assertEqual(sleep.call_count, 11)
+        execute.assert_not_called()
+
+    def test_dispatch_rejects_wrong_api_identity_and_source_authority(self):
+        for changes in ({'id': 13}, {'head_sha': 'invalid'},
+                        {'repository': {'full_name': publisher.REPO, 'id': 999}},
+                        {'head_repository': {'full_name': 'other/repo', 'id': 1036248352}},
+                        {'head_branch': 'topic'}, {'conclusion': 'failure'}):
+            with self.subTest(changes=changes), \
+                 patch.object(publisher, 'github', return_value=dict(self.completed_dispatch(), **changes)), \
+                 patch.object(publisher.subprocess, 'run') as execute:
+                with self.assertRaises(ValueError):
+                    publisher.resolve({'inputs': {'source_run_id': '12'}})
+                execute.assert_not_called()
 
     def test_exact_image_and_remote_digest_proof_without_execution(self):
         manifest = b'{"schemaVersion":2}'
@@ -99,7 +164,7 @@ class PublisherTests(unittest.TestCase):
                'path': '.github/workflows/private-preview-image.yml', 'pull_requests': []}
         with patch.object(publisher, 'github', return_value=run), patch.object(publisher.subprocess, 'run') as execute:
             with self.assertRaises(ValueError):
-                publisher.resolve({'workflow_run': {'id': 42, 'head_sha': 'a' * 40}})
+                publisher.resolve({'inputs': {'source_run_id': '42'}})
         execute.assert_not_called()
 
     def test_oci_archive_creates_parents_before_blobs_without_changing_content(self):

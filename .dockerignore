@@ -23,6 +23,7 @@ payload-types.ts
 coverage
 playwright-report
 test-results
+/e2e/*-snapshots
 **/__pycache__
 
 /docs

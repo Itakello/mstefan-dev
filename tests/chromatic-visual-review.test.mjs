@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { main, prepareHistory, verifyMatrix, workshopStoryIds, reuseBranchBaseline } from '../scripts/visual-review/chromatic.mjs';
 
-const repository = 'Itakello/mstefan-dev';
+const repository = 'mstefan-dev/mstefan-dev';
 const head = 'a'.repeat(40), base = 'b'.repeat(40);
 const pr = {number:12,state:'open',head:{sha:head,ref:'feature',repo:{full_name:repository}},base:{sha:base,repo:{full_name:repository}},labels:[],changed_files:1};
 const run = {id:123,repository:{full_name:repository},name:'Visual review',path:'.github/workflows/visual-review.yml',event:'pull_request',status:'completed',conclusion:'success',head_sha:head,pull_requests:[{number:12,head:{sha:head},base:{sha:base}}]};
@@ -43,7 +43,7 @@ test('Workshop index rejects missing, duplicate, malformed and oversized story i
 
 function fixture(callback) {
   const directory=mkdtempSync(join(tmpdir(),'chromatic-review-'));
-  const event={workflow_run:{id:123},repository:{owner:{login:'Itakello'},default_branch:'master'}};
+  const event={workflow_run:{id:123},repository:{owner:{login:'mstefan-dev',type:'Organization'},default_branch:'master'}};
   const env = {GITHUB_REPOSITORY:repository,GITHUB_EVENT_PATH:join(directory,'event.json'),GITHUB_EVENT_NAME:'workflow_run',GITHUB_RUN_ID:'200',GITHUB_RUN_ATTEMPT:'1',GITHUB_TRIGGERING_ACTOR:'Itakello',GITHUB_OUTPUT:join(directory,'output.txt'),RUNNER_TEMP:directory};
   writeFileSync(env.GITHUB_EVENT_PATH,JSON.stringify(event));
   return Promise.resolve().then(()=>callback({directory,event,env})).finally(()=>rmSync(directory,{recursive:true,force:true}));
@@ -59,6 +59,39 @@ function githubFixture(overrides={},statuses=[]) {
   };
   return {fetcher,writes};
 }
+
+const publication = {id:200,run_attempt:2,repository:{full_name:repository},actor:{id:999},triggering_actor:{id:36858457,login:'Itakello',type:'User'}};
+
+test('only the verified owner can retry or manually publish after organization transfer', async()=>{
+  for (const [eventName,attempt] of [['workflow_run',2],['workflow_dispatch',1]]) await fixture(async({env})=>{
+    Object.assign(env,{GITHUB_EVENT_NAME:eventName,GITHUB_RUN_ATTEMPT:String(attempt)});
+    const {fetcher,writes}=githubFixture({'/actions/runs/200':{...publication,run_attempt:attempt},'/pulls/12/files':[{filename:'README.md'}]});
+    await main({env,fetcher,args:[]});
+    assert.equal(writes.length,1);
+    assert.equal(writes[0].state,'success');
+  });
+});
+
+test('owner authorization rejects a different triggering user and mismatched run identity before writing', async()=>{
+  for (const override of [
+    {triggering_actor:{id:999,login:'Itakello',type:'User'},actor:publication.triggering_actor},
+    {triggering_actor:{...publication.triggering_actor,login:'another-user'}},
+    {triggering_actor:{...publication.triggering_actor,type:'Bot'}},
+    {triggering_actor:undefined}, {id:201}, {run_attempt:1}, {repository:{full_name:'another/repo'}},
+  ]) await fixture(async({env})=>{
+    env.GITHUB_RUN_ATTEMPT='2';
+    const {fetcher,writes}=githubFixture({'/actions/runs/200':{...publication,...override}});
+    await assert.rejects(main({env,fetcher,args:[]}),/Only repository owner/);
+    assert.equal(writes.length,0);
+  });
+});
+
+test('owner verification fails closed when the current run cannot be verified', ()=>fixture(async({env})=>{
+  env.GITHUB_RUN_ATTEMPT='2';
+  const {fetcher,writes}=githubFixture();
+  await assert.rejects(main({env,args:[],fetcher:(url,options)=>new URL(url).pathname.endsWith('/actions/runs/200') ? new Response('unavailable',{status:403}) : fetcher(url,options)}),/GitHub request failed \(403\)/);
+  assert.equal(writes.length,0);
+}));
 
 test('stale producer cannot publish or change the current Chromatic status', ()=>fixture(async({env})=>{
   const {fetcher,writes}=githubFixture({'/pulls/12':{...pr,base:{...pr.base,sha:'c'.repeat(40)}}});

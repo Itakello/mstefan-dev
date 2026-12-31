@@ -26,6 +26,50 @@ test('complete current page evidence and dynamic Workshop matrix required', () =
   assert.throws(() => verifyEvidence({...metadata,captures:names,workshopIndex:'.artifacts/workshop/index.json',workshopStoryIds:['workshop-story']},names,pr,run,repository), /Workshop/);
 });
 
+test('only approved identical complete groups outside the three context pages can be omitted', () => {
+  const design = readFileSync(new URL('../DESIGN.md',import.meta.url),'utf8');
+  const footer = REQUIRED.filter(name => name.startsWith('footer-'));
+  const media = footer.map(name => name.replace('footer','work-media-paper'));
+  const names = [...REQUIRED,...media,'contact-mobile-dark.png'];
+  const current = names.map(name => ({name,data:Buffer.from(name)}));
+  const base = current.map(image => ({...image,name:'base/'+image.name,blobSha:'a'.repeat(40)}));
+  const select = (references, files = [], contract = design) =>
+    selectReviewEvidence([...current,...references],[],contract,files).selected;
+  assert.deepEqual(select(base),names.filter(name => !footer.includes(name) && !media.includes(name)));
+  assert.deepEqual(select(base,[],WORKSHOP_SELECTION_POLICY),names);
+  assert.deepEqual(select(base,[{filename:'DESIGN.md'}]),names);
+  const unproven = base.map(image => image.name === 'base/'+footer[0] ? {...image,blobSha:undefined} : image);
+  assert.deepEqual(select(unproven),names.filter(name => !media.includes(name)));
+  const changed = base.map(image => image.name === 'base/'+footer[0] ? {...image,data:Buffer.from('changed')} : image);
+  assert.deepEqual(select(changed),names.filter(name => !media.includes(name)));
+  assert.deepEqual(select(changed.filter(image => image.name !== 'base/'+media[0])),names);
+});
+
+test('supplemental evidence requires a complete, unchanged group from the base policy', () => {
+  const design = readFileSync(new URL('../DESIGN.md', import.meta.url), 'utf8');
+  const names = ['portrait-desktop.png', 'portrait-mobile.png'];
+  const images = names.map(name => ({name, data:Buffer.from(name)}));
+  const context = {name:'journey-focus.png', data:Buffer.from('other')};
+  const hash = value => createHash('sha256').update(value).digest('hex');
+  const digest = hash(JSON.stringify(names.map(name => [name,hash(name)])));
+  const manifest = {reviewRunId:123, groups:{'portrait-':digest}};
+  const select = (captures, files = [], policy = design) =>
+    selectReviewEvidence([context,...captures], [], policy, files, manifest);
+  const result = select([...images].reverse());
+  assert.deepEqual(result.selected,[context.name]);
+  assert.deepEqual(result.omitted.map(item => item.name),names);
+  assert.ok(result.omitted.every(item => item.reviewRunId === 123 && item.digest === digest));
+  for (const captures of [
+    images.slice(1),
+    [...images,{name:'portrait-focus.png',data:images[0].data}],
+    [images[0],{...images[1],data:Buffer.from('changed')}],
+    [...images,{name:'base/'+names[0],data:images[0].data}],
+  ]) assert.deepEqual(select(captures).omitted,[]);
+  assert.deepEqual(select(images,[],WORKSHOP_SELECTION_POLICY).omitted,[]);
+  assert.deepEqual(select(images,[{filename:'scripts/visual-review/supplemental.json'}]).omitted,[]);
+  assert.deepEqual(select(images,[{filename:'AGENTS.md'}]).omitted,[]);
+});
+
 test('AI selection omits only complete byte-identical approved Workshop matrices', () => {
   const story = 'workshop-example--state';
   const matrix = ['desktop','mobile'].flatMap(size => ['light','dark'].map(theme => `${story}-${size}-${theme}.png`));
@@ -92,16 +136,16 @@ test('malformed, truncated, refused and partial review cannot approve', () => {
   for (const response of [{status:'incomplete'},output({...clean,coverage:REQUIRED.slice(1)}),output({...clean,complete:false}),output({...clean,findings:[{rule:'rule'}]})]) assert.throws(() => reviewResult(response,REQUIRED));
   assert.throws(() => reviewResult({status:'completed',output:[{type:'message',content:[{type:'refusal'}]}]},REQUIRED));
 });
-test('full evidence inventory accepts 256 captures but rejects overflow and duplicates at both boundaries', async () => {
+test('full evidence inventory accepts 320 captures but rejects overflow and duplicates at both boundaries', async () => {
   const { mkdtempSync, rmSync } = await import('node:fs');
   const { tmpdir } = await import('node:os');
   const { join } = await import('node:path');
   const { spawnSync } = await import('node:child_process');
-  const names = [...REQUIRED, ...Array.from({length:256 - REQUIRED.length}, (_, index) => `media-evidence-${index}.png`)];
+  const names = [...REQUIRED, ...Array.from({length:320 - REQUIRED.length}, (_, index) => `media-evidence-${index}.png`)];
   verifyEvidence({...metadata,captures:names},names,pr,run,repository);
   assert.throws(() => verifyEvidence({...metadata,captures:[...names,'overflow.png']},[...names,'overflow.png'],pr,run,repository), /Image count/);
   assert.throws(() => verifyEvidence({...metadata,captures:[...names.slice(1),names[1]]},[...names.slice(1),names[1]],pr,run,repository), /duplicate names/);
-  for (const count of [256,257]) {
+  for (const count of [320,321]) {
     const directory = mkdtempSync(join(tmpdir(),'visual-capture-limit-'));
     try {
       const create = spawnSync('python3',['-c',`import sys,zipfile
@@ -110,9 +154,9 @@ with zipfile.ZipFile(sys.argv[1]+'/artifact.zip','w') as z:
  for index in range(int(sys.argv[2])): z.writestr(f'test-results/capture-{index}.png','png')`,directory,String(count)]);
       assert.equal(create.status,0);
       const result = spawnSync('python3',['scripts/visual-review/read-evidence.py',directory]);
-      if (count === 256) {
+      if (count === 320) {
         assert.equal(result.status,0);
-        assert.equal(JSON.parse(readFileSync(join(directory,'inventory.json'),'utf8')).captures.length,256);
+        assert.equal(JSON.parse(readFileSync(join(directory,'inventory.json'),'utf8')).captures.length,320);
       } else {
         assert.notEqual(result.status,0);
         assert.match(result.stderr.toString(),/Capture limit/);
@@ -1418,11 +1462,11 @@ test('only a verified automatic run can fall back after a provider outage', asyn
 
 test('visual batches preserve selected coverage, comparison context and total output allowance', () => {
   const data = Buffer.from([137,80,78,71,13,10,26,10]);
-  for (const count of [160,164,256]) {
+  for (const count of [160,164,256,300,308,320]) {
     const names = [...REQUIRED,...Array.from({length:count-REQUIRED.length},(_,i) => `workshop-area-${Math.floor(i/4)}-${['desktop-light','desktop-dark','mobile-light','mobile-dark'][i%4]}.png`)];
     const images = names.flatMap(name => [{name,data},{name:`base/${name}`,data}]);
     const batches = reviewBatches('full validated diff',images);
-    assert.equal(batches.length,count === 160 ? 1 : 2);
+    assert.equal(batches.length,count === 160 ? 1 : count > 304 ? 3 : 2);
     assert.equal(batches.reduce((sum,batch) => sum+batch.body.max_output_tokens,0),12000);
     assert.deepEqual(new Set(batches.flatMap(batch => batch.names)),new Set(names));
     for (const batch of batches) {
@@ -1448,6 +1492,9 @@ test('batch usage validates every provider receipt and never discounts missing o
   const response = id => ({id,model:'gpt-6.1-sol',service_tier:'default',status:'completed',usage:{input_tokens:10,output_tokens:20,total_tokens:30,input_tokens_details:{cached_tokens:0,cache_write_tokens:0}}});
   const aggregate = {responses:[response('resp_one'),response('resp_two')],microUsd:440};
   assert.equal(actualUsage(aggregate,180100).microUsd,440);
+  const three = {responses:[...aggregate.responses,response('resp_three')],microUsd:660};
+  assert.equal(actualUsage(three,180100).microUsd,660);
+  assert.throws(() => actualUsage({responses:[...three.responses,response('resp_four')],microUsd:880},180100),/Invalid batch usage/);
   for (const value of [{...aggregate,microUsd:439},{...aggregate,responses:[response('resp_one'),response('resp_one')]},{...aggregate,responses:[response('resp_one'),{}]},{...aggregate,responses:[response('resp_one'),aggregate]}]) assert.throws(() => actualUsage(value,180100));
   assert.throws(() => actualUsage(aggregate,439),/aggregate/);
 });

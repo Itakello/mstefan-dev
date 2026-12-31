@@ -43,7 +43,7 @@ The pilot is manual-only. `.github/workflows/docs-updater.md` is the editable wo
 2. Configure a dedicated `OPENAI_API_KEY` and a fine-grained `GH_AW_CI_TRIGGER_TOKEN` with repository Contents read/write access. The persistent token is used only for the extra empty commit that triggers required checks; the run-scoped `GITHUB_TOKEN` creates the draft pull request. In repository Settings → Actions → General → Workflow permissions, confirm that **Allow GitHub Actions to create and approve pull requests** is enabled. Do not dispatch without both secrets and that setting; otherwise the safe-output handler cannot create the draft PR needed for the subsequent CI proof.
 3. Run it once from GitHub Actions against the default branch.
 4. Inspect the complete run and any proposed draft pull request.
-5. Confirm that every changed file is allowed, every documentation claim is supported by repository evidence, and both `policy-gate` and `verify` ran on the draft pull request.
+5. Confirm that every changed file is allowed, every documentation claim is supported by repository evidence, and `verify` ran on the draft pull request.
 6. Dispatch again while the automation pull request is open and confirm the run skips before inference.
 7. Replay the same input after accepting or rejecting the documentation change. The replay must no-op or produce a clearly bounded correction.
 8. Exercise one expected failure, such as a deliberately unavailable test credential in a non-writing trial, and confirm that it is visible and terminal.

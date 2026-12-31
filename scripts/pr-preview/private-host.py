@@ -33,6 +33,8 @@ HEAD = re.compile(r"[0-9a-f]{40}\Z")
 DIGEST = re.compile(r"sha256:[0-9a-f]{64}\Z")
 OWNER = "dev.mstefan.private-preview"
 LEASE = 600
+CONTINUE_QUEUE = 75
+RETRY_TTL = 600
 
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -114,7 +116,7 @@ def image_headroom(allocation):
 
 
 @contextlib.contextmanager
-def image_load_lease():
+def controller_lock():
     # The installed controller is the authority for the host queue and its lock.
     sys.dont_write_bytecode = True
     loader = importlib.machinery.SourceFileLoader("preview_ghcr_cache", "/usr/local/sbin/mstefan-ghcr-cache-retention")
@@ -124,6 +126,26 @@ def image_load_lease():
     loader.exec_module(module)
     with Path(module.CONTROLLER_LOCK).open("r") as lock:
         fcntl.flock(lock.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+        yield module
+
+
+class DownloadDeferred(Exception):
+    pass
+
+
+def check_download_slot():
+    # Only sample availability. Release the lock before any network transfer.
+    try:
+        with controller_lock() as controller:
+            if not controller.queue_idle():
+                raise DownloadDeferred("queue_busy")
+    except BlockingIOError as error:
+        raise DownloadDeferred("lock_busy") from error
+
+
+@contextlib.contextmanager
+def image_load_lease():
+    with controller_lock() as module:
         with module.idle_lease() as endpoint:
             if not endpoint:
                 raise ValueError("Host build queue busy")
@@ -154,6 +176,11 @@ def prepare_load_proof(exported, entry, head, artifact_digest, proof_path, expec
     if (config.get("Labels", {}).get("org.opencontainers.image.revision") != head
         or config.get("User") not in {"node", "1000"} or config.get("Volumes")):
         raise ValueError("Unsafe preview image configuration")
+    record_load_proof(image, head, artifact_digest, proof_path, local_tag)
+    return allocation
+
+
+def record_load_proof(image, head, artifact_digest, proof_path, local_tag):
     # Refuse to replace a tag whose identity was not established by this artifact.
     tag = local_tag or "mstefan-dev-preview:" + head
     rows = command("docker", "image", "ls", "--no-trunc", "--format", "{{.ID}}", tag).decode().split()
@@ -164,7 +191,121 @@ def prepare_load_proof(exported, entry, head, artifact_digest, proof_path, expec
     if previous is not None and previous != proof:
         raise ValueError("Preview load proof changed")
     atomic_json(proof_path, proof)
-    return allocation
+
+
+def retry_cache_metadata():
+    directory = STATE / "verified-download"
+    if not directory.exists() and not directory.is_symlink():
+        return None
+    info = directory.lstat()
+    if not stat.S_ISDIR(info.st_mode) or info.st_uid != 0 or info.st_mode & 0o077:
+        raise ValueError("Unsafe verified download directory")
+    if any(path.name not in {"preview.tar", "receipt.json", "receipt.tmp"} for path in directory.iterdir()):
+        raise ValueError("Unexpected verified download contents")
+    receipt = directory / "receipt.json"
+    if not receipt.exists():
+        return None
+    info = receipt.lstat()
+    if (not stat.S_ISREG(info.st_mode) or info.st_uid != 0 or info.st_mode & 0o077
+        or not 0 < info.st_size <= 16384):
+        raise ValueError("Unsafe verified download receipt")
+    return read_json(receipt)
+
+
+def clear_retry_cache():
+    directory = STATE / "verified-download"
+    if directory.exists() or directory.is_symlink():
+        info = directory.lstat()
+        if not stat.S_ISDIR(info.st_mode) or info.st_uid != 0 or info.st_mode & 0o077:
+            raise ValueError("Unsafe verified download directory")
+        if any(path.name not in {"preview.tar", "receipt.json", "receipt.tmp"} for path in directory.iterdir()):
+            raise ValueError("Unexpected verified download contents")
+        for name in ("receipt.tmp", "receipt.json", "preview.tar"):
+            (directory / name).unlink(missing_ok=True)
+        directory.rmdir()
+
+
+def prune_retry_cache(heads=None):
+    try:
+        receipt = retry_cache_metadata()
+    except (ValueError, OSError):
+        clear_retry_cache()
+        raise
+    if receipt is None:
+        clear_retry_cache()
+        return
+    if (not isinstance(receipt, dict)
+        or receipt.keys() != {"identity", "expires_at", "checksum", "allocation"}
+        or not isinstance(receipt["identity"], dict)
+        or type(receipt["expires_at"]) is not int
+        or receipt["expires_at"] <= time.time()
+        or receipt["expires_at"] > time.time() + RETRY_TTL
+        or (heads is not None and heads.get(receipt["identity"].get("pr")) != receipt["identity"].get("head"))):
+        clear_retry_cache()
+
+
+def retry_identity(artifact, tag):
+    return {key: artifact[key] for key in ("pr", "head", "digest", "imageDigest")} | {"tag": tag}
+
+
+def archive_checksum(path):
+    info = path.lstat()
+    if (not stat.S_ISREG(info.st_mode) or info.st_uid != 0 or info.st_mode & 0o077
+        or not 0 < info.st_size <= MAX_IMAGE_BYTES):
+        raise ValueError("Unsafe verified download archive")
+    checksum = hashlib.sha256()
+    with path.open("rb") as stream:
+        while chunk := stream.read(1024**2):
+            checksum.update(chunk)
+    return "sha256:" + checksum.hexdigest()
+
+
+def read_retry_cache(artifact, tag):
+    prune_retry_cache()
+    receipt = retry_cache_metadata()
+    if receipt is None:
+        return None
+    if receipt["identity"] != retry_identity(artifact, tag):
+        clear_retry_cache()
+        return None
+    try:
+        if (type(receipt["allocation"]) is not int or not 0 <= receipt["allocation"] <= MAX_IMAGE_ALLOCATION
+            or not isinstance(receipt["checksum"], str) or not DIGEST.fullmatch(receipt["checksum"])
+            or archive_checksum(STATE / "verified-download" / "preview.tar") != receipt["checksum"]):
+            raise ValueError("Verified download integrity mismatch")
+    except Exception:
+        clear_retry_cache()
+        raise
+    print(f"Private preview archive reused pr={artifact['pr']} head={artifact['head']}", flush=True)
+    return receipt
+
+
+def save_retry_cache(image, artifact, tag, allocation):
+    directory = image.parent
+    image.chmod(0o600)
+    receipt = {"identity": retry_identity(artifact, tag), "expires_at": int(time.time()) + RETRY_TTL,
+               "checksum": archive_checksum(image), "allocation": allocation}
+    # A fixed staging name lets the next cycle discard an interrupted write.
+    staging = directory / "receipt.tmp"
+    with staging.open("x") as stream:
+        os.fchmod(stream.fileno(), 0o600)
+        json.dump(receipt, stream)
+        stream.flush()
+        os.fsync(stream.fileno())
+    staging.replace(directory / "receipt.json")
+
+
+@contextlib.contextmanager
+def registry_staging(cached):
+    directory = STATE / "verified-download"
+    if not cached:
+        directory.mkdir(mode=0o700)
+    try:
+        yield directory
+    finally:
+        # An interrupted download has no receipt and is pruned on the next cycle.
+        if directory.exists() and not (directory / "receipt.json").exists():
+            clear_retry_cache()
 
 
 def download_image(artifact, token, *, persistent=False, proof_path=None, local_tag=None):
@@ -172,6 +313,11 @@ def download_image(artifact, token, *, persistent=False, proof_path=None, local_
         raise ValueError("Invalid artifact")
     if type(artifact["id"]) is not int or artifact["id"] < 1 or not 0 < artifact["size"] <= 750 * 1024**2:
         raise ValueError("Artifact bounds exceeded")
+    cacheable = persistent and artifact.get("source") == "registry"
+    tag = local_tag if artifact.get("source") == "registry" and local_tag else "mstefan-dev-preview:" + artifact["head"]
+    cached = read_retry_cache(artifact, tag) if cacheable else None
+    if persistent and not cached:
+        check_download_slot()
     if artifact.get("source") != "registry":
         try:
             git_request(f"/actions/artifacts/{artifact['id']}/zip", token)
@@ -186,13 +332,23 @@ def download_image(artifact, token, *, persistent=False, proof_path=None, local_
 
     if persistent:
         image_headroom(0)
+    scratch = STATE if cacheable else Path("/var/tmp")
     docker_dir = command("docker", "info", "--format", "{{.DockerRootDir}}").decode().strip()
-    if not docker_dir.startswith("/") or min(shutil.disk_usage(path).free
-        for path in ("/var/tmp", docker_dir)) < 8 * 1024**3:
+    if not docker_dir.startswith("/") or shutil.disk_usage(docker_dir).free < 8 * 1024**3:
+        raise ValueError("Insufficient Docker image disk headroom")
+    if not cached and shutil.disk_usage(scratch).free < 8 * 1024**3:
         raise ValueError("Insufficient preview image disk headroom")
-    with tempfile.TemporaryDirectory(prefix="preview-download-", dir="/var/tmp") as temp:
+    staging = registry_staging(cached) if cacheable else tempfile.TemporaryDirectory(prefix="preview-download-", dir=scratch)
+    with staging as temp:
         image = Path(temp) / "preview.tar"
-        if artifact.get("source") == "registry":
+        if cached:
+            allocation = cached["allocation"]
+            try:
+                record_load_proof(artifact["imageDigest"], artifact["head"], artifact["digest"], proof_path, tag)
+            except Exception:
+                clear_retry_cache()
+                raise
+        elif artifact.get("source") == "registry":
             _registry.download_registry_image(artifact, image, local_tag=local_tag)
         else:
             archive = Path(temp) / "preview.zip"
@@ -216,25 +372,39 @@ def download_image(artifact, token, *, persistent=False, proof_path=None, local_
                     with image.open("wb") as output:
                         if copy_bounded(unpacked, output) == 0:
                             raise ValueError("Empty image archive")
-        tag = local_tag if artifact.get("source") == "registry" and local_tag else "mstefan-dev-preview:" + artifact["head"]
-        with tarfile.open(image, mode="r:") as exported:
-            manifest = exported.getmember("manifest.json")
-            if not manifest.isfile() or manifest.size > 32_768:
-                raise ValueError("Unexpected Docker image manifest")
-            entries = json.load(exported.extractfile(manifest))
-            if len(entries) != 1 or entries[0].get("RepoTags") != [tag]:
-                raise ValueError("Unexpected Docker image tag")
-            if persistent:
-                if proof_path is None:
-                    raise ValueError("Missing durable image proof")
-                # Persist the exact verified config ID before Docker can create the tag.
-                allocation = prepare_load_proof(exported, entries[0], artifact["head"], artifact["digest"], proof_path,
-                    expected_image=artifact.get("imageDigest") if artifact.get("source") == "registry" else None, local_tag=tag)
-        with image_load_lease() if persistent else contextlib.nullcontext() as endpoint:
-            if persistent:
-                image_headroom(allocation)
-            args = ("--host", "unix://" + str(endpoint)) if persistent else ()
-            command("docker", *args, "load", "--input", str(image), timeout=120)
+        if not cached:
+            with tarfile.open(image, mode="r:") as exported:
+                manifest = exported.getmember("manifest.json")
+                if not manifest.isfile() or manifest.size > 32_768:
+                    raise ValueError("Unexpected Docker image manifest")
+                entries = json.load(exported.extractfile(manifest))
+                if len(entries) != 1 or entries[0].get("RepoTags") != [tag]:
+                    raise ValueError("Unexpected Docker image tag")
+                if persistent:
+                    if proof_path is None:
+                        raise ValueError("Missing durable image proof")
+                    # Persist the exact verified config ID before Docker can create the tag.
+                    allocation = prepare_load_proof(exported, entries[0], artifact["head"], artifact["digest"], proof_path,
+                        expected_image=artifact.get("imageDigest") if artifact.get("source") == "registry" else None, local_tag=tag)
+        acquired = False
+        try:
+            with image_load_lease() if persistent else contextlib.nullcontext() as endpoint:
+                acquired = True
+                if persistent:
+                    image_headroom(allocation)
+                args = ("--host", "unix://" + str(endpoint)) if persistent else ()
+                command("docker", *args, "load", "--input", str(image), timeout=120)
+        except Exception as error:
+            busy = isinstance(error, BlockingIOError) or (type(error) is ValueError and error.args == ("Host build queue busy",))
+            if cacheable and not acquired and busy:
+                if not cached:
+                    save_retry_cache(image, artifact, tag, allocation)
+                print(f"Private preview archive retained pr={artifact['pr']} head={artifact['head']}", flush=True)
+            elif cacheable:
+                clear_retry_cache()
+            raise
+        if cacheable:
+            clear_retry_cache()
     raw = command("docker", "image", "inspect", "--format", "{{json .}}", tag)
     loaded = json.loads(raw)
     if loaded["Config"]["Labels"].get("org.opencontainers.image.revision") != artifact["head"]:
@@ -534,6 +704,9 @@ class Pilot:
         atomic_json(self.deployment, dict(record, ready=True))
 
     def withdraw(self):
+        receipt = retry_cache_metadata()
+        if receipt is not None and receipt.get("identity", {}).get("pr") == self.number:
+            clear_retry_cache()
         self.manifest.unlink(missing_ok=True)
         self.drop_children()
         self.drop_orphan_sockets()
@@ -582,6 +755,9 @@ class Pilot:
         head = desired.get("head")
         if not isinstance(head, str) or not HEAD.fullmatch(head):
             raise ValueError("Invalid resolved commit")
+        receipt = retry_cache_metadata()
+        if receipt is not None and receipt.get("identity", {}).get("pr") == self.number:
+            prune_retry_cache({self.number: head})
         replace_cached = False
         if desired.get("source") == "registry":
             cached = self.cached_image(head)
@@ -628,6 +804,11 @@ class Pilot:
                 self.drop_children(keep=old)
                 self.drop_images(keep=old)
                 return "PR moved during build"
+        except DownloadDeferred as error:
+            if old and self.config.get("mode") != "automatic":
+                self.serve(old)
+            print(f"Private preview download deferred pr={self.number} reason={error}", flush=True)
+            return "waiting for Docker"
         except Exception:
             self.drop_children(keep=old)
             shutil.rmtree(self.directory / head, ignore_errors=True)
@@ -718,6 +899,37 @@ def persistent_reconcile(config, token):
     return pilot.reconcile()
 
 
+def log_failure(error, number=None, phase="service"):
+    # Never log raw exception strings, subprocess arguments or provider responses.
+    trace = error.__traceback__
+    location = "unknown"
+    while trace:
+        code = trace.tb_frame.f_code
+        if Path(code.co_filename).parent == INSTALL:
+            location = f"{Path(code.co_filename).name}:{trace.tb_lineno}:{code.co_name}"
+        trace = trace.tb_next
+    reasons = {
+        "Host build queue busy": "queue_busy",
+        "Insufficient containerd preview reserve": "disk_reserve",
+        "Registry blob integrity mismatch": "blob_integrity",
+        "Preview layer allocation exceeds image budget": "image_budget",
+        "Expanded preview layers exceed image budget": "image_budget",
+        "Private gateway smoke check failed": "gateway_check",
+        "Registry publication changed during start": "publication_changed",
+    }
+    reason = "unknown"
+    if type(error) is ValueError and len(error.args) == 1 and isinstance(error.args[0], str):
+        reason = reasons.get(error.args[0], reason)
+    if isinstance(error, BlockingIOError):
+        reason = "lock_busy"
+    elif isinstance(error, urllib.error.HTTPError):
+        reason = f"http_{error.code}"
+    elif isinstance(error, subprocess.CalledProcessError):
+        reason = f"exit_{error.returncode}"
+    print(f"Private preview failure pr={number} phase={phase} error={type(error).__name__} "
+          f"location={location} reason={reason}", flush=True)
+
+
 def automatic_reconcile(config, token):
     path = STATE / "actives.json"
     legacy_path = STATE / "active.json"
@@ -765,6 +977,8 @@ def automatic_reconcile(config, token):
             seen.add(number)
             if eligible_pr(row, number, automatic=config["mode"] == "automatic"):
                 selected.add(number)
+    prune_retry_cache({row["number"]: row["head"]["sha"] for row in rows
+                       if row["number"] in selected} if config["mode"] != "disabled" else {})
     cursor_path = STATE / "last-attempt.json"
     cursor = read_json(cursor_path)
     if cursor is not None and (not isinstance(cursor, dict) or cursor.keys() != {"pr"}
@@ -806,18 +1020,62 @@ def automatic_reconcile(config, token):
                     results[number] = "current"
                     continue
             pending[number] = pilot
-        except Exception:
+        except Exception as error:
+            log_failure(error, number, "refresh")
             failed.append(number)
-    # One slow admission per pass preserves the other routes' ten-minute leases.
-    # Persist the attempt before resolving, so an unavailable image cannot starve later PRs.
-    if pending:
-        ordered = sorted(pending)
-        number = next((n for n in ordered if cursor is None or n > cursor["pr"]), ordered[0])
-        atomic_json(cursor_path, {"pr": number})
+    # Scan each waiting PR at most once. Only a successful admission can
+    # request another pass, and only for a verified remaining candidate.
+    ordered = sorted(pending)
+    if cursor is not None:
+        ordered.sort(key=lambda n: n <= cursor["pr"])
+    # Keep a busy queue from evicting the verified archive on every rotation.
+    retained = retry_cache_metadata()
+    if retained:
+        owner = retained["identity"]["pr"]
+        if owner in pending:
+            ordered.remove(owner)
+            ordered.insert(0, owner)
+        elif owner in results and results[owner] == "current":
+            clear_retry_cache()
+    # An unstable preview may become unhealthy immediately after startup.
+    # Allow each PR only once in a chain of expedited runs.
+    burst_path = STATE / "queue-burst.json"
+    burst = read_json(burst_path)
+    if burst is None:
+        burst = []
+    if (not isinstance(burst, list) or len(burst) > 100
+        or any(type(n) is not int or not 0 < n < 1_000_000 for n in burst)):
+        raise ValueError("Malformed preview queue burst")
+    admitted = False
+    for number in ordered:
+        if number in burst:
+            continue
+        pilot = pending[number]
         try:
-            results[number] = pending[number].reconcile()
-        except Exception:
+            if admitted:
+                if len(burst) >= 100:
+                    break
+                candidate = pilot.resolve()
+                if candidate["state"] == "ready":
+                    results[number] = "queued"
+                    break
+                continue
+            atomic_json(cursor_path, {"pr": number})
+            results[number] = pilot.reconcile()
+            if results[number] == "waiting for trusted artifact":
+                continue
+            admitted = results[number] == "ready"
+            if not admitted or config["mode"] != "automatic":
+                break
+            burst.append(number)
+        except Exception as error:
+            log_failure(error, number, "admission")
             failed.append(number)
+            break
+    if not failed and "queued" in results.values():
+        atomic_json(burst_path, burst)
+    else:
+        burst_path.unlink(missing_ok=True)
     if failed:
         raise ValueError(f"Preview reconciliation failed for PRs {failed}; completed {results}")
     return results
@@ -840,12 +1098,16 @@ def main():
         raise ValueError("Empty GitHub credential")
     with (STATE / "reconcile.lock").open("a") as lock:
         fcntl.flock(lock.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+        prune_retry_cache({} if cfg.get("mode") == "disabled" else None)
         socket_root = STATE / "sockets"
         socket_root.mkdir(exist_ok=True, mode=0o750)
         os.chown(socket_root, 0, cfg["proxy_gid"])
         socket_root.chmod(0o750)
         if cfg.get("mode") in {"opt-in", "automatic", "disabled"}:
-            print(f"Private previews: {persistent_reconcile(cfg, token)}")
+            results = persistent_reconcile(cfg, token)
+            print(f"Private previews: {results}")
+            if cfg["mode"] == "automatic" and "queued" in results.values():
+                return CONTINUE_QUEUE
             return
         pilot = Pilot(cfg, token)
         for path in (STATE / "sockets", pilot.directory):
@@ -857,8 +1119,8 @@ def main():
 
 if __name__ == "__main__":
     try:
-        main()
+        raise SystemExit(main())
     except Exception as error:
         # Provider bodies, command arguments and signed download URLs stay out of logs.
-        print(f"Private preview reconciliation failed: {type(error).__name__}")
+        log_failure(error)
         raise SystemExit(1)

@@ -75,12 +75,12 @@ for (const theme of ["light", "dark"] as const) {
         await story(page, id, theme);
         if (id === "workshop-journeytree--research-junction" || id === "workshop-aboutcontent--masters-results") {
           const logos = page.locator(id.endsWith("masters-results")
-            ? '#career-story img[src="/journey/unitn.png"]'
+            ? '#career-story h2 img[src="/journey/unitn.png"]'
             : 'img[src="/journey/unitn.png"], img[src="/journey/fbk.png"]');
           await expect(logos).toHaveCount(id.endsWith("masters-results") ? 1 : 2);
           for (const logo of await logos.all()) {
-            await expect(logo).toHaveCSS("width", "16px");
-            const backdrop = await logo.evaluate(img => getComputedStyle(img.parentElement!, "::before").backgroundColor);
+            await expect(logo.locator("..")).toHaveCSS("width", "24px");
+            const backdrop = await logo.evaluate(img => getComputedStyle(img.parentElement!).backgroundColor);
             expect(backdrop).toBe(theme === "dark" ? "rgb(255, 255, 255)" : "rgba(0, 0, 0, 0)");
           }
         }

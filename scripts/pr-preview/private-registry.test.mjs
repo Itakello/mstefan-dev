@@ -7,7 +7,7 @@ const head = 'a'.repeat(40);
 const base = 'b'.repeat(40);
 const pr = { number: 173, state: 'open', labels: [{ name: 'preview' }], base: { ref: 'master', repo, sha: base }, head: { ref: 'topic', repo, sha: head } };
 const source = { id: 12, event: 'pull_request', status: 'completed', conclusion: 'success', path: '.github/workflows/private-preview-image.yml', repository: repo, head_repository: repo, head_sha: head, head_branch: 'topic', pull_requests: [{ number: 173 }] };
-const publisher = { id: 30, event: 'workflow_run', status: 'completed', conclusion: 'success', path: '.github/workflows/publish-private-preview-image.yml', repository: repo, head_repository: repo, head_branch: 'master', head_sha: base };
+const publisher = { id: 30, event: 'workflow_dispatch', status: 'completed', conclusion: 'success', path: '.github/workflows/publish-private-preview-image.yml', repository: repo, head_repository: repo, head_branch: 'master', head_sha: base };
 const receipt = { id: 50, name: 'private-preview-registry-receipt-12', workflow_run: { id: 30 }, expired: false, size_in_bytes: 500, digest: 'sha256:' + 'c'.repeat(64) };
 
 function reader({ current = pr, publication = publisher, artifact = receipt, artifacts = null, build = source, differentCode = false, total = null } = {}) {
@@ -38,7 +38,7 @@ test('registry lookup fails closed on duplicate or malformed receipts', async ()
 });
 
 test('untrusted source, publisher and receipt cannot select an image', async () => {
-  for (const changes of [{ id: 31 }, { event: 'push' }, { head_repository: { full_name: 'other/repo' } }, { head_branch: 'topic' }]) {
+  for (const changes of [{ id: 31 }, { event: 'push' }, { event: 'workflow_run' }, { head_repository: { full_name: 'other/repo' } }, { head_branch: 'topic' }]) {
     assert.equal((await resolveRegistryReceipt(173, reader({ publication: { ...publisher, ...changes } }))).state, 'pending');
   }
   assert.equal((await resolveRegistryReceipt(173, reader({ build: { ...source, pull_requests: [{ number: 174 }] } }))).state, 'pending');
