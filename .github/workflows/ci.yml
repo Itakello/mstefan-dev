@@ -77,6 +77,8 @@ jobs:
         if: steps.reuse.outputs.previous == ''
       - run: pnpm test
         if: steps.reuse.outputs.previous == ''
+      - name: Verify release input and preview reuse decisions
+        run: node --test .github/scripts/*.test.mjs
       - name: Verify isolated PR preview lifecycle
         if: steps.reuse.outputs.previous == ''
         run: |
@@ -119,12 +121,29 @@ jobs:
     timeout-minutes: 30
     permissions:
       contents: read
+      actions: read
       packages: write
     env:
       IMAGE: ghcr.io/mstefan-dev/mstefan-dev
       COMMIT: ${{ github.sha }}
     steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Select runtime image inputs
+        id: inputs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node .github/scripts/runtime-inputs.mjs
+      - name: Runtime inputs ${{ steps.inputs.outputs.decision }} from ${{ steps.inputs.outputs.before }} to ${{ steps.inputs.outputs.head }} push ${{ steps.inputs.outputs.push_before }} deployment ${{ steps.inputs.outputs.baseline_run }} recovery ${{ steps.inputs.outputs.recovery }}
+        run: echo 'Immutable runtime input selection completed.'
       - name: Log in to the organization container registry
+        if: steps.inputs.outputs.changed == 'true'
         env:
           GHCR_PUBLISH_TOKEN: ${{ github.repository_owner == 'mstefan-dev' && github.token || secrets.GHCR_PUBLISH_TOKEN }}
           GHCR_PUBLISH_USERNAME: ${{ github.repository_owner == 'mstefan-dev' && github.actor || vars.GHCR_PUBLISH_USERNAME }}
@@ -135,6 +154,7 @@ jobs:
           test -n "$GHCR_PUBLISH_USERNAME"
           printf '%s' "$GHCR_PUBLISH_TOKEN" | docker login ghcr.io --username "$GHCR_PUBLISH_USERNAME" --password-stdin
       - name: Build and publish the deploy image for this commit
+        if: steps.inputs.outputs.changed == 'true'
         env:
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
         shell: bash
