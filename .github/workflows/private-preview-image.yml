@@ -20,18 +20,29 @@ jobs:
   select:
     if: vars.MSTEFAN_PRIVATE_PREVIEWS_ENABLED == 'true' && github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
+    outputs:
+      build: ${{ steps.inputs.outputs.build }}
+    timeout-minutes: 3
+    permissions:
+      contents: read
+      pull-requests: read
+      actions: read
     steps:
-      - env:
-          GH_TOKEN: ${{ github.token }}
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - id: inputs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
           NUMBER: ${{ inputs.pr }}
           COMMIT: ${{ inputs.head }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          [[ "$NUMBER" =~ ^[1-9][0-9]*$ && "$COMMIT" =~ ^[0-9a-f]{40}$ ]]
-          gh api "repos/$GITHUB_REPOSITORY/pulls/$NUMBER" > "$RUNNER_TEMP/pr.json"
-          node -e 'const p=require(process.env.RUNNER_TEMP+"/pr.json"); if(p.state!=="open" || p.base.ref!=="master" || p.head.repo.full_name!==process.env.GITHUB_REPOSITORY || p.head.sha!==process.env.COMMIT) process.exit(1)'
+        run: node .github/scripts/select-private-preview.mjs
   build:
+    if: needs.select.outputs.build == 'true'
     needs: select
     concurrency:
       group: private-preview-image-${{ inputs.pr }}
