@@ -1,0 +1,40 @@
+.github/workflows/private-preview-image.yml
+  s_3151c0aa6ebbea::t_92d5b6e99a73fa 23-29,31-40,43,45
+.github/scripts/select-private-preview.test.mjs
+  s_3151c0aa6ebbea::t_41c2a7c138e5a1 26
+  s_3151c0aa6ebbea::t_68adcf2baa73af 1-9,11-25,27-45,47-88
+  s_3151c0aa6ebbea::t_d83ba56f81f13f 10,46
+.github/scripts/runtime-inputs.mjs
+  s_3151c0aa6ebbea::t_b4fcdcf6d4ae0a 94-126
+  s_3151c0aa6ebbea::t_6a419f44acd5df 31
+  s_3151c0aa6ebbea::t_a17f9737e5a99c 1-30,32-46,49-53,56-57,64-65,91,93
+  s_3151c0aa6ebbea::t_9d58867b477f02 47-48,54-55,58-63,66-90,92
+.github/scripts/select-private-preview.mjs
+  s_3151c0aa6ebbea::t_92d5b6e99a73fa 1-21,26-44
+  s_3151c0aa6ebbea::t_41c2a7c138e5a1 22-25
+.github/workflows/deploy-mstefan.yml
+  s_3151c0aa6ebbea::t_b4fcdcf6d4ae0a 2
+  s_3151c0aa6ebbea::t_92d5b6e99a73fa 24-25,30-42,44,53
+.github/scripts/runtime-inputs.test.mjs
+  s_3151c0aa6ebbea::t_97d0d46762730b 7,9,11-15,18,20-28,32-51,54-63,65-73,76-79
+  s_3151c0aa6ebbea::t_6a419f44acd5df 1-6,8,10,16-17,19,29-31,52-53,64,74-75,80-120
+.github/workflows/ci.yml
+  s_3151c0aa6ebbea::t_b4fcdcf6d4ae0a 143-144
+  s_3151c0aa6ebbea::t_92d5b6e99a73fa 80-81,124,130-142,146,157
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "032b09d21c6adbba0150f0e3cb7749e7c5dcca64",
+  "prompts": {},
+  "sessions": {
+    "s_3151c0aa6ebbea": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c129-b466-7db1-a68e-cabcf61ce72f",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Massimo Stefan <me@mstefan.dev>"
+    }
+  }
+}
