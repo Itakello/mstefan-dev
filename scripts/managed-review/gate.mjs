@@ -51,7 +51,7 @@ export async function run({ github, context, core, observe = false }) {
     if (context.eventName !== 'pull_request_target' || payload.action !== 'synchronize' ||
       !eventPr || payload.after !== eventPr.head.sha || !payload.before || payload.before === eventPr.head.sha) return;
     const pr = await getPr(eventPr.number);
-    if (pr.head.sha !== eventPr.head.sha || pr.base.ref !== 'master' || isDependabot(pr)) return;
+    if (pr.head.sha !== eventPr.head.sha || pr.base.ref !== 'master') return;
     const retarget = latestRetarget(await timeline(pr.number));
     if (retarget && Date.parse(eventPr.updated_at) > Date.parse(retarget.created_at)) {
       await write(pr.head.sha, 'success', `Fresh head after retarget ${retarget.id}`, proofContext(pr.number));
@@ -80,11 +80,11 @@ export async function run({ github, context, core, observe = false }) {
       let reason = null;
       for (const pr of related) {
         if (pr.base.ref !== 'master') { reason = 'Shared commit also targets another branch'; break; }
-        if (isDependabot(pr)) continue;
-        if (pr.draft) { reason = 'Pull request is a draft'; break; }
+        if (pr.draft && !isDependabot(pr)) { reason = 'Pull request is a draft'; break; }
         if (!hasRetargetProof(pr, latestRetarget(await timeline(pr.number)), history)) {
           reason = 'Push a fresh commit after changing the base branch'; break;
         }
+        if (isDependabot(pr)) continue;
         const comments = await list(github.rest.issues.listComments, { issue_number: pr.number });
         reason = evaluateReceipt(comments, head);
         if (reason) break;

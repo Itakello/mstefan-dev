@@ -33,6 +33,7 @@ const headSha = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' })
 const environment = {
   ...(explore ? Object.fromEntries(['PATH', 'HOME', 'CODEX_HOME', 'TMPDIR', 'LANG', 'PLAYWRIGHT_BROWSERS_PATH', 'PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH'].filter(key => process.env[key]).map(key => [key, process.env[key]])) : process.env), NODE_ENV: 'production', PAYLOAD_DATA_DIR: dataDir,
   VISUAL_PAYLOAD_FIXTURE_STATE: path.join(dataDir, 'portfolio-state'),
+  VISUAL_REVIEW_TIME: '2026-10-10T12:00:00Z',
   VISUAL_CAREER_TIME: '2026-12-19T03:00:00Z',
   VISUAL_ACTIVITY_TIME: '2026-12-23T06:00:00Z',
   ACTIVITY_DATA_PATH: path.join(dataDir, 'activity-fixture.json'),

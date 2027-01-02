@@ -181,30 +181,29 @@ for (const locale of ["en", "it"] as const) {
 }
 
 
-test("activity unavailable routes use a missing isolated snapshot and restore it", async ({ browser }, testInfo) => {
-  test.setTimeout(180_000);
-  const fixturePath = process.env.ACTIVITY_DATA_PATH;
-  const directory = process.env.PAYLOAD_DATA_DIR;
-  expect(directory).toBeTruthy();
-  expect(["127.0.0.1", "localhost", "[::1]"]).toContain(new URL(process.env.PLAYWRIGHT_BASE_URL!).hostname);
-  expect(fixturePath).toBe(path.join(directory!, "activity-fixture.json"));
-  const roots = await Promise.all([tmpdir(), "/tmp"].map(root => realpath(root)));
-  const resolvedDirectory = await realpath(directory!);
-  expect(roots.some(root => {
-    const relative = path.relative(root, resolvedDirectory);
-    return relative !== "" && !relative.startsWith("..") && !path.isAbsolute(relative);
-  })).toBe(true);
-  expect((await lstat(directory!)).isSymbolicLink()).toBe(false);
-  expect((await lstat(fixturePath!)).isFile()).toBe(true);
-  expect((await lstat(fixturePath!)).isSymbolicLink()).toBe(false);
-  const original = await readFile(fixturePath!);
-  expect(original.equals(await readFile("tests/fixtures/activity.json"))).toBe(true);
-  const backup = `${fixturePath}.missing-${process.pid}`;
-  await expect(lstat(backup)).rejects.toThrow();
-  await rename(fixturePath!, backup);
-  try {
-    await expect(lstat(fixturePath!)).rejects.toMatchObject({ code: "ENOENT" });
-    for (const locale of locales) for (const theme of themes) for (const width of modes) {
+for (const locale of locales) for (const theme of themes) for (const width of modes) {
+  test(`activity unavailable routes ${locale} ${theme} ${width}`, async ({ browser }, testInfo) => {
+    const fixturePath = process.env.ACTIVITY_DATA_PATH;
+    const directory = process.env.PAYLOAD_DATA_DIR;
+    expect(directory).toBeTruthy();
+    expect(["127.0.0.1", "localhost", "[::1]"]).toContain(new URL(process.env.PLAYWRIGHT_BASE_URL!).hostname);
+    expect(fixturePath).toBe(path.join(directory!, "activity-fixture.json"));
+    const roots = await Promise.all([tmpdir(), "/tmp"].map(root => realpath(root)));
+    const resolvedDirectory = await realpath(directory!);
+    expect(roots.some(root => {
+      const relative = path.relative(root, resolvedDirectory);
+      return relative !== "" && !relative.startsWith("..") && !path.isAbsolute(relative);
+    })).toBe(true);
+    expect((await lstat(directory!)).isSymbolicLink()).toBe(false);
+    expect((await lstat(fixturePath!)).isFile()).toBe(true);
+    expect((await lstat(fixturePath!)).isSymbolicLink()).toBe(false);
+    const original = await readFile(fixturePath!);
+    expect(original.equals(await readFile("tests/fixtures/activity.json"))).toBe(true);
+    const backup = `${fixturePath}.missing-${process.pid}`;
+    await expect(lstat(backup)).rejects.toThrow();
+    await rename(fixturePath!, backup);
+    try {
+      await expect(lstat(fixturePath!)).rejects.toMatchObject({ code: "ENOENT" });
       const context = await browser.newContext({ baseURL: testInfo.project.use.baseURL, viewport: { width, height: 900 } });
       try {
         await installOfflineReview(context);
@@ -241,11 +240,14 @@ test("activity unavailable routes use a missing isolated snapshot and restore it
       } finally {
         await context.close();
       }
+    } finally {
+      await rename(backup, fixturePath!);
+      expect((await readFile(fixturePath!)).equals(original)).toBe(true);
     }
-  } finally {
-    await rename(backup, fixturePath!);
-    expect((await readFile(fixturePath!)).equals(original)).toBe(true);
-  }
+  });
+}
+
+test("activity unavailable routes restore the isolated snapshot", async ({ browser }, testInfo) => {
   const context = await browser.newContext({ baseURL: testInfo.project.use.baseURL });
   try {
     await installOfflineReview(context);

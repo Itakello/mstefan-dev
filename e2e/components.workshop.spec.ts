@@ -456,7 +456,7 @@ for (const { size, theme, forcedColors, viewport } of [
 
     for (const [mode, resource, label] of [
       ["Paper", "**/api/documents/file/research.pdf", "Loading document…"],
-      ["Slides", "**/presentations/physiq/assets/header.json", "Loading presentation…"],
+      ["Slides", "**/presentations/physiq/assets/*/*.json", "Loading presentation…"],
     ] as const) {
       await expect.poll(() => stage.evaluate(node => {
         const frame = node.querySelector('[data-preview-stage]')!;
@@ -465,9 +465,16 @@ for (const { size, theme, forcedColors, viewport } of [
       const initialHeight = await stage.evaluate(node => node.getBoundingClientRect().height);
       let release!: () => void;
       const gate = new Promise<void>(resolve => { release = resolve; });
-      await page.route(resource, async route => { await gate; await route.continue(); }, { times: 1 });
+      let intercepted = false;
+      await page.route(resource, async route => {
+        const response = await route.fetch();
+        intercepted = true;
+        await gate;
+        await route.fulfill({ response });
+      }, { times: 1 });
       try {
         await page.getByRole("button", { name: mode, exact: true }).click();
+        await expect.poll(() => intercepted).toBe(true);
         if (mode === "Slides") {
           await expect.poll(() => media.locator("iframe").evaluate(node => {
             const frame = node as HTMLIFrameElement;
