@@ -2,10 +2,10 @@ name: Visual review
 
 on:
   pull_request:
-    types: [opened, synchronize, reopened, edited, labeled, unlabeled]
+    types: [opened, synchronize, reopened, labeled, unlabeled]
 
 concurrency:
-  group: visual-review-${{ github.event.action == 'edited' && !github.event.changes.base && github.run_id || github.event.pull_request.number }}
+  group: visual-review-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
 permissions:
@@ -20,7 +20,6 @@ jobs:
       contents: read
       statuses: read
     name: Classify UI impact
-    if: github.event.action != 'edited' || github.event.changes.base
     runs-on: ubuntu-latest
     outputs:
       run: ${{ steps.classify.outputs.run }}
@@ -168,9 +167,9 @@ jobs:
         run: exit 1
 
   gate:
-    name: ${{ github.event.action == 'edited' && !github.event.changes.base && 'Visual review gate (text edit)' || 'Visual review gate' }}
+    name: Visual review gate
     needs: [classify, playwright]
-    if: always() && (github.event.action != 'edited' || github.event.changes.base)
+    if: always()
     runs-on: ubuntu-latest
     steps:
       - name: Resolve the visual-review result

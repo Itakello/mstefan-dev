@@ -2,7 +2,7 @@ name: CI
 
 on:
   pull_request:
-    types: [opened, synchronize, reopened, edited, ready_for_review]
+    types: [opened, synchronize, reopened, ready_for_review]
   push:
     branches: [master]
 
@@ -11,8 +11,7 @@ permissions:
 
 jobs:
   project-technologies:
-    name: ${{ github.event.action == 'edited' && !github.event.changes.base && 'project-technologies (text edit)' || 'project-technologies' }}
-    if: github.event.action != 'edited' || github.event.changes.base
+    name: project-technologies
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -22,8 +21,8 @@ jobs:
       - run: node scripts/validate-project-technologies.mjs
 
   docs-workflow-integrity:
-    name: ${{ github.event.action == 'edited' && !github.event.changes.base && 'docs-workflow-integrity (text edit)' || 'docs-workflow-integrity' }}
-    if: github.event_name == 'pull_request' && (github.event.action != 'edited' || github.event.changes.base)
+    name: docs-workflow-integrity
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -44,8 +43,7 @@ jobs:
           fi
 
   verify:
-    name: ${{ github.event.action == 'edited' && !github.event.changes.base && 'verify (text edit)' || 'verify' }}
-    if: github.event.action != 'edited' || github.event.changes.base
+    name: verify
     permissions:
       actions: read
       checks: read
