@@ -83,6 +83,25 @@ test('retarget stays pending until the current head has proof', async () => {
   await run(f); assert.equal(f.writes.at(-1).state, 'pending');
 });
 
+test('a retargeted Dependabot PR needs a fresh head but no Codex receipt', async () => {
+  const bot = { ...pr(), user: { id: 49699333, type: 'Bot' } };
+  const f = fixture([bot]);
+  f.data['issues.listComments'] = [];
+  f.data['issues.listEventsForTimeline'] = [{ event: 'base_ref_changed', id: 12, created_at: '2026-12-23T11:00:00Z' }];
+  await run(f);
+  assert.equal(f.writes.at(-1).state, 'pending');
+
+  f.context.eventName = 'pull_request_target';
+  f.context.payload = { action: 'synchronize', before: 'c'.repeat(40), after: head, pull_request: bot };
+  await run({ ...f, observe: true });
+  const proof = f.writes.at(-1);
+  assert.equal(proof.context, 'Codex retarget PR #1');
+  f.data['repos.listCommitStatusesForRef'] = [{ ...proof, creator: { id: 41898282 } }];
+  await run(f);
+  assert.equal(f.writes.at(-1).context, CONTEXT);
+  assert.equal(f.writes.at(-1).state, 'success');
+});
+
 test('affected successful head writes pending and success exactly once', async () => {
   const f = fixture(); f.context.payload.pull_request = pr();
   await run(f); assert.deepEqual(f.writes.map((write) => write.state), ['pending', 'success']);
@@ -91,7 +110,10 @@ test('API failure on unrelated prior green attempts pending and continues', asyn
   const f = fixture([pr(), { ...pr(2), head: { sha: 'c'.repeat(40) }, user: { id: 49699333, type: 'Bot' } }]);
   f.data['repos.listCommitStatusesForRef'] = [{ context: CONTEXT, creator: { id: 41898282 }, state: 'success', description: 'Code and Security reviews completed on this commit' }];
   const original = f.github.paginate;
-  f.github.paginate = async (route) => { if (route === 'issues.listEventsForTimeline') throw new Error('API error'); return original(route); };
+  f.github.paginate = async (route, params) => {
+    if (route === 'issues.listEventsForTimeline' && params.issue_number === 1) throw new Error('API error');
+    return original(route, params);
+  };
   await run(f); assert.equal(f.writes[0].sha, head); assert.equal(f.writes[0].state, 'pending');
   assert.equal(f.writes.at(-1).sha, 'c'.repeat(40)); assert.equal(f.writes.at(-1).state, 'success');
 });
@@ -112,4 +134,16 @@ test('status history failure invalidates the known head and reports failure', as
   assert.deepEqual(f.writes.map(({ sha, state }) => ({ sha, state })), [{ sha: head, state: 'pending' }]);
   assert.equal(failures.length, 1);
   assert.match(failures[0], /Status history unavailable/);
+});
+
+test('Dependabot cannot reuse green checks when retarget history is unavailable', async () => {
+  const f = fixture([{ ...pr(), user: { id: 49699333, type: 'Bot' } }]);
+  f.data['repos.listCommitStatusesForRef'] = [{ context: CONTEXT, state: 'success' }];
+  const original = f.github.paginate;
+  f.github.paginate = async (route) => {
+    if (route === 'issues.listEventsForTimeline') throw new Error('API error');
+    return original(route);
+  };
+  await run(f);
+  assert.equal(f.writes.at(-1).state, 'pending');
 });
