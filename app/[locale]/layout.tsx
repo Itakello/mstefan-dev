@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
+import { copyrightYear } from "@/lib/copyright-year";
 import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
 import { WebsiteAnalytics } from "@/components/WebsiteAnalytics";
@@ -44,7 +45,7 @@ export default async function LocaleLayout({
         <div className="container flex min-h-svh flex-col">
           <Header locale={locale} />
           <main className="flex-1 py-10">{children}</main>
-          <Footer locale={locale} />
+          <Footer locale={locale} year={copyrightYear()} />
         </div>
       </body>
     </html>

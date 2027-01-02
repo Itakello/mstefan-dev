@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { copyrightYear } from "@/lib/copyright-year";
 import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
 import { NotFoundContent } from "@/components/NotFoundContent";
@@ -25,7 +26,7 @@ export default async function GlobalNotFound() {
           <main className="py-10">
             <NotFoundContent locale={locale} projectToken={process.env.POSTHOG_PROJECT_TOKEN} />
           </main>
-          <Footer locale={locale} />
+          <Footer locale={locale} year={copyrightYear()} />
         </div>
       </body>
     </html>
