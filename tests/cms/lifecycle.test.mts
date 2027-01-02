@@ -292,13 +292,24 @@ test('career admin live preview keeps About text intact and locale drafts privat
     await expect(page.locator('#field-jobs__0__company')).toHaveValue('Amazon');
     await expect(page.locator('#field-jobs__0__branchName')).toHaveValue('work/amazon');
     await expect(page.locator('#field-jobs__0__role')).toHaveValue('Software Development Engineer I');
+    await page.evaluate(() => {
+      window.addEventListener('message', (event) => {
+        const frame = document.querySelector('iframe');
+        if (!frame || event.origin !== location.origin || event.source !== frame.contentWindow) return;
+        if (event.data?.type !== 'payload-live-preview' || event.data.ready !== true) return;
+        frame.dataset.previewReady = 'true';
+      });
+    });
     await page.getByRole('button', { name: /live preview/i }).click();
     const iframe = page.locator('iframe');
     await expect(iframe).toHaveAttribute('src', /previewSource=career/);
     const preview = page.frameLocator('iframe');
     await expect(preview.locator('#career-story')).toHaveAttribute('aria-label', 'Experience');
     await expect(preview.locator('#career-story h2')).toHaveText('Software Engineer');
-    await preview.getByRole('region', { name: 'Career', exact: true }).locator('button[data-career-job]').first().click();
+    await expect(iframe).toHaveAttribute('data-preview-ready', 'true');
+    const previewJob = preview.getByRole('region', { name: 'Career', exact: true }).locator('button[data-career-job="work/amazon"]');
+    await previewJob.click();
+    await expect(previewJob).toHaveAttribute('aria-pressed', 'true');
     await expect(preview.locator('#career-story h2')).toHaveText('Software Development Engineer I');
     await page.locator('#field-jobs__0__summary').fill('Unsaved career live preview');
     await expect(preview.getByText('Unsaved career live preview', { exact: true })).toBeVisible();

@@ -21,7 +21,12 @@ async function publishResearchCareer(request: APIRequestContext, locale: string)
   expect(original.status()).toBe(200);
   const { jobs, assets } = await original.json();
   const publish = async (data: { jobs: unknown; assets: unknown }) => {
-    expect((await request.post(`${path}&publishSpecificLocale=${locale}`, { data: { ...data, _status: "published" } })).status()).toBe(200);
+    // The browser journey can outlive the fixture server's keep-alive window.
+    const response = await request.post(`${path}&publishSpecificLocale=${locale}`, {
+      headers: { Connection: "close" },
+      data: { ...data, _status: "published" },
+    });
+    expect(response.status()).toBe(200);
   };
   const researchJobs = [
     { branchName: "education/trento-master", role: "Master’s in AI", company: "Università di Trento", startDate: "2022-09-01", endDate: "2025-03-01", summary: "Degree fixture", color: "#1267ab" },
@@ -631,8 +636,11 @@ for (const locale of ["en", "it"] as const) {
         await directExperiences.filter({ hasText: "Master’s in AI" }).click();
         await expect(page.locator("#career-story h2")).toHaveText("Master’s in AI");
       } finally {
-        await restoreCareer();
-        await seedPortfolio("multiple");
+        try {
+          await restoreCareer();
+        } finally {
+          await seedPortfolio("multiple");
+        }
       }
     });
 
